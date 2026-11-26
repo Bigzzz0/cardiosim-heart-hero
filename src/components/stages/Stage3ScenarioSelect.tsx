@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowRight,
+  Award,
   ClipboardList,
+  Clock,
   HeartPulse,
-  ShieldAlert,
   Sparkles,
   UserRound,
 } from 'lucide-react';
@@ -17,14 +19,35 @@ interface Stage3ScenarioSelectProps {
   onSelectScenario: (scenarioId: string) => void;
 }
 
+type CaseProgressStatus = 'none' | 'in_progress' | 'cleared';
+
+function readCaseProgress(checkpointCaseId: string): CaseProgressStatus {
+  if (typeof window === 'undefined') return 'none';
+  try {
+    const raw = window.localStorage.getItem(`cardiosim.phaser.checkpoint.${checkpointCaseId}.v2`);
+    if (!raw) return 'none';
+    const data = JSON.parse(raw) as { score?: { completionTime?: unknown }; mission?: unknown };
+    if (data?.score && typeof data.score.completionTime === 'number') {
+      return 'cleared';
+    }
+    if (typeof data?.mission === 'string') {
+      return 'in_progress';
+    }
+    return 'none';
+  } catch {
+    return 'none';
+  }
+}
+
 const scenarios = [
   {
     id: 'case-01',
+    checkpointCaseId: 'cardiosim-vertical-slice',
     number: 1,
-    theme: 'ward' as const,
+    cardVariant: 'blue' as const,
+    ctaVariant: 'blue' as const,
     status: 'เคสหลัก',
-    acuity: 'WARD 01 · ROUTINE CARE',
-    wardTag: 'BED 01 · CHF MONITOR',
+    vitalsChip: 'HR 108 · ~5 นาที',
     avatar: ASSETS.patients.patientCase02,
     avatarMode: 'patient' as const,
     title: 'หัวใจล้มเหลวกำเริบร่วมกับภาวะน้ำเกิน',
@@ -38,11 +61,12 @@ const scenarios = [
   },
   {
     id: 'case-02',
+    checkpointCaseId: 'case-02-acute-decompensated-heart-failure',
     number: 2,
-    theme: 'critical' as const,
+    cardVariant: 'pink' as const,
+    ctaVariant: 'pink' as const,
     status: 'เคสทางเลือก',
-    acuity: 'ER / CRITICAL · RAPID ACTION',
-    wardTag: 'ALERT · AF WITH RVR',
+    vitalsChip: 'AF w/ RVR 148 · ~7 นาที',
     avatar: ASSETS.handover.crisisAlertScene,
     avatarMode: 'alert' as const,
     title: 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ',
@@ -52,22 +76,30 @@ const scenarios = [
     skills: ['ประเมิน ABC', 'ความปลอดภัยของยา', 'สมดุล I/O', 'CPR & EKG'],
     note: 'รอบฝึกบันทึกคำตอบและรับมือภาวะฉุกเฉิน',
     nurseTip:
-      'เคสที่ 2 เป็นเคสวิกฤต AF with RVR! เตรียมฝึกประเมิน ABC การบริหารยาฉุกเฉิน และช่วยฟื้นคืนชีพนะคะ',
+      'เคสที่ 2 เป็นเคสเร่งด่วน AF with RVR! เตรียมฝึกประเมิน ABC, การบริหารยาฉุกเฉิน และช่วยฟื้นคืนชีพนะคะ ♡',
   },
 ];
 
 export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario }) => {
   const [focusedCase, setFocusedCase] = useState<'case-01' | 'case-02' | null>(null);
 
+  const progressMap = useMemo(
+    () => ({
+      'case-01': readCaseProgress(scenarios[0].checkpointCaseId),
+      'case-02': readCaseProgress(scenarios[1].checkpointCaseId),
+    }),
+    []
+  );
+
   const vnDialogue = useMemo(() => {
     if (focusedCase === 'case-01') return scenarios[0].nurseTip;
     if (focusedCase === 'case-02') return scenarios[1].nurseTip;
-    return 'เลือกเคสผู้ป่วยที่ต้องการขึ้นเวรดูแลได้เลยค่ะ ชี้การ์ดแต่ละใบเพื่อดูคำแนะนำก่อนเข้าเล่นได้นะคะ';
+    return 'พร้อมขึ้นวอร์ดดูแลผู้ป่วยแล้วค่ะ! เลือกดูรายละเอียดและกดเริ่มเล่นสถานการณ์ด้านขวาได้เลย';
   }, [focusedCase]);
 
   const { typedText, isTyping } = useVnDialogue(vnDialogue, {
     active: true,
-    tone: focusedCase === 'case-02' ? 'alert' : 'happy',
+    tone: focusedCase === 'case-02' ? 'happy' : 'normal',
   });
 
   return (
@@ -97,128 +129,152 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
         <span className="scenario-sparkle scenario-sparkle--3">✦</span>
       </div>
 
-      <div className="scenario-shell">
-        {/* Top Ward Dispatch Header + Live Nurse Briefing */}
-        <header className="scenario-dispatch-bar">
-          <div className="scenario-title-block">
-            <span className="scenario-eyebrow">
-              <HeartPulse size={13} aria-hidden="true" />
-              <span>ขั้นตอนที่ 3 · WARD DISPATCH</span>
-            </span>
-            <h1 id="scenario-heading">เลือกเคสผู้ป่วย</h1>
-            <p className="scenario-sub">เลือกสถานการณ์จำลองที่ต้องการฝึกปฏิบัติการพยาบาลหัวใจ</p>
-          </div>
-
-          <div className="scenario-vn-strip" aria-hidden="true">
-            <div className="scenario-nurse-avatar">
-              <div className="scenario-nurse-avatar-inner">
-                <AnimatedNurse
-                  excited={focusedCase !== null}
-                  speaking={isTyping}
-                  flip
-                />
-              </div>
-            </div>
-            <div className="scenario-vn-copy">
-              <span
-                className={`scenario-vn-speaker ${focusedCase === 'case-02' ? 'is-critical' : ''}`}
-              >
-                <Sparkles size={10} />
-                <span>
-                  {focusedCase === 'case-01'
-                    ? 'พี่พยาบาล · แนะนำ CASE 01'
-                    : focusedCase === 'case-02'
-                      ? 'พี่พยาบาล · แจ้งเตือน CASE 02'
-                      : 'พี่พยาบาล · แจกจ่ายเคส'}
-                </span>
-              </span>
-              <p className="scenario-vn-text-wrap">
-                <span className="scenario-vn-ghost">{vnDialogue}</span>
-                <span className="scenario-vn-typed">
-                  {typedText}
-                  {isTyping && <span className="scenario-vn-cursor">|</span>}
-                </span>
-              </p>
-            </div>
-          </div>
-
-          <div className="scenario-hd-brand" aria-hidden="true">
+      <div className="scenario-stage-grid">
+        {/* Left Column: Consistent Nurse Host + VN Dialogue matching Login, Pre-Test & Learning Hub */}
+        <div className="scenario-host-col" aria-hidden="true">
+          <div className="scenario-mini-brand">
             <img src={ASSETS.ui.cardioSimLogoHd} alt="" draggable={false} />
           </div>
-        </header>
 
-        {/* 2-Column Case Admission Cards */}
-        <div className="scenario-grid">
-          {scenarios.map(scenario => (
-            <article
-              key={scenario.id}
-              className={`scenario-card scenario-card--${scenario.theme}`}
-              onMouseEnter={() => setFocusedCase(scenario.id as 'case-01' | 'case-02')}
-              onMouseLeave={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
-              onFocus={() => setFocusedCase(scenario.id as 'case-01' | 'case-02')}
-              onBlur={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
-            >
-              <div className="scenario-card-paper">
-                <div className="scenario-card-meta">
-                  <div className="scenario-meta-left">
-                    <span className="scenario-chip-id font-mono">CASE 0{scenario.number}</span>
-                    <span className="scenario-chip-status">{scenario.status}</span>
-                  </div>
-                  <span
-                    className={`scenario-acuity-pill font-mono ${
-                      scenario.theme === 'critical' ? 'is-critical' : ''
-                    }`}
-                  >
-                    {scenario.theme === 'critical' ? (
-                      <ShieldAlert size={12} aria-hidden="true" />
-                    ) : (
-                      <HeartPulse size={12} aria-hidden="true" />
-                    )}
-                    <span>{scenario.acuity}</span>
-                  </span>
-                </div>
+          <div className="scenario-nurse-stage">
+            <AnimatedNurse
+              excited={focusedCase !== null}
+              speaking={isTyping}
+              flip
+            />
+          </div>
 
-                <div
-                  className={`scenario-portrait-stage scenario-portrait-stage--${scenario.avatarMode}`}
+          <div
+            className={`scenario-vn-bubble ${
+              focusedCase === 'case-01' ? 'is-case1' : focusedCase === 'case-02' ? 'is-case2' : ''
+            }`}
+          >
+            <span className="scenario-vn-speaker">
+              <Sparkles size={11} />
+              <span>
+                {focusedCase === 'case-01'
+                  ? 'พี่พยาบาล · แนะนำ CASE 01'
+                  : focusedCase === 'case-02'
+                    ? 'พี่พยาบาล · แนะนำ CASE 02'
+                    : 'พี่พยาบาล · WARD 01'}
+              </span>
+            </span>
+
+            <p className="scenario-vn-text-wrap">
+              <span className="scenario-vn-ghost">{vnDialogue}</span>
+              <span className="scenario-vn-typed">
+                {typedText}
+                {isTyping && <span className="scenario-vn-cursor">|</span>}
+              </span>
+            </p>
+            {!isTyping && <span className="scenario-vn-caret">▼</span>}
+          </div>
+        </div>
+
+        {/* Right Column: Ward Briefing Header + 2 Bright Pastel Clipboard Cards */}
+        <div className="scenario-deck-col">
+          <header className="scenario-brief-card">
+            <div className="scenario-brief-title">
+              <span className="scenario-eyebrow">
+                <HeartPulse size={12} aria-hidden="true" />
+                <span>ขั้นตอนที่ 3 · เลือกเคสผู้ป่วย</span>
+              </span>
+              <h1 id="scenario-heading">เลือกเคสผู้ป่วย</h1>
+              <p>เลือกสถานการณ์จำลองที่ต้องการฝึกปฏิบัติการพยาบาลหัวใจ</p>
+            </div>
+            <span className="scenario-brief-pill">2 MISSIONS READY</span>
+          </header>
+
+          <div className="scenario-cards-grid">
+            {scenarios.map(scenario => {
+              const caseProgress = progressMap[scenario.id as 'case-01' | 'case-02'];
+              return (
+                <article
+                  key={scenario.id}
+                  className={`scenario-card scenario-card--${scenario.cardVariant}`}
+                  onMouseEnter={() => setFocusedCase(scenario.id as 'case-01' | 'case-02')}
+                  onMouseLeave={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
+                  onFocus={() => setFocusedCase(scenario.id as 'case-01' | 'case-02')}
+                  onBlur={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
                 >
-                  <img src={scenario.avatar} alt="" aria-hidden="true" draggable={false} />
-                  <span className="scenario-ward-tag font-mono">{scenario.wardTag}</span>
-                </div>
+                  <div className="scenario-card-paper">
+                    <div className="scenario-card-top">
+                      <div className="scenario-top-badges">
+                        <span className="scenario-chip-id font-mono">CASE 0{scenario.number}</span>
+                        <span className="scenario-chip-status">{scenario.status}</span>
+                      </div>
+                      {caseProgress === 'cleared' && (
+                        <span className="scenario-progress-badge is-cleared font-mono">
+                          <Award size={11} aria-hidden="true" />
+                          <span>★ เคลียร์แล้ว</span>
+                        </span>
+                      )}
+                      {caseProgress === 'in_progress' && (
+                        <span className="scenario-progress-badge is-in-progress">
+                          <Clock size={11} aria-hidden="true" />
+                          <span>เล่นค้างไว้</span>
+                        </span>
+                      )}
+                    </div>
 
-                <h2>{scenario.title}</h2>
+                    <div className="scenario-portrait-stage">
+                      <img
+                        className="scenario-room-bg"
+                        src={ASSETS.environments.patientRoom}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                      />
+                      <img
+                        className={`scenario-portrait-art scenario-portrait-art--${scenario.avatarMode}`}
+                        src={scenario.avatar}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                      />
+                      <span className="scenario-vitals-pill font-mono" aria-hidden="true">
+                        <span className="scenario-vitals-dot" />
+                        <Activity size={11} />
+                        <span>{scenario.vitalsChip}</span>
+                      </span>
+                    </div>
 
-                <div className="scenario-patient-pill">
-                  <UserRound size={14} aria-hidden="true" />
-                  <span>{scenario.patient}</span>
-                </div>
+                    <h2>{scenario.title}</h2>
 
-                <p className="scenario-desc">{scenario.description}</p>
+                    <div className="scenario-patient-line">
+                      <UserRound size={14} aria-hidden="true" />
+                      <span>{scenario.patient}</span>
+                    </div>
 
-                <div className="scenario-skills-row" aria-label="ทักษะที่ฝึก">
-                  <ClipboardList size={16} aria-hidden="true" />
-                  <div className="scenario-skill-tags">
-                    {scenario.skills.map(skill => (
-                      <span key={skill}>{skill}</span>
-                    ))}
+                    <p className="scenario-desc">{scenario.description}</p>
+
+                    <div className="scenario-skills-row" aria-label="ทักษะที่ฝึก">
+                      <ClipboardList size={15} aria-hidden="true" />
+                      <div className="scenario-skill-tags">
+                        {scenario.skills.map(skill => (
+                          <span key={skill}>{skill}</span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <small className="scenario-note">{scenario.note}</small>
+
+                    <button
+                      type="button"
+                      className={`scenario-cta scenario-cta--${scenario.ctaVariant}`}
+                      onClick={() => {
+                        clinicalAudio.playHeartBeep(880, 0.1);
+                        onSelectScenario(scenario.id);
+                      }}
+                    >
+                      <span>เริ่มเล่นสถานการณ์ที่ {scenario.number}</span>
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
                   </div>
-                </div>
-
-                <small className="scenario-note">{scenario.note}</small>
-
-                <button
-                  type="button"
-                  className={`scenario-cta scenario-cta--${scenario.theme}`}
-                  onClick={() => {
-                    clinicalAudio.playHeartBeep(880, 0.1);
-                    onSelectScenario(scenario.id);
-                  }}
-                >
-                  <span>เริ่มเล่นสถานการณ์ที่ {scenario.number}</span>
-                  <ArrowRight size={18} aria-hidden="true" />
-                </button>
-              </div>
-            </article>
-          ))}
+                </article>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

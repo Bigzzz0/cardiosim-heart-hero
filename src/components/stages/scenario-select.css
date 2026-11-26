@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Scenario Select (Stage 3) — Crisp Ward Dispatch & Case Admission Deck
+   Scenario Select (Stage 3) — Unified Cover / Login / Pre-Test Pastel VN Theme
    ========================================================================== */
 
 .scenario-stage {
@@ -10,8 +10,11 @@
   width: 100%;
   min-height: calc(100dvh - 76px);
   overflow-x: clip;
-  padding: clamp(14px, 2.2vh, 24px) clamp(12px, 2.4vw, 32px) clamp(28px, 4vh, 44px);
-  background: radial-gradient(circle at 20% 16%, #f4fcff 0%, #dcf2fd 52%, #cae6f8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2vh, 22px) clamp(12px, 2.4vw, 32px) clamp(22px, 3vh, 32px);
+  background: radial-gradient(circle at 22% 18%, #f4fcff 0%, #dcf2fd 52%, #cae6f8 100%);
   color: var(--sc-ink);
 }
 
@@ -22,7 +25,7 @@
   height: 100%;
   object-fit: cover;
   object-position: left center;
-  opacity: 0.3;
+  opacity: 0.34;
   filter: saturate(0.95) blur(1.5px);
   pointer-events: none;
   user-select: none;
@@ -33,8 +36,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.44) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(232, 247, 255, 0.56) 0%, rgba(210, 236, 252, 0.46) 100%);
+    radial-gradient(circle at 75% 45%, rgba(255, 255, 255, 0.38) 0%, transparent 56%),
+    linear-gradient(180deg, rgba(232, 247, 255, 0.54) 0%, rgba(210, 236, 252, 0.42) 100%);
   pointer-events: none;
   z-index: 0;
 }
@@ -49,11 +52,11 @@
 
 .scenario-ambient-ekg {
   position: absolute;
-  top: 9%;
+  top: 12%;
   left: -4%;
   width: 108%;
   height: auto;
-  opacity: 0.38;
+  opacity: 0.42;
 }
 
 .scenario-sparkle {
@@ -66,15 +69,15 @@
 }
 
 .scenario-sparkle--1 {
-  left: 4%;
-  top: 15%;
+  left: 5%;
+  top: 16%;
   font-size: 20px;
   color: #54bce8;
 }
 
 .scenario-sparkle--2 {
-  left: 50%;
-  top: 8%;
+  left: 44%;
+  top: 10%;
   font-size: 18px;
   color: #f36ca8;
   animation-delay: -1.6s;
@@ -100,133 +103,117 @@
   }
 }
 
-.scenario-shell {
+/* Main 2-Column Stage Matching Pre-Test & Learning Hub */
+.scenario-stage-grid {
   position: relative;
   z-index: 2;
-  max-width: 1260px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-/* Top Ward Dispatch Header + Live Nurse Briefing */
-.scenario-dispatch-bar {
+  width: min(1260px, 100%);
   display: grid;
-  grid-template-columns: minmax(260px, 0.85fr) minmax(320px, 1.15fr) auto;
-  align-items: center;
-  gap: 18px;
-  padding: 15px 22px;
-  background: linear-gradient(135deg, #fffef9 0%, #eaf5ff 100%);
-  border: 2.5px solid var(--sc-navy);
-  border-radius: 24px;
-  box-shadow: inset 0 2px 0 #ffffff, 0 5px 0 #7bb2db, 0 14px 28px rgba(19, 57, 93, 0.14);
+  grid-template-columns: minmax(290px, 0.78fr) minmax(560px, 1.5fr);
+  gap: clamp(18px, 2.5vw, 34px);
+  align-items: end;
 }
 
-.scenario-title-block {
+/* Left Column: CardioSim Logo + Full Animated Nurse + Pastel VN Dialogue */
+.scenario-host-col {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
+  align-items: stretch;
+  justify-content: flex-end;
+  min-height: clamp(500px, 73dvh, 690px);
+  padding-top: 6px;
 }
 
-.scenario-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2.5px 11px;
-  border-radius: 999px;
-  background: #dff1fc;
-  border: 1.5px solid #8dc4ea;
-  font-size: 11.5px;
-  font-weight: 900;
-  color: #1c517a;
-  letter-spacing: 0.3px;
-}
-
-.scenario-title-block h1 {
-  margin: 0;
-  font-size: clamp(22px, 2.2vw, 30px);
-  font-weight: 900;
-  line-height: 1.18;
-  color: var(--sc-ink);
-}
-
-.scenario-sub {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #3a5d7c;
-}
-
-/* Integrated Mini Nurse + VN Dialogue Strip */
-.scenario-vn-strip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 2.5px solid #7fb7e2;
-  border-radius: 18px;
-  background: #ffffff;
-  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #bad9f0;
-  min-width: 0;
-}
-
-.scenario-nurse-avatar {
+.scenario-mini-brand {
   position: relative;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  border: 2.5px solid var(--sc-navy);
-  background: radial-gradient(circle at 50% 35%, #eef8ff 0%, #c8e7fb 100%);
-  box-shadow: 0 3px 0 #9ec9e6;
-  overflow: hidden;
-  flex-shrink: 0;
+  z-index: 3;
+  align-self: flex-start;
+  width: clamp(185px, 18vw, 256px);
+  margin-bottom: auto;
+  pointer-events: none;
 }
 
-.scenario-nurse-avatar-inner {
-  width: 146%;
-  height: 146%;
-  transform: translate(-13%, -4%);
-}
-
-.scenario-nurse-avatar-inner svg {
+.scenario-mini-brand img {
   display: block;
   width: 100%;
   height: auto;
+  filter: drop-shadow(0 8px 14px rgba(19, 56, 93, 0.2));
 }
 
-.scenario-vn-copy {
-  min-width: 0;
-  flex: 1;
+.scenario-nurse-stage {
+  position: relative;
+  width: min(94%, 415px);
+  margin: 0 auto -42px 6%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.scenario-nurse-stage > *,
+.scenario-nurse-stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  filter: drop-shadow(0 12px 24px rgba(24, 62, 105, 0.18));
+}
+
+.scenario-vn-bubble {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 21px 20px 15px;
+  border: 3px solid var(--sc-navy);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #ebf6ff 100%);
+  box-shadow: inset 0 2px 0 #ffffff, 0 6px 0 #6aa9da, 0 14px 28px rgba(24, 62, 105, 0.2);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.scenario-vn-bubble.is-case1 {
+  border-color: #216c99;
+  box-shadow: inset 0 2px 0 #ffffff, 0 6px 0 #58b4e6, 0 14px 28px rgba(33, 108, 153, 0.2);
+}
+
+.scenario-vn-bubble.is-case2 {
+  border-color: var(--sc-pink);
+  box-shadow: inset 0 2px 0 #ffffff, 0 6px 0 #ff8ec1, 0 14px 28px rgba(223, 66, 140, 0.2);
 }
 
 .scenario-vn-speaker {
+  position: absolute;
+  top: -15px;
+  left: 18px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1.5px 9px;
+  gap: 6px;
+  padding: 4px 14px;
+  border: 2.5px solid #ffffff;
   border-radius: 999px;
   background: linear-gradient(180deg, #ff7eb9 0%, #df428c 100%);
+  box-shadow: 0 2.5px 0 var(--sc-navy);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 900;
   letter-spacing: 0.3px;
-  margin-bottom: 4px;
+  white-space: nowrap;
 }
 
-.scenario-vn-speaker.is-critical {
-  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+.scenario-vn-bubble p {
+  margin: 4px 0 0;
+  color: var(--sc-ink);
+  font-size: clamp(14.5px, 1.2vw, 17.5px);
+  font-weight: 800;
+  line-height: 1.48;
+  padding-right: 18px;
 }
 
 .scenario-vn-text-wrap {
   position: relative;
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 800;
-  line-height: 1.45;
-  color: var(--sc-ink);
-  min-height: 2.9em;
 }
 
 .scenario-vn-ghost {
@@ -237,6 +224,7 @@
 .scenario-vn-typed {
   position: absolute;
   inset: 0;
+  padding-right: 14px;
 }
 
 .scenario-vn-cursor {
@@ -247,30 +235,106 @@
   animation: scenario-blink 0.55s steps(2, start) infinite;
 }
 
+.scenario-vn-caret {
+  position: absolute;
+  right: 15px;
+  bottom: 10px;
+  color: var(--sc-pink);
+  font-size: 12.5px;
+  line-height: 1;
+  animation: scenario-caret-bob 1s ease-in-out infinite;
+}
+
 @keyframes scenario-blink {
   to {
     opacity: 0;
   }
 }
 
-.scenario-hd-brand {
-  width: clamp(138px, 12vw, 184px);
-  flex-shrink: 0;
-  pointer-events: none;
+@keyframes scenario-caret-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.95;
+  }
+  50% {
+    transform: translateY(2.5px);
+    opacity: 0.5;
+  }
 }
 
-.scenario-hd-brand img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 6px 12px rgba(19, 57, 93, 0.16));
+/* Right Column: Unified Briefing Header + 2 Bright Pastel Case Cards */
+.scenario-deck-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-/* 2-Column Case Admission Cards */
-.scenario-grid {
+.scenario-brief-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border: 2.5px solid var(--sc-navy);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fffef9 0%, #eaf5ff 100%);
+  box-shadow: inset 0 2px 0 #ffffff, 0 4.5px 0 #7bb2db, 0 12px 24px rgba(19, 57, 93, 0.12);
+}
+
+.scenario-brief-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.scenario-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  background: #dff1fc;
+  border: 1.5px solid #8dc4ea;
+  font-size: 11px;
+  font-weight: 900;
+  color: #1c517a;
+}
+
+.scenario-brief-title h1 {
+  margin: 0;
+  font-size: clamp(20px, 1.85vw, 25px);
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--sc-ink);
+}
+
+.scenario-brief-title p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a5d7c;
+}
+
+.scenario-brief-pill {
+  padding: 4px 12px;
+  border: 1.5px solid var(--sc-navy);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe27a 0%, #ffbe3d 100%);
+  color: #5b3000;
+  font-size: 11.5px;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #b87800;
+  white-space: nowrap;
+}
+
+/* 2-Card Pastel Roster Grid */
+.scenario-cards-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(18px, 2.5vw, 30px);
+  gap: 16px;
   align-items: stretch;
   margin-top: 6px;
 }
@@ -280,60 +344,48 @@
   display: flex;
   flex-direction: column;
   border: 7px solid var(--sc-navy);
-  border-top-width: 22px;
-  border-radius: 26px;
+  border-top-width: 20px;
+  border-radius: 24px;
   background: linear-gradient(180deg, #dceeff 0%, #eef7ff 100%);
-  box-shadow: 0 10px 0 #6c9cc7, 0 22px 40px rgba(19, 57, 93, 0.18);
-  padding: clamp(14px, 1.6vw, 20px);
-  transition:
-    transform 0.2s cubic-bezier(0.22, 1.35, 0.36, 1),
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+  box-shadow: 0 8px 0 #6c9cc7, 0 18px 34px rgba(19, 57, 93, 0.16);
+  padding: 12px;
+  transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.18s ease;
 }
 
-.scenario-card--critical {
-  border-color: #9f2d56;
-  background: linear-gradient(180deg, #ffe8ef 0%, #fff4f7 100%);
-  box-shadow: 0 10px 0 #d47b9c, 0 22px 40px rgba(159, 45, 86, 0.16);
+.scenario-card--pink {
+  border-color: var(--sc-pink);
+  background: linear-gradient(180deg, #ffe7f3 0%, #fff5fa 100%);
+  box-shadow: 0 8px 0 #e78ab7, 0 18px 34px rgba(223, 66, 140, 0.14);
 }
 
 .scenario-card::before {
   content: '';
   position: absolute;
-  top: -31px;
+  top: -29px;
   left: 50%;
   transform: translateX(-50%);
-  width: 112px;
-  height: 24px;
-  border: 2.5px solid #6c7e8e;
+  width: 96px;
+  height: 22px;
+  border: 2px solid #6c7e8e;
   border-radius: 8px;
   background: linear-gradient(#f4f7fa, #aebdca, #eef3f6);
   box-shadow: 0 3px 0 rgba(63, 75, 83, 0.22);
   pointer-events: none;
 }
 
-.scenario-card:hover,
-.scenario-card:focus-within {
-  transform: translateY(-4px);
-}
-
-.scenario-card--ward:hover,
-.scenario-card--ward:focus-within {
-  box-shadow: 0 14px 0 #5b93c4, 0 26px 46px rgba(19, 57, 93, 0.22);
-}
-
-.scenario-card--critical:hover,
-.scenario-card--critical:focus-within {
-  box-shadow: 0 14px 0 #c96288, 0 26px 46px rgba(159, 45, 86, 0.22);
+@media (hover: hover) {
+  .scenario-card:hover {
+    transform: translateY(-4px);
+  }
 }
 
 .scenario-card-paper {
   flex: 1;
   display: flex;
   flex-direction: column;
-  border: 2.5px solid #84b4df;
-  border-radius: 18px;
-  padding: clamp(16px, 1.9vw, 22px);
+  border: 2px solid #84b4df;
+  border-radius: 16px;
+  padding: 14px;
   background-color: #ffffff;
   background-image:
     linear-gradient(#4d8ac314 1px, transparent 1px),
@@ -342,251 +394,297 @@
   box-shadow: inset 0 2px 0 #ffffff;
 }
 
-.scenario-card--critical .scenario-card-paper {
-  border-color: #e69fb9;
+.scenario-card--pink .scenario-card-paper {
+  border-color: #f4a4ca;
   background-image:
-    linear-gradient(#db27770d 1px, transparent 1px),
-    linear-gradient(90deg, #db27770d 1px, transparent 1px);
+    linear-gradient(#df428c0d 1px, transparent 1px),
+    linear-gradient(90deg, #df428c0d 1px, transparent 1px);
 }
 
-/* Meta Chips Row */
-.scenario-card-meta {
+.scenario-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
-.scenario-meta-left {
+.scenario-top-badges {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .scenario-chip-id {
-  padding: 3px 11px;
+  padding: 2.5px 10px;
   border-radius: 999px;
-  background: #2b589c;
+  background: var(--sc-navy);
   color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 900;
-  letter-spacing: 0.4px;
-}
-
-.scenario-card--critical .scenario-chip-id {
-  background: #be185d;
-}
-
-.scenario-chip-status {
-  padding: 3px 11px;
-  border-radius: 999px;
-  background: #e1f2fd;
-  border: 1.5px solid #8ac3e8;
-  color: #194d78;
-  font-size: 11.5px;
-  font-weight: 800;
-}
-
-.scenario-card--critical .scenario-chip-status {
-  background: #ffe7f0;
-  border-color: #f3a6c2;
-  color: #9d174d;
-}
-
-.scenario-acuity-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #ecfdf5;
-  border: 1.5px solid #86efac;
-  color: #166534;
   font-size: 11px;
   font-weight: 900;
 }
 
-.scenario-acuity-pill.is-critical {
-  background: #fff7ed;
-  border-color: #fdba74;
-  color: #c2410c;
+.scenario-card--pink .scenario-chip-id {
+  background: var(--sc-pink);
 }
 
-/* Framed Portrait Banner */
-.scenario-portrait-stage {
-  position: relative;
-  height: 152px;
-  border: 2.5px solid #8fc1e7;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #e7f6ff 0%, #cde9fb 100%);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 14px;
-  box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.75);
-}
-
-.scenario-card--critical .scenario-portrait-stage {
-  border-color: #f4a4c0;
-  background: radial-gradient(circle at 50% 45%, #fff5f8 0%, #ffd9e5 100%);
-}
-
-.scenario-portrait-stage--patient img {
-  width: auto;
-  height: 118%;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: drop-shadow(0 6px 12px rgba(19, 57, 93, 0.16));
-}
-
-.scenario-portrait-stage--alert img {
-  width: 118px;
-  height: 118px;
-  object-fit: cover;
-  border-radius: 50%;
-  border: 3px solid #ffffff;
-  box-shadow: 0 6px 16px rgba(190, 24, 93, 0.22);
-}
-
-.scenario-ward-tag {
-  position: absolute;
-  bottom: 9px;
-  right: 10px;
+.scenario-chip-status {
   padding: 2.5px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
+  background: #e1f2fd;
   border: 1.5px solid #8ac3e8;
-  color: #1c517a;
+  color: #194d78;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.scenario-card--pink .scenario-chip-status {
+  background: #ffe9f4;
+  border-color: #f5add0;
+  color: #a32663;
+}
+
+.scenario-progress-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
   font-size: 10.5px;
   font-weight: 900;
 }
 
-.scenario-card--critical .scenario-ward-tag {
-  border-color: #f3a6c2;
-  color: #9d174d;
+.scenario-progress-badge.is-cleared {
+  background: linear-gradient(180deg, #4ade80 0%, #1ea065 100%);
+  border: 1.5px solid #15803d;
+  color: #ffffff;
 }
 
-/* Typography & Patient Box */
+.scenario-progress-badge.is-in-progress {
+  background: #fffbeb;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+}
+
+/* Bright Pastel Hospital Room Preview Window */
+.scenario-portrait-stage {
+  position: relative;
+  height: 132px;
+  border: 2px solid #8fc1e7;
+  border-radius: 14px;
+  background: #dff3fd;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 11px;
+}
+
+.scenario-card--pink .scenario-portrait-stage {
+  border-color: #f5add0;
+  background: #fff0f7;
+}
+
+.scenario-room-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.scenario-card--pink .scenario-room-bg {
+  opacity: 0.6;
+  filter: hue-rotate(30deg) saturate(1.1);
+}
+
+.scenario-portrait-art {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.scenario-portrait-art--patient {
+  height: 108%;
+  width: auto;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 5px 10px rgba(19, 57, 93, 0.18));
+}
+
+.scenario-portrait-art--alert {
+  width: 96px;
+  height: 96px;
+  margin: auto;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 5px 14px rgba(223, 66, 140, 0.26);
+}
+
+/* Clean Light-Glass Vitals Pill Overlay matching pastel theme */
+.scenario-vitals-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid #8ac3e8;
+  color: #194d78;
+  font-size: 10px;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(19, 57, 93, 0.12);
+}
+
+.scenario-card--pink .scenario-vitals-pill {
+  border-color: #f4a4ca;
+  color: #a32663;
+}
+
+.scenario-vitals-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: #22a06b;
+  animation: scenario-dot-pulse 1.2s ease-in-out infinite;
+}
+
+.scenario-card--pink .scenario-vitals-dot {
+  background: #df428c;
+  animation-duration: 0.7s;
+}
+
+@keyframes scenario-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.76);
+  }
+}
+
 .scenario-card-paper h2 {
-  margin: 0 0 8px;
-  font-size: clamp(19px, 1.65vw, 22px);
+  margin: 0 0 6px;
+  font-size: clamp(16.5px, 1.35vw, 18.5px);
   font-weight: 900;
   line-height: 1.38;
   color: var(--sc-ink);
 }
 
-.scenario-patient-pill {
-  display: inline-flex;
+.scenario-patient-line {
+  display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  border-radius: 12px;
-  background: #f0f8ff;
-  border: 1.5px solid #b5d8f1;
-  color: #1c517a;
-  font-size: 12.5px;
+  gap: 6px;
+  color: #2c5b82;
+  font-size: 12px;
   font-weight: 800;
-  margin-bottom: 10px;
-  align-self: flex-start;
+  margin-bottom: 8px;
 }
 
-.scenario-card--critical .scenario-patient-pill {
-  background: #fff3f7;
-  border-color: #f7bfd3;
-  color: #9d174d;
+.scenario-card--pink .scenario-patient-line {
+  color: #9e2962;
 }
 
 .scenario-desc {
-  margin: 0 0 14px;
-  font-size: 14.5px;
+  margin: 0 0 11px;
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.65;
-  color: #2f5472;
+  line-height: 1.58;
+  color: #355875;
 }
 
 .scenario-skills-row {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 14px;
-  color: #1d5780;
+  gap: 7px;
+  margin-bottom: 11px;
+  color: #215780;
 }
 
 .scenario-skills-row svg {
   flex-shrink: 0;
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 .scenario-skill-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .scenario-skill-tags span {
-  padding: 3px 10px;
+  padding: 2px 8.5px;
   border-radius: 999px;
   background: #eef7fd;
-  border: 1.5px solid #a2cee9;
-  font-size: 11.5px;
+  border: 1px solid #a2cee9;
+  font-size: 11px;
   font-weight: 800;
   color: #1b4f78;
 }
 
-.scenario-card--critical .scenario-skill-tags span {
-  background: #fff4f8;
-  border-color: #f3b2cb;
-  color: #9d174d;
+.scenario-card--pink .scenario-skill-tags span {
+  background: #fff4f9;
+  border-color: #f3b2d2;
+  color: #9e2962;
 }
 
 .scenario-note {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1.5px dashed #c4dcf0;
-  margin-bottom: 12px;
-  font-size: 12px;
+  margin-bottom: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #4d708a;
 }
 
-.scenario-card--critical .scenario-note {
-  border-top-color: #f5c3d6;
+.scenario-card--pink .scenario-note {
+  border-top-color: #f5c3dc;
 }
 
-/* Tactile 2D Glossy CTA Buttons */
+/* Glossy 2D Tactile CTA Buttons matching Cover, Pre-Test & Learning Hub */
 .scenario-cta {
   position: relative;
   overflow: hidden;
   width: 100%;
-  min-height: 50px;
+  min-height: 46px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 11px 20px;
+  gap: 7px;
+  padding: 9px 16px;
   border: 3px solid #ffffff;
   border-radius: 999px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 900;
   color: #ffffff;
   cursor: pointer;
   transition: filter 0.14s ease, transform 0.14s ease;
 }
 
-.scenario-cta--ward {
-  background: linear-gradient(180deg, #8ad8ff 0%, #3d9fd9 100%);
-  text-shadow: 0 1px 2px rgba(20, 62, 112, 0.45);
-  box-shadow: 0 5px 0 #235894, 0 10px 22px rgba(35, 88, 148, 0.25);
+.scenario-cta--blue {
+  background: linear-gradient(180deg, #9fe0ff 0%, #58b4e6 100%);
+  text-shadow: 0 1px 2px rgba(28, 76, 128, 0.45);
+  box-shadow: 0 4px 0 var(--sc-navy), 0 8px 18px rgba(23, 61, 92, 0.18);
 }
 
-.scenario-cta--critical {
-  background: linear-gradient(180deg, #ff85bf 0%, #e43f8e 100%);
+.scenario-cta--pink {
+  background: linear-gradient(180deg, #ff86c0 0%, #e43f8e 100%);
   text-shadow: 0 1px 2px rgba(138, 22, 78, 0.45);
-  box-shadow: 0 5px 0 #9f1f59, 0 10px 22px rgba(228, 63, 142, 0.28);
+  box-shadow: 0 4px 0 #9f1f59, 0 8px 18px rgba(228, 63, 142, 0.26);
 }
 
 .scenario-cta:hover {
@@ -617,46 +715,69 @@
   transform: translateX(140%);
 }
 
-/* Tablet & Split-Screen Breakpoint */
+/* Tablet, Narrow Split & Mobile Breakpoints */
 @media (max-width: 980px), (max-aspect-ratio: 108 / 100) {
-  .scenario-dispatch-bar {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 15px 16px;
+  .scenario-stage {
+    align-items: flex-start;
+    padding: 14px 12px 28px;
   }
 
-  .scenario-hd-brand {
+  .scenario-stage-grid {
+    grid-template-columns: 1fr;
+    max-width: 680px;
+    gap: 16px;
+  }
+
+  .scenario-host-col {
+    min-height: 0;
+    padding-top: 0;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .scenario-mini-brand {
+    align-self: center;
+    width: min(220px, 56vw);
+    margin-bottom: 0;
+  }
+
+  .scenario-nurse-stage {
     display: none;
   }
 
-  .scenario-grid {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    max-width: 620px;
-    margin: 4px auto 0;
-    width: 100%;
+  .scenario-vn-bubble {
+    min-height: 66px;
+    padding: 15px 16px 12px;
+    border-radius: 18px;
+  }
+
+  .scenario-vn-speaker {
+    top: -12px;
+    left: 14px;
+    padding: 2.5px 10px;
+    font-size: 11px;
+  }
+
+  .scenario-vn-bubble p {
+    font-size: 13.5px;
+    line-height: 1.44;
+  }
+
+  .scenario-cards-grid {
+    gap: 24px;
+    margin-top: 10px;
   }
 }
 
-/* Narrow Mobile Portrait */
+@media (max-width: 680px) {
+  .scenario-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 600px) {
-  .scenario-stage {
-    padding: 12px 12px 28px;
-  }
-
-  .scenario-vn-strip {
-    padding: 9px 11px;
-    gap: 10px;
-  }
-
-  .scenario-nurse-avatar {
-    width: 54px;
-    height: 54px;
-  }
-
-  .scenario-vn-text-wrap {
-    font-size: 12.5px;
-    min-height: 3.1em;
+  .scenario-mini-brand {
+    display: none;
   }
 
   .scenario-card {
@@ -667,27 +788,25 @@
 
   .scenario-card::before {
     top: -26px;
-    width: 98px;
+    width: 92px;
     height: 20px;
   }
 
   .scenario-card-paper {
-    padding: 14px;
+    padding: 13px;
   }
 
   .scenario-portrait-stage {
-    height: 132px;
-  }
-
-  .scenario-cta {
-    font-size: 14px;
+    height: 124px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .scenario-sparkle,
+  .scenario-vn-caret,
   .scenario-card,
-  .scenario-cta::after {
+  .scenario-cta::after,
+  .scenario-vitals-dot {
     animation: none;
     transition: none;
   }
