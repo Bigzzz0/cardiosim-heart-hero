@@ -13,6 +13,7 @@ class ClinicalAudioEngine {
   private bgmDesired: boolean = false;
   private bgmFadeRaf: number | null = null;
   private bgmUnlockCleanup: (() => void) | null = null;
+  private lastDialogueBlipAt: number = 0;
 
   private initContext() {
     if (!this.ctx) {
@@ -29,11 +30,15 @@ class ClinicalAudioEngine {
 
   public setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
+    if (this.volume > 0 && this.isMuted) {
+      this.setMuted(false);
+    }
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume * 0.4, this.ctx.currentTime);
     }
-    if (this.bgmAudio && !this.bgmFadeRaf) {
-      this.bgmAudio.volume = this.getBgmTargetVolume();
+    if (this.bgmAudio && this.bgmDesired) {
+      this.clearBgmFade();
+      this.bgmAudio.volume = this.isMuted ? 0 : this.getBgmTargetVolume();
     }
   }
 
@@ -219,6 +224,52 @@ class ClinicalAudioEngine {
       osc.stop(this.ctx.currentTime + duration);
     } catch (e) {
       console.warn('Audio play error:', e);
+    }
+  }
+
+  // Soft anime VN voice blip (triangle + lowpass formant curve) for dialogue typewriter
+  public playDialogueBlip(stepIndex = 0, tone: 'normal' | 'happy' | 'alert' = 'normal') {
+    if (this.isMuted || this.volume <= 0) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastDialogueBlipAt < 42) return;
+    this.lastDialogueBlipAt = nowMs;
+
+    try {
+      this.initContext();
+      if (!this.ctx || !this.masterGain || this.ctx.state !== 'running') return;
+
+      const scale = [523.25, 587.33, 622.25, 659.25, 698.46];
+      const baseFreq = scale[Math.abs(stepIndex * 3 + (stepIndex % 2)) % scale.length];
+      const pitchShift = tone === 'happy' ? 1.07 : tone === 'alert' ? 0.94 : 1.0;
+      const jitter = ((stepIndex % 5) - 2) * 5;
+      const startFreq = baseFreq * pitchShift + jitter;
+      const endFreq = tone === 'alert' ? startFreq * 0.88 : startFreq * 1.045;
+
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(180, endFreq), now + 0.045);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1480, now);
+      filter.Q.setValueAtTime(1.6, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.007);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.052);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+
+      osc.start(now);
+      osc.stop(now + 0.056);
+    } catch {
+      // Ignore Web Audio autoplay lock before first user gesture
     }
   }
 

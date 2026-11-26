@@ -4,6 +4,10 @@ import { ASSETS } from '../../constants/assets';
 interface AnimatedNurseProps {
   /** Increases wave & happy expression when user hovers/focuses START */
   excited?: boolean;
+  /** Animates mouth lip-sync & subtle speech nod while VN dialogue types */
+  speaking?: boolean;
+  /** Horizontally mirrors the character so her greeting palm faces right */
+  flip?: boolean;
   className?: string;
 }
 
@@ -18,6 +22,8 @@ const easeInOut = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t);
  */
 export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
   excited = false,
+  speaking = false,
+  flip = false,
   className = '',
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -48,6 +54,10 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
   const closedLashLRef = useRef<SVGGElement>(null);
   const closedLashRRef = useRef<SVGGElement>(null);
   const mouthWrapRef = useRef<SVGGElement>(null);
+  const mouthClosedRef = useRef<SVGImageElement>(null);
+  const mouthMidRef = useRef<SVGImageElement>(null);
+  const mouthORef = useRef<SVGImageElement>(null);
+  const mouthOpenRef = useRef<SVGImageElement>(null);
 
   // Foreground articulated right forearm + palm refs
   const armRForearmRef = useRef<SVGGElement>(null);
@@ -56,6 +66,10 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
   const greetingBoostUntilRef = useRef<number>(0);
   const excitedRef = useRef(excited);
   excitedRef.current = excited;
+  const speakingRef = useRef(speaking);
+  speakingRef.current = speaking;
+  const flipRef = useRef(flip);
+  flipRef.current = flip;
 
   // Normalized cursor target [-1..1] and smoothed rig pointer state
   const targetPtr = useRef({ x: -0.25, y: 0.05 });
@@ -67,9 +81,10 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
       if (!el) return;
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const cx = rect.left + rect.width * 0.56;
+      const cx = rect.left + rect.width * (flipRef.current ? 0.44 : 0.56);
       const cy = rect.top + rect.height * 0.34;
-      targetPtr.current.x = clamp((e.clientX - cx) / (window.innerWidth * 0.45), -1, 1);
+      const rawX = clamp((e.clientX - cx) / (window.innerWidth * 0.45), -1, 1);
+      targetPtr.current.x = flipRef.current ? -rawX : rawX;
       targetPtr.current.y = clamp((e.clientY - cy) / (window.innerHeight * 0.45), -1, 1);
     };
     const onPointerLeave = () => {
@@ -98,8 +113,10 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
     let lastTime = performance.now();
     const startTime = lastTime;
     let greetBlend = 0;
+    let speakBlend = 0;
     let wavePhase = -Math.PI / 2;
     let greetOscPhase = 0;
+    let speakPhase = 0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -109,10 +126,14 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
       const isGreeting = excitedRef.current || now < greetingBoostUntilRef.current;
       const blendEase = 1 - Math.exp(-5.0 * dt);
       greetBlend = lerp(greetBlend, isGreeting ? 1 : 0, blendEase);
+      speakBlend = lerp(speakBlend, speakingRef.current ? 1 : 0, 1 - Math.exp(-16.0 * dt));
 
       const waveSpeed = lerp((2 * Math.PI) / 3.0, 4.4, greetBlend);
       wavePhase += waveSpeed * dt;
       greetOscPhase += 5.2 * dt;
+      if (speakingRef.current) {
+        speakPhase += 17.5 * dt;
+      }
 
       const tgtX = excitedRef.current ? -0.68 : targetPtr.current.x;
       const tgtY = excitedRef.current ? 0.24 : targetPtr.current.y;
@@ -239,8 +260,37 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
       eyebrowLRef.current?.setAttribute('transform', `translate(19.5 ${(-136 + browLift).toFixed(2)})`);
       eyebrowRRef.current?.setAttribute('transform', `translate(-85.5 ${(-107.5 + browLift).toFixed(2)})`);
 
-      // 5. Keep expression mouth steady (no mouth animation/movement requested)
-      mouthWrapRef.current?.setAttribute('transform', 'translate(1 27.5)');
+      // 5. Lip-sync across the 4 mouth shapes while speaking; settle back to warm smile when silent
+      if (speakBlend > 0.04) {
+        const syllable = 0.5 + 0.5 * Math.sin(speakPhase + Math.sin(speakPhase * 0.37) * 1.15);
+        const shapeTone = 0.5 + 0.5 * Math.sin(speakPhase * 0.58 + 0.9);
+        let wClosed = 0;
+        let wMid = 0;
+        let wO = 0;
+        let wOpen = 0;
+        if (syllable < 0.23) {
+          wClosed = 1;
+        } else if (syllable < 0.54) {
+          wMid = 1;
+        } else if (shapeTone > 0.55) {
+          wO = 1;
+        } else {
+          wOpen = 1;
+        }
+        const restOpen = 1 - speakBlend;
+        mouthClosedRef.current?.setAttribute('opacity', (wClosed * speakBlend).toFixed(3));
+        mouthMidRef.current?.setAttribute('opacity', (wMid * speakBlend).toFixed(3));
+        mouthORef.current?.setAttribute('opacity', (wO * speakBlend).toFixed(3));
+        mouthOpenRef.current?.setAttribute('opacity', clamp(wOpen * speakBlend + restOpen, 0, 1).toFixed(3));
+        const jawNudge = syllable * 1.4 * speakBlend;
+        mouthWrapRef.current?.setAttribute('transform', `translate(1 ${(27.5 + jawNudge).toFixed(2)})`);
+      } else {
+        mouthClosedRef.current?.setAttribute('opacity', '0');
+        mouthMidRef.current?.setAttribute('opacity', '0');
+        mouthORef.current?.setAttribute('opacity', '0');
+        mouthOpenRef.current?.setAttribute('opacity', '1');
+        mouthWrapRef.current?.setAttribute('transform', 'translate(1 27.5)');
+      }
 
       // 6. Chest badge depth parallax & Left arm counter-balance
       badgeRef.current?.setAttribute(
@@ -315,7 +365,7 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
 
   return (
     <div
-      className={`animated-nurse-wrap ${excited ? 'is-excited' : ''} ${className}`.trim()}
+      className={`animated-nurse-wrap ${excited ? 'is-excited' : ''} ${flip ? 'is-flipped' : ''} ${className}`.trim()}
       onClick={handleInteractiveTap}
       aria-hidden="true"
     >
@@ -324,6 +374,7 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
         className="animated-nurse-svg"
         viewBox="-24 0 1068 1024"
         preserveAspectRatio="xMidYMax meet"
+        style={flip ? { transform: 'scaleX(-1)' } : undefined}
       >
         {/* 1. Back hair & ribbon bow synced to head */}
         <g ref={backHairGroupRef} transform="translate(660 140)">
@@ -414,10 +465,13 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
               <image href={ASSETS.nurseRig.iridesR} x={-18.5} y={-15.5} width={37} height={31} />
             </g>
 
-            {/* Nose & Welcoming Smile / Mouth Shapes */}
+            {/* Nose & Lip-synced Mouth Shapes */}
             <image href={ASSETS.nurseRig.nose} x={-76} y={-106} width={66} height={101} />
             <g ref={mouthWrapRef} transform="translate(1 27.5)">
-              <image href={ASSETS.nurseRig.mouthOpen} x={-48} y={-38.5} width={96} height={77} />
+              <image ref={mouthClosedRef} href={ASSETS.nurseRig.mouthClosed} x={-48} y={-38.5} width={96} height={77} opacity={0} />
+              <image ref={mouthMidRef} href={ASSETS.nurseRig.mouthMid} x={-48} y={-38.5} width={96} height={77} opacity={0} />
+              <image ref={mouthORef} href={ASSETS.nurseRig.mouthO} x={-48} y={-38.5} width={96} height={77} opacity={0} />
+              <image ref={mouthOpenRef} href={ASSETS.nurseRig.mouthOpen} x={-48} y={-38.5} width={96} height={77} opacity={1} />
             </g>
 
             {/* Open & Closed Eyelashes */}

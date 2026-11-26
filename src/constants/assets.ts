@@ -85,6 +85,7 @@ export const ASSETS = {
     cover: '/assets/ui/cover.webp',
     coverBackdrop: '/assets/ui/cover-backdrop.webp',
     coverLogoHd: '/assets/ui/cover-logo-hd.webp',
+    cardioSimLogoHd: '/assets/ui/cardiosim-logo-hd.webp',
     coverFirstaid: '/assets/ui/cover-asset-firstaid.webp',
     coverBandaid: '/assets/ui/cover-asset-bandaid.webp',
     coverPills: '/assets/ui/cover-asset-pills.webp',

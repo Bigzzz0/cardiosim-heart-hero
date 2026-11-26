@@ -1,14 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  AlertCircle,
   ArrowLeft,
   BadgeInfo,
-  Check,
   GraduationCap,
   HeartPulse,
+  Sparkles,
   Stethoscope,
   Syringe,
   User,
+  Volume1,
   Volume2,
   VolumeX
 } from 'lucide-react';
@@ -26,6 +28,10 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
   const [showLogin, setShowLogin] = useState(false);
   const [startExcited, setStartExcited] = useState(false);
   const [isMuted, setIsMuted] = useState(() => clinicalAudio.getIsMuted());
+  const [volume, setVolume] = useState(() => Math.round(clinicalAudio.getVolume() * 100));
+  const [soundOpen, setSoundOpen] = useState(false);
+  const lastNonZeroVolumeRef = useRef(Math.max(10, Math.round(clinicalAudio.getVolume() * 100) || 70));
+  const soundControlRef = useRef<HTMLDivElement>(null);
   const [showCertificateTest, setShowCertificateTest] = useState(() => {
     try {
       const p = new URLSearchParams(window.location.search);
@@ -37,7 +43,11 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
   const [studentId, setStudentId] = useState('');
   const [name, setName] = useState('');
   const [institution, setInstitution] = useState('');
+  const [focusedField, setFocusedField] = useState<'id' | 'name' | 'institution' | null>(null);
+  const [validationError, setValidationError] = useState<{ field: 'id' | 'name'; nonce: number } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const idInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const start = useRef<HTMLDivElement>(null);
   const coverSceneRef = useRef<HTMLDivElement>(null);
   const shouldRestoreStartFocus = useRef(false);
@@ -106,11 +116,64 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
     };
   }, []);
 
-  const toggleSound = () => {
-    const muted = clinicalAudio.toggleMute();
-    setIsMuted(muted);
-    if (!muted) clinicalAudio.playHeartBeep(880, 0.08);
+  useEffect(() => {
+    if (!soundOpen) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      if (soundControlRef.current && !soundControlRef.current.contains(event.target as Node)) {
+        setSoundOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSoundOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [soundOpen]);
+
+  const toggleSoundPanel = () => {
+    setSoundOpen(prev => {
+      const next = !prev;
+      if (next && !isMuted && volume > 0) {
+        clinicalAudio.playHeartBeep(784, 0.04);
+      }
+      return next;
+    });
   };
+
+  const toggleSound = () => {
+    if (isMuted || volume === 0) {
+      const restoreVol = lastNonZeroVolumeRef.current || 70;
+      clinicalAudio.setMuted(false);
+      clinicalAudio.setVolume(restoreVol / 100);
+      setIsMuted(false);
+      setVolume(restoreVol);
+      clinicalAudio.playHeartBeep(880, 0.08);
+      return;
+    }
+    lastNonZeroVolumeRef.current = volume;
+    clinicalAudio.setMuted(true);
+    setIsMuted(true);
+  };
+
+  const handleVolumeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const next = Number(event.target.value);
+    setVolume(next);
+    if (next <= 0) {
+      clinicalAudio.setVolume(0);
+      clinicalAudio.setMuted(true);
+      setIsMuted(true);
+    } else {
+      lastNonZeroVolumeRef.current = next;
+      clinicalAudio.setVolume(next / 100);
+      setIsMuted(false);
+    }
+  };
+
+  const effectiveVolume = isMuted ? 0 : volume;
 
   const openLogin = () => {
     clinicalAudio.playHeartBeep(880, 0.1);
@@ -119,13 +182,28 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
 
   const closeLogin = () => {
     clinicalAudio.playHeartBeep(660, 0.06);
+    setValidationError(null);
     shouldRestoreStartFocus.current = true;
     setShowLogin(false);
   };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!studentId.trim() || !name.trim()) return;
+    if (!studentId.trim()) {
+      setValidationError({ field: 'id', nonce: Date.now() });
+      setFocusedField('id');
+      clinicalAudio.playHeartBeep(330, 0.08);
+      idInputRef.current?.focus();
+      return;
+    }
+    if (!name.trim()) {
+      setValidationError({ field: 'name', nonce: Date.now() });
+      setFocusedField('name');
+      clinicalAudio.playHeartBeep(330, 0.08);
+      nameInputRef.current?.focus();
+      return;
+    }
+    setValidationError(null);
     clinicalAudio.playHeartBeep(880, 0.1);
     onStartGame({ studentId: studentId.trim(), name: name.trim(), institution: institution.trim() });
   };
@@ -135,6 +213,83 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
   const institutionValid = Boolean(institution.trim());
   const completedRequired = (idValid ? 1 : 0) + (nameValid ? 1 : 0);
   const isFormReady = idValid && nameValid;
+  const syncPercent = Math.round((completedRequired / 2) * 100);
+
+  const vnDialogue = validationError?.field === 'id'
+    ? 'อ๊ะ! ลืมกรอกรหัสนักศึกษาค่ะ กรอกให้ครบก่อนกด Login นะคะ!'
+    : validationError?.field === 'name'
+      ? 'อย่าลืมกรอกชื่อ–นามสกุลบนบัตรประจำตัวก่อนเข้าเวรนะคะ!'
+      : isFormReady
+        ? 'บัตรประจำตัวพร้อมแล้วค่ะ! กดปุ่มหัวใจ Login เข้าเวร Ward 01 ได้เลย! ♡'
+        : focusedField === 'id'
+          ? 'กรอกรหัสนักศึกษาให้ครบ เพื่อสร้างรหัสผ่านเข้าเวรนะคะ!'
+          : focusedField === 'name'
+            ? 'ระบุชื่อ–นามสกุลสำหรับพิมพ์บนบัตรประจำตัวและใบรับรองค่ะ!'
+            : focusedField === 'institution'
+              ? 'เพิ่มชื่อสถาบันหรือชั้นปีไว้บนบัตรพยาบาลได้เลย (ไม่บังคับค่ะ)'
+              : 'ยินดีต้อนรับสู่ Ward 01 ค่ะ! ลงทะเบียนบัตรประจำตัวบนบอร์ดเพื่อรับเคสผู้ป่วยกันเลย';
+
+  const vnGraphemes = useMemo(() => {
+    const Seg = (
+      Intl as unknown as {
+        Segmenter?: new (
+          locale: string,
+          opts: { granularity: 'grapheme' }
+        ) => { segment: (text: string) => Iterable<{ segment: string }> };
+      }
+    ).Segmenter;
+    if (Seg) {
+      return [...new Seg('th', { granularity: 'grapheme' }).segment(vnDialogue)].map(s => s.segment);
+    }
+    return [...vnDialogue];
+  }, [vnDialogue]);
+
+  const [vnCharCount, setVnCharCount] = useState(0);
+
+  useEffect(() => {
+    if (!showLogin) {
+      setVnCharCount(0);
+      return undefined;
+    }
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setVnCharCount(vnGraphemes.length);
+      return undefined;
+    }
+
+    setVnCharCount(0);
+    let idx = 0;
+    let timer = 0;
+    const tone: 'normal' | 'happy' | 'alert' = validationError
+      ? 'alert'
+      : isFormReady
+        ? 'happy'
+        : 'normal';
+
+    const step = () => {
+      idx += 1;
+      setVnCharCount(idx);
+      const ch = vnGraphemes[idx - 1] ?? '';
+      if (idx % 2 === 1 && ch.trim() && !/^[!·()♡.]$/.test(ch)) {
+        clinicalAudio.playDialogueBlip(idx, tone);
+      }
+      if (idx < vnGraphemes.length) {
+        const delay = ch === '!' || ch === ' ' ? 52 : 26;
+        timer = window.setTimeout(step, delay);
+      }
+    };
+    timer = window.setTimeout(step, 80);
+    return () => window.clearTimeout(timer);
+  }, [showLogin, vnGraphemes, validationError, isFormReady]);
+
+  const isVnTyping = showLogin && vnCharCount < vnGraphemes.length;
+  const typedDialogue = vnGraphemes.slice(0, vnCharCount).join('');
+
+  const handleFieldFocus = (field: 'id' | 'name' | 'institution') => {
+    setFocusedField(field);
+  };
 
   return (
     <section
@@ -150,42 +305,92 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
             alt="CardioSim เกมจำลองการพยาบาลผู้ป่วยโรคหัวใจ"
           />
           <div className="entry-sky-backdrop" aria-hidden="true">
-          <span className="entry-sun-glow" />
-          <span className="entry-soft-cloud entry-soft-cloud--1" />
-          <span className="entry-soft-cloud entry-soft-cloud--2" />
-          <span className="entry-soft-cloud entry-soft-cloud--3" />
-          <svg className="entry-sky-ekg" viewBox="0 0 1200 120" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="entry-ekg-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#8bd2ec" stopOpacity="0" />
-                <stop offset="15%" stopColor="#72c5e6" stopOpacity="0.65" />
-                <stop offset="50%" stopColor="#ec6ca9" stopOpacity="0.55" />
-                <stop offset="85%" stopColor="#72c5e6" stopOpacity="0.65" />
-                <stop offset="100%" stopColor="#8bd2ec" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M0,72 L180,72 L205,72 L218,58 L230,72 L252,72 L262,84 L276,20 L290,96 L302,72 L328,72 L344,54 L362,72 L600,72 L625,72 L638,58 L650,72 L672,72 L682,84 L696,20 L710,96 L722,72 L748,72 L764,54 L782,72 L1200,72"
-              fill="none"
-              stroke="url(#entry-ekg-grad)"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+            <span className="entry-sun-glow" />
+            <span className="entry-soft-cloud entry-soft-cloud--1" />
+            <span className="entry-soft-cloud entry-soft-cloud--2" />
+            <span className="entry-soft-cloud entry-soft-cloud--3" />
+            <svg className="entry-sky-ekg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="entry-ekg-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#8bd2ec" stopOpacity="0" />
+                  <stop offset="15%" stopColor="#72c5e6" stopOpacity="0.65" />
+                  <stop offset="50%" stopColor="#ec6ca9" stopOpacity="0.55" />
+                  <stop offset="85%" stopColor="#72c5e6" stopOpacity="0.65" />
+                  <stop offset="100%" stopColor="#8bd2ec" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0,72 L180,72 L205,72 L218,58 L230,72 L252,72 L262,84 L276,20 L290,96 L302,72 L328,72 L344,54 L362,72 L600,72 L625,72 L638,58 L650,72 L672,72 L682,84 L696,20 L710,96 L722,72 L748,72 L764,54 L782,72 L1200,72"
+                fill="none"
+                stroke="url(#entry-ekg-grad)"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
         </>
       )}
 
-      <button
-        type="button"
-        className="entry-sound-toggle"
-        onClick={toggleSound}
-        aria-label={isMuted ? 'เปิดเสียงประกอบเกม' : 'ปิดเสียงประกอบเกม'}
-        title={isMuted ? 'เปิดเสียง' : 'ปิดเสียง'}
+      <div
+        ref={soundControlRef}
+        className="entry-sound-control"
+        role="group"
+        aria-label="ควบคุมเสียงเกม"
       >
-        {isMuted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-      </button>
+        <div
+          id="entry-sound-popover"
+          className={`entry-volume-pill ${soundOpen ? 'is-open' : ''}`}
+          aria-hidden={!soundOpen}
+        >
+          <button
+            type="button"
+            className={`entry-volume-mute-btn ${effectiveVolume === 0 ? 'is-muted' : ''}`}
+            onClick={toggleSound}
+            tabIndex={soundOpen ? 0 : -1}
+            aria-label={effectiveVolume === 0 ? 'เปิดเสียงประกอบเกม' : 'ปิดเสียงประกอบเกม'}
+            title={effectiveVolume === 0 ? 'เปิดเสียง' : 'ปิดเสียง'}
+          >
+            {effectiveVolume === 0 ? (
+              <VolumeX size={15} aria-hidden="true" />
+            ) : effectiveVolume < 50 ? (
+              <Volume1 size={15} aria-hidden="true" />
+            ) : (
+              <Volume2 size={15} aria-hidden="true" />
+            )}
+          </button>
+          <input
+            type="range"
+            className="entry-volume-slider"
+            min={0}
+            max={100}
+            step={5}
+            tabIndex={soundOpen ? 0 : -1}
+            value={effectiveVolume}
+            onChange={handleVolumeChange}
+            aria-label="ปรับระดับเสียงเกม"
+            style={{ '--vol-pct': `${effectiveVolume}%` } as React.CSSProperties}
+          />
+          <span className="entry-volume-pct" aria-hidden="true">{effectiveVolume}%</span>
+        </div>
+        <button
+          type="button"
+          className={`entry-sound-toggle ${soundOpen ? 'is-open' : ''}`}
+          onClick={toggleSoundPanel}
+          aria-expanded={soundOpen}
+          aria-controls="entry-sound-popover"
+          aria-label={soundOpen ? 'ซ่อนตัวปรับระดับเสียง' : 'เปิด/ปรับระดับเสียงเกม'}
+          title={soundOpen ? 'ซ่อนแถบปรับเสียง' : 'ปรับระดับเสียง'}
+        >
+          {effectiveVolume === 0 ? (
+            <VolumeX size={20} aria-hidden="true" />
+          ) : effectiveVolume < 50 ? (
+            <Volume1 size={20} aria-hidden="true" />
+          ) : (
+            <Volume2 size={20} aria-hidden="true" />
+          )}
+        </button>
+      </div>
 
       {!showLogin ? (
         <div className="illustrated-cover">
@@ -199,9 +404,15 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
               <span className="cover-sparkle cover-sparkle--4">+</span>
             </div>
 
-            {/* Bouncing & floating high-res CardioSim title badge */}
+            {/* Bouncing & floating crisp high-res hand-drawn CardioSim title badge */}
             <div className="cover-logo-wrap" aria-hidden="true">
-              <img className="cover-logo-art" src={ASSETS.ui.coverLogoHd} alt="" />
+              <img
+                className="cover-logo-art"
+                src={ASSETS.ui.cardioSimLogoHd}
+                alt=""
+                draggable={false}
+                decoding="async"
+              />
             </div>
 
             {/* Interactive floating original medical props */}
@@ -277,7 +488,39 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
 
             <div className="illustrated-login-stage">
               <div className="login-logo-wrap" aria-hidden="true">
-                <img className="login-logo-art" src={ASSETS.ui.loginLogo} alt="" draggable={false} />
+                <img
+                  className="login-logo-art"
+                  src={ASSETS.ui.cardioSimLogoHd}
+                  alt=""
+                  draggable={false}
+                  decoding="async"
+                />
+              </div>
+
+              <div className="login-nurse-host" aria-hidden="true">
+                <AnimatedNurse
+                  excited={isFormReady || focusedField !== null}
+                  speaking={isVnTyping}
+                  flip
+                />
+              </div>
+
+              <div
+                className={`login-vn-bubble ${isFormReady ? 'is-ready' : ''} ${validationError ? 'is-alert' : ''}`}
+                aria-hidden="true"
+              >
+                <span className={`login-vn-speaker ${validationError ? 'is-alert' : ''}`}>
+                  {validationError ? <AlertCircle size={11} /> : <Sparkles size={11} />}
+                  <span>{validationError ? 'พี่พยาบาล · เตือนความจำ' : 'พี่พยาบาล · WARD 01'}</span>
+                </span>
+                <p className="login-vn-text-wrap">
+                  <span className="login-vn-ghost">{vnDialogue}</span>
+                  <span className="login-vn-typed">
+                    {typedDialogue}
+                    {isVnTyping && <span className="login-vn-cursor">|</span>}
+                  </span>
+                </p>
+                {!isVnTyping && <span className="login-vn-caret">▼</span>}
               </div>
 
               <div className="login-clipboard-card">
@@ -288,32 +531,29 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
                   aria-hidden="true"
                   draggable={false}
                 />
-                <form className="illustrated-login-form" onSubmit={submit}>
+                <form className="illustrated-login-form" onSubmit={submit} noValidate>
                   <div className={`login-paper-inner ${isFormReady ? 'is-ready' : ''}`}>
-                    <div className="login-roster-head">
-                      <span className="login-roster-title">
-                        <HeartPulse size={14} aria-hidden="true" />
-                        <span>NURSE DUTY ROSTER</span>
-                      </span>
-                      <span className="login-roster-code">WARD 01</span>
-                    </div>
-
                     <div className="login-duty-card">
-                      <div className="login-duty-title-col">
-                        <h1 ref={heading} tabIndex={-1}>เข้าสู่บทเรียน</h1>
-                        <p>ลงชื่อเข้าเวรเพื่อบันทึกคะแนนตลอดภารกิจ</p>
-                        <div className="login-check-meter" aria-hidden="true">
-                          <span className={`meter-pip ${idValid ? 'is-lit' : ''}`} />
-                          <span className={`meter-pip ${nameValid ? 'is-lit' : ''}`} />
-                          <span className="meter-label">
-                            {isFormReady ? '2/2 READY' : `${completedRequired}/2 REQUIRED`}
-                          </span>
-                        </div>
+                      <div className="login-duty-top">
+                        <span className="login-roster-title">
+                          <HeartPulse size={14} aria-hidden="true" />
+                          <span>NURSE DUTY PASS · WARD 01</span>
+                        </span>
+                        <span className={`login-level-pill ${isFormReady ? 'is-ready' : ''}`} aria-hidden="true">
+                          {isFormReady ? 'RANK: ACTIVE ♥' : 'PASS BUILDER'}
+                        </span>
                       </div>
-                      <div className={`login-nurse-avatar ${isFormReady ? 'is-ready' : ''}`} aria-hidden="true">
-                        <img src={ASSETS.props.nurseCharacter} alt="" draggable={false} />
-                        <span className="login-avatar-tag">
-                          {isFormReady ? 'READY ♥' : 'STANDBY'}
+                      <h1 ref={heading} tabIndex={-1}>เข้าสู่บทเรียน</h1>
+                      <p>ลงชื่อเข้าเวรเพื่อบันทึกคะแนนและรับใบรับรอง</p>
+                      <div className="login-sync-bar" aria-hidden="true">
+                        <div className="login-sync-track">
+                          <span
+                            className={`login-sync-fill ${isFormReady ? 'is-ready' : ''}`}
+                            style={{ width: `${syncPercent}%` }}
+                          />
+                        </div>
+                        <span className="meter-label">
+                          {isFormReady ? '2/2 READY!' : `${completedRequired}/2 REQUIRED`}
                         </span>
                       </div>
                     </div>
@@ -323,63 +563,125 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
                         <label htmlFor="entry-student-id">
                           <span className="login-label-group">
                             <span className="login-step-chip">01</span>
-                            <span>รหัสนักศึกษา <span aria-hidden="true">*</span></span>
+                            <span>รหัสนักศึกษา</span>
                           </span>
-                          {idValid && <i className="field-check" aria-hidden="true"><Check size={12} /></i>}
+                          <span
+                            className={`login-field-state ${idValid ? 'is-ok' : validationError?.field === 'id' ? 'is-error' : ''}`}
+                            aria-hidden="true"
+                          >
+                            {idValid ? '✓ กรอกแล้ว' : validationError?.field === 'id' ? '! กรอกก่อนนะ' : 'จำเป็น *'}
+                          </span>
                         </label>
-                        <div className={`login-input-wrap ${idValid ? 'is-filled' : ''}`}>
+                        <div
+                          key={validationError?.field === 'id' ? `err-id-${validationError.nonce}` : 'id'}
+                          className={`login-input-wrap ${idValid ? 'is-filled' : ''} ${focusedField === 'id' ? 'is-active' : ''} ${validationError?.field === 'id' ? 'is-error' : ''}`}
+                        >
                           <span className="login-field-badge login-field-badge--id" aria-hidden="true">
                             <BadgeInfo size={18} />
                           </span>
                           <input
+                            ref={idInputRef}
                             id="entry-student-id"
                             name="studentId"
                             autoComplete="username"
                             required
                             maxLength={80}
                             pattern=".*\S.*"
+                            aria-invalid={validationError?.field === 'id' || undefined}
                             value={studentId}
-                            onChange={e => setStudentId(e.target.value)}
-                            placeholder="กรอกรหัสนักศึกษา"
+                            onFocus={() => handleFieldFocus('id')}
+                            onBlur={() => setFocusedField(prev => (prev === 'id' ? null : prev))}
+                            onChange={e => {
+                              setStudentId(e.target.value);
+                              if (e.target.value.trim()) {
+                                setValidationError(prev => (prev?.field === 'id' ? null : prev));
+                              }
+                            }}
+                            placeholder="เช่น 67010001"
                           />
                         </div>
+                        {validationError?.field === 'id' && (
+                          <div
+                            key={`toast-id-${validationError.nonce}`}
+                            className="login-game-toast"
+                            role="alert"
+                          >
+                            <span className="login-game-toast-badge" aria-hidden="true">
+                              <AlertCircle size={13} />
+                            </span>
+                            <span>กรุณากรอกรหัสนักศึกษาตรงนี้ก่อนนะ!</span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="login-field-block">
                         <label htmlFor="entry-name">
                           <span className="login-label-group">
                             <span className="login-step-chip">02</span>
-                            <span>ชื่อ–นามสกุล <span aria-hidden="true">*</span></span>
+                            <span>ชื่อ–นามสกุล</span>
                           </span>
-                          {nameValid && <i className="field-check" aria-hidden="true"><Check size={12} /></i>}
+                          <span
+                            className={`login-field-state ${nameValid ? 'is-ok' : validationError?.field === 'name' ? 'is-error' : ''}`}
+                            aria-hidden="true"
+                          >
+                            {nameValid ? '✓ กรอกแล้ว' : validationError?.field === 'name' ? '! กรอกก่อนนะ' : 'จำเป็น *'}
+                          </span>
                         </label>
-                        <div className={`login-input-wrap ${nameValid ? 'is-filled' : ''}`}>
+                        <div
+                          key={validationError?.field === 'name' ? `err-name-${validationError.nonce}` : 'name'}
+                          className={`login-input-wrap ${nameValid ? 'is-filled' : ''} ${focusedField === 'name' ? 'is-active' : ''} ${validationError?.field === 'name' ? 'is-error' : ''}`}
+                        >
                           <span className="login-field-badge login-field-badge--user" aria-hidden="true">
                             <User size={18} />
                           </span>
                           <input
+                            ref={nameInputRef}
                             id="entry-name"
                             name="name"
                             autoComplete="name"
                             required
                             maxLength={160}
                             pattern=".*\S.*"
+                            aria-invalid={validationError?.field === 'name' || undefined}
                             value={name}
-                            onChange={e => setName(e.target.value)}
-                            placeholder="กรอกชื่อ–นามสกุล"
+                            onFocus={() => handleFieldFocus('name')}
+                            onBlur={() => setFocusedField(prev => (prev === 'name' ? null : prev))}
+                            onChange={e => {
+                              setName(e.target.value);
+                              if (e.target.value.trim()) {
+                                setValidationError(prev => (prev?.field === 'name' ? null : prev));
+                              }
+                            }}
+                            placeholder="เช่น นางสาวใจดี รักพยาบาล"
                           />
                         </div>
+                        {validationError?.field === 'name' && (
+                          <div
+                            key={`toast-name-${validationError.nonce}`}
+                            className="login-game-toast"
+                            role="alert"
+                          >
+                            <span className="login-game-toast-badge" aria-hidden="true">
+                              <AlertCircle size={13} />
+                            </span>
+                            <span>กรุณากรอกชื่อ–นามสกุลตรงนี้ก่อนนะ!</span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="login-field-block">
                         <label htmlFor="entry-institution">
                           <span className="login-label-group">
-                            <span className="login-step-chip is-opt">OPT</span>
+                            <span className="login-step-chip is-opt">03</span>
                             <span>สถาบันการศึกษา / ชั้นปี</span>
                           </span>
-                          {institutionValid && <i className="field-check" aria-hidden="true"><Check size={12} /></i>}
+                          <span className={`login-field-state ${institutionValid ? 'is-ok' : 'is-opt'}`} aria-hidden="true">
+                            {institutionValid ? '✓ กรอกแล้ว' : 'ไม่บังคับ'}
+                          </span>
                         </label>
-                        <div className={`login-input-wrap ${institutionValid ? 'is-filled' : ''}`}>
+                        <div
+                          className={`login-input-wrap ${institutionValid ? 'is-filled' : ''} ${focusedField === 'institution' ? 'is-active' : ''}`}
+                        >
                           <span className="login-field-badge login-field-badge--school" aria-hidden="true">
                             <GraduationCap size={18} />
                           </span>
@@ -389,17 +691,13 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
                             autoComplete="organization"
                             maxLength={200}
                             value={institution}
+                            onFocus={() => handleFieldFocus('institution')}
+                            onBlur={() => setFocusedField(prev => (prev === 'institution' ? null : prev))}
                             onChange={e => setInstitution(e.target.value)}
                             placeholder="เช่น คณะพยาบาลศาสตร์ ชั้นปีที่ 3"
                           />
                         </div>
                       </div>
-                    </div>
-
-                    <div className="login-shift-tags" aria-hidden="true">
-                      <span><Stethoscope size={13} /> ซักประวัติ & ตรวจร่างกาย</span>
-                      <span><Activity size={13} /> 12-Lead EKG</span>
-                      <span><Syringe size={13} /> บริหารยา & กู้ชีพ</span>
                     </div>
 
                     <div className="login-footer-status">
@@ -414,13 +712,13 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
                         />
                       </svg>
                       <div className="login-footer-row">
-                        {isFormReady && (
-                          <span className="login-duty-stamp" aria-hidden="true">ON DUTY ✓</span>
-                        )}
+                        <span className={`login-duty-stamp ${isFormReady ? 'is-ready' : ''}`} aria-hidden="true">
+                          {isFormReady ? 'ON DUTY ✓' : 'QUEST 01'}
+                        </span>
                         <small className={isFormReady ? 'is-ready-hint' : ''}>
                           {isFormReady
                             ? 'พร้อมแล้ว! กดปุ่มหัวใจ Login →'
-                            : 'เริ่มด้วยแบบทดสอบก่อนเรียน แล้วเลือกเคสผู้ป่วย'}
+                            : 'Pre-Test → ใบความรู้ → ดูแล 2 เคสผู้ป่วย'}
                         </small>
                       </div>
                     </div>
