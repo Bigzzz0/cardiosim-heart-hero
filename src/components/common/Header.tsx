@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Heart, Volume2, VolumeX, UserCheck, RotateCcw, Activity } from 'lucide-react';
+import { Heart, Volume2, VolumeX, UserCheck, RotateCcw } from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { GameStage, StudentProfile } from '../../types/game';
 
@@ -9,6 +9,15 @@ interface HeaderProps {
   student: StudentProfile;
   onResetToLanding: () => void;
 }
+
+const STAGE_STEPS: { stage: GameStage; label: string }[] = [
+  { stage: 'PRETEST', label: 'Pre-Test' },
+  { stage: 'LEARNING_HUB', label: 'คลังความรู้' },
+  { stage: 'SCENARIO_SELECT', label: 'เลือกเคส' },
+  { stage: 'POSTTEST', label: 'Post-Test' },
+  { stage: 'RESULTS_DASHBOARD', label: 'สรุปผล' },
+  { stage: 'SURVEY', label: 'แบบประเมิน' },
+];
 
 export const Header: React.FC<HeaderProps> = ({
   currentStage,
@@ -38,9 +47,9 @@ export const Header: React.FC<HeaderProps> = ({
   const getStageTitle = (stage: GameStage): string => {
     switch (stage) {
       case 'LANDING': return 'หน้าหลัก';
-      case 'PRETEST': return 'แบบทดสอบก่อนเรียน (Pre-test)';
-      case 'LEARNING_HUB': return 'คลังความรู้ก่อนเริ่มสถานการณ์';
-      case 'SCENARIO_SELECT': return 'เลือกสถานการณ์ทางคลินิก';
+      case 'PRETEST': return 'Pre-Test · ประเมินความรู้ก่อนเข้าเวร';
+      case 'LEARNING_HUB': return 'คลังความรู้ประจำวอร์ด';
+      case 'SCENARIO_SELECT': return 'เลือกเคสผู้ป่วย';
       case 'MISSION_BRIEF': return 'บรีฟภารกิจการพยาบาล';
       case 'STAGE1_HANDOVER': return 'ภารกิจ 1: ข้อมูลผู้ป่วย & ISBAR';
       case 'STAGE2_ASSESSMENT': return 'ภารกิจ 2: ประเมินอาการ & ตรวจร่างกาย';
@@ -51,85 +60,99 @@ export const Header: React.FC<HeaderProps> = ({
       case 'STAGE7_IO_RECORD': return 'ภารกิจ 7: บันทึกสมดุลสารน้ำ I/O';
       case 'STAGE8_CRISIS_EVENT': return 'ภารกิจ 8: ภาวะวิกฤตฉุกเฉิน!';
       case 'STAGE9_DEBRIEF': return 'สรุปผลการพยาบาล (Debrief)';
-      case 'POSTTEST': return 'แบบทดสอบหลังเรียน (Post-test)';
-      case 'RESULTS_DASHBOARD': return 'สรุปผลการเรียนรู้ & เหรียญรางวัล';
-      case 'SURVEY': return 'แบบประเมินความพึงพอใจ & สถิติวิจัย';
+      case 'POSTTEST': return 'Post-Test · ทดสอบหลังจบภารกิจ';
+      case 'RESULTS_DASHBOARD': return 'Mission Clear · สรุปผล & เหรียญรางวัล';
+      case 'SURVEY': return 'บันทึกความพึงพอใจ & ส่งออกข้อมูล';
       default: return 'CardioSim';
     }
   };
 
-  return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-pink-100/80 px-4 py-3 shadow-sm">
-      <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-        {/* Logo & Brand (Matching PDF mockup with cute pink heart) */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 via-pink-500 to-rose-400 flex items-center justify-center shadow-md shadow-rose-200">
-            <Heart className="w-5 h-5 text-white fill-white animate-pulse" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 bg-clip-text text-transparent">
-                CardioSim:
-              </span>
-              <span className="text-xs bg-pink-100 text-rose-700 border border-pink-200 px-2.5 py-0.5 rounded-full font-bold">
-                Heart Hero
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 hidden sm:block">
-              เกมจำลองสถานการณ์เสมือนจริงในการดูแลผู้ป่วยโรคหัวใจ
-            </p>
-          </div>
-        </div>
+  const activeStepIdx = STAGE_STEPS.findIndex(item => item.stage === currentStage);
 
-        {/* Center: Stage title & Progress Bar (Desktop / Tablet) */}
-        {currentStage !== 'LANDING' && (
-          <div className="flex-1 max-w-md mx-2 hidden md:block">
-            <div className="flex justify-between items-center text-xs mb-1.5 font-medium">
-              <span className="text-slate-700 font-semibold truncate">{getStageTitle(currentStage)}</span>
-              <span className="font-bold font-mono text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-100">
+  return (
+    <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-1 pointer-events-none">
+      <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+        {/* Left HUD Pill: Brand + Current Quest */}
+        <div
+          className="pointer-events-auto flex items-center gap-3 min-w-0 px-3.5 sm:px-4 py-2 rounded-full bg-[#fffdf5] border-2 border-[#3f4b53]"
+          style={{
+            boxShadow: 'inset 0 0 0 3px #ffffff, inset 0 0 0 7px #9bd5ee, 0 4px 0 #3f4b5338'
+          }}
+        >
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-[#ff7cb4] to-[#e63e88] border-2 border-[#3f4b53] flex items-center justify-center shrink-0 shadow-[0_2px_0_#9f1f59]">
+            <Heart className="w-4 h-4 text-white fill-white" />
+          </div>
+
+          <div className="min-w-0 pr-1">
+            <div className="flex items-center gap-2">
+              <span className="font-extrabold text-sm sm:text-base text-[#173d5c] truncate">
+                {getStageTitle(currentStage)}
+              </span>
+              <span className="hidden sm:inline-block font-mono text-[11px] font-extrabold text-[#216c99] bg-[#e0f1fc] border border-[#9bd5ee] px-2 py-0.5 rounded-full shrink-0">
                 {progressPercent}%
               </span>
             </div>
-            <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200/80 relative">
-              <div
-                className="h-full bg-gradient-to-r from-rose-500 via-pink-500 to-rose-400 transition-all duration-500 ease-out rounded-full relative shadow-xs"
-                style={{ width: `${progressPercent}%` }}
-              >
-                <div className="absolute top-0 right-0 bottom-0 w-3 bg-white/70 rounded-full animate-pulse" />
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* Right: Sound, Student ID, Restart */}
-        <div className="flex items-center gap-2">
+            {activeStepIdx >= 0 && (
+              <div className="hidden md:flex items-center gap-1 mt-1" aria-label="ความคืบหน้าด่าน">
+                {STAGE_STEPS.map((step, idx) => (
+                  <span
+                    key={step.stage}
+                    title={step.label}
+                    className={`h-1.5 rounded-full transition-all ${
+                      idx < activeStepIdx
+                        ? 'w-4 bg-[#4aa3c8]'
+                        : idx === activeStepIdx
+                        ? 'w-7 bg-[#e63e88]'
+                        : 'w-3 bg-[#d5e7f1]'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right HUD Controls: Nurse ID Badge + Sound + Home */}
+        <div className="pointer-events-auto flex items-center gap-2 shrink-0">
           {student.studentId && (
-            <div className="hidden lg:flex items-center gap-1.5 bg-rose-50/80 border border-rose-100 px-3 py-1.5 rounded-xl text-xs text-rose-800">
-              <UserCheck className="w-3.5 h-3.5 text-rose-600" />
-              <span className="font-mono font-bold text-rose-700">{student.studentId}</span>
-              <span className="text-slate-500 truncate max-w-[120px]">({student.name})</span>
+            <div
+              className="hidden lg:flex items-center gap-2 bg-[#fffdf5] border-2 border-[#3f4b53] px-3.5 py-2 rounded-full text-xs text-[#173d5c]"
+              style={{
+                boxShadow: 'inset 0 0 0 2px #ffffff, inset 0 0 0 5px #9bd5ee, 0 4px 0 #3f4b5338'
+              }}
+            >
+              <UserCheck className="w-3.5 h-3.5 text-[#216c99]" />
+              <span className="font-mono font-extrabold text-[#216c99]">{student.studentId}</span>
+              <span className="text-[#456a84] font-semibold truncate max-w-[130px]">{student.name}</span>
             </div>
           )}
 
-          {/* Volume Control with Popover Slider */}
+          {/* Volume Control */}
           <div className="relative">
             <button
+              type="button"
               onClick={() => setShowVolumePopup(prev => !prev)}
               title={isMuted ? 'เปิดเสียง' : 'ระดับเสียง'}
-              className={`p-2.5 rounded-xl border transition-all ${
-                isMuted
-                  ? 'bg-slate-100 border-slate-200 text-slate-400 hover:text-slate-600'
-                  : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'
-              }`}
+              aria-label={isMuted ? 'เปิดเสียง' : 'ระดับเสียง'}
+              className="w-11 h-11 rounded-full border-2 border-[#3f4b53] bg-[#fffdf5] text-[#2b546f] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
+              style={{
+                boxShadow: 'inset 0 0 0 3px #ffffff, 0 4px 0 #3f4b5338'
+              }}
             >
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              {isMuted ? <VolumeX className="w-4 h-4 text-[#7d97a8]" /> : <Volume2 className="w-4 h-4" />}
             </button>
 
             {showVolumePopup && (
-              <div className="absolute top-full right-0 mt-2 p-3.5 bg-white border border-pink-100 rounded-2xl shadow-xl z-50 w-44">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-2">
-                  <span>ระดับเสียง</span>
-                  <span className="font-mono text-rose-600 font-bold">
+              <div
+                className="absolute top-full right-0 mt-2 p-3.5 bg-[#fffdf5] border-2 border-[#3f4b53] rounded-2xl z-50 w-48"
+                style={{
+                  boxShadow: 'inset 0 0 0 3px #ffffff, 0 6px 0 #3f4b5338'
+                }}
+              >
+                <div className="flex items-center justify-between text-[11px] font-bold text-[#173d5c] mb-2">
+                  <span>ระดับเสียงเกม</span>
+                  <span className="font-mono text-[#216c99] font-extrabold">
                     {isMuted ? '0%' : `${Math.round(volume * 100)}%`}
                   </span>
                 </div>
@@ -140,18 +163,20 @@ export const Header: React.FC<HeaderProps> = ({
                   step="0.05"
                   value={isMuted ? 0 : volume}
                   onChange={handleVolumeChange}
-                  className="w-full accent-rose-500 cursor-pointer h-1.5 bg-slate-100 rounded-lg"
+                  className="w-full accent-[#216c99] cursor-pointer h-1.5 bg-[#d9ebf5] rounded-lg"
                 />
-                <div className="mt-2.5 pt-2 border-t border-slate-100 flex justify-between">
+                <div className="mt-2.5 pt-2 border-t border-[#d8e8f2] flex justify-between">
                   <button
+                    type="button"
                     onClick={handleToggleSound}
-                    className="text-[10px] font-bold text-slate-500 hover:text-rose-600"
+                    className="text-[11px] font-bold text-[#216c99] hover:text-[#173d5c]"
                   >
                     {isMuted ? 'เปิดเสียง' : 'ปิดเสียงทั้งหมด'}
                   </button>
                   <button
+                    type="button"
                     onClick={() => setShowVolumePopup(false)}
-                    className="text-[10px] font-bold text-slate-400 hover:text-slate-700"
+                    className="text-[11px] font-bold text-[#5a798f] hover:text-[#173d5c]"
                   >
                     ปิด
                   </button>
@@ -160,27 +185,20 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          {currentStage !== 'LANDING' && (
-            <button
-              onClick={onResetToLanding}
-              title="กลับหน้าหลัก"
-              className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-all shadow-sm"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onResetToLanding}
+            title="กลับหน้าหลัก"
+            aria-label="กลับหน้าหลัก"
+            className="w-11 h-11 rounded-full border-2 border-[#3f4b53] bg-[#fffdf5] text-[#2b546f] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
+            style={{
+              boxShadow: 'inset 0 0 0 3px #ffffff, 0 4px 0 #3f4b5338'
+            }}
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
         </div>
       </div>
-
-      {/* Mobile Slim Progress Bar */}
-      {currentStage !== 'LANDING' && (
-        <div className="w-full bg-slate-100 h-1 md:hidden mt-2 -mb-3 overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-rose-400 via-pink-500 to-rose-500 transition-all duration-500 ease-out"
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
-      )}
     </header>
   );
 };

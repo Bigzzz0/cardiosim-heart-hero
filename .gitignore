@@ -30,6 +30,7 @@ dist-ssr
 # Local QA captures and rendered source-document previews
 /screenshots/
 /tmp/
+/.playwright-mcp/
 
 # Personal local work plan (not committed)
 /PERSONAL_WORK_PLAN.md

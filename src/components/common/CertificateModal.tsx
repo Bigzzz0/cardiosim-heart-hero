@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Award, Printer, X, Edit3 } from 'lucide-react';
 import { StudentProfile } from '../../types/game';
-import { ShinyButton } from '../ui/ShinyButton';
 import { ASSETS } from '../../constants/assets';
+import '../ui/supplied-documents.css';
 
 interface CertificateModalProps {
   isOpen: boolean;
@@ -50,7 +50,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   });
 
   return (
-    <div className="certificate-modal-overlay fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+    <div className="certificate-modal-overlay fixed inset-0 z-50 bg-[#142c3d]/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
       {/* Print-specific style injected into head */}
       <style>{`
         @media print {
@@ -105,12 +105,17 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
         }
       `}</style>
 
-      <div className="certificate-modal-card bg-slate-900 border border-slate-700/80 rounded-3xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl relative my-auto">
+      <div
+        className="certificate-modal-card bg-[#fffdf5] border-[3px] border-[#3f4b53] rounded-3xl max-w-4xl w-full p-4 sm:p-6 relative my-auto"
+        style={{
+          boxShadow: 'inset 0 0 0 4px #ffffff, inset 0 0 0 8px #9bd5ee, 0 10px 0 #3f4b5344, 0 24px 50px #0d243366'
+        }}
+      >
         {/* Top Control Bar */}
-        <div className="certificate-no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
-          <div className="flex items-center gap-2 text-white">
-            <Award className="w-5 h-5 text-amber-400" />
-            <h2 className="text-base sm:text-lg font-bold">
+        <div className="certificate-no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-[#d8eaf4]">
+          <div className="flex items-center gap-2 text-[#173d5c]">
+            <Award className="w-5 h-5 text-[#c4831b]" />
+            <h2 className="text-base sm:text-lg font-extrabold">
               พิมพ์ใบประกาศนียบัตร (Certificate of Achievement)
             </h2>
           </div>
@@ -118,41 +123,41 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             <button
               type="button"
               onClick={() => setIsEditing(!isEditing)}
-              className="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 text-xs font-medium hover:bg-slate-700 hover:text-white transition-colors flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-full border-2 border-[#7eb7d0] bg-[#edf7fc] text-[#173d5c] text-xs font-extrabold hover:bg-[#dff1fc] transition-colors flex items-center gap-1.5"
             >
-              <Edit3 className="w-3.5 h-3.5 text-amber-400" />
+              <Edit3 className="w-3.5 h-3.5 text-[#216c99]" />
               {isEditing ? 'เสร็จสิ้นการแก้ไข' : 'แก้ไขชื่อผู้เรียน'}
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition-colors"
+              className="w-9 h-9 rounded-full border-2 border-[#3f4b53] bg-[#fffdf5] text-[#2e5975] hover:bg-[#edf7fc] flex items-center justify-center transition-colors"
               title="ปิดหน้าต่าง"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         {/* Quick Edit Fields (if editing) */}
         {isEditing && (
-          <div className="certificate-no-print bg-slate-800/90 border border-amber-500/30 rounded-2xl p-4 my-4 animate-in fade-in duration-150">
-            <p className="text-xs text-amber-300 font-semibold mb-3 flex items-center gap-1.5">
+          <div className="certificate-no-print bg-[#f1f8fd] border-2 border-[#8eb6cf] rounded-2xl p-4 my-4 animate-in fade-in duration-150">
+            <p className="text-xs text-[#216c99] font-extrabold mb-3 flex items-center gap-1.5">
               <Edit3 className="w-4 h-4" /> ปรับแต่งข้อมูลสำหรับแสดงบนใบประกาศ (พิมพ์ได้ทันที):
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">ชื่อ–นามสกุล</label>
+                <label className="text-[11px] text-[#4a6c85] font-bold block mb-1">ชื่อ–นามสกุล</label>
                 <input
                   type="text"
                   value={editableStudent.name}
                   onChange={(e) => setEditableStudent({ ...editableStudent, name: e.target.value })}
                   placeholder="เช่น พว. ณัฐชา พงษ์ไพศาล"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                  className="w-full bg-[#fffdf8] border-2 border-[#8eb6cf] rounded-xl px-3 py-1.5 text-xs text-[#173d5c] focus:outline-none focus:border-[#216c99]"
                 />
               </div>
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">รหัสนักศึกษา</label>
+                <label className="text-[11px] text-[#4a6c85] font-bold block mb-1">รหัสนักศึกษา</label>
                 <input
                   type="text"
                   value={editableStudent.studentId}
@@ -160,11 +165,11 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                     setEditableStudent({ ...editableStudent, studentId: e.target.value })
                   }
                   placeholder="เช่น 66010204"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                  className="w-full bg-[#fffdf8] border-2 border-[#8eb6cf] rounded-xl px-3 py-1.5 text-xs text-[#173d5c] focus:outline-none focus:border-[#216c99]"
                 />
               </div>
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">สถาบัน / คณะ</label>
+                <label className="text-[11px] text-[#4a6c85] font-bold block mb-1">สถาบัน / คณะ</label>
                 <input
                   type="text"
                   value={editableStudent.institution}
@@ -172,7 +177,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                     setEditableStudent({ ...editableStudent, institution: e.target.value })
                   }
                   placeholder="เช่น คณะพยาบาลศาสตร์ มหาวิทยาลัยขอนแก่น"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                  className="w-full bg-[#fffdf8] border-2 border-[#8eb6cf] rounded-xl px-3 py-1.5 text-xs text-[#173d5c] focus:outline-none focus:border-[#216c99]"
                 />
               </div>
             </div>
@@ -274,27 +279,27 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
         </div>
 
         {/* Bottom Actions Bar */}
-        <div className="certificate-no-print flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
-          <div className="text-xs text-slate-400">
-            💡 กดปุ่มเพื่อสั่งพิมพ์ลงกระดาษจริง หรือเลือก{' '}
-            <span className="text-amber-300 font-semibold">&quot;Save as PDF&quot;</span> ในเบราว์เซอร์
+        <div className="certificate-no-print flex flex-wrap items-center justify-between gap-3 pt-3 border-t-2 border-[#d8eaf4]">
+          <div className="text-xs text-[#4a6c85] font-semibold">
+            กดปุ่มเพื่อสั่งพิมพ์ลงกระดาษจริง หรือเลือก{' '}
+            <span className="text-[#216c99] font-extrabold">&quot;Save as PDF&quot;</span> ในเบราว์เซอร์
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-800 transition-colors"
+              className="game-action-btn game-action-btn--secondary"
             >
               ปิด
             </button>
-            <ShinyButton
+            <button
+              type="button"
               onClick={handlePrint}
-              variant="primary"
-              size="sm"
-              icon={<Printer className="w-4 h-4" />}
+              className="game-action-btn game-action-btn--success"
             >
-              พิมพ์ใบประกาศนียบัตร (Print / PDF)
-            </ShinyButton>
+              <Printer className="w-4 h-4" />
+              <span>พิมพ์ใบประกาศนียบัตร (Print / PDF)</span>
+            </button>
           </div>
         </div>
       </div>

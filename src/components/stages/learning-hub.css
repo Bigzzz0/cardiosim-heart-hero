@@ -1,55 +1,58 @@
-.learning-hub {max-width:1200px;margin:auto;padding:30px 20px 40px;color:#294c62;}
-.knowledge-intro {display:flex;align-items:center;gap:20px;padding:22px;background:#fff;border:1px solid #b8cfe0;border-radius:20px;}
+.learning-hub {max-width:1200px;margin:auto;padding:24px 20px 40px;color:#173d5c;}
+.knowledge-intro {display:flex;align-items:center;gap:20px;padding:20px 24px;background:#fffdf5;border:2px solid #3f4b53;border-radius:24px;box-shadow:inset 0 0 0 4px #ffffff,inset 0 0 0 8px #9bd5ee,0 5px 0 #3f4b5336;}
 .knowledge-intro .document-art {width:66px;height:80px;}
-.knowledge-eyebrow {font-size:12px;font-weight:700;letter-spacing:.3px;color:#5a7c99;}
-.knowledge-intro h2 {font-size:26px;font-weight:800;margin:5px 0;}
-.knowledge-intro p,.knowledge-next p {font-size:14px;line-height:1.7;color:#526f83;}
-.knowledge-progress {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;margin:20px 0;font-size:14px;}
-.knowledge-progress strong {margin-left:8px;}
-.knowledge-progress progress {display:block;width:100%;height:12px;accent-color:#5389b6;}
-.knowledge-progress progress {border:0;border-radius:8px;overflow:hidden;background:#dbe6ee;}
-.knowledge-progress progress::-webkit-progress-bar {background:#dbe6ee;border-radius:8px;}
-.knowledge-progress progress::-webkit-progress-value {background:#5389b6;border-radius:8px;}
-.knowledge-progress progress::-moz-progress-bar {background:#5389b6;border-radius:8px;}
+.knowledge-eyebrow {display:inline-block;padding:2px 10px;border-radius:999px;background:#e0f1fc;border:1px solid #9bd5ee;font-size:12px;font-weight:800;letter-spacing:.2px;color:#216c99;}
+.knowledge-intro h2 {font-size:25px;font-weight:800;margin:6px 0 4px;color:#173d5c;}
+.knowledge-intro p,.knowledge-next p {font-size:14px;line-height:1.7;color:#476982;}
+.knowledge-progress {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;margin:20px 0;padding:12px 18px;background:#fffdf5;border:2px solid #7eb7d0;border-radius:999px;box-shadow:0 3px 0 #8fb7d4;font-size:14px;font-weight:700;}
+.knowledge-progress strong {margin-left:8px;color:#216c99;}
+.knowledge-progress progress {display:block;width:100%;height:14px;accent-color:#4aa3c8;}
+.knowledge-progress progress {border:2px solid #7eb7d0;border-radius:999px;overflow:hidden;background:#e4f1f8;}
+.knowledge-progress progress::-webkit-progress-bar {background:#e4f1f8;border-radius:999px;}
+.knowledge-progress progress::-webkit-progress-value {background:linear-gradient(90deg,#4aa3c8,#6dc4e3);border-radius:999px;}
+.knowledge-progress progress::-moz-progress-bar {background:#4aa3c8;border-radius:999px;}
 .knowledge-layout {display:grid;grid-template-columns:minmax(250px, .85fr) minmax(0,1.6fr);align-items:start;gap:22px;}
 .knowledge-topics {display:grid;gap:10px;}
-.knowledge-topics button {display:flex;gap:12px;align-items:flex-start;width:100%;min-height:72px;padding:14px;text-align:left;color:#365771;background:#fff;border:1px solid #bdd1df;border-radius:14px;font-size:14px;line-height:1.6;}
-.knowledge-topics button[aria-pressed=true] {border:2px solid #5287b1;padding:13px;background:#e9f3fc;box-shadow:0 3px 0 #c4d9e9;}
-.knowledge-topic-number {display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:9px;color:#416d93;background:#e1edf6;font-weight:800;}
-.knowledge-topics small {display:block;color:#59758a;margin-top:5px;font-size:12px;}
-.knowledge-sheet {position:relative;min-width:0;padding:24px 28px;border:2px solid #8eb1ce;border-top:12px solid #7ea6dc;border-radius:18px;background:#fffef8;box-shadow:0 6px 0 #c4d6e6,0 12px 25px #35557014;}
-.knowledge-sheet:before {content:'';position:absolute;top:0;left:calc(50% - 45px);width:90px;height:11px;border:1px solid #8597a9;border-radius:0 0 7px 7px;background:linear-gradient(#edf0f4,#bac4d2);}
-.knowledge-sheet-heading {display:flex;align-items:center;gap:12px;margin-bottom:18px;}
-.knowledge-sheet-heading .document-art {width:34px;height:44px;}
-.knowledge-sheet h3 {font-size:21px;font-weight:800;line-height:1.65;overflow-wrap:anywhere;}
-.knowledge-sheet h3 {scroll-margin-top:90px;}
-.knowledge-sheet section {margin-top:24px;}
-.knowledge-sheet h4 {display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin-bottom:10px;}
-.knowledge-sheet p,.knowledge-sheet li {font-size:16px;line-height:1.9;overflow-wrap:anywhere;}
+.knowledge-topics button {display:flex;gap:12px;align-items:flex-start;width:100%;min-height:72px;padding:14px;text-align:left;color:#254c68;background:#fffdf5;border:2px solid #8eb6cf;border-radius:16px;box-shadow:0 3px 0 #a9c7db;font-size:14px;font-weight:700;line-height:1.55;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease;}
+.knowledge-topics button:hover {transform:translateY(-1px);background:#ffffff;}
+.knowledge-topics button[aria-pressed=true] {border:2px solid #216c99;background:#dff1fc;box-shadow:0 4px 0 #7aa9c4;transform:translateX(4px);}
+.knowledge-topic-number {display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border-radius:10px;border:1.5px solid #88b5d2;color:#216c99;background:#e6f3fb;font-weight:800;}
+.knowledge-topics small {display:block;color:#527289;margin-top:4px;font-size:12px;font-weight:600;}
+.knowledge-sheet {position:relative;min-width:0;padding:28px;border:8px solid #2b589c;border-top-width:22px;border-radius:22px;background:#fffdf7;box-shadow:0 7px 0 #7fa7c7,0 16px 28px #173d5c1e;}
+.knowledge-sheet:before {content:'';position:absolute;top:-31px;left:calc(50% - 52px);width:104px;height:24px;border:2px solid #6c7e8e;border-radius:8px;background:linear-gradient(#f1f5f8,#aebdca,#eef3f6);box-shadow:0 3px 0 #3f4b5330;}
+.knowledge-sheet-heading {display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.knowledge-sheet-heading .document-art {width:36px;height:46px;}
+.knowledge-sheet h3 {font-size:21px;font-weight:800;line-height:1.55;overflow-wrap:anywhere;scroll-margin-top:90px;color:#14395b;}
+.knowledge-sheet section {margin-top:22px;}
+.knowledge-sheet h4 {display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin-bottom:10px;color:#216c99;}
+.knowledge-sheet p,.knowledge-sheet li {font-size:15.5px;line-height:1.85;overflow-wrap:anywhere;}
 .knowledge-sheet ul {list-style:disc;padding-left:24px;}
 .knowledge-sheet li+li {margin-top:8px;}
-.knowledge-sheet .knowledge-source-note {font-size:12px;line-height:1.7;color:#617789;border-top:1px solid #d1dce5;padding-top:14px;margin-top:24px;}
+.knowledge-sheet .knowledge-source-note {font-size:12px;line-height:1.7;color:#5e7b90;border-top:1px solid #d1dce5;padding-top:14px;margin-top:24px;}
 .learning-hub button {min-height:44px;cursor:pointer;}
-.learning-hub button:focus-visible {outline:3px solid #2d769f;outline-offset:3px;}
-.knowledge-review-button {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border:1px solid #7ca6c7;border-radius:12px;background:#e8f2fc;color:#305e80;font-size:14px;font-weight:700;margin-top:18px;}
-.knowledge-review-button[aria-pressed=true] {background:#e5f2e9;border-color:#7ba88c;color:#34634a;}
+.learning-hub button:focus-visible {outline:3px solid #164e82;outline-offset:3px;}
+.knowledge-review-button {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border:2px solid #3f4b53;border-radius:999px;background:linear-gradient(180deg,#eef9ff 0%,#b5e2f7 100%);color:#153e65;box-shadow:0 4px 0 #6c9db9;font-size:14px;font-weight:800;margin-top:18px;transition:transform .12s ease;}
+.knowledge-review-button:active {transform:translateY(2px);}
+.knowledge-review-button[aria-pressed=true] {background:linear-gradient(180deg,#eef9f1 0%,#b8e4c7 100%);border-color:#2c6648;color:#1f5238;box-shadow:0 4px 0 #79b18f;}
 .knowledge-pagination {display:flex;justify-content:space-between;gap:8px;margin-top:14px;}
-.knowledge-pagination button {display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid #c1d3df;background:#fff;color:#3d6380;font-size:13px;}
-.knowledge-pagination button:disabled {opacity:.4;cursor:default;}
-.knowledge-next {display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:30px;padding:20px;border:1px solid #b3cddd;border-radius:16px;background:#f3f9fd;}
-.knowledge-next button {display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:#406f96;color:white;font-size:14px;font-weight:700;padding:12px 18px;}
+.knowledge-pagination button {display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:2px solid #8eb6cf;background:#fff;color:#245271;font-size:13px;font-weight:700;box-shadow:0 2px 0 #b2cede;}
+.knowledge-pagination button:disabled {opacity:.4;cursor:default;box-shadow:none;}
+.knowledge-next {display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:26px;padding:18px 22px;border:2px solid #3f4b53;border-radius:22px;background:#fffdf5;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 7px #9bd5ee,0 5px 0 #3f4b5336;}
+.knowledge-next button {display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid #3f4b53;border-radius:999px;background:linear-gradient(180deg,#ff8ac4 0%,#eb4f9d 100%);color:white;font-size:14px;font-weight:800;padding:12px 22px;box-shadow:0 4px 0 #a82e6d;transition:transform .12s ease;}
+.knowledge-next button:hover {transform:translateY(-1px);}
+.knowledge-next button:active {transform:translateY(2px);}
 @media(max-width:760px) {
- .learning-hub {padding:20px 12px 30px;}
+ .learning-hub {padding:16px 12px 28px;}
  .knowledge-intro {padding:16px;gap:12px;}
  .knowledge-intro .document-art {width:42px;height:56px;}
- .knowledge-intro h2 {font-size:21px;}
- .knowledge-progress {grid-template-columns:1fr auto;gap:9px;}
+ .knowledge-intro h2 {font-size:20px;}
+ .knowledge-progress {grid-template-columns:1fr auto;gap:9px;border-radius:18px;}
  .knowledge-progress progress {grid-column:1;grid-row:2;}
  .knowledge-progress>span {grid-column:2;grid-row:2;}
  .knowledge-layout {grid-template-columns:1fr;gap:18px;}
  .knowledge-topics {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
  .knowledge-topics button {padding:10px;gap:7px;font-size:12px;}
- .knowledge-topics button[aria-pressed=true] {padding:9px;}
+ .knowledge-topics button[aria-pressed=true] {transform:none;}
  .knowledge-topic-number {width:24px;height:26px;font-size:12px;}
  .knowledge-topics small {font-size:10px;}
  .knowledge-sheet {padding:20px 16px;}

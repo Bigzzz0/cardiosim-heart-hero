@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Award, CheckCircle2, ChevronRight, TrendingUp, Trophy, Star, ShieldCheck, Heart, FileSpreadsheet, Printer, Activity, Sparkles } from 'lucide-react';
+import { Award, ChevronRight, TrendingUp, Trophy, Star, Printer, ShieldCheck } from 'lucide-react';
 import { calculateHakeGain } from '../../services/researchExporter';
 import { StudentProfile, NCJMMCompetencyScore } from '../../types/game';
 import { CertificateModal } from '../common/CertificateModal';
-import { SpotlightCard } from '../ui/SpotlightCard';
-import { ShinyButton } from '../ui/ShinyButton';
 import { AnimatedCounter } from '../ui/AnimatedCounter';
-import { PulseBadge } from '../ui/PulseBadge';
+import { ASSETS } from '../../constants/assets';
+import '../ui/supplied-documents.css';
 import confetti from 'canvas-confetti';
 
 interface Stage15ResultsProps {
@@ -43,12 +42,11 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
         spread: 90,
         origin: { y: 0.5 }
       });
-    } catch (e) {
+    } catch {
       // ignore
     }
   }, []);
 
-  // Calculate coordinates for 6-axis SVG Radar Chart
   const center = 150;
   const maxR = 105;
   const axes = [
@@ -75,111 +73,124 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
     })
     .join(' ');
 
+  const milestones = [
+    'ทักษะการซักประวัติและรับเวร ISBAR',
+    'ทักษะการตรวจร่างกายและฟังเสียงปอด Crepitation',
+    'การบริหารยาขับปัสสาวะและความปลอดภัย 6 Rights',
+    'การคำนวณสมดุลสารน้ำ Intake/Output (-200 mL)',
+    'การแก้ไขภาวะวิกฤตน้ำท่วมปอดและ SVT ฉุกเฉิน'
+  ];
+
   return (
-    <div className="max-w-4xl mx-auto p-4 py-8">
-      {/* Top Banner Trophy Celebration with SpotlightCard */}
-      <SpotlightCard
-        className="p-6 sm:p-9 mb-8 shadow-xl text-center border-pink-200"
-        spotlightColor="rgba(244, 63, 94, 0.15)"
-      >
-        <div className="inline-flex items-center gap-2 bg-amber-50 text-amber-800 border border-amber-200 px-4 py-1.5 rounded-full text-xs font-bold mb-4 shadow-sm">
-          <Trophy className="w-4 h-4 text-amber-500" />
-          <span>MISSION COMPLETED 100% (เสร็จสิ้นภารกิจ คุณเก่งมาก)</span>
-        </div>
+    <div className="supplied-quiz max-w-4xl mx-auto p-4 py-6">
+      {/* Top Mission Clear Celebration Stage */}
+      <div className="quiz-banner p-6 sm:p-8 mb-6 overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-4 flex justify-center">
+            <div className="relative flex flex-col items-center">
+              <div className="w-40 h-44 rounded-3xl border-2 border-[#3f4b53] bg-gradient-to-b from-[#e4f5fd] to-[#c4e7f9] overflow-hidden shadow-[0_5px_0_#7ba9c4] flex items-end justify-center pt-3">
+                <img
+                  src={ASSETS.props.nurseCharacter}
+                  alt="Nurse Hero"
+                  className="h-40 w-auto object-contain select-none"
+                  draggable={false}
+                />
+              </div>
+              <span className=" -mt-3 px-4 py-1 rounded-full bg-[#edbd6d] border-2 border-[#3f4b53] text-[#173d5c] text-xs font-extrabold shadow-[0_3px_0_#9b7638]">
+                RANK S · 100% CLEAR
+              </span>
+            </div>
+          </div>
 
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-800 tracking-tight">
-          ขอแสดงความยินดี! คุณคือ{' '}
-          <span className="bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 bg-clip-text text-transparent">
-            Nurse Hero
-          </span>
-        </h2>
-        <p className="text-sm text-slate-500 max-w-lg mx-auto mt-2">
-          คุณผ่านการจำลองสถานการณ์การดูแลผู้ป่วยโรคหัวใจครบทุกขั้นตอน และบรรลุเป้าหมายการเรียนรู้ทางการพยาบาล
-        </p>
+          <div className="md:col-span-8 text-center md:text-left">
+            <div className="inline-flex items-center gap-2 bg-[#fff6dd] text-[#7a5414] border-2 border-[#edbd6d] px-3.5 py-1 rounded-full text-xs font-extrabold mb-3">
+              <Trophy className="w-4 h-4 text-[#c4831b]" />
+              <span>MISSION COMPLETED · เสร็จสิ้นภารกิจ</span>
+            </div>
 
-        {/* 100% Completion Badge with Pulse Glow */}
-        <div className="flex justify-center mt-6">
-          <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-rose-500 via-pink-500 to-rose-400 p-1.5 shadow-xl shadow-rose-200 animate-pulse-subtle">
-            <div className="w-full h-full bg-white rounded-full flex flex-col items-center justify-center">
-              <span className="text-3xl font-black font-mono text-rose-600">100%</span>
-              <span className="text-[11px] text-slate-600 font-bold uppercase tracking-wider">ภารกิจสำเร็จ</span>
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#173d5c] tracking-tight">
+              ขอแสดงความยินดี! คุณคือ{' '}
+              <span className="text-[#e63e88]">Nurse Hero</span>
+            </h2>
+            <p className="text-sm text-[#496b84] mt-2 leading-relaxed">
+              คุณผ่านการจำลองสถานการณ์การดูแลผู้ป่วยโรคหัวใจครบทุกขั้นตอน และบรรลุเป้าหมายการเรียนรู้ทางการพยาบาล
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center md:justify-start gap-3">
+              <button
+                type="button"
+                onClick={() => setShowCertificate(true)}
+                className="game-action-btn game-action-btn--success"
+              >
+                <Printer className="w-4 h-4" />
+                <span>รับใบประกาศนียบัตร (Nurse Hero Certificate)</span>
+              </button>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Certificate ShinyButton */}
-        <div className="mt-6 flex justify-center">
-          <ShinyButton
-            onClick={() => setShowCertificate(true)}
-            variant="primary"
-            size="lg"
-            icon={<Printer className="w-4 h-4" />}
-          >
-            รับใบประกาศนียบัตร (Nurse Hero Certificate)
-          </ShinyButton>
-        </div>
-      </SpotlightCard>
-
-      {/* Pre-test vs Post-test Learning Gain Card */}
-      <SpotlightCard
-        className="p-6 sm:p-8 shadow-xl mb-6 border-pink-100"
-        spotlightColor="rgba(20, 184, 166, 0.12)"
-      >
-        <h3 className="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-rose-500" />
+      {/* Stat Plaques & Skill Hexagon Clipboard */}
+      <div className="quiz-paper p-6 sm:p-8 mb-6 mt-4">
+        <h3 className="text-base font-extrabold text-[#173d5c] mb-4 flex items-center gap-2">
+          <TrendingUp className="w-5 h-5 text-[#216c99]" />
           <span>ผลสัมฤทธิ์ทางการเรียนรู้ (Learning Gain Evaluation)</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center">
-            <span className="text-xs text-slate-500 font-semibold">คะแนนก่อนเรียน (Pre-test)</span>
-            <p className="text-3xl font-black font-mono text-slate-700 mt-2">
-              <AnimatedCounter value={preScore} durationMs={800} /> <span className="text-sm text-slate-400 font-normal">/ 10</span>
+          <div className="bg-[#f2f9fd] p-4 rounded-2xl border-2 border-[#9ecbe2] shadow-[0_3px_0_#b2d2e5] text-center">
+            <span className="text-xs text-[#4b6d85] font-bold">คะแนนก่อนเรียน (Pre-test)</span>
+            <p className="text-3xl font-black font-mono text-[#173d5c] mt-2">
+              <AnimatedCounter value={preScore} durationMs={800} />{' '}
+              <span className="text-sm text-[#6a899e] font-bold">/ 10</span>
             </p>
           </div>
 
-          <div className="bg-rose-50/70 p-4 rounded-2xl border border-rose-200 text-center">
-            <span className="text-xs text-rose-700 font-bold">คะแนนหลังเรียน (Post-test)</span>
-            <p className="text-3xl font-black font-mono text-rose-600 mt-2">
-              <AnimatedCounter value={postScore} durationMs={1000} /> <span className="text-sm text-rose-400 font-normal">/ 10</span>
+          <div className="bg-[#e5f5ec] p-4 rounded-2xl border-2 border-[#7eb79c] shadow-[0_3px_0_#99c8b1] text-center">
+            <span className="text-xs text-[#236246] font-extrabold">คะแนนหลังเรียน (Post-test)</span>
+            <p className="text-3xl font-black font-mono text-[#1f6c4a] mt-2">
+              <AnimatedCounter value={postScore} durationMs={1000} />{' '}
+              <span className="text-sm text-[#4e8f71] font-bold">/ 10</span>
             </p>
             {scoreDiff > 0 && (
-              <span className="text-xs text-emerald-600 font-mono font-bold">
+              <span className="text-xs text-[#1f6c4a] font-mono font-extrabold">
                 +{scoreDiff} คะแนน ({Math.round((scoreDiff / 10) * 100)}%)
               </span>
             )}
           </div>
 
-          <div className="bg-pink-50/70 p-4 rounded-2xl border border-pink-200 text-center">
-            <span className="text-xs text-pink-700 font-bold">Normalized Gain (&lt;g&gt;)</span>
-            <p className="text-3xl font-black font-mono text-pink-600 mt-2">
+          <div className="bg-[#fff8e4] p-4 rounded-2xl border-2 border-[#e3b96d] shadow-[0_3px_0_#d7b272] text-center">
+            <span className="text-xs text-[#7c5514] font-extrabold">Normalized Gain (&lt;g&gt;)</span>
+            <p className="text-3xl font-black font-mono text-[#a36a14] mt-2">
               <AnimatedCounter value={gain} durationMs={1200} formatter={(val) => val.toFixed(2)} />
             </p>
-            <span className="text-[10px] text-slate-500 font-medium">
+            <span className="text-[11px] text-[#7c5514] font-bold">
               {gain >= 0.7 ? 'ระดับสูง (High Gain)' : gain >= 0.3 ? 'ระดับปานกลาง (Medium Gain)' : 'ระดับเริ่มต้น'}
             </span>
           </div>
         </div>
 
-        {/* NCJMM 6-Dimensional Radar Chart */}
-        <div className="border border-slate-200 rounded-3xl p-5 bg-slate-50/50 mb-6">
+        {/* NCJMM 6-Dimensional Skill Hexagon */}
+        <div className="border-2 border-[#9ecbe2] rounded-2xl p-5 bg-[#f4fafe] mb-6">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 mb-4">
             <div>
-              <span className="text-xs font-bold text-rose-600 uppercase tracking-wider">
+              <span className="text-xs font-extrabold text-[#216c99] uppercase tracking-wider">
                 NCSBN Clinical Judgment Measurement Model (NCJMM)
               </span>
-              <h4 className="text-sm sm:text-base font-extrabold text-slate-800">
-                ประเมินสมรรถนะการตัดสินใจทางคลินิก 6 มิติ (Competency Radar Chart)
+              <h4 className="text-sm sm:text-base font-extrabold text-[#173d5c]">
+                แผนผังสมรรถนะการตัดสินใจทางคลินิก 6 มิติ (Skill Hexagon)
               </h4>
             </div>
-            <PulseBadge status="stable" text="Overall Score: 90.8%" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e5f5ec] border border-[#7eb79c] text-[#1f6c4a] text-xs font-extrabold">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Overall Score: 90.8%
+            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-            {/* SVG Radar Spider Chart (7 cols) */}
+            {/* SVG Skill Hexagon (7 cols) */}
             <div className="md:col-span-7 flex justify-center">
               <svg width="300" height="300" viewBox="0 0 300 300" className="overflow-visible">
-                {/* Background Concentric Webs (25%, 50%, 75%, 100%) */}
                 {[0.25, 0.5, 0.75, 1.0].map((step, sIdx) => {
                   const pts = axes.map((_, i) => {
                     const { x, y } = getCoordinates(i, step * 100);
@@ -189,14 +200,13 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
                     <polygon
                       key={sIdx}
                       points={pts}
-                      fill={sIdx === 3 ? 'rgba(255, 255, 255, 0.8)' : 'none'}
-                      stroke="#e2e8f0"
-                      strokeWidth="1"
+                      fill={sIdx === 3 ? '#fffdf5' : 'none'}
+                      stroke="#b6d4e5"
+                      strokeWidth="1.5"
                     />
                   );
                 })}
 
-                {/* 6 Radiating Axes */}
                 {axes.map((_, i) => {
                   const { x, y } = getCoordinates(i, 100);
                   return (
@@ -206,22 +216,20 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
                       y1={center}
                       x2={x}
                       y2={y}
-                      stroke="#cbd5e1"
-                      strokeWidth="1"
-                      strokeDasharray="2 2"
+                      stroke="#9fc5dc"
+                      strokeWidth="1.2"
+                      strokeDasharray="3 3"
                     />
                   );
                 })}
 
-                {/* User Score Filled Polygon */}
                 <polygon
                   points={radarPoints}
-                  fill="rgba(244, 63, 94, 0.25)"
-                  stroke="#e11d48"
+                  fill="rgba(74, 163, 200, 0.32)"
+                  stroke="#216c99"
                   strokeWidth="2.5"
                 />
 
-                {/* Data Points */}
                 {axes.map((axis, i) => {
                   const { x, y } = getCoordinates(i, axis.value);
                   return (
@@ -229,15 +237,14 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
                       key={i}
                       cx={x}
                       cy={y}
-                      r="4.5"
-                      fill="#be123c"
-                      stroke="#ffffff"
+                      r="5"
+                      fill="#edbd6d"
+                      stroke="#173d5c"
                       strokeWidth="2"
                     />
                   );
                 })}
 
-                {/* Labels */}
                 {axes.map((axis, i) => {
                   const { x, y } = getCoordinates(i, 120);
                   const isTop = i === 0;
@@ -251,7 +258,7 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
                       textAnchor={isTop || isBottom ? 'middle' : isRight ? 'start' : 'end'}
                       fontSize="9.5"
                       fontWeight="bold"
-                      fill="#334155"
+                      fill="#173d5c"
                       fontFamily="Prompt"
                     >
                       {axis.label} ({axis.value}%)
@@ -261,17 +268,17 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
               </svg>
             </div>
 
-            {/* Right: Competency Breakdown List (5 cols) */}
+            {/* Right: Competency Breakdown Bars (5 cols) */}
             <div className="md:col-span-5 space-y-2.5">
               {axes.map((axis, i) => (
-                <div key={i} className="bg-white p-2.5 rounded-xl border border-slate-200">
+                <div key={i} className="bg-[#fffdf5] p-2.5 rounded-xl border-2 border-[#b6d4e5]">
                   <div className="flex justify-between items-center text-xs mb-1">
-                    <span className="text-slate-700 font-semibold">{axis.label}</span>
-                    <span className="font-mono font-bold text-rose-600">{axis.value}%</span>
+                    <span className="text-[#173d5c] font-bold">{axis.label}</span>
+                    <span className="font-mono font-extrabold text-[#216c99]">{axis.value}%</span>
                   </div>
-                  <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-[#e3f1f8] h-2 rounded-full overflow-hidden border border-[#b6d4e5]">
                     <div
-                      className="bg-gradient-to-r from-rose-400 to-pink-500 h-full rounded-full transition-all duration-700"
+                      className="bg-gradient-to-r from-[#4aa3c8] to-[#216c99] h-full rounded-full transition-all duration-700"
                       style={{ width: `${axis.value}%` }}
                     />
                   </div>
@@ -281,54 +288,31 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
           </div>
         </div>
 
-        {/* Milestone Badges List */}
-        <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-          <Award className="w-4 h-4 text-amber-500" />
-          <span>ทักษะคลินิกที่ผ่านการทดสอบ (Clinical Mastery Milestones)</span>
+        {/* Unlocked Clinical Badges */}
+        <h4 className="text-xs font-extrabold text-[#216c99] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+          <Award className="w-4 h-4 text-[#c4831b]" />
+          <span>เหรียญทักษะคลินิกที่ปลดล็อก (Unlocked Clinical Badges)</span>
         </h4>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div className="flex items-center gap-3">
-              <Star className="w-4 h-4 text-amber-500" />
-              <span className="text-xs sm:text-sm text-slate-700 font-semibold">ทักษะการซักประวัติและรับเวร ISBAR</span>
+          {milestones.map(label => (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#f5fbff] border-2 border-[#b6d4e5]"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-full bg-[#fff5d9] border border-[#edbd6d] flex items-center justify-center shrink-0">
+                  <Star className="w-3.5 h-3.5 text-[#c4831b] fill-[#edbd6d]" />
+                </div>
+                <span className="text-xs sm:text-sm text-[#173d5c] font-bold leading-snug">{label}</span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#e5f5ec] border border-[#7eb79c] text-[#1f6c4a] text-[11px] font-extrabold shrink-0">
+                ผ่านเกณฑ์
+              </span>
             </div>
-            <PulseBadge status="stable" text="ผ่านเกณฑ์" />
-          </div>
-
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div className="flex items-center gap-3">
-              <Star className="w-4 h-4 text-amber-500" />
-              <span className="text-xs sm:text-sm text-slate-700 font-semibold">ทักษะการตรวจร่างกายและฟังเสียงปอด Crepitation</span>
-            </div>
-            <PulseBadge status="stable" text="ผ่านเกณฑ์" />
-          </div>
-
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div className="flex items-center gap-3">
-              <Star className="w-4 h-4 text-amber-500" />
-              <span className="text-xs sm:text-sm text-slate-700 font-semibold">การบริหารยาขับปัสสาวะและความปลอดภัย 6 Rights</span>
-            </div>
-            <PulseBadge status="stable" text="ผ่านเกณฑ์" />
-          </div>
-
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div className="flex items-center gap-3">
-              <Star className="w-4 h-4 text-amber-500" />
-              <span className="text-xs sm:text-sm text-slate-700 font-semibold">การคำนวณสมดุลสารน้ำ Intake/Output (-200 mL)</span>
-            </div>
-            <PulseBadge status="stable" text="ผ่านเกณฑ์" />
-          </div>
-
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div className="flex items-center gap-3">
-              <Star className="w-4 h-4 text-amber-500" />
-              <span className="text-xs sm:text-sm text-slate-700 font-semibold">การแก้ไขภาวะวิกฤตน้ำท่วมปอดและ SVT ฉุกเฉิน</span>
-            </div>
-            <PulseBadge status="stable" text="ผ่านเกณฑ์" />
-          </div>
+          ))}
         </div>
-      </SpotlightCard>
+      </div>
 
       {/* Certificate Modal */}
       <CertificateModal
@@ -342,15 +326,14 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
 
       {/* Next to Survey & Export */}
       <div className="flex justify-center">
-        <ShinyButton
-          onClick={onProceedToSurvey}
-          variant="primary"
-          size="xl"
-          icon={<ChevronRight className="w-5 h-5" />}
-          className="w-full max-w-md"
+        <button
+          type="button"
+          onClick={() => onProceedToSurvey()}
+          className="game-action-btn game-action-btn--primary w-full max-w-md"
         >
-          ทำแบบประเมินความพึงพอใจ & ส่งออกข้อมูลวิจัย
-        </ShinyButton>
+          <span>ทำแบบประเมินความพึงพอใจ & ส่งออกข้อมูลวิจัย</span>
+          <ChevronRight className="w-5 h-5" />
+        </button>
       </div>
     </div>
   );

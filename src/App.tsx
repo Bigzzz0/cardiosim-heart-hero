@@ -245,6 +245,8 @@ export const App: React.FC = () => {
     setCurrentStage('LANDING');
   };
 
+  const isLanding = currentStage === 'LANDING';
+
   const isClinicalStage = [
     'STAGE1_HANDOVER',
     'STAGE2_ASSESSMENT',
@@ -258,13 +260,19 @@ export const App: React.FC = () => {
   ].includes(currentStage);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50/60 via-white to-sky-50/40 text-slate-800 flex flex-col font-prompt selection:bg-rose-500 selection:text-white relative">
-      <Header
-        currentStage={currentStage}
-        progressPercent={getProgressPercentage(currentStage)}
-        student={student}
-        onResetToLanding={handleRestart}
-      />
+    <div className={`min-h-screen flex flex-col font-prompt selection:bg-[#216c99] selection:text-white relative ${
+      isLanding
+        ? 'bg-[#e5feff] text-[#173d5c]'
+        : 'bg-gradient-to-b from-[#e4f7fd] via-[#daf2fb] to-[#cceaf9] text-[#173d5c]'
+    }`}>
+      {!isLanding && (
+        <Header
+          currentStage={currentStage}
+          progressPercent={getProgressPercentage(currentStage)}
+          student={student}
+          onResetToLanding={handleRestart}
+        />
+      )}
 
       {/* Persistent Patient Vitals Ribbon across clinical simulation stages */}
       <PatientVitalsRibbon currentStage={currentStage} />
@@ -340,11 +348,6 @@ export const App: React.FC = () => {
           />
         )}
       </main>
-
-      {/* Footer Branding */}
-      <footer className="py-4 border-t border-pink-100/80 bg-white/80 backdrop-blur-sm text-center text-xs text-slate-500">
-        <p>CardioSim: Heart Hero Simulation • นวัตกรรมเกมจำลองสถานการณ์เสมือนจริงการตัดสินใจทางคลินิก (NCJMM)</p>
-      </footer>
     </div>
   );
 };

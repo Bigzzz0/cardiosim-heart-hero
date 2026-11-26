@@ -8,6 +8,11 @@ class ClinicalAudioEngine {
   private volume: number = 0.7; // 0.0 - 1.0
   private alarmInterval: number | null = null;
   private auscultationListeners: ((type: 'crepitation' | 's3' | 'stop') => void)[] = [];
+  private bgmAudio: HTMLAudioElement | null = null;
+  private bgmSrc: string | null = null;
+  private bgmDesired: boolean = false;
+  private bgmFadeRaf: number | null = null;
+  private bgmUnlockCleanup: (() => void) | null = null;
 
   private initContext() {
     if (!this.ctx) {
@@ -27,6 +32,9 @@ class ClinicalAudioEngine {
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume * 0.4, this.ctx.currentTime);
     }
+    if (this.bgmAudio && !this.bgmFadeRaf) {
+      this.bgmAudio.volume = this.getBgmTargetVolume();
+    }
   }
 
   public getVolume(): number {
@@ -37,6 +45,15 @@ class ClinicalAudioEngine {
     this.isMuted = muted;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(muted ? 0 : this.volume * 0.4, this.ctx.currentTime);
+    }
+    if (this.bgmAudio) {
+      this.bgmAudio.muted = muted;
+      if (muted && !this.bgmAudio.paused) {
+        this.clearBgmFade();
+        this.bgmAudio.pause();
+      } else if (!muted && this.bgmDesired && this.bgmAudio.paused) {
+        this.attemptBgmPlay();
+      }
     }
     if (muted && this.alarmInterval) {
       this.stopAlarm();
@@ -50,6 +67,122 @@ class ClinicalAudioEngine {
 
   public getIsMuted(): boolean {
     return this.isMuted;
+  }
+
+  private getBgmTargetVolume(): number {
+    return Math.max(0, Math.min(1, this.volume * 0.34));
+  }
+
+  private clearBgmFade() {
+    if (this.bgmFadeRaf !== null) {
+      cancelAnimationFrame(this.bgmFadeRaf);
+      this.bgmFadeRaf = null;
+    }
+  }
+
+  private detachBgmUnlock() {
+    if (this.bgmUnlockCleanup) {
+      this.bgmUnlockCleanup();
+      this.bgmUnlockCleanup = null;
+    }
+  }
+
+  private fadeBgmTo(targetVol: number, durationMs = 550, onDone?: () => void) {
+    const audio = this.bgmAudio;
+    if (!audio) {
+      onDone?.();
+      return;
+    }
+    this.clearBgmFade();
+    const startVol = audio.volume;
+    const startTime = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / Math.max(1, durationMs));
+      audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * progress));
+      if (progress < 1) {
+        this.bgmFadeRaf = requestAnimationFrame(step);
+      } else {
+        this.bgmFadeRaf = null;
+        onDone?.();
+      }
+    };
+    this.bgmFadeRaf = requestAnimationFrame(step);
+  }
+
+  private attemptBgmPlay() {
+    const audio = this.bgmAudio;
+    if (!audio || !this.bgmDesired || this.isMuted) return;
+    audio.muted = false;
+    if (audio.paused) {
+      audio.volume = 0;
+    }
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          this.detachBgmUnlock();
+          if (this.bgmDesired && !this.isMuted) {
+            this.fadeBgmTo(this.getBgmTargetVolume(), 650);
+          }
+        })
+        .catch(() => {
+          this.attachBgmUnlock();
+        });
+    } else {
+      this.fadeBgmTo(this.getBgmTargetVolume(), 650);
+    }
+  }
+
+  private attachBgmUnlock() {
+    if (this.bgmUnlockCleanup || !this.bgmDesired) return;
+    const unlock = () => {
+      this.detachBgmUnlock();
+      if (this.bgmDesired && !this.isMuted) {
+        this.attemptBgmPlay();
+      }
+    };
+    const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'touchstart'];
+    events.forEach(evt => window.addEventListener(evt, unlock, { passive: true, capture: true }));
+    this.bgmUnlockCleanup = () => {
+      events.forEach(evt => window.removeEventListener(evt, unlock, { capture: true }));
+    };
+  }
+
+  public playBgm(src: string) {
+    this.bgmDesired = true;
+    if (!this.bgmAudio || this.bgmSrc !== src) {
+      this.stopBgm(false);
+      this.bgmDesired = true;
+      this.bgmSrc = src;
+      const audio = new Audio(src);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.muted = this.isMuted;
+      audio.volume = 0;
+      this.bgmAudio = audio;
+    }
+    if (!this.isMuted && this.bgmAudio.paused) {
+      this.attemptBgmPlay();
+    }
+  }
+
+  public stopBgm(fadeOut = true) {
+    this.bgmDesired = false;
+    this.detachBgmUnlock();
+    const audio = this.bgmAudio;
+    if (!audio) return;
+    if (fadeOut && !audio.paused) {
+      this.fadeBgmTo(0, 380, () => {
+        if (!this.bgmDesired && this.bgmAudio === audio) {
+          audio.pause();
+          audio.currentTime = 0;
+        }
+      });
+      return;
+    }
+    this.clearBgmFade();
+    audio.pause();
+    audio.currentTime = 0;
   }
 
   public onAuscultation(callback: (type: 'crepitation' | 's3' | 'stop') => void) {

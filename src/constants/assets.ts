@@ -83,6 +83,11 @@ export const ASSETS = {
    */
   ui: {
     cover: '/assets/ui/cover.webp',
+    coverBackdrop: '/assets/ui/cover-backdrop.webp',
+    coverLogoHd: '/assets/ui/cover-logo-hd.webp',
+    coverFirstaid: '/assets/ui/cover-asset-firstaid.webp',
+    coverBandaid: '/assets/ui/cover-asset-bandaid.webp',
+    coverPills: '/assets/ui/cover-asset-pills.webp',
     login: '/assets/ui/login.webp',
     logo: '/assets/ui/logo.webp',
     certificateFrame: '/assets/ui/certificate-frame.webp',
@@ -121,6 +126,58 @@ export const ASSETS = {
    */
   props: {
     nurseCharacter: '/assets/props/nurse-character.webp',
+  },
+
+  /**
+   * Background music and audio cues
+   */
+  audio: {
+    /* "Fancy Pop" (Track 1 loop) by 蒲鉾さちこ via OpenTracks / DOVA-SYNDROME */
+    titleBgm: '/assets/audio/fancy-pop.mp3',
+  },
+
+  /**
+   * Layered 2D skeletal rig parts for the interactive animated nurse
+   */
+  nurseRig: {
+    backHair: '/assets/nurse-rig/back_hair.webp',
+    closedLashL: '/assets/nurse-rig/closed_lash_l.webp',
+    closedLashR: '/assets/nurse-rig/closed_lash_r.webp',
+    ears: '/assets/nurse-rig/ears.webp',
+    eyebrowL: '/assets/nurse-rig/eyebrow_l.webp',
+    eyebrowR: '/assets/nurse-rig/eyebrow_r.webp',
+    eyelashL: '/assets/nurse-rig/eyelash_l.webp',
+    eyelashR: '/assets/nurse-rig/eyelash_r.webp',
+    eyewhiteL: '/assets/nurse-rig/eyewhite_l.webp',
+    eyewhiteR: '/assets/nurse-rig/eyewhite_r.webp',
+    face: '/assets/nurse-rig/face.webp',
+    frontHair: '/assets/nurse-rig/front_hair.webp',
+    hairwear: '/assets/nurse-rig/hairwear.webp',
+    handwearL: '/assets/nurse-rig/handwear_l.webp',
+    handwearRForearm: '/assets/nurse-rig/handwear_r_forearm.webp',
+    handwearRHand: '/assets/nurse-rig/handwear_r_hand.webp',
+    handwearRUpper: '/assets/nurse-rig/handwear_r_upper.webp',
+    headwear: '/assets/nurse-rig/headwear.webp',
+    iridesL: '/assets/nurse-rig/irides_l.webp',
+    iridesR: '/assets/nurse-rig/irides_r.webp',
+    mouthClosed: '/assets/nurse-rig/mouth_closed.webp',
+    mouthMid: '/assets/nurse-rig/mouth_mid.webp',
+    mouthO: '/assets/nurse-rig/mouth_o.webp',
+    mouthOpen: '/assets/nurse-rig/mouth_open.webp',
+    neck: '/assets/nurse-rig/neck.webp',
+    nose: '/assets/nurse-rig/nose.webp',
+    topwear: '/assets/nurse-rig/topwear.webp',
+    topwearBadge: '/assets/nurse-rig/topwear_badge.webp',
+    topwearSleeveL: '/assets/nurse-rig/topwear_sleeve_l.webp',
+    topwearSleeveR: '/assets/nurse-rig/topwear_sleeve_r.webp',
+    props: {
+      clipboard: '/assets/nurse-rig/props/prop_clipboard.webp',
+      edema: '/assets/nurse-rig/props/prop_edema.webp',
+      firstaid: '/assets/nurse-rig/props/prop_firstaid.webp',
+      lab: '/assets/nurse-rig/props/prop_lab.webp',
+      stetho: '/assets/nurse-rig/props/prop_stetho.webp',
+      syringe: '/assets/nurse-rig/props/prop_syringe.webp',
+    },
   },
 
 } as const;
