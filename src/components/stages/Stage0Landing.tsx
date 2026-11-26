@@ -59,7 +59,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
   }, [showLogin]);
 
   useEffect(() => {
-    if (showLogin) return undefined;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -105,7 +104,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
       document.removeEventListener('mouseleave', onPointerLeave);
       window.cancelAnimationFrame(rafId);
     };
-  }, [showLogin]);
+  }, []);
 
   const toggleSound = () => {
     const muted = clinicalAudio.toggleMute();
@@ -133,6 +132,8 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
 
   const idValid = Boolean(studentId.trim());
   const nameValid = Boolean(name.trim());
+  const institutionValid = Boolean(institution.trim());
+  const completedRequired = (idValid ? 1 : 0) + (nameValid ? 1 : 0);
   const isFormReady = idValid && nameValid;
 
   return (
@@ -250,105 +251,201 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
           </div>
         </div>
       ) : (
-        <div className="illustrated-login">
-          <button
-            className="illustrated-back"
-            type="button"
-            onClick={closeLogin}
-          >
-            <ArrowLeft size={17} aria-hidden="true" /> กลับหน้าปก
-          </button>
-
-          <div className="illustrated-login-stage">
-            <img
-              className="illustrated-login-bg"
-              src={ASSETS.ui.login}
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-            />
-            <form className="illustrated-login-form" onSubmit={submit}>
-              <div className="login-roster-head">
-                <span className="login-roster-title">
-                  <HeartPulse size={14} aria-hidden="true" />
-                  <span>NURSE DUTY ROSTER</span>
-                </span>
-                <span className="login-roster-code">WARD 01</span>
-              </div>
-              <h1 ref={heading} tabIndex={-1}>เข้าสู่บทเรียน</h1>
-              <p>ลงชื่อเข้าเวรเพื่อบันทึกคะแนนตลอดภารกิจ</p>
-
-              <label htmlFor="entry-student-id">
-                <span>รหัสนักศึกษา <span aria-hidden="true">*</span></span>
-                {idValid && <i className="field-check" aria-hidden="true"><Check size={12} /></i>}
-              </label>
-              <div className="login-input-wrap">
-                <BadgeInfo size={16} className="login-input-icon" aria-hidden="true" />
-                <input
-                  id="entry-student-id"
-                  name="studentId"
-                  autoComplete="username"
-                  required
-                  maxLength={80}
-                  pattern=".*\S.*"
-                  value={studentId}
-                  onChange={e => setStudentId(e.target.value)}
-                  placeholder="กรอกรหัสนักศึกษา"
-                />
-              </div>
-
-              <label htmlFor="entry-name">
-                <span>ชื่อ–นามสกุล <span aria-hidden="true">*</span></span>
-                {nameValid && <i className="field-check" aria-hidden="true"><Check size={12} /></i>}
-              </label>
-              <div className="login-input-wrap">
-                <User size={16} className="login-input-icon" aria-hidden="true" />
-                <input
-                  id="entry-name"
-                  name="name"
-                  autoComplete="name"
-                  required
-                  maxLength={160}
-                  pattern=".*\S.*"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="กรอกชื่อ–นามสกุล"
-                />
-              </div>
-
-              <label htmlFor="entry-institution">
-                <span>สถาบันการศึกษา / ชั้นปี</span>
-              </label>
-              <div className="login-input-wrap">
-                <GraduationCap size={16} className="login-input-icon" aria-hidden="true" />
-                <input
-                  id="entry-institution"
-                  name="institution"
-                  autoComplete="organization"
-                  maxLength={200}
-                  value={institution}
-                  onChange={e => setInstitution(e.target.value)}
-                  placeholder="เช่น คณะพยาบาลศาสตร์ ชั้นปีที่ 3"
-                />
-              </div>
-
-              <small className={isFormReady ? 'is-ready-hint' : ''}>
-                {isFormReady
-                  ? 'ข้อมูลครบแล้ว! กดปุ่มหัวใจ Login เพื่อเริ่มภารกิจ →'
-                  : 'เริ่มด้วยแบบทดสอบก่อนเรียน แล้วเลือกเคสผู้ป่วย'}
-              </small>
-
-              <button
-                type="submit"
-                className={`illustrated-login-submit ${isFormReady ? 'is-ready' : ''}`}
-                aria-label="เข้าสู่บทเรียน"
-                title="กด Login เพื่อเข้าสู่บทเรียน"
-              >
-                <span className="login-submit-mobile-label">Login · เข้าสู่บทเรียน</span>
-              </button>
-            </form>
+        <>
+          <img
+            className="illustrated-login-bg"
+            src={ASSETS.ui.loginBackdrop}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+          />
+          <div className="login-ambient-layer" aria-hidden="true">
+            <span className="login-sunbeam" />
+            <span className="cover-sparkle login-sparkle--1">+</span>
+            <span className="cover-sparkle login-sparkle--2">♥</span>
+            <span className="cover-sparkle login-sparkle--3">✦</span>
           </div>
-        </div>
+
+          <div className="illustrated-login">
+            <button
+              className="illustrated-back"
+              type="button"
+              onClick={closeLogin}
+            >
+              <ArrowLeft size={17} aria-hidden="true" /> กลับหน้าปก
+            </button>
+
+            <div className="illustrated-login-stage">
+              <div className="login-logo-wrap" aria-hidden="true">
+                <img className="login-logo-art" src={ASSETS.ui.loginLogo} alt="" draggable={false} />
+              </div>
+
+              <div className="login-clipboard-card">
+                <img
+                  className="login-clipboard-art"
+                  src={ASSETS.ui.loginClipboard}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                />
+                <form className="illustrated-login-form" onSubmit={submit}>
+                  <div className={`login-paper-inner ${isFormReady ? 'is-ready' : ''}`}>
+                    <div className="login-roster-head">
+                      <span className="login-roster-title">
+                        <HeartPulse size={14} aria-hidden="true" />
+                        <span>NURSE DUTY ROSTER</span>
+                      </span>
+                      <span className="login-roster-code">WARD 01</span>
+                    </div>
+
+                    <div className="login-duty-card">
+                      <div className="login-duty-title-col">
+                        <h1 ref={heading} tabIndex={-1}>เข้าสู่บทเรียน</h1>
+                        <p>ลงชื่อเข้าเวรเพื่อบันทึกคะแนนตลอดภารกิจ</p>
+                        <div className="login-check-meter" aria-hidden="true">
+                          <span className={`meter-pip ${idValid ? 'is-lit' : ''}`} />
+                          <span className={`meter-pip ${nameValid ? 'is-lit' : ''}`} />
+                          <span className="meter-label">
+                            {isFormReady ? '2/2 READY' : `${completedRequired}/2 REQUIRED`}
+                          </span>
+                        </div>
+                      </div>
+                      <div className={`login-nurse-avatar ${isFormReady ? 'is-ready' : ''}`} aria-hidden="true">
+                        <img src={ASSETS.props.nurseCharacter} alt="" draggable={false} />
+                        <span className="login-avatar-tag">
+                          {isFormReady ? 'READY ♥' : 'STANDBY'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="login-fields-stack">
+                      <div className="login-field-block">
+                        <label htmlFor="entry-student-id">
+                          <span className="login-label-group">
+                            <span className="login-step-chip">01</span>
+                            <span>รหัสนักศึกษา <span aria-hidden="true">*</span></span>
+                          </span>
+                          {idValid && <i className="field-check" aria-hidden="true"><Check size={12} /></i>}
+                        </label>
+                        <div className={`login-input-wrap ${idValid ? 'is-filled' : ''}`}>
+                          <span className="login-field-badge login-field-badge--id" aria-hidden="true">
+                            <BadgeInfo size={18} />
+                          </span>
+                          <input
+                            id="entry-student-id"
+                            name="studentId"
+                            autoComplete="username"
+                            required
+                            maxLength={80}
+                            pattern=".*\S.*"
+                            value={studentId}
+                            onChange={e => setStudentId(e.target.value)}
+                            placeholder="กรอกรหัสนักศึกษา"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="login-field-block">
+                        <label htmlFor="entry-name">
+                          <span className="login-label-group">
+                            <span className="login-step-chip">02</span>
+                            <span>ชื่อ–นามสกุล <span aria-hidden="true">*</span></span>
+                          </span>
+                          {nameValid && <i className="field-check" aria-hidden="true"><Check size={12} /></i>}
+                        </label>
+                        <div className={`login-input-wrap ${nameValid ? 'is-filled' : ''}`}>
+                          <span className="login-field-badge login-field-badge--user" aria-hidden="true">
+                            <User size={18} />
+                          </span>
+                          <input
+                            id="entry-name"
+                            name="name"
+                            autoComplete="name"
+                            required
+                            maxLength={160}
+                            pattern=".*\S.*"
+                            value={name}
+                            onChange={e => setName(e.target.value)}
+                            placeholder="กรอกชื่อ–นามสกุล"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="login-field-block">
+                        <label htmlFor="entry-institution">
+                          <span className="login-label-group">
+                            <span className="login-step-chip is-opt">OPT</span>
+                            <span>สถาบันการศึกษา / ชั้นปี</span>
+                          </span>
+                          {institutionValid && <i className="field-check" aria-hidden="true"><Check size={12} /></i>}
+                        </label>
+                        <div className={`login-input-wrap ${institutionValid ? 'is-filled' : ''}`}>
+                          <span className="login-field-badge login-field-badge--school" aria-hidden="true">
+                            <GraduationCap size={18} />
+                          </span>
+                          <input
+                            id="entry-institution"
+                            name="institution"
+                            autoComplete="organization"
+                            maxLength={200}
+                            value={institution}
+                            onChange={e => setInstitution(e.target.value)}
+                            placeholder="เช่น คณะพยาบาลศาสตร์ ชั้นปีที่ 3"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="login-shift-tags" aria-hidden="true">
+                      <span><Stethoscope size={13} /> ซักประวัติ & ตรวจร่างกาย</span>
+                      <span><Activity size={13} /> 12-Lead EKG</span>
+                      <span><Syringe size={13} /> บริหารยา & กู้ชีพ</span>
+                    </div>
+
+                    <div className="login-footer-status">
+                      <svg className="login-mini-ekg" viewBox="0 0 180 18" preserveAspectRatio="none" aria-hidden="true">
+                        <path
+                          d="M0,10 L36,10 L42,6 L47,10 L54,10 L58,14 L63,2 L68,16 L72,10 L82,10 L87,7 L93,10 L180,10"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <div className="login-footer-row">
+                        {isFormReady && (
+                          <span className="login-duty-stamp" aria-hidden="true">ON DUTY ✓</span>
+                        )}
+                        <small className={isFormReady ? 'is-ready-hint' : ''}>
+                          {isFormReady
+                            ? 'พร้อมแล้ว! กดปุ่มหัวใจ Login →'
+                            : 'เริ่มด้วยแบบทดสอบก่อนเรียน แล้วเลือกเคสผู้ป่วย'}
+                        </small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className={`illustrated-login-submit ${isFormReady ? 'is-ready' : ''}`}
+                    aria-label="เข้าสู่บทเรียน"
+                    title="กด Login เพื่อเข้าสู่บทเรียน"
+                  >
+                    <img
+                      className="login-heart-art"
+                      src={ASSETS.ui.loginHeart}
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                    />
+                    <span className="login-submit-mobile-label">เข้าสู่บทเรียน (Login)</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </>
       )}
 
       {/* Standalone Certificate Testing Modal (accessible via ?test=certificate) */}
