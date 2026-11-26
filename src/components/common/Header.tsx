@@ -71,30 +71,27 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-1 pointer-events-none">
-      <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      <div className="max-w-[1260px] mx-auto flex items-center justify-between gap-3">
         {/* Left HUD Pill: Brand + Current Quest */}
         <div
-          className="pointer-events-auto flex items-center gap-3 min-w-0 px-3.5 sm:px-4 py-2 rounded-full bg-[#fffdf5] border-2 border-[#3f4b53]"
+          className="pointer-events-auto flex items-center gap-3 min-w-0 px-4 sm:px-5 py-2.5 rounded-full bg-[#fffdf5] border-2 border-[#3f4b53]"
           style={{
-            boxShadow: 'inset 0 0 0 3px #ffffff, inset 0 0 0 7px #9bd5ee, 0 4px 0 #3f4b5338'
+            boxShadow: 'inset 0 0 0 2.5px #ffffff, inset 0 0 0 5.5px #9bd5ee, 0 4px 0 #3f4b5338'
           }}
         >
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-[#ff7cb4] to-[#e63e88] border-2 border-[#3f4b53] flex items-center justify-center shrink-0 shadow-[0_2px_0_#9f1f59]">
             <Heart className="w-4 h-4 text-white fill-white" />
           </div>
 
-          <div className="min-w-0 pr-1">
+          <div className="min-w-0 flex flex-col justify-center">
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-sm sm:text-base text-[#173d5c] truncate">
+              <span className="font-extrabold text-sm sm:text-base leading-tight text-[#173d5c] truncate">
                 {getStageTitle(currentStage)}
-              </span>
-              <span className="hidden sm:inline-block font-mono text-[11px] font-extrabold text-[#216c99] bg-[#e0f1fc] border border-[#9bd5ee] px-2 py-0.5 rounded-full shrink-0">
-                {progressPercent}%
               </span>
             </div>
 
             {activeStepIdx >= 0 && (
-              <div className="hidden md:flex items-center gap-1 mt-1" aria-label="ความคืบหน้าด่าน">
+              <div className="hidden md:flex items-center gap-1 mt-1.5" aria-label="ความคืบหน้าด่าน">
                 {STAGE_STEPS.map((step, idx) => (
                   <span
                     key={step.stage}
@@ -111,15 +108,19 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             )}
           </div>
+
+          <span className="hidden sm:inline-flex items-center justify-center font-mono text-[11px] font-extrabold text-[#216c99] bg-[#e0f1fc] border border-[#9bd5ee] px-2.5 py-0.5 rounded-full shrink-0 ml-0.5">
+            {progressPercent}%
+          </span>
         </div>
 
         {/* Right HUD Controls: Nurse ID Badge + Sound + Home */}
         <div className="pointer-events-auto flex items-center gap-2 shrink-0">
           {student.studentId && (
             <div
-              className="hidden lg:flex items-center gap-2 bg-[#fffdf5] border-2 border-[#3f4b53] px-3.5 py-2 rounded-full text-xs text-[#173d5c]"
+              className="hidden lg:flex items-center gap-2 bg-[#fffdf5] border-2 border-[#3f4b53] px-4 py-2.5 rounded-full text-xs text-[#173d5c]"
               style={{
-                boxShadow: 'inset 0 0 0 2px #ffffff, inset 0 0 0 5px #9bd5ee, 0 4px 0 #3f4b5338'
+                boxShadow: 'inset 0 0 0 2.5px #ffffff, inset 0 0 0 5.5px #9bd5ee, 0 4px 0 #3f4b5338'
               }}
             >
               <UserCheck className="w-3.5 h-3.5 text-[#216c99]" />

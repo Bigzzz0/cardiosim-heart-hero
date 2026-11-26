@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -20,6 +20,7 @@ import { IllustratedButton } from '../ui/IllustratedButton';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
 import { CertificateModal } from '../common/CertificateModal';
 import { ASSETS } from '../../constants/assets';
+import { useVnDialogue } from '../../hooks/useVnDialogue';
 import '../../illustrated-entry.css';
 
 interface Stage0LandingProps { onStartGame: (profile: StudentProfile) => void; }
@@ -229,63 +230,17 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
               ? 'เพิ่มชื่อสถาบันหรือชั้นปีไว้บนบัตรพยาบาลได้เลย (ไม่บังคับค่ะ)'
               : 'ยินดีต้อนรับสู่ Ward 01 ค่ะ! ลงทะเบียนบัตรประจำตัวบนบอร์ดเพื่อรับเคสผู้ป่วยกันเลย';
 
-  const vnGraphemes = useMemo(() => {
-    const Seg = (
-      Intl as unknown as {
-        Segmenter?: new (
-          locale: string,
-          opts: { granularity: 'grapheme' }
-        ) => { segment: (text: string) => Iterable<{ segment: string }> };
-      }
-    ).Segmenter;
-    if (Seg) {
-      return [...new Seg('th', { granularity: 'grapheme' }).segment(vnDialogue)].map(s => s.segment);
-    }
-    return [...vnDialogue];
-  }, [vnDialogue]);
+  const vnTone: 'normal' | 'happy' | 'alert' = validationError
+    ? 'alert'
+    : isFormReady
+      ? 'happy'
+      : 'normal';
 
-  const [vnCharCount, setVnCharCount] = useState(0);
-
-  useEffect(() => {
-    if (!showLogin) {
-      setVnCharCount(0);
-      return undefined;
-    }
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
-      setVnCharCount(vnGraphemes.length);
-      return undefined;
-    }
-
-    setVnCharCount(0);
-    let idx = 0;
-    let timer = 0;
-    const tone: 'normal' | 'happy' | 'alert' = validationError
-      ? 'alert'
-      : isFormReady
-        ? 'happy'
-        : 'normal';
-
-    const step = () => {
-      idx += 1;
-      setVnCharCount(idx);
-      const ch = vnGraphemes[idx - 1] ?? '';
-      if (idx % 2 === 1 && ch.trim() && !/^[!·()♡.]$/.test(ch)) {
-        clinicalAudio.playDialogueBlip(idx, tone);
-      }
-      if (idx < vnGraphemes.length) {
-        const delay = ch === '!' || ch === ' ' ? 52 : 26;
-        timer = window.setTimeout(step, delay);
-      }
-    };
-    timer = window.setTimeout(step, 80);
-    return () => window.clearTimeout(timer);
-  }, [showLogin, vnGraphemes, validationError, isFormReady]);
-
-  const isVnTyping = showLogin && vnCharCount < vnGraphemes.length;
-  const typedDialogue = vnGraphemes.slice(0, vnCharCount).join('');
+  const { typedText: typedDialogue, isTyping: isVnTyping } = useVnDialogue(vnDialogue, {
+    active: showLogin,
+    tone: vnTone,
+    keyTrigger: validationError?.nonce ?? 0,
+  });
 
   const handleFieldFocus = (field: 'id' | 'name' | 'institution') => {
     setFocusedField(field);

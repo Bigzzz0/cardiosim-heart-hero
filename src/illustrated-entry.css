@@ -1,5 +1,4 @@
-.illustrated-entry,
-.illustrated-scenarios {
+.illustrated-entry {
   --entry-ink: #173d5c;
   --entry-outline: #3f4b53;
   --entry-sky: #9bd5ee;
@@ -1599,183 +1598,9 @@
   color: #a92768;
 }
 
-/* Scenario Select (Stage 3) */
-.illustrated-scenarios {
-  background: transparent;
-  min-height: calc(100dvh - 82px);
-  display: grid;
-  align-items: center;
-  padding: clamp(8px, 2vw, 24px) clamp(12px, 3vw, 36px) 36px;
-}
-
-.illustrated-case-board {
-  position: relative;
-  width: 100%;
-  max-width: 1320px;
-  margin: auto;
-  padding: 18% 12% 24px;
-  background: url('/assets/ui/case-board.webp') center / 100% 100% no-repeat;
-  border-radius: 28px;
-}
-
-.illustrated-case-board>h1 {
-  position: absolute;
-  top: 12%;
-  left: 29%;
-  width: 36%;
-  text-align: center;
-  font-size: clamp(20px, 2.4vw, 32px);
-  font-weight: 800;
-  color: #153e65;
-}
-
-.illustrated-case-brand {
-  position: absolute;
-  top: 3%;
-  right: 1.5%;
-  width: 12%;
-  height: 16%;
-  object-fit: contain;
-  padding: 6px;
-  background: white;
-  border-radius: 24px;
-}
-
-.illustrated-case-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15%;
-}
-
-.illustrated-case-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 20px 4px 8px;
-  min-width: 0;
-}
-
-.illustrated-case-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.case-chip-id {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #e1f2fc;
-  border: 1.5px solid #80b8da;
-  color: #1d5780;
-}
-
-.case-chip-status {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #fff2f8;
-  border: 1.5px solid #e79bc1;
-  color: #a92768;
-}
-
-.illustrated-case-portrait {
-  align-self: center;
-  width: 84px;
-  height: 84px;
-  margin: 12px 0 8px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 3px solid #3f4b53;
-  background: linear-gradient(180deg, #dff3fd 0%, #c1e5f8 100%);
-  box-shadow: inset 0 0 0 3px #fff, 0 4px 0 #78a7c455;
-}
-
-.illustrated-case-portrait img {
-  width: 100%;
-  height: 135%;
-  object-fit: cover;
-  object-position: center top;
-  display: block;
-}
-
-.illustrated-case-portrait--alert {
-  background: #ffe9eb;
-}
-
-.illustrated-case-portrait--alert img {
-  height: 100%;
-  object-position: center center;
-  transform: scale(1.75);
-}
-
-.illustrated-case-card h2 {
-  font-size: clamp(17px, 1.65vw, 22px);
-  font-weight: 800;
-  line-height: 1.4;
-  margin-bottom: 6px;
-  color: #14395b;
-}
-
-.illustrated-case-card p {
-  font-size: 13.5px;
-  line-height: 1.65;
-  margin: 0 0 12px;
-}
-
-.illustrated-case-card .illustrated-case-patient {
-  color: #346888;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.illustrated-case-card .illustrated-case-skills {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: 11px;
-  color: #21577a;
-  margin-bottom: 10px;
-}
-
-.illustrated-case-skills svg {
-  flex-shrink: 0;
-  margin-top: 4px;
-}
-
-.case-skill-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.case-skill-tags span {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #edf7fc;
-  border: 1px solid #9ecbe2;
-  font-weight: 700;
-}
-
-.illustrated-case-card small {
-  font-size: 11.5px;
-  color: #506880;
-  margin-top: auto;
-  margin-bottom: 10px;
-}
-
-.illustrated-case-card .illustrated-button {
-  font-size: 14px;
-  padding-left: 10px;
-  padding-right: 30px;
-}
-
 @media (min-width: 1440px) {
-  .illustrated-case-board {
-    padding-top: 245px;
+  .login-duty-card h1 {
+    letter-spacing: -0.2px;
   }
 }
 
@@ -2126,43 +1951,6 @@
     transform: translateY(2px);
     box-shadow: 0 2px 0 #b83376;
   }
-
-  .illustrated-scenarios {
-    min-height: auto;
-    display: block;
-  }
-
-  .illustrated-case-board {
-    background: none;
-    padding: 8px;
-  }
-
-  .illustrated-case-board>h1 {
-    position: static;
-    width: auto;
-    margin: 14px 0 24px;
-    font-size: 28px;
-  }
-
-  .illustrated-case-brand {
-    display: none;
-  }
-
-  .illustrated-case-grid {
-    gap: 20px;
-  }
-
-  .illustrated-case-card {
-    padding: 24px 20px;
-    border: 10px solid #c9f3fc;
-    border-radius: 90px 90px 24px 24px;
-    background: white;
-    box-shadow: 0 6px 0 #b4d8e8;
-  }
-
-  .illustrated-case-meta {
-    margin-top: 16px;
-  }
 }
 
 @media (max-width: 600px) {
@@ -2259,14 +2047,6 @@
   .illustrated-login-form {
     width: 100%;
     padding: 22px 16px 18px;
-  }
-
-  .illustrated-scenarios {
-    padding: 12px;
-  }
-
-  .illustrated-case-grid {
-    grid-template-columns: 1fr;
   }
 }
 
