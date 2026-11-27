@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowRight,
   Award,
+  BellRing,
   ClipboardList,
   Clock,
   HeartPulse,
@@ -67,8 +68,8 @@ const scenarios = [
     ctaVariant: 'pink' as const,
     status: 'เคสทางเลือก',
     vitalsChip: 'AF w/ RVR 148 · ~7 นาที',
-    avatar: ASSETS.handover.crisisAlertScene,
-    avatarMode: 'alert' as const,
+    avatar: ASSETS.patients.patientCase02,
+    avatarMode: 'urgent' as const,
     title: 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ',
     patient: 'ชาย 68 ปี · Heart Failure, Hypertension',
     description:
@@ -145,9 +146,8 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
           </div>
 
           <div
-            className={`scenario-vn-bubble ${
-              focusedCase === 'case-01' ? 'is-case1' : focusedCase === 'case-02' ? 'is-case2' : ''
-            }`}
+            className={`scenario-vn-bubble ${focusedCase === 'case-01' ? 'is-case1' : focusedCase === 'case-02' ? 'is-case2' : ''
+              }`}
           >
             <span className="scenario-vn-speaker">
               <Sparkles size={11} />
@@ -225,16 +225,59 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                         aria-hidden="true"
                         draggable={false}
                       />
-                      <img
-                        className={`scenario-portrait-art scenario-portrait-art--${scenario.avatarMode}`}
-                        src={scenario.avatar}
-                        alt=""
+
+                      {scenario.avatarMode === 'urgent' && (
+                        <div className="scenario-urgent-glow" aria-hidden="true" />
+                      )}
+
+                      <div
+                        className={`scenario-bed-composite ${
+                          scenario.avatarMode === 'urgent' ? 'is-urgent' : ''
+                        }`}
                         aria-hidden="true"
-                        draggable={false}
-                      />
+                      >
+                        <img src={ASSETS.patients.patientCase02Bed} alt="" draggable={false} />
+                        <img src={ASSETS.patients.patientCase02Pillow} alt="" draggable={false} />
+                        <img
+                          className={scenario.avatarMode === 'urgent' ? 'is-dyspnea' : ''}
+                          src={scenario.avatar}
+                          alt=""
+                          draggable={false}
+                        />
+                      </div>
+
+                      {scenario.avatarMode === 'urgent' && (
+                        <div className="scenario-bedside-monitor" aria-hidden="true">
+                          <img
+                            src={ASSETS.handover.bedsideMonitor}
+                            alt=""
+                            draggable={false}
+                          />
+                          <svg
+                            className="scenario-monitor-ecg"
+                            viewBox="0 0 120 36"
+                            preserveAspectRatio="none"
+                          >
+                            <path
+                              className="scenario-monitor-ecg-base"
+                              d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
+                            />
+                            <path
+                              className="scenario-monitor-ecg-pulse"
+                              pathLength={100}
+                              d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
+                            />
+                          </svg>
+                        </div>
+                      )}
+
                       <span className="scenario-vitals-pill font-mono" aria-hidden="true">
                         <span className="scenario-vitals-dot" />
-                        <Activity size={11} />
+                        {scenario.avatarMode === 'urgent' ? (
+                          <BellRing size={11} />
+                        ) : (
+                          <Activity size={11} />
+                        )}
                         <span>{scenario.vitalsChip}</span>
                       </span>
                     </div>
