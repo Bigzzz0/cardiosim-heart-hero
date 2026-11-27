@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, Siren, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, Siren, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { CaseEngine } from '../core/CaseEngine';
 import type { ActivityStepProgress, Hotspot, MedicalTool, Objective } from '../types';
@@ -8,6 +8,7 @@ import { MissionResultCard } from './MissionResultCard';
 import { MissionWorksheet } from './MissionWorksheet';
 import { InRoomDecisionSurface } from './InRoomDecisionSurface';
 import { InRoomActivitySurface } from './InRoomActivitySurface';
+import { VnNurseCoach } from './VnNurseCoach';
 
 export type MissionPresentation = 'briefing' | 'field' | 'decision-board' | 'bedside-clipboard' | 'monitor-response' | 'medication-station' | 'io-board' | 'ecg-console' | 'worksheet' | 'procedure' | 'result';
 
@@ -162,19 +163,37 @@ export function MissionPanel({
       <span className="feedback-symbol">{engine.feedback.kind === 'success' ? <Check size={16}/> : engine.feedback.kind === 'error' ? <X size={16}/> : <Lightbulb size={16}/>}</span>
       <span>{engine.feedback.text}</span>
     </div>}
-    {mission.kind !== 'summary' && <div className="mission-actions">
+    {mission.kind !== 'summary' && !(mission.kind === 'intro' && mission.id === 'CASE_INTRO') && <div className="mission-actions">
       <button className="hint-button" onClick={onHint}><Lightbulb size={16}/> Hint</button>
       <button className="chart-button" onClick={onOpenChart}><ClipboardList size={17}/> Patient chart <span>{engine.chart.length}</span></button>
     </div>}
-    {mission.kind === 'intro' && mission.id === 'CASE_INTRO' && <div className="scenario-select">
-      <div className="panel-title">CURRENT CASE <span>{engine.config.scenarios[0]?.id.toUpperCase()}</span></div>
-      <article className="scenario-card playable"><span className="scenario-number">{engine.config.scenarios[0]?.id.toUpperCase()}</span><b>{engine.config.title}</b><small>{engine.config.clinicalStatus}</small></article>
-      <a className="stage-change-link" href="/?stage=SCENARIO_SELECT">เปลี่ยนเคส</a>
-      <div className="stage-select"><span>เลือก Stage</span>
-        <button className="stage-option selected" onClick={onStartNormal}><Check size={13}/> Normal Stage</button>
-        <button className="stage-option" onClick={onStartEmergency}><Siren size={13}/> Emergency Stage</button>
+    {mission.kind === 'intro' && mission.id === 'CASE_INTRO' && <>
+      <VnNurseCoach
+        compact
+        excited
+        variant="hero"
+        label="พยาบาลหัวหน้าเวร"
+        message="ตรวจข้อมูลแรกรับและเลือกช่วงภารกิจที่ต้องการฝึกได้เลยค่ะ!"
+      />
+      <div className="intro-vitals-strip" aria-label="สัญญาณชีพแรกรับ">
+        <span><small>HR</small><b>{engine.vitals.current.hr ?? '—'}</b></span>
+        <span><small>BP</small><b>{engine.vitals.current.bpSystolic ?? '—'}/{engine.vitals.current.bpDiastolic ?? '—'}</b></span>
+        <span><small>RR</small><b>{engine.vitals.current.rr ?? '—'}</b></span>
+        <span><small>SpO₂</small><b>{engine.vitals.current.spo2 ?? '—'}%</b></span>
       </div>
-    </div>}
+      <div className="scenario-select">
+        <div className="panel-title">CURRENT CASE <span>{engine.config.scenarios[0]?.id.toUpperCase()}</span></div>
+        <article className="scenario-card playable"><span className="scenario-number">{engine.config.scenarios[0]?.id.toUpperCase()}</span><b>{engine.config.title}</b><small>{engine.config.clinicalStatus}</small></article>
+        <div className="stage-switch-header">
+          <span>เลือก Stage</span>
+          <a className="stage-change-link" href="/?stage=SCENARIO_SELECT"><ArrowLeft size={14}/> เปลี่ยนเคส</a>
+        </div>
+        <div className="stage-select">
+          <button className="stage-option selected" onClick={onStartNormal}><Check size={13}/> Normal Stage</button>
+          <button className="stage-option" onClick={onStartEmergency}><Siren size={13}/> Emergency Stage</button>
+        </div>
+      </div>
+    </>}
     {mission.kind === 'decision' && decision && (decision.slots || !mission.activity) && (decision.presentation
       ? <InRoomDecisionSurface findings={engine.chart} presentation={decision.presentation} missionTitle={mission.title} instruction={mission.description}><DecisionBoard
           decision={decision}

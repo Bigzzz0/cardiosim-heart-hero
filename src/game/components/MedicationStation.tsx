@@ -1,7 +1,8 @@
+import { ASSETS } from '../../constants/assets';
 import { DocumentArt } from '../../components/ui/DocumentArt';
 import { ObjectWorkbench } from './ObjectWorkbench';
-import React, {useState} from 'react';
-import {suppliedArt} from '../presentationAssets';
+import React, { useState } from 'react';
+import { suppliedArt } from '../presentationAssets';
 import { Activity, BadgeCheck, ClipboardList, FileText, Hand, IdCard, Pill, ShieldCheck, Syringe } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ActivityConfig, ActivityEquipmentIcon, ActivityStepProgress } from '../types';
@@ -24,7 +25,7 @@ interface MedicationStationProps {
   onAcknowledgeMissing: () => void;
   onStartStepDrag: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
   onStartSyringeToolDrag: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
-  onStepAction: (stepId:string,objectId:string,targetId?:string)=>void;
+  onStepAction: (stepId: string, objectId: string, targetId?: string) => void;
   onCompleteStep: (id: string) => void;
   onPlaceSyringeTool: (stepId: string, targetId: string) => void;
   onSetSyringeAmount: (stepId: string, amount: number) => void;
@@ -44,49 +45,75 @@ const stepIcons: Record<ActivityEquipmentIcon, LucideIcon> = {
 };
 
 export function MedicationStation({ activity, readings, onStepAction, decision, decisions, responses, completedSteps, stepProgress, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartStepDrag, onStartSyringeToolDrag, onCompleteStep, onPlaceSyringeTool, onSetSyringeAmount }: MedicationStationProps) {
-  const [overview,setOverview]=useState(false);
-  if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing}/>;
+  const [overview, setOverview] = useState(false);
+  if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing} />;
   const nextStep = activity.steps?.[completedSteps.length];
-  const equipmentSprites: Partial<Record<ActivityEquipmentIcon,string>> = {monitor:suppliedArt.hospitalMonitor};
+  const equipmentSprites: Partial<Record<ActivityEquipmentIcon,string>> = {
+    order: ASSETS.handover.orderSheet,
+    ampoule: ASSETS.ui.coverPills,
+    aseptic: ASSETS.nurseRig.props.firstaid,
+    syringe: ASSETS.handover.syringe,
+    'double-check': ASSETS.nurseRig.props.clipboard,
+    'patient-id': ASSETS.nurseRig.props.edema,
+    monitor: suppliedArt.hospitalMonitor,
+  };
   const equipmentSprite = nextStep ? equipmentSprites[nextStep.icon] : undefined;
   const NextEquipment = nextStep ? stepIcons[nextStep.icon] : ShieldCheck;
+  const autoOpenOrder = Boolean(activity.steps?.length) && typeof window !== 'undefined' && window.innerWidth >= 1200 && window.innerHeight >= 780;
   return <section className="activity-card medication-station-card">
     <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
-    <details className="medication-order-card supplied-order-document"><summary><DocumentArt kind="order"/><span>เปิด Doctor Order · ข้อมูลเดโม</span></summary>
+    <details className="medication-order-card supplied-order-document" open={autoOpenOrder}><summary><DocumentArt kind="order" /><span>{autoOpenOrder ? 'Doctor Order · ข้อมูลเดโม' : 'เปิด Doctor Order · ข้อมูลเดโม'}</span></summary>
       <div className="order-document-body">
-      <div className="order-card-head"><FileText size={17}/><b>Doctor Order · ข้อมูลเดโม</b><span>VERIFY</span></div>
-      {activity.rows?.map(row => <div className="activity-rows" key={row.label}><div><span>{row.label}</span><b>{row.value}</b></div></div>)}
+        <div className="order-card-head"><FileText size={17} /><b>Doctor Order · ข้อมูลเดโม</b><span>VERIFY</span></div>
+        {activity.rows?.map(row => <div className="activity-rows" key={row.label}><div><span>{row.label}</span><b>{row.value}</b></div></div>)}
       </div>
     </details>
-    {Boolean(activity.steps?.length) && <div className={`medication-procedure ${nextStep?.interaction ? 'has-syringe-activity' : ''}`}>
-      <div><button type="button" className="medication-overview" aria-expanded={overview} onClick={()=>setOverview(value=>!value)}>{overview?'ย่อรายการ':'ดูขั้นตอนทั้งหมด'} · {completedSteps.length}/{activity.steps?.length??0}</button>
-      <div className={`medication-step-list ${overview?'expanded':''}`} aria-label="ลำดับเตรียมยา">
-        {activity.steps?.map((step,index) => {
+    {Boolean(activity.steps?.length) && (
+      <div className="med-quest-rail" aria-label="ความคืบหน้าขั้นตอนเตรียมยา">
+        {activity.steps?.map((step, index) => {
           const done = completedSteps.includes(step.id);
           const current = index === completedSteps.length;
-          const Icon = stepIcons[step.icon];
-          return <button key={step.id} type="button" data-activity-step-target={step.id} className={`medication-step ${done ? 'complete' : ''} ${current ? 'current' : ''}`} onClick={() => { if (!step.interaction) onCompleteStep(step.id); }} disabled={confirmed}>
-            <span className="step-number">{done ? '✓' : String(index + 1).padStart(2,'0')}</span>
-            <span className="step-copy"><b>{step.label}</b>{current && <small>{step.detail}</small>}</span>
-            <Icon size={17}/>
-          </button>;
+          return (
+            <span
+              key={`rail-${step.id}`}
+              className={`med-quest-node ${done ? 'is-done' : ''} ${current ? 'is-current' : ''}`}
+              title={step.label}
+            >
+              {done ? '✓' : index + 1}
+            </span>
+          );
         })}
       </div>
+    )}
+    {Boolean(activity.steps?.length) && <div className={`medication-procedure ${nextStep?.interaction ? 'has-syringe-activity' : ''}`}>
+      <div><button type="button" className="medication-overview" aria-expanded={overview} onClick={() => setOverview(value => !value)}>{overview ? 'ย่อรายการ' : 'ดูขั้นตอนทั้งหมด'} · {completedSteps.length}/{activity.steps?.length ?? 0}</button>
+        <div className={`medication-step-list ${overview ? 'expanded' : ''}`} aria-label="ลำดับเตรียมยา">
+          {activity.steps?.map((step, index) => {
+            const done = completedSteps.includes(step.id);
+            const current = index === completedSteps.length;
+            const Icon = stepIcons[step.icon];
+            return <button key={step.id} type="button" data-activity-step-target={step.id} className={`medication-step ${done ? 'complete' : ''} ${current ? 'current' : ''}`} onClick={() => { if (!step.interaction) onCompleteStep(step.id); }} disabled={confirmed}>
+              <span className="step-number">{done ? '✓' : String(index + 1).padStart(2, '0')}</span>
+              <span className="step-copy"><b>{step.label}</b>{current && <small>{step.detail}</small>}</span>
+              <Icon size={17} />
+            </button>;
+          })}
+        </div>
       </div><div className="medication-equipment-tray">
         <span className="equipment-tray-label">อุปกรณ์ถัดไป</span>
-        {nextStep?.interaction?.kind === 'syringe-withdrawal' ? <SyringeWithdrawalMinigame stepId={nextStep.id} equipmentLabel={nextStep.equipmentLabel} interaction={nextStep.interaction} progress={stepProgress[nextStep.id]} confirmed={confirmed} onStartDrag={onStartSyringeToolDrag} onPlaceTool={onPlaceSyringeTool} onSetAmount={onSetSyringeAmount} onComplete={onCompleteStep}/> : nextStep?.interaction ? <ObjectWorkbench key={nextStep.id} step={nextStep} interaction={nextStep.interaction} activity={activity} progress={stepProgress[nextStep.id]} readings={readings} onAction={onStepAction} onComplete={onCompleteStep}/> : nextStep ? <button type="button" className="activity-equipment-token" onPointerDown={event => onStartStepDrag(nextStep.id,event)} onClick={() => onCompleteStep(nextStep.id)} disabled={confirmed} aria-label={`ลาก ${nextStep.equipmentLabel} ไปยังขั้นตอนที่กำลังทำ หรือแตะเพื่อใช้`}>
-          <span className="equipment-token-art">{equipmentSprite?<img src={equipmentSprite} alt="" draggable="false"/>:<NextEquipment size={28}/>}</span><b>{nextStep.equipmentLabel}</b><small>กดค้างลากไปขั้นปัจจุบัน · หรือแตะ</small>
-        </button> : <div className="equipment-ready"><ShieldCheck size={23}/><b>ครบ {activity.steps?.length} ขั้น</b><small>ทบทวนรายการก่อนยืนยัน</small></div>}
+        {nextStep?.interaction?.kind === 'syringe-withdrawal' ? <SyringeWithdrawalMinigame stepId={nextStep.id} equipmentLabel={nextStep.equipmentLabel} interaction={nextStep.interaction} progress={stepProgress[nextStep.id]} confirmed={confirmed} onStartDrag={onStartSyringeToolDrag} onPlaceTool={onPlaceSyringeTool} onSetAmount={onSetSyringeAmount} onComplete={onCompleteStep} /> : nextStep?.interaction ? <ObjectWorkbench key={nextStep.id} step={nextStep} interaction={nextStep.interaction} activity={activity} progress={stepProgress[nextStep.id]} readings={readings} onAction={onStepAction} onComplete={onCompleteStep} /> : nextStep ? <button type="button" className="activity-equipment-token" onPointerDown={event => onStartStepDrag(nextStep.id, event)} onClick={() => onCompleteStep(nextStep.id)} disabled={confirmed} aria-label={`ลาก ${nextStep.equipmentLabel} ไปยังขั้นตอนที่กำลังทำ หรือแตะเพื่อใช้`}>
+          <span className="equipment-token-art">{equipmentSprite ? <img src={equipmentSprite} alt="" draggable="false" /> : <NextEquipment size={28} />}</span><b>{nextStep.equipmentLabel}</b><small>กดค้างลากไปขั้นปัจจุบัน · หรือแตะ</small>
+        </button> : <div className="equipment-ready"><ShieldCheck size={23} /><b>ครบ {activity.steps?.length} ขั้น</b><small>ทบทวนรายการก่อนยืนยัน</small></div>}
         <div className="procedure-count"><span>{completedSteps.length}</span> / {activity.steps?.length ?? 0} ขั้นเสร็จ</div>
       </div>
     </div>}
-    {!nextStep&&<div className="station-check-fields"><div className="station-subhead"><Syringe size={16}/> {activity.steps?.length ? 'ตรวจข้อมูลการเตรียมก่อนบันทึก' : 'บันทึกคำตอบเรื่องความปลอดภัยของยา'}</div>
-      <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>
+    {!nextStep && <div className="station-check-fields"><div className="station-subhead"><Syringe size={16} /> {activity.steps?.length ? 'ตรวจข้อมูลการเตรียมก่อนบันทึก' : 'บันทึกคำตอบเรื่องความปลอดภัยของยา'}</div>
+      <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse} />
     </div>
     }
     {activity.kind === 'fluid-balance' && decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>
-      <ClipboardList size={15}/><b>{option.label}</b><small>{option.detail}</small>
+      <ClipboardList size={15} /><b>{option.label}</b><small>{option.detail}</small>
     </button>)}</div>}
   </section>;
 }

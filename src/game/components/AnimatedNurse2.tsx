@@ -1,0 +1,309 @@
+import { useEffect, useRef, useState } from 'react';
+import { ASSETS } from '../../constants/assets';
+
+export interface AnimatedNurse2Props {
+  mood?: 'calm' | 'focused' | 'alert' | 'celebrate';
+  speaking?: boolean;
+  framing?: 'full' | 'bust';
+  className?: string;
+}
+
+const MOUTH_SEQUENCE = [0, 1, 3, 2, 1, 3, 0, 2] as const;
+
+/**
+ * Interactive 2D skeletal SVG rig built from Rive `nurse_2/scene.rml` layer transforms.
+ * Supports cursor-tracked irises, 2.5D head/shoulder tilt, natural blink, and 4-shape lip-sync.
+ */
+export function AnimatedNurse2({
+  mood = 'calm',
+  speaking = false,
+  framing = 'full',
+  className = '',
+}: AnimatedNurse2Props) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [look, setLook] = useState({ x: 0, y: 0 });
+  const [blinking, setBlinking] = useState(false);
+  const [mouthStep, setMouthStep] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let rafId = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let currX = 0;
+    let currY = 0;
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const el = hostRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const faceAnchorX = rect.left + rect.width * 0.5;
+      const faceAnchorY = rect.top + rect.height * 0.28;
+      const dx = Math.max(-1, Math.min(1, (event.clientX - faceAnchorX) / 360));
+      const dy = Math.max(-1, Math.min(1, (event.clientY - faceAnchorY) / 280));
+      targetX = dx;
+      targetY = dy;
+    };
+
+    const tick = () => {
+      currX += (targetX - currX) * 0.12;
+      currY += (targetY - currY) * 0.12;
+      if (Math.abs(currX - look.x) > 0.005 || Math.abs(currY - look.y) > 0.005) {
+        setLook({ x: currX, y: currY });
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let closeTimer = 0;
+    let loopTimer = 0;
+    const scheduleBlink = () => {
+      const waitMs = 3400 + Math.random() * 2100;
+      loopTimer = window.setTimeout(() => {
+        setBlinking(true);
+        closeTimer = window.setTimeout(() => {
+          setBlinking(false);
+          scheduleBlink();
+        }, 125);
+      }, waitMs);
+    };
+    scheduleBlink();
+    return () => {
+      window.clearTimeout(loopTimer);
+      window.clearTimeout(closeTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!speaking) {
+      setMouthStep(0);
+      return;
+    }
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setMouthStep(1);
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      setMouthStep((prev) => (prev + 1) % MOUTH_SEQUENCE.length);
+    }, 115);
+    return () => window.clearInterval(intervalId);
+  }, [speaking]);
+
+  const n2 = ASSETS.nurse2;
+  const mouthIndex = speaking ? MOUTH_SEQUENCE[mouthStep] : 0;
+  const irisOffsetX = (look.x * 4.5).toFixed(2);
+  const irisOffsetY = (look.y * 3.0).toFixed(2);
+  const headRotate = (look.x * 2.2).toFixed(2);
+  const headShiftX = (look.x * 2.4).toFixed(2);
+  const headShiftY = (look.y * 1.8).toFixed(2);
+  const browLift = mood === 'alert' ? -2.2 : mood === 'celebrate' ? -1.4 : 0;
+
+  return (
+    <div
+      ref={hostRef}
+      className={`nurse2-rig nurse2-mood-${mood} ${speaking ? 'is-speaking' : ''} ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <svg
+        className="nurse2-svg"
+        viewBox={framing === 'bust' ? '115 28 310 430' : '0 20 530 900'}
+        preserveAspectRatio="xMidYMax meet"
+        role="presentation"
+      >
+        <g className="nurse2-breathe">
+          {/* E. Back Right Arm */}
+          <g transform="translate(148, 465)">
+            <g className="nurse2-arm-r">
+              <image
+                href={n2.handwearD1Forearm}
+                x={-104}
+                y={-61}
+                width={168}
+                height={691}
+              />
+              <g transform="translate(-56, 590)">
+                <image
+                  href={n2.handwearD1Hand}
+                  x={-48}
+                  y={-22}
+                  width={79}
+                  height={176}
+                />
+              </g>
+            </g>
+          </g>
+
+          {/* D. Neck & Uniform Torso */}
+          <g className="nurse2-body">
+            <g transform="translate(285, 415)">
+              <image href={n2.neck} x={-78} y={-175} width={176} height={230} />
+            </g>
+            <image href={n2.topwear} x={34} y={367} width={435} height={843} />
+          </g>
+
+          {/* C. Hospital Chest Badge */}
+          <image href={n2.topwearBadge} x={263} y={523} width={65} height={58} />
+
+          {/* B. Head Assembly (2.5D pointer tracking) */}
+          <g
+            transform={`translate(${(272 + Number(headShiftX)).toFixed(2)}, ${(345 + Number(headShiftY)).toFixed(2)}) rotate(${headRotate})`}
+          >
+            <g transform="translate(-272, -345)">
+              <g transform="translate(280, 155)">
+                <image href={n2.backHair} x={-119} y={-89} width={301} height={267} />
+              </g>
+              <image href={n2.earsR} x={183} y={219} width={43} height={69} />
+              <image href={n2.earsL} x={328} y={217} width={56} height={68} />
+              <image href={n2.face} x={177} y={124} width={171} height={233} />
+
+              {/* Mouth Solo (4-state lip-sync) */}
+              <g transform="translate(244, 313)">
+                <image
+                  href={n2.mouthClosed}
+                  x={-28}
+                  y={-13}
+                  width={56}
+                  height={27}
+                  opacity={mouthIndex === 0 ? 1 : 0}
+                />
+                <image
+                  href={n2.mouthMid}
+                  x={-28}
+                  y={-13}
+                  width={56}
+                  height={27}
+                  opacity={mouthIndex === 1 ? 1 : 0}
+                />
+                <image
+                  href={n2.mouthO}
+                  x={-28}
+                  y={-13}
+                  width={56}
+                  height={27}
+                  opacity={mouthIndex === 2 ? 1 : 0}
+                />
+                <image
+                  href={n2.mouthOpen}
+                  x={-28}
+                  y={-13}
+                  width={56}
+                  height={27}
+                  opacity={mouthIndex === 3 ? 1 : 0}
+                />
+              </g>
+
+              <image href={n2.nose} x={209} y={217} width={41} height={81} />
+
+              {/* Eyes (whites behind tracked irises behind eyelashes) */}
+              <g transform="translate(278, 236)">
+                <image href={n2.eyewhiteL} x={-28} y={-15} width={56} height={31} />
+              </g>
+              <g transform="translate(202, 234)">
+                <image href={n2.eyewhiteR} x={-17} y={-14} width={34} height={29} />
+              </g>
+
+              <g
+                transform={`translate(${280 + Number(irisOffsetX)}, ${235 + Number(irisOffsetY)})`}
+                opacity={blinking ? 0 : 1}
+              >
+                <image href={n2.iridesL} x={-16} y={-14} width={33} height={27} />
+              </g>
+              <g
+                transform={`translate(${207 + Number(irisOffsetX)}, ${233 + Number(irisOffsetY)})`}
+                opacity={blinking ? 0 : 1}
+              >
+                <image href={n2.iridesR} x={-13} y={-12} width={26} height={24} />
+              </g>
+
+              <g transform="translate(196, 234)">
+                <image
+                  href={blinking ? n2.closedLashR : n2.eyelashR}
+                  x={-24}
+                  y={-24}
+                  width={48}
+                  height={41}
+                />
+              </g>
+              <g transform="translate(278, 236)">
+                <image
+                  href={blinking ? n2.closedLashL : n2.eyelashL}
+                  x={-37}
+                  y={-24}
+                  width={77}
+                  height={42}
+                />
+              </g>
+
+              {/* Eyebrows */}
+              <g transform={`translate(189, ${200 + browLift})`}>
+                <image href={n2.eyebrowR} x={-17} y={-7} width={34} height={14} />
+              </g>
+              <g transform={`translate(272, ${196 + browLift})`}>
+                <image href={n2.eyebrowL} x={-38} y={-7} width={76} height={15} />
+              </g>
+
+              {/* Cap sits behind front bangs */}
+              <image href={n2.headwear} x={155} y={35} width={298} height={178} />
+              <g transform="translate(265, 95)">
+                <image href={n2.frontHair} x={-116} y={-25} width={281} height={194} />
+              </g>
+            </g>
+          </g>
+
+          {/* A. Front Left Arm + Clipboard */}
+          <g className="nurse2-arm-l" transform="translate(415, 465)">
+            <image
+              href={n2.handwearD0Upper}
+              x={-83}
+              y={-33}
+              width={176}
+              height={388}
+            />
+            <g transform="translate(-5, 307)">
+              <g className="nurse2-forearm-l">
+                <image
+                  href={n2.objects}
+                  x={-324}
+                  y={-156}
+                  width={331}
+                  height={354}
+                />
+                <image
+                  href={n2.handwearD0Forearm}
+                  x={-198}
+                  y={-62}
+                  width={263}
+                  height={118}
+                />
+                <g transform="translate(-165, 20)">
+                  <image
+                    href={n2.handwearD0Hand}
+                    x={-125}
+                    y={-30}
+                    width={159}
+                    height={141}
+                  />
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+}

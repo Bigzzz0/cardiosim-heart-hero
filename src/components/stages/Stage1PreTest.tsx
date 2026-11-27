@@ -11,7 +11,7 @@ import {
 import { PRETEST_QUESTIONS } from '../../data/preTestData';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { AnimatedCounter } from '../ui/AnimatedCounter';
-import { AnimatedNurse } from '../ui/AnimatedNurse';
+import { AnimatedNurse2 } from '../../game/components/AnimatedNurse2';
 import { ASSETS } from '../../constants/assets';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import './pretest-game.css';
@@ -144,10 +144,10 @@ export const Stage1PreTest: React.FC<Stage1PreTestProps> = ({ onComplete }) => {
           </div>
 
           <div className="pretest-nurse-stage">
-            <AnimatedNurse
-              excited={isAllAnswered || (alertNonce > 0 && !isAllAnswered)}
+            <AnimatedNurse2
+              framing="full"
+              mood={vnTone === 'alert' ? 'alert' : vnTone === 'happy' ? 'celebrate' : 'calm'}
               speaking={isTyping}
-              flip
             />
           </div>
 

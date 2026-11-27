@@ -80,6 +80,6 @@ export function PatientHotspotLayer({ hotspots, active, dragging, debug, tutoria
       aria-label={`${hotspot.label}${selectedTool ? ` · ใช้ ${selectedTool.name}` : ' · เลือกเครื่องมือก่อน'}`}
       title={selectedTool ? `ใช้ ${selectedTool.name} ที่ ${hotspot.label}` : `จุดตรวจ ${hotspot.label}`}
       onClick={() => onActivate({ x: hotspot.x, y: hotspot.y })}
-    ><span className="patient-marker" aria-hidden="true"><img className="supplied-hotspot-art" src={ASSETS.handover.examMagnifier} alt=""/></span></button>)}
+    ><span className="patient-marker" aria-hidden="true"><i className="marker-halo-outer" /><i className="marker-halo-inner" /><img className="supplied-hotspot-art" src={ASSETS.handover.examMagnifier} alt=""/></span></button>)}
   </div>;
 }

@@ -11,7 +11,6 @@ import {
   computeSurveySummary,
 } from '../../data/surveyData';
 import {
-  Heart,
   Download,
   FileSpreadsheet,
   Send,
@@ -21,6 +20,8 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
+import { AnimatedNurse2 } from '../../game/components/AnimatedNurse2';
+import { ASSETS } from '../../constants/assets';
 import '../ui/supplied-documents.css';
 
 interface Stage16SurveyProps {
@@ -81,11 +82,22 @@ export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onResta
   const remainingCount = summary.totalItems - summary.answeredCount;
 
   return (
+    <div className="relative min-h-full">
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 opacity-20 bg-cover bg-center"
+        style={{ backgroundImage: `url("${ASSETS.ui.loginBackdrop}")` }}
+        aria-hidden="true"
+      />
     <div className="supplied-quiz max-w-4xl mx-auto p-4 py-6">
       {/* Thank you & Research Export Banner */}
       <div className="quiz-banner p-6 sm:p-8 mb-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-[#fff0f7] text-[#e63e88] border-2 border-[#3f4b53] flex items-center justify-center mx-auto mb-3.5 shadow-[0_3px_0_#c66897]">
-          <Heart className="w-8 h-8 fill-[#e63e88] text-[#e63e88]" />
+        <div className="w-24 h-24 rounded-full bg-gradient-to-b from-[#eef9ff] to-[#cdebfb] border-2 border-[#3f4b53] flex items-end justify-center mx-auto mb-3.5 overflow-hidden shadow-[0_4px_0_#79adc9]">
+          <AnimatedNurse2
+            framing="bust"
+            mood={isSubmitted ? 'celebrate' : 'calm'}
+            speaking={isSubmitted}
+            className="w-24 h-24"
+          />
         </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-[#173d5c]">
           ขอบคุณที่ร่วมภารกิจ CardioSim!
@@ -280,6 +292,7 @@ export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onResta
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 };

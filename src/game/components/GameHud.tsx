@@ -1,7 +1,7 @@
 import { EmergencyArt } from './EmergencyArt';
 import React from 'react';
-import { Activity, Bug, Clock3, Expand, Pause, Play, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
-import type { MissionDefinition } from '../types';
+import { Activity, Bug, Clock3, Expand, Flame, HeartPulse, Pause, Play, ShieldAlert, Star, Volume2, VolumeX } from 'lucide-react';
+import type { MissionDefinition, PatientState } from '../types';
 
 type GameHudProps = {
   caseId: string;
@@ -9,6 +9,10 @@ type GameHudProps = {
   missionIndex: number;
   missionPhase: string;
   emergency: boolean;
+  patientCondition?: PatientState['condition'];
+  score?: number;
+  gradable?: boolean;
+  streak?: number;
   elapsedLabel: string;
   mistakeCount: number;
   audioEnabled: boolean;
@@ -21,6 +25,12 @@ type GameHudProps = {
   onFullscreen: () => void;
 };
 
+const CONDITION_BADGE: Record<PatientState['condition'], { label: string; className: string }> = {
+  stable: { label: 'STABLE', className: 'is-stable' },
+  unstable: { label: 'UNSTABLE', className: 'is-unstable' },
+  critical: { label: 'CRITICAL', className: 'is-critical' },
+};
+
 export function GameHud(props: GameHudProps) {
   const {
     caseId,
@@ -28,6 +38,10 @@ export function GameHud(props: GameHudProps) {
     missionIndex,
     missionPhase,
     emergency,
+    patientCondition = 'unstable',
+    score,
+    gradable = false,
+    streak = 0,
     elapsedLabel,
     mistakeCount,
     audioEnabled,
@@ -39,6 +53,7 @@ export function GameHud(props: GameHudProps) {
     onTogglePause,
     onFullscreen,
   } = props;
+  const conditionMeta = CONDITION_BADGE[patientCondition];
 
   return <header className={`game-hud${emergency ? ' is-emergency' : ''}`}>
     <a className="brand" href="/game.html" aria-label={`CardioSim · ${caseId}`}>
@@ -77,8 +92,29 @@ export function GameHud(props: GameHudProps) {
       {emergency && <span className="hud-emergency" role="status" aria-label="Emergency · ภาวะฉุกเฉิน" title="ภารกิจฉุกเฉิน">
         <EmergencyArt/><b>EMERGENCY</b>
       </span>}
+      <div className="hud-status-group">
+        <span className={`hud-condition-pill ${conditionMeta.className}`} title="สถานะสัญญาณชีพผู้ป่วย">
+          <HeartPulse size={13}/><span>{conditionMeta.label}</span>
+        </span>
+        {gradable ? (
+          typeof score === 'number' && (
+            <span className="hud-score-pill" title="คะแนนปัจจุบัน">
+              <Star size={13}/><b>{score}</b><small>PTS</small>
+            </span>
+          )
+        ) : (
+          <span className="hud-practice-pill" title="รอบฝึก · ไม่เก็บคะแนน">PRACTICE</span>
+        )}
+        {gradable && streak >= 2 && (
+          <span className="hud-streak-pill" title="ทำถูกต่อเนื่อง">
+            <Flame size={13}/><b>x{streak}</b>
+          </span>
+        )}
+        <span className={`mistake-chip ${mistakeCount > 0 ? 'has-mistakes' : ''}`} title="จำนวนครั้งที่ลองผิด">
+          <ShieldAlert size={13}/><b>{mistakeCount}</b><small>พลาด</small>
+        </span>
+      </div>
       <span className="hud-clock"><Clock3 size={14}/>{elapsedLabel}</span>
-      <span className="mistake-chip" title="จำนวนครั้งที่ลองผิด"><ShieldAlert size={13}/>{mistakeCount}</span>
     </div>
     <div className="hud-utilities">
       <button onClick={onToggleAudio} aria-label={audioEnabled ? 'ปิดเสียง' : 'เปิดเสียง'} title={audioEnabled ? 'ปิดเสียง' : 'เปิดเสียง'}>

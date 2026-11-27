@@ -1,6 +1,7 @@
 import React from 'react';
-import { Check, HeartPulse, Radio, RotateCcw } from 'lucide-react';
+import { Award, Check, HeartPulse, Radio, RotateCcw } from 'lucide-react';
 import type { ChartEntry, PatientState, VitalSigns } from '../types';
+import { VnNurseCoach } from './VnNurseCoach';
 
 type MissionResultCardProps = {
   gradable: boolean;
@@ -17,18 +18,62 @@ type MissionResultCardProps = {
   onPostTest?: () => void;
 };
 
-function formatVital(value: number | null, unit = '') { return value === null ? '—' : `${Math.round(value)}${unit}`; }
+function formatVital(value: number | null, unit = '') {
+  return value === null ? '—' : `${Math.round(value)}${unit}`;
+}
+
+function getRank(score: number, mistakes: number): { grade: 'S' | 'A' | 'B'; title: string; tone: string } {
+  if (score >= 90 && mistakes <= 1) return { grade: 'S', title: 'EXCELLENT CARE', tone: 'rank-s' };
+  if (score >= 75) return { grade: 'A', title: 'GOOD RESPONSE', tone: 'rank-a' };
+  return { grade: 'B', title: 'COMPLETED', tone: 'rank-b' };
+}
 
 export function MissionResultCard(props: MissionResultCardProps) {
   const { gradable, clinicalStatus, vitals, findings, patientCondition, score, timeLabel, attempts, mistakes, hints, onRestart, onPostTest } = props;
+  const rank = getRank(score, mistakes);
+  const foundIds = new Set(findings.map(entry => entry.id));
+
+  const pillars = [
+    { label: 'ประเมินอาการ', done: ['history', 'lungs', 'bp', 'oxygen'].some(id => foundIds.has(id)) },
+    { label: 'วินิจฉัย / แผน', done: ['diagnosis', 'nursing-care'].some(id => foundIds.has(id)) },
+    { label: 'ยา & I/O', done: ['medication', 'io'].some(id => foundIds.has(id)) },
+    { label: 'ฉุกเฉิน & ECG', done: ['airway', 'breathing', 'circulation', 'ecg', 'emergency-treatment'].some(id => foundIds.has(id)) },
+  ];
+
+  const coachMessage = gradable
+    ? rank.grade === 'S'
+      ? 'เยี่ยมมากค่ะ! ประเมินและจัดการผู้ป่วยได้อย่างแม่นยำ รวดเร็ว พร้อมทำ Post-test ต่อเลย'
+      : 'เก่งมากค่ะ! ดูแลผู้ป่วยจนอาการคงที่ได้สำเร็จ ลองทบทวนรายละเอียดแล้วไปต่อได้นะคะ'
+    : 'ฝึกทักษะครบทุกขั้นตอนแล้วค่ะ! สามารถกดทบทวนรายการที่ค้นพบหรือลองเล่นซ้ำได้นะคะ';
+
   return <div className={`result-card ${gradable ? '' : 'result-unscored'}`}>
-    <div className="result-badge"><Check size={24}/></div>
+    <div className="result-hero-row">
+      <div className="result-badge"><Check size={24}/></div>
+      {gradable && (
+        <div className={`result-rank-pill ${rank.tone}`} aria-label={`ระดับผลงาน ${rank.grade}`}>
+          <Award size={15}/>
+          <span>RANK <b>{rank.grade}</b> · {rank.title}</span>
+        </div>
+      )}
+    </div>
     <strong className="result-success">ภารกิจดูแลผู้ป่วยเสร็จสิ้น</strong>
     <p className="result-status">{gradable ? 'คะแนนเดโม · รอตรวจรับรองทางคลินิก' : 'รอบฝึก · ไม่ให้คะแนนทางคลินิก'}</p>
+
+    <VnNurseCoach compact excited variant="hero" tone="success" label="พี่พยาบาลสรุปเวร" message={coachMessage} />
+
     <div className="result-metrics">
       {gradable && <div><span>คะแนนเดโม</span><b>{score}<small>/100</small></b></div>}
       <div><span>เวลาที่ใช้</span><b>{timeLabel}</b></div>
     </div>
+
+    <div className="result-pillars" aria-label="สรุปทักษะรายด้าน">
+      {pillars.map(pillar => (
+        <span key={pillar.label} className={`result-pillar ${pillar.done ? 'is-done' : ''}`}>
+          <Check size={12}/> {pillar.label}
+        </span>
+      ))}
+    </div>
+
     <details className="result-details"><summary>ทบทวนการดูแล · {findings.length} รายการที่ค้นพบ</summary>
       <div className="result-metrics compact"><div><span>ครั้งที่ลอง</span><b>{attempts}</b></div><div><span>ครั้งที่ผิด</span><b>{mistakes}</b></div><div><span>คำใบ้</span><b>{hints}</b></div></div>
       <div className="result-vitals"><span>HR <b>{formatVital(vitals.hr)}</b></span><span>BP <b>{formatVital(vitals.bpSystolic)}/{formatVital(vitals.bpDiastolic)}</b></span><span>RR <b>{formatVital(vitals.rr)}</b></span><span>SpO₂ <b>{formatVital(vitals.spo2,'%')}</b></span></div>

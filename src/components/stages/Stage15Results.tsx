@@ -4,6 +4,7 @@ import { calculateHakeGain } from '../../services/researchExporter';
 import { StudentProfile, NCJMMCompetencyScore } from '../../types/game';
 import { CertificateModal } from '../common/CertificateModal';
 import { AnimatedCounter } from '../ui/AnimatedCounter';
+import { AnimatedNurse2 } from '../../game/components/AnimatedNurse2';
 import { ASSETS } from '../../constants/assets';
 import '../ui/supplied-documents.css';
 import confetti from 'canvas-confetti';
@@ -88,12 +89,12 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-4 flex justify-center">
             <div className="relative flex flex-col items-center">
-              <div className="w-40 h-44 rounded-3xl border-2 border-[#3f4b53] bg-gradient-to-b from-[#e4f5fd] to-[#c4e7f9] overflow-hidden shadow-[0_5px_0_#7ba9c4] flex items-end justify-center pt-3">
-                <img
-                  src={ASSETS.props.nurseCharacter}
-                  alt="Nurse Hero"
-                  className="h-40 w-auto object-contain select-none"
-                  draggable={false}
+              <div className="w-40 h-44 rounded-3xl border-2 border-[#3f4b53] bg-gradient-to-b from-[#e4f5fd] to-[#c4e7f9] overflow-hidden shadow-[0_5px_0_#7ba9c4] flex items-end justify-center pt-2">
+                <AnimatedNurse2
+                  framing="bust"
+                  mood="celebrate"
+                  speaking={false}
+                  className="w-full h-full"
                 />
               </div>
               <span className=" -mt-3 px-4 py-1 rounded-full bg-[#edbd6d] border-2 border-[#3f4b53] text-[#173d5c] text-xs font-extrabold shadow-[0_3px_0_#9b7638]">

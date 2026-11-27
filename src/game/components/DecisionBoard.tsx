@@ -1,8 +1,18 @@
 import React,{useState} from 'react';
 import { Check, ClipboardCheck, X } from 'lucide-react';
+import { ASSETS } from '../../constants/assets';
 import type { ActivityConfig, Decision } from '../types';
 import { decisionIcons } from './gameIcons';
 import { ActivityFields } from './ActivityFields';
+
+const decisionPropArt: Record<'assessment' | 'position' | 'monitor' | 'medication' | 'care' | 'device', string> = {
+  assessment: ASSETS.nurseRig.props.clipboard,
+  position: ASSETS.nurseRig.props.firstaid,
+  monitor: ASSETS.nurseRig.props.lab,
+  medication: ASSETS.nurseRig.props.syringe,
+  care: ASSETS.nurseRig.props.edema,
+  device: ASSETS.nurseRig.props.stetho,
+};
 
 type DecisionBoardProps = {
   decision: Decision;
@@ -46,9 +56,10 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
     })}</div>
     <div className="answer-options">{decision.options.map(option => {
       const Icon = option.icon ? decisionIcons[option.icon] : ClipboardCheck;
+      const propImg = !textOnly && option.icon ? decisionPropArt[option.icon] : undefined;
       const destinations = decision.slots?.filter(slot => selections.includes(`${slot.id}::${option.id}`)).map(slot=>slot.label) ?? [];
       return <button key={option.id} className={`answer-card ${destinations.length ? 'assigned' : ''}`} title={option.detail} data-answer-option={option.id} onPointerDown={event => onStartDrag(option.id, event)} onClick={() => {if(activeSlot&&decision.slots?.some(slot=>slot.id===activeSlot)){onAssignSlot(activeSlot,option.id);setActiveSlot(null);}else onClickAnswer(option.id);}} disabled={confirmed}>
-        {!textOnly && <Icon size={17}/>}<span><b>{option.label}</b><small>{destinations.length ? `วางแล้ว · ${destinations.join(' / ')}` : option.detail}</small>{destinations.length > 0 && <em className="card-assigned-label">วางแล้ว</em>}</span>{!textOnly && <span className="drag-grip">⠿</span>}
+        {!textOnly && (propImg ? <span className="answer-prop-badge" aria-hidden="true"><img src={propImg} alt="" draggable={false}/></span> : <Icon size={17}/>)}<span><b>{option.label}</b><small>{destinations.length ? `วางแล้ว · ${destinations.join(' / ')}` : option.detail}</small>{destinations.length > 0 && <em className="card-assigned-label">วางแล้ว</em>}</span>{!textOnly && <span className="drag-grip">⠿</span>}
       </button>;
     })}</div>
     <small className="drag-help">ลากบัตร → วางลงช่อง → ยืนยัน · แตะช่องแล้วแตะบัตรได้เช่นกัน</small>

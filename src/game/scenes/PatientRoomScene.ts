@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ASSETS } from '../../constants/assets';
 import {clientToWorld,worldToClient,ROOM_UI_OCCLUDERS} from '../presentationCoordinates';
 import type { AudioSystem } from '../systems/AudioSystem';
 import type { CaseEngine } from '../core/CaseEngine';
@@ -33,12 +34,15 @@ export class PatientRoomScene extends Phaser.Scene {
   private activeInteraction: InteractionEventData | null = null;
   private unsubscribeBus?: () => void;
   private reduceMotion = false;
+  private skyOverlay?: Phaser.GameObjects.Image;
+  private dustMotes: Array<{ shape: Phaser.GameObjects.Arc; baseX: number; baseY: number; speed: number; phase: number }> = [];
 
   constructor(readonly engine: CaseEngine, readonly gameAudio: AudioSystem, readonly debug: boolean) { super('PatientRoomScene'); }
 
   preload() {
     const assets = this.engine.config.assets;
     this.load.image('room', assets.room);
+    this.load.image('clinic-sky', ASSETS.clinicMotion.bgSkyClouds);
     this.load.image('patient', assets.patient);
     this.load.image('patient-critical', assets.patientCritical);
     if (assets.patientSupport) {
@@ -56,11 +60,24 @@ export class PatientRoomScene extends Phaser.Scene {
   }
 
   create() {
+    this.createToolTextures();
     const assets = this.engine.config.assets;
     // Extend the room beyond the logical play area so camera framing never
     // exposes empty canvas edges on wide or portrait displays.
     const layout = this.engine.config.presentation!;
     this.add.image(layout.background.x, layout.background.y, 'room').setDisplaySize(layout.background.width, layout.background.height);
+    if (this.textures.exists('clinic-sky')) {
+      this.skyOverlay = this.add.image(layout.background.x + 140, 120, 'clinic-sky')
+        .setDisplaySize(1600, 175)
+        .setAlpha(0.16)
+        .setDepth(1);
+    }
+    for (let i = 0; i < 8; i += 1) {
+      const bx = 360 + i * 74;
+      const by = 140 + (i % 4) * 58;
+      const mote = this.add.circle(bx, by, 2.2 + (i % 3) * 0.8, 0xfff8dc, 0.28).setDepth(3);
+      this.dustMotes.push({ shape: mote, baseX: bx, baseY: by, speed: 0.45 + (i % 3) * 0.2, phase: i * 1.1 });
+    }
     const body = layout.patient;
     // Support layers share the patient's registration but remain still while breathing.
     if (assets.patientSupport) {
@@ -183,7 +200,8 @@ export class PatientRoomScene extends Phaser.Scene {
       : Math.min(width / 1000, height / 720);
     const frame = this.engine.config.presentation!.camera;
     const center = kind === 'placement' ? frame.procedureCenter : kind === 'transition' ? frame.transitionCenter : frame.center;
-    const centerX = center.x;
+    const sideDockedDecision = kind === 'decision' && window.innerWidth >= 1120;
+    const centerX = center.x + (sideDockedDecision ? 165 : 0);
     let centerY = center.y;
     const appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35);
     const root = this.game.canvas.closest('.storybook-game');
@@ -249,6 +267,33 @@ export class PatientRoomScene extends Phaser.Scene {
     if (this.reduceMotion) this.time.delayedCall(900, () => { marker.destroy(); feedback.destroy(); });
     else this.tweens.add({ targets: [marker, feedback], y: point.y - 65, alpha: 0, duration: 1050, delay: 90, ease: 'Cubic.Out', onComplete: () => { marker.destroy(); feedback.destroy(); } });
     if (success && !this.reduceMotion) {
+      const toolTag: Record<string, string> = {
+        interview: 'บันทึกประวัติ ✓',
+        stethoscope: 'ฟังปอดสำเร็จ ✓',
+        bp: 'วัด BP แล้ว ✓',
+        spo2: 'วัด SpO₂ แล้ว ✓',
+        hand: 'ประเมิน ABC ✓',
+      };
+      const calloutText = interaction.toolId ? toolTag[interaction.toolId] ?? 'ตรวจสำเร็จ ✓' : 'ตรวจสำเร็จ ✓';
+      const floatingPill = this.add.text(point.x, point.y - 54, calloutText, {
+        fontFamily: 'sans-serif',
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#184e3c',
+        backgroundColor: '#effcf5',
+        padding: { x: 9, y: 4 },
+        stroke: '#ffffff',
+        strokeThickness: 2,
+      }).setOrigin(0.5).setDepth(33);
+      this.tweens.add({
+        targets: floatingPill,
+        y: point.y - 88,
+        alpha: 0,
+        duration: 1200,
+        delay: 140,
+        ease: 'Cubic.Out',
+        onComplete: () => floatingPill.destroy(),
+      });
       for (let index = 0; index < 5; index++) {
         const angle = (Math.PI * 2 * index) / 5;
         const spark = this.add.circle(point.x, point.y, 3 + (index % 2), 0xc3f2bd, .95).setDepth(29);
@@ -268,14 +313,132 @@ export class PatientRoomScene extends Phaser.Scene {
 
   private returnTool(id: string, point: Point) {
     if (this.reduceMotion) return;
-    const tool = this.engine.tools.get(id);
     const token = document.querySelector<HTMLElement>(`[data-tool-id="${id}"]`);
-    if (!tool?.sprite || !token || !this.textures.exists(`tool-${id}`)) return;
+    if (!token || !this.textures.exists(`tool-${id}`)) return;
     const bounds = this.game.canvas.getBoundingClientRect();
     const slot = token.getBoundingClientRect();
     const end = this.gamePointToWorld((slot.x+slot.width/2-bounds.x)*this.cameraViewport.width/bounds.width,(slot.y+25-bounds.y)*this.cameraViewport.height/bounds.height);
     const sprite = this.add.image(point.x,point.y,`tool-${id}`).setDisplaySize(50,50).setDepth(35);
     this.tweens.add({targets:sprite,x:end.x,y:end.y,alpha:0,scaleX:sprite.scaleX*.65,scaleY:sprite.scaleY*.65,duration:300,ease:'Cubic.InOut',onComplete:()=>sprite.destroy()});
+  }
+
+  private createToolTextures() {
+    const drawCanvas = (key: string, paint: (ctx: CanvasRenderingContext2D) => void) => {
+      if (this.textures.exists(key)) return;
+      const canvasTex = this.textures.createCanvas(key, 128, 112);
+      if (!canvasTex) return;
+      const ctx = canvasTex.getContext();
+      ctx.save();
+      ctx.scale(2, 2);
+      paint(ctx);
+      ctx.restore();
+      canvasTex.refresh();
+    };
+
+    drawCanvas('tool-interview', ctx => {
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.fillStyle = '#e9f7ff';
+      ctx.strokeStyle = '#3f6277';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.roundRect(6, 10, 44, 32, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(18, 41);
+      ctx.lineTo(12, 51);
+      ctx.lineTo(28, 41);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#5393b8';
+      ctx.beginPath();
+      ctx.moveTo(15, 21); ctx.lineTo(39, 21);
+      ctx.moveTo(15, 29); ctx.lineTo(33, 29);
+      ctx.stroke();
+      ctx.fillStyle = '#ffd9e6';
+      ctx.strokeStyle = '#3f6277';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(48, 15, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#c94f78';
+      ctx.beginPath();
+      ctx.moveTo(48, 11); ctx.lineTo(48, 19);
+      ctx.moveTo(44, 15); ctx.lineTo(52, 15);
+      ctx.stroke();
+    });
+
+    drawCanvas('tool-bp', ctx => {
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.fillStyle = '#d9eef9';
+      ctx.strokeStyle = '#3f6277';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(7, 13, 28, 32, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#85b9d4';
+      ctx.beginPath();
+      ctx.moveTo(11, 22); ctx.lineTo(31, 22);
+      ctx.moveTo(11, 29); ctx.lineTo(25, 29);
+      ctx.stroke();
+      ctx.strokeStyle = '#3f6277';
+      ctx.beginPath();
+      ctx.moveTo(35, 37); ctx.lineTo(44, 37); ctx.lineTo(47, 33); ctx.lineTo(47, 29);
+      ctx.stroke();
+      ctx.fillStyle = '#fffdf6';
+      ctx.beginPath();
+      ctx.arc(47, 19, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#eef8fd';
+      ctx.beginPath();
+      ctx.arc(47, 19, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d95c6e';
+      ctx.beginPath();
+      ctx.moveTo(47, 19); ctx.lineTo(52, 14);
+      ctx.stroke();
+      ctx.fillStyle = '#a9d4ea';
+      ctx.strokeStyle = '#3f6277';
+      ctx.beginPath();
+      ctx.ellipse(47, 43, 6, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    drawCanvas('tool-spo2', ctx => {
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.fillStyle = '#e6f5fc';
+      ctx.strokeStyle = '#3f6277';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(10, 12, 44, 15, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c7e4f4';
+      ctx.beginPath();
+      ctx.roundRect(11, 27, 42, 16, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#173847';
+      ctx.beginPath();
+      ctx.roundRect(20, 15, 23, 10, 3);
+      ctx.fill();
+      ctx.fillStyle = '#6fe3b7';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SpO2', 31.5, 22.5);
+      ctx.fillStyle = '#ff7d93';
+      ctx.beginPath();
+      ctx.arc(16, 34, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   playEmergencyImpact() {
@@ -387,6 +550,20 @@ export class PatientRoomScene extends Phaser.Scene {
   update(time: number, delta: number) {
     this.engine.update(delta);
     this.gameAudio.update(delta, this.engine.vitals.current.hr, this.engine.emergency.alarm);
+    if (!this.reduceMotion) {
+      const t = time * 0.001;
+      const pointer = this.input.activePointer;
+      const px = pointer && this.scale.width > 0 ? Math.max(-1, Math.min(1, (pointer.x / this.scale.width - 0.5) * 2)) : 0;
+      const layout = this.engine.config.presentation;
+      if (this.skyOverlay && layout) {
+        this.skyOverlay.x = layout.background.x + 140 + Math.sin(t * 0.14) * 42 - px * 8;
+      }
+      for (const mote of this.dustMotes) {
+        mote.shape.x = mote.baseX + Math.sin(t * mote.speed + mote.phase) * 14;
+        mote.shape.y = mote.baseY + Math.cos(t * mote.speed * 0.8 + mote.phase) * 10;
+        mote.shape.setAlpha(0.18 + 0.14 * Math.sin(t * 1.2 + mote.phase));
+      }
+    }
     const kind = this.engine.mission.current.kind;
     const frameSize = `${this.game.canvas.width}x${this.game.canvas.height}`;
     if (this.cameraFrameSize !== frameSize) this.applyCameraFrame(this.game.canvas.width, this.game.canvas.height);
@@ -422,7 +599,7 @@ export class PatientRoomScene extends Phaser.Scene {
     const pending = this.engine.interaction.pending;
     const actionToolId = pending ? this.activeInteraction?.toolId : this.engine.tools.selected;
     const activeTool = actionToolId ? this.engine.tools.get(actionToolId) : undefined;
-    const texture = pending && activeTool?.visual?.contactSprite ? `tool-contact-${activeTool.id}` : activeTool?.sprite ? `tool-${activeTool.id}` : '';
+    const texture = pending && activeTool?.visual?.contactSprite ? `tool-contact-${activeTool.id}` : activeTool && this.textures.exists(`tool-${activeTool.id}`) ? `tool-${activeTool.id}` : '';
     const dragPoint = this.toolDragPoint === undefined ? this.gamePointToWorld(pointer.x, pointer.y) : this.toolDragPoint;
     const pendingTarget = pending && this.activeInteraction?.targetId ? this.engine.hotspots.definitions.find(item => item.id === this.activeInteraction?.targetId) : undefined;
     const toolPoint = pendingTarget ? { x: pendingTarget.x, y: pendingTarget.y } : dragPoint;
@@ -462,6 +639,9 @@ export class PatientRoomScene extends Phaser.Scene {
         const validDrop = (this.engine.tools.dragging || Boolean(this.engine.tools.selected)) && candidate.outcome === 'valid';
         const hinted = this.engine.hints.visible && Boolean(this.engine.tools.selected) && candidate.outcome === 'valid';
         const hovered = Boolean(this.engine.tools.dragging && pointerPreview?.targetId === hotspot.id);
+        if (hovered && validDrop && !this.reduceMotion) {
+          graphics.lineStyle(3.5, 0x45b4e8, 0.78).strokeCircle(hotspot.x, hotspot.y, hotspot.radius + 9 + Math.sin(time / 120) * 2.5);
+        }
         const name = this.hotspotLabels.get(hotspot.id);
         const focused = this.engine.tools.dragging || Boolean(this.engine.tools.selected) || this.engine.hints.visible || (onboardingActive && onboardingObjective?.target === hotspot.id);
         const showFocus = this.debug || validDrop || pending || hinted || hovered || (isNextTarget && focused);
@@ -511,6 +691,10 @@ export class PatientRoomScene extends Phaser.Scene {
         const target = this.engine.hotspots.definitions.find(item => item.id === currentPending.objective.target);
         if (target) {
           const progress = currentPending.total > 0 ? Phaser.Math.Clamp(1 - currentPending.remaining / currentPending.total, 0, 1) : 1;
+          if (!this.reduceMotion) {
+            const wavePhase = (time % 900) / 900;
+            graphics.lineStyle(2, 0x73c9e8, (1 - wavePhase) * 0.55).strokeCircle(target.x, target.y, target.radius + 8 + wavePhase * 22);
+          }
           graphics.lineStyle(5, 0x244b42, .22).strokeCircle(target.x, target.y, target.radius + 9);
           graphics.beginPath(); graphics.lineStyle(5, 0x42ad7e, .95).arc(target.x, target.y, target.radius + 9, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2).strokePath();
           this.label?.setStyle({ backgroundColor: '#e5f6e9', color: '#245c46' }).setText(`กำลังตรวจ ${Math.round(progress * 100)}%`);

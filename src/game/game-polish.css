@@ -1,0 +1,886 @@
+/* Case 1 (and shared clinical room) VN + Pastel Storybook game-feel polish layer.
+   Preserves all test invariants, accessible hit targets (>= 44px), and >= 4.5:1 contrast. */
+
+/* 1. Top Game HUD: progress rail, clinical stability pill, high-contrast emergency alarm */
+.storybook-game .header-center {
+  height: auto !important;
+  min-height: 74px;
+  padding: 12px 26px 10px !important;
+  grid-template-rows: auto auto auto;
+  gap: 3px 10px !important;
+}
+
+.storybook-game .hud-steps {
+  position: static !important;
+  grid-column: 1 / -1;
+  width: auto !important;
+  height: auto !important;
+  padding: 2px 0 0 !important;
+  overflow: visible !important;
+  clip-path: none !important;
+  display: flex !important;
+  align-items: center;
+  gap: 4px;
+}
+
+.storybook-game .hud-steps span {
+  flex: 1 1 0;
+  height: 5px;
+  min-width: 6px;
+  border-radius: 999px;
+  background: #dcebf3;
+  border: 0;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.storybook-game .hud-steps span.complete {
+  background: linear-gradient(90deg, #54b98c, #79d4a6);
+  box-shadow: none;
+}
+
+.storybook-game .hud-steps span.current {
+  height: 6px;
+  background: linear-gradient(90deg, #3292c4, #6cc1ea);
+  box-shadow: 0 0 0 2px #d9f0fc;
+}
+
+.storybook-game .mistake-chip {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 2px solid #96bfd4;
+  background: #fffdf8;
+  color: #3a6075;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 rgba(59, 75, 76, 0.25);
+  pointer-events: auto;
+}
+
+.storybook-game .mistake-chip small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #5b7b8d;
+}
+
+.storybook-game .mistake-chip.has-mistakes {
+  border-color: #df9a8f;
+  background: #fff6f4;
+  color: #96382f;
+}
+
+.storybook-game .mistake-chip.has-mistakes small {
+  color: #a6544b;
+}
+
+.storybook-game .hud-condition-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2px solid #98c3d8;
+  background: #f2f9fd;
+  color: #2f5b73;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  pointer-events: auto;
+}
+
+.storybook-game .hud-condition-pill.is-stable {
+  border-color: #8bc5a3;
+  background: #edf9f1;
+  color: #236544;
+}
+
+.storybook-game .hud-condition-pill.is-unstable {
+  border-color: #e4ba7a;
+  background: #fff9eb;
+  color: #825317;
+}
+
+.storybook-game .hud-condition-pill.is-critical {
+  border-color: #e06c6c;
+  background: #ffecec;
+  color: #9b1d1d;
+  box-shadow: 0 0 0 3px rgba(224, 108, 108, 0.2);
+}
+
+.storybook-game .hud-emergency {
+  background: linear-gradient(180deg, #fff1ef, #ffd7d3) !important;
+  color: #931d1d !important;
+  border: 2px solid #dc5a5a !important;
+  box-shadow: 0 4px 12px rgba(214, 67, 67, 0.28) !important;
+}
+
+.storybook-game .hud-emergency b {
+  color: #8f1a1a !important;
+  font-weight: 900;
+}
+
+.storybook-game .hud-utilities {
+  top: 76px !important;
+}
+
+@media (max-width: 1020px) {
+  .storybook-game .hud-condition-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .header-center {
+    min-height: 58px;
+    padding: 8px 14px !important;
+    gap: 3px 6px !important;
+  }
+  .storybook-game .hud-steps span {
+    height: 4px;
+  }
+  .storybook-game .hud-steps span.current {
+    height: 5px;
+  }
+  .storybook-game .mistake-chip {
+    display: none !important;
+  }
+  .storybook-game .hud-phase {
+    display: none !important;
+  }
+}
+
+/* 2. Crisis screen vignette & heartbeat atmosphere */
+.storybook-game .crisis-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: inset 0 0 92px rgba(226, 62, 82, 0.34), inset 0 0 26px rgba(226, 62, 82, 0.42);
+  animation: crisis-vignette-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes crisis-vignette-pulse {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 3. CASE_INTRO (01 / 14): unblock Stage Switch buttons, clear utility orbs, add Vitals Strip + VN Coach */
+.storybook-game .mode-briefing {
+  top: 124px !important;
+  bottom: 130px !important;
+  right: 26px !important;
+  width: min(418px, 34vw) !important;
+  padding: 12px 15px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.storybook-game .mode-briefing .mission-heading {
+  margin-bottom: 0;
+}
+
+.storybook-game .mode-briefing > h2 {
+  font-size: 19px !important;
+  line-height: 1.22 !important;
+  margin: 0 !important;
+}
+
+.storybook-game .mode-briefing > p {
+  font-size: 13px !important;
+  line-height: 1.42 !important;
+  margin: 0 !important;
+}
+
+.storybook-game .mode-briefing .mission-actions {
+  margin: 2px 0;
+}
+
+.storybook-game .mode-briefing .full-primary {
+  position: static !important;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.storybook-game .intro-vitals-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.storybook-game .intro-vitals-strip > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1.5px solid #bad7e6;
+  background: linear-gradient(180deg, #ffffff, #edf6fc);
+}
+
+.storybook-game .intro-vitals-strip small {
+  font-size: 10px;
+  font-weight: 700;
+  color: #5b7e91;
+}
+
+.storybook-game .intro-vitals-strip b {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #264d63;
+  font-variant-numeric: tabular-nums;
+}
+
+.storybook-game .mode-briefing .scenario-select {
+  margin-top: 0;
+  padding: 8px 11px;
+}
+
+.storybook-game .mode-briefing .stage-switch-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.storybook-game .mode-briefing .stage-switch-header > span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #3f667c;
+}
+
+.storybook-game .mode-briefing .stage-change-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid #96bfd4;
+  background: #fffdf8;
+  color: #2e5d77 !important;
+  font-size: 12.5px !important;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 0 #b8d0dc;
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.storybook-game .mode-briefing .stage-change-link:hover {
+  background: #eaf6fd;
+  transform: translateY(-1px);
+}
+
+.storybook-game .mode-briefing .stage-select {
+  margin-top: 6px;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .mode-briefing {
+    top: 126px !important;
+    bottom: 128px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    padding: 14px !important;
+  }
+}
+
+/* 4. VN Nurse Coach Strip */
+.storybook-game .vn-coach {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 15px;
+  border: 1.5px solid #9ec9df;
+  background: linear-gradient(135deg, #f3fbff, #fff8fc);
+  text-align: left;
+}
+
+.storybook-game .vn-coach--success {
+  border-color: #8cc6a3;
+  background: linear-gradient(135deg, #eefaf2, #f5fbff);
+}
+
+.storybook-game .vn-coach--urgent {
+  border-color: #e39f96;
+  background: linear-gradient(135deg, #fff5f3, #fffaf6);
+}
+
+.storybook-game .vn-coach-avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #88bdd8;
+  background: linear-gradient(180deg, #dff2fc, #ffe9f3);
+  box-shadow: 0 2px 0 rgba(70, 114, 139, 0.25);
+}
+
+.storybook-game .vn-coach-nurse-frame {
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  width: 112px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.storybook-game .vn-coach-bubble {
+  min-width: 0;
+  flex: 1;
+}
+
+.storybook-game .vn-coach-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #346885;
+  margin-bottom: 1px;
+}
+
+.storybook-game .vn-coach-bubble p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #2f5165;
+  font-weight: 600;
+}
+
+/* 5. Illustrated Medical Tool SVGs, Face-Friendly Head Marker & Mobile Tutorial Clearance */
+.storybook-game .tool-custom-svg {
+  width: 50px;
+  height: 45px;
+  filter: drop-shadow(0 2px 2px rgba(48, 86, 109, 0.16));
+  pointer-events: none;
+}
+
+.storybook-game .tray-count-pop {
+  animation: tray-count-bounce 320ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+@keyframes tray-count-bounce {
+  0% {
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.storybook-game [data-patient-hotspot="head"] .patient-marker {
+  transform: translate(calc(-50% + 44px), calc(-50% - 8px));
+}
+
+.storybook-game .is-dragging .valid-marker[data-patient-hotspot="head"] .patient-marker {
+  transform: translate(calc(-50% + 44px), calc(-50% - 8px)) scale(1.12);
+}
+
+@media (max-width: 760px) {
+  .storybook-game [data-patient-hotspot="head"] .patient-marker {
+    transform: translate(calc(-50% + 34px), calc(-50% - 6px)) scale(0.86);
+  }
+
+  .storybook-game .tool-tutorial-tip {
+    width: min(350px, calc(100vw - 24px)) !important;
+    bottom: calc(100% + 10px) !important;
+    padding: 8px 12px !important;
+  }
+
+  .storybook-game main:has(.tutorial-active) .mode-field.mission-collapsed {
+    bottom: 202px !important;
+  }
+}
+
+/* 6. Quiet Demo Notices, Readable Chart Badge & Complete I/O Viewport Fit */
+.storybook-game .activity-card .activity-notice,
+.storybook-game .activity-notice {
+  background: #f5f3ea !important;
+  color: #516672 !important;
+  border: 1px solid #d5dde2 !important;
+  border-radius: 10px;
+  font-size: 12px !important;
+  padding: 4px 10px !important;
+}
+
+.storybook-game .mission-actions .chart-button span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #27688c !important;
+  color: #ffffff !important;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.storybook-game .io-item-token {
+  min-height: 68px !important;
+  padding: 6px !important;
+}
+
+.storybook-game .io-calculation-panel {
+  padding: 8px 10px !important;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .mission-panel:is(.mode-medication-station,.mode-io-board,.mode-ecg-console,.mode-bedside-clipboard,.mode-monitor-response) {
+    height: min(59vh, 550px) !important;
+    max-height: calc(100dvh - 146px) !important;
+  }
+}
+
+/* 7. Mission Clear Summary Card (fits 1280x720 unclipped & keeps WCAG >= 4.5:1) */
+.storybook-game .mission-panel.mode-result {
+  width: min(650px, calc(100% - 24px)) !important;
+  max-height: calc(100dvh - 104px) !important;
+  padding: 14px 20px !important;
+}
+
+.storybook-game .result-card {
+  display: grid;
+  gap: 6px;
+}
+
+.storybook-game .result-hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.storybook-game .result-hero-row .result-badge {
+  margin: 0 !important;
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.storybook-game .result-success {
+  font-size: 21px !important;
+}
+
+.storybook-game .result-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 2px solid #e6b877;
+  background: linear-gradient(180deg, #fff9e7, #ffebc1);
+  color: #6b430e;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #dfc290;
+}
+
+.storybook-game .result-rank-pill b {
+  font-size: 17px;
+  color: #7d3606;
+}
+
+.storybook-game .result-rank-pill.rank-a {
+  border-color: #7cb6d6;
+  background: linear-gradient(180deg, #f3fbff, #d5effb);
+  color: #1e4b66;
+  box-shadow: 0 3px 0 #9cc4da;
+}
+
+.storybook-game .result-rank-pill.rank-b {
+  border-color: #8cc2a3;
+  background: linear-gradient(180deg, #f3fcf6, #d9f3e3);
+  color: #1e5739;
+  box-shadow: 0 3px 0 #9fc8b0;
+}
+
+.storybook-game .result-status {
+  margin: 0 !important;
+  color: #415e6f !important;
+}
+
+.storybook-game .result-metrics {
+  background: #edf6fb !important;
+  color: #1f4156 !important;
+  padding: 10px 14px !important;
+}
+
+.storybook-game .result-metrics span {
+  color: #3f5d6e !important;
+}
+
+.storybook-game .result-metrics b {
+  color: #1b3b4f !important;
+  font-size: 26px !important;
+}
+
+.storybook-game .result-pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (min-width: 560px) {
+  .storybook-game .result-pillars {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.storybook-game .result-pillar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  border: 1px solid #cbdae3;
+  background: #f5f9fb;
+  color: #4b6777;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.storybook-game .result-pillar.is-done {
+  border-color: #8ec5a5;
+  background: #eaf7ef;
+  color: #1f5c3d;
+}
+
+.storybook-game .result-details {
+  margin-top: 4px !important;
+}
+
+.storybook-game .result-details summary {
+  padding: 8px 4px !important;
+}
+
+.storybook-game .result-clinical-status {
+  margin: 2px 0 !important;
+}
+
+.storybook-game .result-actions .result-posttest {
+  background: linear-gradient(180deg, #f3fbff, #bce2f6) !important;
+  border: 2px solid #5998bb !important;
+  color: #1b435b !important;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #7ca9c2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storybook-game .crisis-vignette,
+  .storybook-game .tray-count-pop {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Case 1 Game Feel v2: Score/Streak HUD, Patient VN Speech, Monitor Ping,
+   Side-Dock Bedside Theatre (>= 1120px), Medication Quest Rail & I/O Gauge
+   ========================================================================== */
+
+.storybook-game .hud-score-pill,
+.storybook-game .hud-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: auto;
+  box-shadow: 0 3px 0 rgba(59, 75, 76, 0.24);
+}
+
+.storybook-game .hud-score-pill {
+  border: 2px solid #78b3d0;
+  background: linear-gradient(180deg, #ffffff, #e9f6fc);
+  color: #1f4c66;
+}
+
+.storybook-game .hud-score-pill svg {
+  color: #e39e2b;
+  fill: #fbd276;
+}
+
+.storybook-game .hud-score-pill small {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #4f778e;
+}
+
+.storybook-game .hud-streak-pill {
+  border: 2px solid #eba565;
+  background: linear-gradient(180deg, #fff9ee, #ffe5c2);
+  color: #8b3b06;
+}
+
+.storybook-game .hud-streak-pill svg {
+  color: #e26425;
+}
+
+@media (max-width: 1180px) {
+  .storybook-game .hud-condition-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 940px) {
+  .storybook-game .hud-score-pill,
+  .storybook-game .hud-streak-pill {
+    display: none;
+  }
+}
+
+/* Monitor Highlight Ping & Recovery Banner */
+.storybook-game .monitor.monitor-ping .monitor-screen {
+  box-shadow: inset 0 0 0 2px #66e4b2, 0 0 22px rgba(74, 209, 156, 0.55);
+}
+
+.storybook-game .monitor.monitor-ping .monitor-title > span {
+  background: #1d5742;
+  color: #aef7d6;
+  border-color: #66e4b2;
+}
+
+.storybook-game .recovery-celebration {
+  position: absolute;
+  top: 98px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2px solid #72c295;
+  background: rgba(242, 252, 246, 0.96);
+  color: #1c5a3a;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 5px 14px rgba(29, 89, 58, 0.18);
+  pointer-events: none;
+}
+
+/* Patient VN Dialogue Speech Bubble */
+.storybook-game .patient-vn-speech {
+  position: absolute;
+  left: clamp(22px, 24vw, 320px);
+  bottom: 152px;
+  z-index: 8;
+  max-width: min(350px, calc(100% - 44px));
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 2px solid #79b4d1;
+  background: rgba(255, 254, 249, 0.97);
+  box-shadow: 0 6px 18px rgba(34, 70, 96, 0.2);
+  color: #26485e;
+  pointer-events: none;
+  animation: vn-speech-pop 240ms cubic-bezier(0.18, 0.9, 0.32, 1.2) both;
+}
+
+.storybook-game .patient-vn-speech .speech-speaker {
+  display: inline-block;
+  margin-bottom: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e1f2fb;
+  color: #285d7d;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.storybook-game .patient-vn-speech p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+@keyframes vn-speech-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .patient-vn-speech {
+    left: 14px;
+    right: 14px;
+    bottom: 136px;
+    max-width: none;
+  }
+  .storybook-game .recovery-celebration {
+    top: 108px;
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+}
+
+/* Side-Dock Bedside Theatre on Desktop (>= 1120px) keeps Grandma + Monitor visible on left */
+@media (min-width: 1120px) {
+  .storybook-game .mission-panel:is(.mode-medication-station,.mode-io-board,.mode-ecg-console,.mode-bedside-clipboard,.mode-monitor-response) {
+    top: 122px !important;
+    bottom: 18px !important;
+    left: auto !important;
+    right: 22px !important;
+    transform: none !important;
+    width: min(638px, 53vw) !important;
+    height: auto !important;
+    max-height: calc(100dvh - 140px) !important;
+  }
+}
+
+/* Medication Station: clean open Doctor Order + 7-Step Quest Progress Rail */
+.storybook-game .mode-medication-station .medication-order-card > summary {
+  width: 100% !important;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 5px 8px;
+}
+
+.storybook-game .supplied-order-document .order-card-head {
+  display: none !important;
+}
+
+.storybook-game .supplied-order-document .activity-rows {
+  margin: 4px 0 !important;
+}
+
+.storybook-game .mode-medication-station .medication-overview {
+  float: none !important;
+  width: 100% !important;
+  margin: 0 0 6px !important;
+  min-height: 38px !important;
+}
+
+.storybook-game .med-quest-rail {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 3px 0 6px;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid #c0d8e6;
+  background: #edf6fb;
+}
+
+.storybook-game .med-quest-node {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid #c6dae6;
+  background: #ffffff;
+  color: #5b7c8e;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.storybook-game .med-quest-node.is-current {
+  border-color: #3e8fb9;
+  background: #d8effb;
+  color: #1e526e;
+  box-shadow: 0 0 0 2px #e6f5fd;
+}
+
+.storybook-game .med-quest-node.is-done {
+  border-color: #6ab58a;
+  background: #e4f6eb;
+  color: #1e613e;
+}
+
+/* I/O Balance Visual Fluid Gauge */
+.storybook-game .io-balance-board {
+  grid-template-areas: "notice notice" "source zones" "gauge gauge" "calc calc" !important;
+}
+
+.storybook-game .io-fluid-gauge {
+  grid-area: gauge;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #bfd6e4;
+  background: #f3f9fc;
+}
+
+.storybook-game .io-gauge-bar {
+  display: grid;
+  gap: 4px;
+}
+
+.storybook-game .io-gauge-bar > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: #365c72;
+}
+
+.storybook-game .io-gauge-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #dceaf2;
+  overflow: hidden;
+}
+
+.storybook-game .io-gauge-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 260ms ease;
+}
+
+.storybook-game .io-gauge-track > i.is-intake {
+  background: linear-gradient(90deg, #49a6d8, #7fd0f2);
+}
+
+.storybook-game .io-gauge-track > i.is-output {
+  background: linear-gradient(90deg, #df9c41, #f3c468);
+}
+
+@media (max-width: 760px) {
+  .storybook-game .io-balance-board {
+    grid-template-areas: "notice" "source" "zones" "gauge" "calc" !important;
+  }
+  .storybook-game .io-fluid-gauge {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storybook-game .patient-vn-speech,
+  .storybook-game .io-gauge-track > i {
+    animation: none !important;
+    transition: none !important;
+  }
+}
