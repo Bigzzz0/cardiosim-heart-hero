@@ -111,11 +111,17 @@ export function MissionPanel({
         <ChevronRight size={16}/>
       </button>
     </div>
+    {presentation === 'field' && (
+      <div className="current-task-banner">
+        <span className="current-task-title"><ClipboardList size={13}/> ภารกิจปัจจุบัน</span>
+        <b className="current-task-count">{objectiveDone} / {objectiveCount}</b>
+      </div>
+    )}
     <span className="phase-label">{mission.phase}</span>
     <h2>{mission.title.split('\n').map((part, index) => <React.Fragment key={`${index}-${part}`}>{index > 0 && <br/>}{part}</React.Fragment>)}</h2>
     {presentation === 'field' && nextObjective && nextTool && nextHotspot && NextToolIcon && <div className="action-brief">
       <span className="action-tool-icon"><NextToolIcon size={17}/></span>
-      <span><small>NEXT MOVE</small><b>{nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</b></span>
+      <span><small>ขั้นตอนถัดไป</small><b>{nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</b></span>
     </div>}
     <div className="mission-compact">
       <p>{compactProgress}</p>

@@ -59,7 +59,7 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
       const propImg = !textOnly && option.icon ? decisionPropArt[option.icon] : undefined;
       const destinations = decision.slots?.filter(slot => selections.includes(`${slot.id}::${option.id}`)).map(slot=>slot.label) ?? [];
       return <button key={option.id} className={`answer-card ${destinations.length ? 'assigned' : ''}`} title={option.detail} data-answer-option={option.id} onPointerDown={event => onStartDrag(option.id, event)} onClick={() => {if(activeSlot&&decision.slots?.some(slot=>slot.id===activeSlot)){onAssignSlot(activeSlot,option.id);setActiveSlot(null);}else onClickAnswer(option.id);}} disabled={confirmed}>
-        {!textOnly && (propImg ? <span className="answer-prop-badge" aria-hidden="true"><img src={propImg} alt="" draggable={false}/></span> : <Icon size={17}/>)}<span><b>{option.label}</b><small>{destinations.length ? `วางแล้ว · ${destinations.join(' / ')}` : option.detail}</small>{destinations.length > 0 && <em className="card-assigned-label">วางแล้ว</em>}</span>{!textOnly && <span className="drag-grip">⠿</span>}
+        {!textOnly && (propImg ? <span className="answer-prop-badge" aria-hidden="true"><img src={propImg} alt="" draggable={false}/></span> : <Icon size={17}/>)}<span className="answer-card-copy"><b>{option.label}</b><small>{destinations.length ? `วางแล้ว · ${destinations.join(' / ')}` : option.detail}</small>{destinations.length > 0 && <em className="card-assigned-label">วางแล้ว</em>}</span>{!textOnly && <span className="drag-grip" aria-hidden="true">⠿</span>}
       </button>;
     })}</div>
     <small className="drag-help">ลากบัตร → วางลงช่อง → ยืนยัน · แตะช่องแล้วแตะบัตรได้เช่นกัน</small>

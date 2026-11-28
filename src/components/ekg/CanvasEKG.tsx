@@ -29,13 +29,32 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const drawGridRegion = (startX: number, spanWidth: number) => {
+      ctx.fillStyle = '#0a0f1d';
+      ctx.fillRect(startX, 0, spanWidth, height);
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.1)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let gx = Math.floor(startX / 20) * 20; gx < startX + spanWidth; gx += 20) {
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, height);
+      }
+      for (let gy = 0; gy < height; gy += 20) {
+        ctx.moveTo(startX, gy);
+        ctx.lineTo(startX + spanWidth, gy);
+      }
+      ctx.stroke();
+    };
+
     let width = (canvas.width = canvas.parentElement?.clientWidth || 400);
     canvas.height = height;
+    drawGridRegion(0, width);
 
     const handleResize = () => {
       if (canvas && canvas.parentElement) {
-        width = canvas.width = canvas.parentElement.clientWidth;
+        width = canvas.width = canvas.parentElement.clientWidth || width;
         canvas.height = height;
+        drawGridRegion(0, width);
       }
     };
     window.addEventListener('resize', handleResize);
@@ -48,23 +67,8 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
     let lastY = height / 2;
 
     const render = () => {
-      // Clear a small strip ahead of the sweep cursor
-      ctx.fillStyle = '#0a0f1d';
-      ctx.fillRect(x, 0, sweepClearAhead, height);
-
-      // Re-draw subtle medical grid lines
-      ctx.strokeStyle = 'rgba(34, 197, 94, 0.1)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let gx = Math.floor(x / 20) * 20; gx < x + sweepClearAhead; gx += 20) {
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, height);
-      }
-      for (let gy = 0; gy < height; gy += 20) {
-        ctx.moveTo(x, gy);
-        ctx.lineTo(x + sweepClearAhead, gy);
-      }
-      ctx.stroke();
+      // Clear a small strip ahead of the sweep cursor and keep the medical grid visible
+      drawGridRegion(x, sweepClearAhead);
 
       const baselineY = height * 0.55;
       let y = baselineY;

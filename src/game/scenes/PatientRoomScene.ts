@@ -254,56 +254,21 @@ export class PatientRoomScene extends Phaser.Scene {
     const success = interaction.phase === 'completed';
     if (success) this.patientResponseAt = this.time.now;
     const point = interaction.point;
-    const color = success ? 0x65dfaa : 0xf17d70;
-    const ring = this.add.circle(point.x, point.y, 18, color, .18).setStrokeStyle(4, color, .95).setDepth(28);
+    const color = success ? 0x4cb8eb : 0xf17d70;
+    const ring = this.add.circle(point.x, point.y, 16, color, .12).setStrokeStyle(2.5, color, .82).setDepth(28);
     if (this.reduceMotion) ring.destroy();
-    else this.tweens.add({ targets: ring, scale: success ? 2.8 : 2.2, alpha: 0, duration: success ? 620 : 430, ease: 'Sine.Out', onComplete: () => ring.destroy() });
-    const marker = this.add.circle(point.x, point.y - 37, 15, success ? 0x1b674b : 0x8b4038, .98)
-      .setStrokeStyle(2, success ? 0xb8f1cc : 0xffc1ae, .95).setDepth(31);
-    const feedback = this.add.text(point.x, point.y - 37, success ? '✓' : '↺', {
-      fontFamily: 'sans-serif', fontSize: '18px', fontStyle: 'bold',
-      color: success ? '#effff3' : '#fff3ed',
-    }).setOrigin(.5).setDepth(32);
-    if (this.reduceMotion) this.time.delayedCall(900, () => { marker.destroy(); feedback.destroy(); });
-    else this.tweens.add({ targets: [marker, feedback], y: point.y - 65, alpha: 0, duration: 1050, delay: 90, ease: 'Cubic.Out', onComplete: () => { marker.destroy(); feedback.destroy(); } });
+    else this.tweens.add({ targets: ring, scale: success ? 2.3 : 1.9, alpha: 0, duration: success ? 520 : 380, ease: 'Sine.Out', onComplete: () => ring.destroy() });
     if (success && !this.reduceMotion) {
-      const toolTag: Record<string, string> = {
-        interview: 'บันทึกประวัติ ✓',
-        stethoscope: 'ฟังปอดสำเร็จ ✓',
-        bp: 'วัด BP แล้ว ✓',
-        spo2: 'วัด SpO₂ แล้ว ✓',
-        hand: 'ประเมิน ABC ✓',
-      };
-      const calloutText = interaction.toolId ? toolTag[interaction.toolId] ?? 'ตรวจสำเร็จ ✓' : 'ตรวจสำเร็จ ✓';
-      const floatingPill = this.add.text(point.x, point.y - 54, calloutText, {
-        fontFamily: 'sans-serif',
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: '#184e3c',
-        backgroundColor: '#effcf5',
-        padding: { x: 9, y: 4 },
-        stroke: '#ffffff',
-        strokeThickness: 2,
-      }).setOrigin(0.5).setDepth(33);
-      this.tweens.add({
-        targets: floatingPill,
-        y: point.y - 88,
-        alpha: 0,
-        duration: 1200,
-        delay: 140,
-        ease: 'Cubic.Out',
-        onComplete: () => floatingPill.destroy(),
-      });
       for (let index = 0; index < 5; index++) {
         const angle = (Math.PI * 2 * index) / 5;
-        const spark = this.add.circle(point.x, point.y, 3 + (index % 2), 0xc3f2bd, .95).setDepth(29);
+        const spark = this.add.circle(point.x, point.y, 2.5 + (index % 2), 0x9fe0fa, .9).setDepth(29);
         this.tweens.add({
           targets: spark,
-          x: point.x + Math.cos(angle) * 27,
-          y: point.y + Math.sin(angle) * 24,
+          x: point.x + Math.cos(angle) * 24,
+          y: point.y + Math.sin(angle) * 21,
           alpha: 0,
           scale: .25,
-          duration: 440,
+          duration: 400,
           ease: 'Cubic.Out',
           onComplete: () => spark.destroy(),
         });
@@ -584,6 +549,8 @@ export class PatientRoomScene extends Phaser.Scene {
       }
     }
     const severity = patient.breathing === 'severe' ? 2.4 : patient.breathing === 'labored' ? 1.4 : .5;
+    const conditionTint = patient.condition === 'critical' ? 0xe4b5a8 : patient.condition === 'unstable' ? 0xdfe8f2 : 0xffffff;
+    this.patient?.setTint(conditionTint);
     const rr = this.engine.vitals.current.rr;
     const breathPhase = rr === null ? time / 1250 : time * rr / 9550;
     const breathing = this.engine.paused || this.reduceMotion ? 0 : Math.sin(breathPhase);
@@ -593,6 +560,26 @@ export class PatientRoomScene extends Phaser.Scene {
     this.patient?.setX(this.engine.config.presentation!.patient.x + (patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 1.2 : 0));
     this.criticalPatient?.setX(this.engine.config.presentation!.patient.x + (patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 1.2 : 0));
     const graphics = this.graphics; if (!graphics) return; graphics.clear();
+    if (!this.reduceMotion && !this.engine.paused && (patient.breathing === 'labored' || patient.breathing === 'severe') && patient.animation !== 'recovering') {
+      const patientFrame = this.engine.config.presentation?.patient;
+      if (patientFrame) {
+        const waveCycle = (Math.sin(breathPhase) + 1) * 0.5;
+        const waveColor = patient.breathing === 'severe' ? 0xe88f75 : 0x7bc2e8;
+        const cx = patientFrame.x;
+        const cy = patientFrame.y - 52;
+        for (let ringIdx = 0; ringIdx < 2; ringIdx += 1) {
+          const drift = ringIdx * 10 + waveCycle * 8;
+          const alpha = (0.42 - ringIdx * 0.14) * (0.55 + waveCycle * 0.45);
+          graphics.lineStyle(2.2, waveColor, alpha);
+          graphics.beginPath();
+          graphics.arc(cx - 56 - drift, cy - 8, 12 + ringIdx * 6, Math.PI * 0.72, Math.PI * 1.28, false);
+          graphics.strokePath();
+          graphics.beginPath();
+          graphics.arc(cx + 52 + drift, cy - 8, 12 + ringIdx * 6, -Math.PI * 0.28, Math.PI * 0.28, false);
+          graphics.strokePath();
+        }
+      }
+    }
     if (this.engine.emergency.alarm) graphics.lineStyle(7,0xca715f,.2 + (Math.sin(time / 650) + 1) * .08).strokeRect(3,3,994,714);
     this.label?.setVisible(false);
     const pointer = this.input.activePointer;

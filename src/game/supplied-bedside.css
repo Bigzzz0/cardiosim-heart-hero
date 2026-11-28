@@ -9,12 +9,17 @@
 .storybook-game .monitor-trace,.storybook-game .monitor-no-trace {grid-column:1/-1;min-height:0;height:28px;}
 .storybook-game .monitor-trace canvas {height:28px!important;}
 .storybook-game .monitor-no-trace {font-size:8px;line-height:12px;padding:1px;}
-.storybook-game .vital-large {display:flex;align-items:center;justify-content:space-between;padding:0;gap:3px;border:0;}
-.storybook-game .vital-large b {font-size:20px;letter-spacing:0;line-height:23px;}
-.storybook-game .vital-large span,.storybook-game .vital-small span {font-size:9px;}
+.storybook-game .vital-large {display:flex;align-items:baseline;justify-content:space-between;padding:0;gap:3px;border:0;}
+.storybook-game .vital-large b {font-size:19px;letter-spacing:0;line-height:22px;}
+.storybook-game .vital-large span,.storybook-game .vital-small span {font-size:8.5px;white-space:nowrap;display:inline-flex;align-items:baseline;gap:2px;}
 .storybook-game .vital-large small,.storybook-game .vital-small small {display:inline;font-size:7px;}
+.storybook-game .vital-hr span,.storybook-game .vital-hr b {color:#5ce69a;}
+.storybook-game .vital-spo2 span,.storybook-game .vital-spo2 b {color:#5ed3ff;}
+.storybook-game .vital-nibp span {color:#ffb0b0;}
+.storybook-game .vital-nibp b {color:#ffffff;}
+.storybook-game .vital-rr span,.storybook-game .vital-rr b {color:#ffe066;}
 .storybook-game .vital-small {grid-column:1/-1;padding:0;gap:4px;}
-.storybook-game .vital-small b {font-size:13px;line-height:16px;}
+.storybook-game .vital-small b {font-size:13px;line-height:15px;}
 .storybook-game .monitor-footer {grid-column:1/-1;font-size:7px;line-height:10px;padding:0;border:0;margin:0;}
 .storybook-game .monitor-screen {grid-template-rows:12px 24px 22px 24px 8px;align-content:start;}
 .storybook-game .monitor-trace,.storybook-game .monitor-trace canvas {height:24px!important;}
