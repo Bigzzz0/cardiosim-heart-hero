@@ -4,7 +4,7 @@ import { AnimatedNurse2 } from './components/AnimatedNurse2';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
-import { Bug, Check, ClipboardList, HeartPulse, Pause, Play, X } from 'lucide-react';
+import { ArrowLeft, Bug, Check, ClipboardList, HeartPulse, Pause, Play, X } from 'lucide-react';
 import { CaseEngine } from './core/CaseEngine';
 import { clearCheckpoint, readCheckpoint, saveCheckpoint } from './core/checkpoint';
 import { getGameCase } from './cases';
@@ -17,7 +17,7 @@ import { ECGMobileProcedure } from './components/ECGMobileProcedure';
 import { GameHud } from './components/GameHud';
 import { MissionPanel } from './components/MissionPanel';
 import { presentationFor, primaryActionFor } from './presentation';
-import { MedicalToolTray } from './components/MedicalToolTray';
+import { MedicalToolTray, ToolCustomArt } from './components/MedicalToolTray';
 import { PatientChartModal } from './components/PatientChartModal';
 import { PatientHotspotLayer } from './components/PatientHotspotLayer';
 import { PatientMonitor } from './components/PatientMonitor';
@@ -70,6 +70,7 @@ function App() {
   const [answerGhost, setAnswerGhost] = useState<{ label: string; x: number; y: number } | null>(null);
   const [leadGhost, setLeadGhost] = useState<{ label: string; x: number; y: number; art?: string } | null>(null);
   const [stationGhost, setStationGhost] = useState<{ label: string; x: number; y: number } | null>(null);
+  const [toolGhost, setToolGhost] = useState<{ id: string; name: string; sprite?: string; x: number; y: number } | null>(null);
   const [selectedActivityItemId, setSelectedActivityItemId] = useState<string | null>(null);
   const [missionPanelPreference, setMissionPanelPreference] = useState<{ missionId: string; open: boolean } | null>(null);
   const [interactionToast, setInteractionToast] = useState<{ id: number; success: boolean; text: string } | null>(null);
@@ -127,6 +128,7 @@ function App() {
       const start = drag.current;
       if (!start || start.pointerId !== event.pointerId) return;
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) document.body.classList.add('dragging');
+      setToolGhost(current => current ? { ...current, x: event.clientX, y: event.clientY } : current);
       scene().setToolDragPoint(scene().screenPoint(event.clientX, event.clientY));
     };
     const onUp = (event: PointerEvent) => {
@@ -185,7 +187,7 @@ function App() {
       }
       const start = drag.current;
       if (!start || start.pointerId !== event.pointerId) return;
-      drag.current = null; document.body.classList.remove('dragging');
+      drag.current = null; setToolGhost(null); document.body.classList.remove('dragging');
       const didDrag = Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8;
       const room = scene();
       room.setToolDragPoint(null);
@@ -204,11 +206,11 @@ function App() {
       try { option.setPointerCapture(event.pointerId); } catch { /* Synthetic browser-test pointers are not active DOM pointers. */ }
       // A previous Phaser-owned pointer may have left a lead/tool drag ref behind after a scene transition.
       leadDrag.current = null; setLeadGhost(null);
-      if (drag.current) { drag.current = null; scene().setToolDragPoint(null); app.cancelToolDrag(); }
+      if (drag.current) { drag.current = null; setToolGhost(null); scene().setToolDragPoint(null); app.cancelToolDrag(); }
       skipAnswerClick.current = false;
       answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
     };
-    const onCancel = () => { drag.current = null; answerDrag.current = null; leadDrag.current = null; stationDrag.current = null; setAnswerGhost(null); setLeadGhost(null); setStationGhost(null); document.body.classList.remove('dragging'); scene().setToolDragPoint(null); app.cancelToolDrag(); };
+    const onCancel = () => { drag.current = null; answerDrag.current = null; leadDrag.current = null; stationDrag.current = null; setToolGhost(null); setAnswerGhost(null); setLeadGhost(null); setStationGhost(null); document.body.classList.remove('dragging'); scene().setToolDragPoint(null); app.cancelToolDrag(); };
     dragDownHandler = onDown; dragMoveHandler = onMove; dragUpHandler = onUp;
     window.addEventListener('pointercancel', onCancel); window.addEventListener('blur', onCancel);
     const unsubscribe = app.bus.subscribe(event => {
@@ -228,7 +230,8 @@ function App() {
         const success = event.interaction.phase === 'completed';
         if (navigator.vibrate) navigator.vibrate(success ? 18 : [14, 34, 14]);
         const id = ++interactionToastSequence;
-        const text = success ? event.interaction.message ?? 'บันทึกผลการประเมินแล้ว' : event.interaction.reason ?? 'ตรวจตำแหน่งนี้ไม่ได้ ลองใหม่ได้';
+        const rawText = success ? event.interaction.message ?? 'บันทึกผลการประเมินแล้ว' : event.interaction.reason ?? 'ตรวจตำแหน่งนี้ไม่ได้ ลองใหม่ได้';
+        const text = rawText.replace(/^[✓✕×↺]\s*/, '');
         const room = host.current?.parentElement;
         const bounds = room?.getBoundingClientRect();
         const screenPoint = event.interaction.point ? scene().worldToClient(event.interaction.point) : null;
@@ -357,8 +360,9 @@ function App() {
     capturePointer(event);
     if (!app.beginToolDrag(tool.id)) return;
     drag.current = { id: tool.id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    setToolGhost({ id: tool.id, name: tool.name, sprite: tool.sprite, x: event.clientX, y: event.clientY });
     const room = game.current?.scene.getScene('PatientRoomScene') as unknown as PatientRoomScene | undefined;
-    room?.setToolDragPoint(null);
+    room?.setToolDragPoint(room.screenPoint(event.clientX, event.clientY));
   };
   const mainAction = () => {
     if (mission.kind === 'decision' && app.mission.decisionConfirmed) { app.next(); return; }
@@ -478,22 +482,28 @@ function App() {
     (mission.kind === 'interaction' && app.feedback.text && app.feedback.text !== mission.description),
   );
   const nurse2HintText =
-    mission.kind === 'interaction' &&
-      !patientSpeech &&
-      !interactionToast &&
-      app.feedback.text === mission.description &&
-      !onboardingActive
-      ? app.patient.state.condition === 'critical'
-        ? 'สัญญาณชีพทรุดลง รีบประเมินตามขั้นตอน ABC ค่ะ'
-        : 'เลือกเครื่องมือด้านล่างแล้วลากมาตรวจผู้ป่วยค่ะ'
-      : undefined;
+    mission.kind === 'intro'
+      ? 'รับช่วงต่อเวรแล้วค่ะ! ตรวจสอบสัญญาณชีพแรกรับแล้วกดเริ่มดูแลผู้ป่วยได้เลยค่ะ'
+      : mission.kind === 'interaction' &&
+          !patientSpeech &&
+          !interactionToast &&
+          app.feedback.text === mission.description &&
+          !onboardingActive
+        ? app.patient.state.condition === 'critical'
+          ? 'สัญญาณชีพทรุดลง รีบประเมินตามขั้นตอน ABC ค่ะ'
+          : 'เลือกเครื่องมือด้านล่างแล้วลากมาตรวจผู้ป่วยค่ะ'
+        : undefined;
+  const savedCheckpoint = resumeAvailable && mission.id === 'CASE_INTRO' ? readCheckpoint(activeCase) : null;
+  const savedMissionPhase = savedCheckpoint
+    ? activeCase.missions.find(item => item.id === savedCheckpoint.mission)?.phase ?? savedCheckpoint.mission.replace(/_/g, ' ')
+    : '';
 
   return <div className="app-shell storybook-game" style={skinStyle}>
     <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next); }} onTogglePause={() => setPaused(value => !value)} onFullscreen={() => void document.documentElement.requestFullscreen?.()} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
-    {resumeAvailable && mission.id === 'CASE_INTRO' && <div className="resume-banner"><span>พบ checkpoint · {readCheckpoint(activeCase)?.mission.replace(/_/g, ' ')}</span><button onClick={resume}>เล่นต่อ</button><button className="start-fresh" onClick={restart}>เริ่มใหม่</button></div>}
+    {savedCheckpoint && <div className="resume-banner"><span>พบข้อมูลค้างไว้ · <b>{savedMissionPhase}</b></span><button type="button" onClick={resume}>เล่นต่อ</button><button type="button" className="start-fresh" onClick={restart}>เริ่มใหม่</button></div>}
     <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} onActivate={point => app.useAt(point)} />{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{app.patient.state.animation === 'recovering' && <div className="recovery-celebration" role="status"><HeartPulse size={16} /><span>สัญญาณชีพเริ่มคงที่ · อาการหอบเหนื่อยดีขึ้น</span></div>}<PatientMonitor emergency={emergency} gradable={activeCase.gradable} pulse={monitorPing} trace={monitorTrace} vitals={app.vitals.current} />{mission.kind === 'intro' && <div className="room-caption"><span className="caption-icon"><HeartPulse size={18} /></span><div><b>{app.patient.state.condition === 'critical' ? 'ผู้ป่วยมีอาการทรุดลง' : app.patient.state.condition === 'stable' ? 'ผู้ป่วยตอบสนองต่อการดูแล' : 'ผู้ป่วยพร้อมรับการประเมิน'}</b><span>ดูข้อมูลภารกิจเพื่อเริ่มดูแล</span></div></div>}<span className="room-watermark">CARDIOSIM / ORIGINAL SIMULATION ART</span>{mission.kind === 'transition' && <div className="room-alert" role="status"><EmergencyArt /><span><strong>Emergency Stage</strong>ผู้ป่วยทรุดลง<small>สังเกตผู้ป่วยและ Monitor · กำลังเข้าสู่การประเมิน ABC</small></span></div>}{debug && <div className="debug-panel"><b><Bug size={12} /> LIVE DEBUG</b><span>MISSION · {mission.id}</span><span>PATIENT · {app.patient.state.condition} / {app.patient.state.breathing}</span><span>TOOL · {app.tools.selected ?? 'none'}</span><span>VITAL · HR {fmtVital(app.vitals.current.hr)} · SpO₂ {fmtVital(app.vitals.current.spo2, '%')}</span>{app.bus.logs.slice(0, 4).map((event, index) => <small key={`${event.at}-${index}`}>{event.type} · {event.detail}</small>)}</div>}</div>
-      {(mission.kind === 'interaction' || mission.kind === 'intro') && <MedicalToolTray onOpenChart={() => setChartOpen(true)} onHint={() => app.hint()} findingsCount={app.chart.length} tools={availableTools} selectedId={app.tools.selected} dragging={app.tools.dragging} interactive={mission.kind === 'interaction'} tutorial={tutorial} onPointerDown={startDrag} onClick={(tool, event) => { if (event.detail === 0 && mission.kind === 'interaction') app.selectTool(tool.id); }} />}
+      {mission.kind === 'interaction' && <MedicalToolTray onOpenChart={() => setChartOpen(true)} onHint={() => app.hint()} findingsCount={app.chart.length} tools={availableTools} selectedId={app.tools.selected} dragging={app.tools.dragging} interactive={true} tutorial={tutorial} onPointerDown={startDrag} onClick={(tool, event) => { if (event.detail === 0) app.selectTool(tool.id); }} />}
       {showNurse2Host && <div className={`nurse2-stage-host ${mission.kind === 'intro' ? 'is-intro' : 'is-room'}`} aria-hidden="true">
         {nurse2HintText && <div className="nurse2-vn-bubble"><span>พยาบาลผู้ช่วย</span><p>{nurse2HintText}</p></div>}
         <AnimatedNurse2 mood={nurse2Mood} speaking={nurse2Speaking} />
@@ -536,8 +546,9 @@ function App() {
         onStartActivityItemDrag={startActivityItemDrag}
         onSelectActivityItem={selectActivityItem}
         onPlaceActivityItem={placeActivityItem}
-      />{paused && !chartOpen && <div className="pause-overlay"><section className="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title" tabIndex={-1}><Pause size={28} /><span className="eyebrow">SIMULATION PAUSED</span><h2 id="pause-title">พักภารกิจชั่วคราว</h2><p>ผู้ป่วยและเวลาในภารกิจหยุดไว้แล้ว</p><button className="primary" onClick={() => setPaused(false)}><Play size={16} /> กลับไปเล่น</button></section></div>}</main>
+      />{paused && !chartOpen && <div className="pause-overlay"><section className="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title" tabIndex={-1}><Pause size={28} /><span className="eyebrow">SIMULATION PAUSED</span><h2 id="pause-title">พักภารกิจชั่วคราว</h2><p>ผู้ป่วยและเวลาในภารกิจหยุดไว้แล้ว</p><div className="pause-actions"><button className="primary" onClick={() => setPaused(false)}><Play size={16} /> กลับไปเล่น</button><a className="pause-change-case" href="/?stage=SCENARIO_SELECT"><ArrowLeft size={15} /> เปลี่ยนเคส (กลับหน้าเลือกเคส)</a></div></section></div>}</main>
     <footer><span><span className="live-dot" /> ห้องจำลองพร้อมใช้งาน</span><span>PHASER 3 <i /> MOUSE & TOUCH <i /> {debug ? 'DEBUG ENABLED' : 'DEMO BUILD 0.1'}</span></footer>
+    {toolGhost && <div className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true">{toolGhost.sprite ? <img src={toolGhost.sprite} alt="" draggable={false} /> : <ToolCustomArt toolId={toolGhost.id} />}<span>{toolGhost.name}</span></div>}
     {leadGhost && <div className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}>{stationGhost.label}</div>}
     {chartOpen && (
       <PatientChartModal

@@ -518,10 +518,12 @@
 }
 
 @keyframes scenario-urgent-aura {
+
   0%,
   100% {
     opacity: 0.75;
   }
+
   50% {
     opacity: 1;
   }
@@ -563,10 +565,12 @@
 }
 
 @keyframes scenario-dyspnea {
+
   0%,
   100% {
     transform: translateY(0) scaleY(1);
   }
+
   45% {
     transform: translateY(-1.8px) scaleY(1.012);
   }

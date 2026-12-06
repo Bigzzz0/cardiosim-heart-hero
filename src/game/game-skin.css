@@ -790,17 +790,25 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  min-height: 22px;
-  padding: 2px 7px;
+  gap: 2.5px;
+  min-height: 17px;
+  padding: 1px 6px;
   border-radius: 999px;
   border: 1.5px solid #487791;
   background: rgba(246, 252, 255, 0.94);
   color: #194763;
-  font-size: 9px;
+  font-size: 7.5px;
   font-weight: 800;
+  line-height: 1.1;
   box-shadow: 0 2px 4px rgba(24, 52, 70, 0.22);
+  transform-origin: top right;
+  transition: transform 220ms ease, background 150ms ease, border-color 150ms ease;
   z-index: 3;
+}
+
+.storybook-game .monitor-zoom-btn svg {
+  width: 8px;
+  height: 8px;
 }
 
 @media (max-width: 760px) {
@@ -808,15 +816,53 @@
     top: auto;
     bottom: 39.5%;
     right: 8.5%;
-    min-height: 16px;
-    padding: 1px 5px;
-    font-size: 7.5px;
+    min-height: 14px;
+    padding: 1px 4px;
+    gap: 2px;
+    border-width: 1px;
+    font-size: 6px;
+    transform-origin: bottom right;
   }
 
   .storybook-game .monitor-zoom-btn svg {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
+}
+
+.storybook-game .monitor {
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: 0% 76%;
+  transition: transform 360ms cubic-bezier(0.22, 1.14, 0.36, 1), filter 280ms ease;
+}
+
+.storybook-game main:has(.monitor.is-extended),
+.storybook-game .simulation:has(.monitor.is-extended),
+.storybook-game .room-stage:has(.monitor.is-extended) {
+  overflow: visible !important;
+}
+
+.storybook-game .monitor-extend-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  background: rgba(14, 34, 48, 0.28);
+  animation: monitor-scrim-in 220ms ease-out both;
+}
+
+.storybook-game .monitor.is-extended {
+  z-index: 42 !important;
+  pointer-events: auto;
+  transform: translate3d(var(--monitor-dx, 240px), var(--monitor-dy, 12px), 0) scale(var(--monitor-scale, 2.05));
+  filter: drop-shadow(0 28px 48px rgba(10, 32, 48, 0.46));
+}
+
+.storybook-game .monitor svg.monitor-wall-mount {
+  transition: opacity 180ms ease;
+}
+
+.storybook-game .monitor.is-extended svg.monitor-wall-mount {
+  opacity: 0;
 }
 
 .storybook-game .monitor-zoom-btn:hover {
@@ -825,170 +871,28 @@
   color: #103952;
 }
 
-.storybook-game .monitor-zoom-backdrop {
-  animation: monitor-backdrop-in 240ms ease-out both;
+.storybook-game .monitor.is-extended .monitor-zoom-btn {
+  background: #fff9f2;
+  border-color: #2c6d92;
+  color: #123c57;
+  box-shadow: 0 3px 8px rgba(13, 39, 58, 0.28);
+  transform: scale(0.6);
 }
 
-.storybook-game .monitor-zoom-backdrop.is-closing {
-  animation: monitor-backdrop-out 200ms ease-in forwards;
+@media (max-width: 760px) {
+  .storybook-game .monitor.is-extended .monitor-zoom-btn {
+    transform: scale(0.65);
+  }
 }
 
-.storybook-game .monitor-zoom-modal {
-  width: min(680px, calc(100vw - 24px)) !important;
-  will-change: transform, opacity;
-  animation: monitor-zoom-enter 340ms cubic-bezier(0.22, 1.12, 0.34, 1) both;
-}
-
-.storybook-game .monitor-zoom-backdrop.is-closing .monitor-zoom-modal {
-  animation: monitor-zoom-exit 210ms cubic-bezier(0.4, 0, 0.75, 0.6) forwards;
-}
-
-@keyframes monitor-backdrop-in {
+@keyframes monitor-scrim-in {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
-}
-
-@keyframes monitor-backdrop-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes monitor-zoom-enter {
-  0% {
-    opacity: 0.2;
-    transform: translate3d(var(--zoom-origin-x, -26vw), var(--zoom-origin-y, -4vh), 0) scale(0.36);
-  }
-  72% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1.025);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes monitor-zoom-exit {
-  0% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--zoom-origin-x, -26vw), var(--zoom-origin-y, -4vh), 0) scale(0.38);
-  }
-}
-
-.storybook-game .monitor-zoom-badge {
-  margin-left: auto;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #d9f3e4;
-  border: 1.5px solid #6bb892;
-  color: #18573b;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.storybook-game .monitor-zoom-badge.is-alarm {
-  background: #ffe1df;
-  border-color: #dd635c;
-  color: #8f1616;
-}
-
-.storybook-game .monitor-zoom-modal>h2 {
-  margin: 12px 0 10px;
-  font-size: 19px;
-  color: #1e465f;
-}
-
-.storybook-game .monitor-zoom-screen {
-  border-radius: 18px;
-  background: linear-gradient(155deg, #0d212b 0%, #07151c 100%);
-  border: 2.5px solid #3c5d6e;
-  padding: 14px;
-  display: grid;
-  gap: 12px;
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
-}
-
-.storybook-game .monitor-zoom-ecg {
-  width: 100%;
-  border-radius: 10px;
-  border: 1px solid rgba(92, 230, 154, 0.25);
-  background: #0a0f1d;
-  overflow: hidden;
-}
-
-.storybook-game .monitor-trace-zoom {
-  width: 100%;
-  display: block;
-}
-
-.storybook-game .monitor-trace-zoom canvas {
-  width: 100% !important;
-  height: 116px !important;
-  display: block;
-}
-
-.storybook-game .monitor-zoom-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.storybook-game .zoom-vital-card {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(154, 206, 224, 0.18);
-}
-
-.storybook-game .zoom-vital-card span {
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.storybook-game .zoom-vital-card small {
-  font-size: 10px;
-  opacity: 0.85;
-}
-
-.storybook-game .zoom-vital-card b {
-  font-size: 30px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.storybook-game .zoom-vital-card.is-hr {
-  color: #5ce69a;
-}
-
-.storybook-game .zoom-vital-card.is-spo2 {
-  color: #5ed3ff;
-}
-
-.storybook-game .zoom-vital-card.is-nibp span {
-  color: #ffb0b0;
-}
-
-.storybook-game .zoom-vital-card.is-nibp b {
-  color: #ffffff;
-}
-
-.storybook-game .zoom-vital-card.is-rr {
-  color: #ffe066;
 }
 
 @media (min-width: 761px) and (max-height: 760px) {
@@ -1105,18 +1009,240 @@
   color: #294c60;
 }
 
+/* 2d. Crisp Pop-Up Floating Tool Ghost & High-Contrast Interaction Toast */
+.storybook-game .tool-drag-ghost {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  transform: translate(-50%, -62%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 11px 6px;
+  border-radius: 18px;
+  border: 2.5px solid #2b79a6;
+  background: #fffefb;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    0 12px 26px rgba(18, 49, 71, 0.32),
+    0 0 0 4px rgba(149, 211, 239, 0.56);
+  animation: tool-ghost-pop 170ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+}
+
+.storybook-game .tool-drag-ghost img,
+.storybook-game .tool-drag-ghost .tool-art {
+  width: 50px !important;
+  height: 46px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px rgba(20, 52, 74, 0.22));
+}
+
+.storybook-game .tool-drag-ghost>span {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #164461;
+  white-space: nowrap;
+}
+
+@keyframes tool-ghost-pop {
+  0% {
+    opacity: 0.6;
+    transform: translate(-50%, -36%) scale(0.62);
+  }
+
+  72% {
+    opacity: 1;
+    transform: translate(-50%, -66%) scale(1.1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -62%) scale(1);
+  }
+}
+
+.storybook-game .interaction-toast {
+  z-index: 32 !important;
+  background: #fffefb !important;
+  border: 2.5px solid #3c4b52 !important;
+  border-radius: 999px !important;
+  color: #1a445f !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  padding: 9px 16px !important;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #b7e2f7,
+    4px 5px 0 rgba(59, 75, 82, 0.24) !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+  animation: game-toast-pop 140ms cubic-bezier(0.22, 1.16, 0.36, 1) both !important;
+}
+
+.storybook-game .interaction-toast.success {
+  background: #f4fcf8 !important;
+  border-color: #2c7a55 !important;
+  color: #134a30 !important;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #b5ead0,
+    4px 5px 0 rgba(20, 77, 50, 0.22) !important;
+}
+
+.storybook-game .interaction-toast.success>svg {
+  color: #218554 !important;
+}
+
+.storybook-game .interaction-toast.error {
+  background: #fff4f4 !important;
+  border-color: #b83737 !important;
+  color: #7d1717 !important;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #ffc9c9,
+    4px 5px 0 rgba(125, 23, 23, 0.24) !important;
+}
+
+.storybook-game .interaction-toast.error>svg {
+  color: #c42b2b !important;
+}
+
+@keyframes game-toast-pop {
+  0% {
+    opacity: 0.92;
+    transform: translate(-50%, -94%) scale(0.92);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+.storybook-game .nurse2-stage-host.is-intro .nurse2-vn-bubble {
+  top: auto;
+  bottom: calc(100% - 10px);
+  right: 8px;
+  min-width: 220px;
+  max-width: min(275px, 24vw);
+  border-radius: 16px 16px 4px 16px;
+}
+
+.storybook-game .resume-banner {
+  top: 94px !important;
+  gap: 8px;
+  padding: 6px 10px 6px 16px;
+  border: 2.5px solid #3c4b52;
+  border-radius: 999px;
+  background: #fffefb;
+  color: #214a66;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #cceafc,
+    3px 4px 0 rgba(59, 75, 82, 0.22);
+}
+
+.storybook-game .resume-banner span {
+  color: #2c5570;
+}
+
+.storybook-game .resume-banner span b {
+  color: #153e59;
+  font-weight: 800;
+}
+
+.storybook-game .resume-banner button {
+  min-height: 32px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 2px solid #3c4b52;
+  background: linear-gradient(180deg, #eff8fe 0%, #9fd8f3 100%);
+  color: #133e59;
+  box-shadow: 0 2px 0 rgba(59, 75, 82, 0.22);
+}
+
+.storybook-game .resume-banner button:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #bae4f7 100%);
+  transform: translateY(-1px);
+}
+
+.storybook-game .resume-banner .start-fresh {
+  border: 1.5px solid #8eb5ca;
+  background: #f4f9fc;
+  color: #365a70;
+  box-shadow: none;
+}
+
+.storybook-game .resume-banner .start-fresh:hover {
+  background: #e3f1fa;
+  border-color: #5b8fa9;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .mode-briefing {
+    top: 102px !important;
+    bottom: auto !important;
+    max-height: calc(100dvh - 134px) !important;
+    border: 2.5px solid #3c4b52 !important;
+    outline: 0 !important;
+    border-radius: 26px !important;
+    box-shadow:
+      inset 0 0 0 2.5px #ffffff,
+      inset 0 0 0 6.5px #cceafc,
+      5px 7px 0 rgba(59, 75, 82, 0.24) !important;
+    padding: 0 18px 16px !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .storybook-game .mode-briefing .mission-heading {
+    margin: 0 -18px 8px !important;
+    padding: 10px 16px !important;
+    background: linear-gradient(90deg, #e5f5fd 0%, #c1e7fa 100%);
+    border-bottom: 2px solid #8ec5e2;
+  }
+
+  .storybook-game .mode-briefing .intro-vitals-strip>span:nth-child(1) b {
+    color: #157a4c;
+  }
+
+  .storybook-game .mode-briefing .intro-vitals-strip>span:nth-child(2) b {
+    color: #b53f3f;
+  }
+
+  .storybook-game .mode-briefing .intro-vitals-strip>span:nth-child(3) b {
+    color: #9e6a06;
+  }
+
+  .storybook-game .mode-briefing .intro-vitals-strip>span:nth-child(4) b {
+    color: #13689b;
+  }
+
+  .storybook-game .mode-briefing .scenario-card.playable {
+    background: linear-gradient(135deg, #f3faff 0%, #e1f2fc 100%) !important;
+    border: 1.5px solid #8ec2dc !important;
+    border-radius: 14px !important;
+  }
+}
+
 @media (min-width: 1220px) {
   .storybook-game .mode-briefing {
-    right: clamp(228px, 19.5vw, 286px) !important;
-    width: min(382px, 31vw) !important;
-    top: 100px !important;
-    bottom: 148px !important;
-    padding: 13px 16px !important;
-    gap: 5px !important;
+    right: clamp(238px, 20vw, 295px) !important;
+    width: min(392px, 32vw) !important;
+    top: 102px !important;
+    bottom: auto !important;
+    padding: 0 18px 16px !important;
+    gap: 7px !important;
   }
 
   .storybook-game .mode-briefing>h2 {
-    font-size: 17.5px !important;
+    font-size: 18px !important;
   }
 
   .storybook-game .mode-briefing .vn-coach--hero {
@@ -1124,11 +1250,12 @@
   }
 
   .storybook-game .mode-briefing .scenario-select {
-    padding: 7px 10px !important;
+    padding: 9px 11px !important;
+    border-radius: 16px !important;
   }
 
   .storybook-game .mode-briefing .scenario-card {
-    padding: 7px 10px !important;
+    padding: 8px 10px !important;
   }
 
   .storybook-game .mode-briefing .stage-option {
@@ -1136,15 +1263,26 @@
     box-shadow: 0 3px 0 #8fb5ca !important;
     min-height: 44px !important;
     padding: 6px 8px !important;
+    font-weight: 700;
+  }
+
+  .storybook-game .mode-briefing .stage-option.selected {
+    border: 2px solid #2e7ca6 !important;
+    box-shadow: 0 3px 0 #4d8fb2, 0 0 0 3px rgba(149, 211, 239, 0.45) !important;
   }
 }
 
 @media (min-width: 1220px) and (max-height: 760px) {
   .storybook-game .mode-briefing {
-    top: 96px !important;
-    bottom: 132px !important;
-    padding: 9px 13px !important;
-    gap: 3px !important;
+    top: 94px !important;
+    bottom: auto !important;
+    padding: 0 15px 12px !important;
+    gap: 4px !important;
+  }
+
+  .storybook-game .mode-briefing .mission-heading {
+    margin: 0 -15px 6px !important;
+    padding: 8px 14px !important;
   }
 
   .storybook-game .mode-briefing>h2 {
@@ -1153,7 +1291,7 @@
   }
 
   .storybook-game .mode-briefing .scenario-select {
-    padding: 5px 9px !important;
+    padding: 7px 10px !important;
   }
 
   .storybook-game .mode-briefing .stage-switch-header {
@@ -1183,47 +1321,575 @@
   }
 }
 
-/* 3. Real Glossy 3D Game Capsule Buttons (case-button-idle / hover / pressed) */
+/* 3. Tactile 2D Glossy Game Buttons (Matching Cover, Pre-Test, Learning Hub & Scenario Select) */
 .storybook-game .primary:enabled,
 .storybook-game .mission-panel .primary:enabled,
 .storybook-game .workbench-confirm:enabled,
-.storybook-game .syringe-confirm:enabled,
-.storybook-game .result-actions .result-posttest:enabled {
-  background: var(--skin-btn-idle) center/100% 100% no-repeat !important;
-  border: 0 !important;
+.storybook-game .syringe-confirm:enabled {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #ffffff !important;
   border-radius: 999px !important;
-  box-shadow: none !important;
-  color: #123e5a !important;
-  font-weight: 800 !important;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
-  min-height: 48px !important;
-  padding: 10px 24px !important;
-  filter: drop-shadow(0 4px 8px rgba(32, 82, 114, 0.22));
-  transition: transform 140ms ease, filter 140ms ease;
+  background: linear-gradient(180deg, #74cdfb 0%, #2f94d1 100%) !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 2px rgba(18, 62, 102, 0.48) !important;
+  box-shadow:
+    0 4px 0 #1b5c8a,
+    0 8px 18px rgba(23, 61, 92, 0.22) !important;
+  filter: none !important;
+  min-height: 46px !important;
+  padding: 9px 22px !important;
+  gap: 7px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.storybook-game .primary:enabled svg,
+.storybook-game .mission-panel .primary:enabled svg {
+  transition: transform 0.14s ease;
 }
 
 .storybook-game .primary:enabled:hover,
 .storybook-game .mission-panel .primary:enabled:hover,
 .storybook-game .workbench-confirm:enabled:hover,
-.storybook-game .syringe-confirm:enabled:hover,
-.storybook-game .result-actions .result-posttest:enabled:hover {
-  background: var(--skin-btn-hover) center/100% 100% no-repeat !important;
-  transform: translateY(-1px);
-  filter: drop-shadow(0 6px 12px rgba(32, 82, 114, 0.28));
+.storybook-game .syringe-confirm:enabled:hover {
+  background: linear-gradient(180deg, #88d6fd 0%, #379fd9 100%) !important;
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 6px 0 #1b5c8a,
+    0 12px 22px rgba(23, 61, 92, 0.26) !important;
+}
+
+.storybook-game .primary:enabled:hover svg,
+.storybook-game .mission-panel .primary:enabled:hover svg {
+  transform: translateX(2px);
 }
 
 .storybook-game .primary:enabled:active,
 .storybook-game .mission-panel .primary:enabled:active,
 .storybook-game .workbench-confirm:enabled:active,
-.storybook-game .syringe-confirm:enabled:active,
+.storybook-game .syringe-confirm:enabled:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #1b5c8a !important;
+}
+
+.storybook-game .mission-panel.mode-briefing .full-primary:enabled,
+.storybook-game .result-actions .result-posttest:enabled {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #ffffff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #ff86c0 0%, #e43f8e 100%) !important;
+  color: #ffffff !important;
+  font-size: 15.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 2px rgba(138, 22, 78, 0.45) !important;
+  box-shadow:
+    0 4px 0 #9f1f59,
+    0 8px 20px rgba(228, 63, 142, 0.32) !important;
+  filter: none !important;
+  min-height: 50px !important;
+  padding: 10px 24px !important;
+  gap: 8px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.storybook-game .mission-panel.mode-briefing .full-primary:enabled::after,
+.storybook-game .result-actions .result-posttest:enabled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 48%, transparent 66%);
+  transform: translateX(-130%);
+  animation: game-btn-shine 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes game-btn-shine {
+
+  0%,
+  55% {
+    transform: translateX(-130%);
+  }
+
+  100% {
+    transform: translateX(140%);
+  }
+}
+
+.storybook-game .mission-panel.mode-briefing .full-primary:enabled:hover,
+.storybook-game .result-actions .result-posttest:enabled:hover {
+  background: linear-gradient(180deg, #ff99ca 0%, #eb4c98 100%) !important;
+  transform: translateY(-2px) scale(1.015);
+  filter: brightness(1.04);
+  box-shadow:
+    0 6px 0 #9f1f59,
+    0 12px 24px rgba(228, 63, 142, 0.36) !important;
+}
+
+.storybook-game .mission-panel.mode-briefing .full-primary:enabled:active,
 .storybook-game .result-actions .result-posttest:enabled:active {
-  background: var(--skin-btn-pressed) center/100% 100% no-repeat !important;
-  transform: translateY(1px);
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #9f1f59 !important;
 }
 
 .storybook-game .primary:disabled,
-.storybook-game .mission-panel .primary:disabled {
+.storybook-game .mission-panel .primary:disabled,
+.storybook-game .workbench-confirm:disabled,
+.storybook-game .syringe-confirm:disabled {
+  border: 3px solid #ffffff !important;
   border-radius: 999px !important;
+  background: linear-gradient(180deg, #e7f0f5 0%, #cedbe3 100%) !important;
+  color: #5b7586 !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+  box-shadow: 0 3px 0 #9db1bf !important;
+  opacity: 0.78;
+}
+
+.storybook-game .mission-panel>.mission-actions button,
+.storybook-game .result-actions button:not(.primary):not(.result-posttest),
+.storybook-game .ecg-return-lead {
+  min-height: 44px !important;
+  padding: 8px 16px !important;
+  border: 2.5px solid #93bee2 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #e4f2fc 100%) !important;
+  color: #1f4f78 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 0 #8fb7d8 !important;
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.storybook-game .mission-panel>.mission-actions button:hover,
+.storybook-game .result-actions button:not(.primary):not(.result-posttest):hover,
+.storybook-game .ecg-return-lead:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(180deg, #ffffff 0%, #d4ebfb 100%) !important;
+  box-shadow: 0 5px 0 #8fb7d8 !important;
+}
+
+.storybook-game .mission-panel>.mission-actions button:active,
+.storybook-game .result-actions button:not(.primary):not(.result-posttest):active,
+.storybook-game .ecg-return-lead:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #8fb7d8 !important;
+}
+
+.storybook-game .mission-panel>.mission-actions .hint-button {
+  border-color: #eab349 !important;
+  background: linear-gradient(180deg, #fffdf2 0%, #ffefc2 100%) !important;
+  color: #6e4502 !important;
+  box-shadow: 0 3px 0 #c9922c !important;
+}
+
+.storybook-game .mission-panel>.mission-actions .hint-button:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #ffe6a3 100%) !important;
+  box-shadow: 0 5px 0 #c9922c !important;
+}
+
+/* 3b. Unified Storybook Quest Card (.mode-field Expanded, Checklist, Next Move & Feedback) */
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
+  border: 2.5px solid #3c4b52 !important;
+  outline: 0 !important;
+  border-radius: 26px !important;
+  background: #fffefb !important;
+  box-shadow:
+    inset 0 0 0 2.5px #ffffff,
+    inset 0 0 0 6.5px #cceafc,
+    5px 7px 0 rgba(59, 75, 82, 0.24) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 18px 16px !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
+    top: 96px !important;
+    bottom: auto !important;
+    right: 20px !important;
+    width: min(392px, 33vw) !important;
+    max-height: calc(100dvh - 134px) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
+    top: 144px !important;
+    bottom: auto !important;
+    max-height: calc(100dvh - 292px) !important;
+    padding: 0 14px 14px !important;
+  }
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) .mission-heading {
+  margin: 0 -18px 2px !important;
+  padding: 10px 16px !important;
+  background: linear-gradient(90deg, #e5f5fd 0%, #c1e7fa 100%);
+  border-bottom: 2px solid #8ec5e2;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .mission-panel.mode-field:not(.mission-collapsed) .mission-heading {
+    margin: 0 -14px 2px !important;
+    padding: 9px 14px !important;
+  }
+}
+
+.storybook-game .mission-panel:not(.mission-collapsed) .comms-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #1f5373 !important;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.storybook-game .mission-panel:not(.mission-collapsed) .comms-eyebrow>svg {
+  color: #1d73a6 !important;
+}
+
+.storybook-game .mission-panel:not(.mission-collapsed) .comms-eyebrow>i {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eafaf1;
+  border: 1.5px solid #6ec798;
+  color: #166a3e !important;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.storybook-game .mission-panel:not(.mission-collapsed) .comms-eyebrow>i::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #21a663;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) .mission-step {
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid #8fc2dd;
+  color: #1b4b69 !important;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) .phase-label {
+  align-self: flex-start;
+  margin: 2px 0 0 !important;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eaf5fc;
+  border: 1.5px solid #9ecae0;
+  color: #1f5c80 !important;
+  font-size: 11px !important;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed)>h2 {
+  margin: 0 !important;
+  color: #163d57 !important;
+  font-size: 20px !important;
+  line-height: 1.25 !important;
+  font-weight: 800;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed)>p {
+  margin: 0 !important;
+  color: #3b5d72 !important;
+  font-size: 13.5px !important;
+  line-height: 1.48 !important;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) .action-brief {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 2px 0 !important;
+  padding: 9px 12px !important;
+  border: 2px solid #7ec0e3 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg, #f0f9ff 0%, #def1fc 100%) !important;
+  box-shadow: 0 3px 0 rgba(114, 173, 204, 0.26);
+}
+
+.storybook-game .action-tool-icon {
+  display: grid;
+  place-items: center;
+  width: 38px !important;
+  height: 38px !important;
+  flex: 0 0 38px !important;
+  border-radius: 50%;
+  border: 2px solid #ffffff !important;
+  outline: 1.5px solid #74b9de;
+  background: linear-gradient(180deg, #ffffff 0%, #d4edfb 100%) !important;
+  color: #1b608a !important;
+  box-shadow: 0 2px 0 rgba(70, 130, 166, 0.24) !important;
+}
+
+.storybook-game .action-brief>span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.storybook-game .action-brief small {
+  color: #2f698c !important;
+  font-size: 10.5px !important;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.storybook-game .action-brief b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: #123a57 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.28;
+}
+
+.storybook-game .action-brief b svg {
+  color: #2178ab !important;
+  flex-shrink: 0;
+}
+
+.storybook-game .objectives {
+  margin: 2px 0 !important;
+  padding: 10px 12px !important;
+  border: 2px solid #96c5de !important;
+  border-radius: 16px !important;
+  background: linear-gradient(180deg, #f6fbff 0%, #ebf6fc 100%) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 3px 0 rgba(124, 174, 200, 0.2) !important;
+  color: #1d4a66 !important;
+}
+
+.storybook-game .objectives .panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 7px !important;
+  color: #1f5678 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.8px;
+}
+
+.storybook-game .objectives .panel-title>span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #89bed9;
+  color: #164b6d !important;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.storybook-game .objective {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px !important;
+  margin-top: 5px;
+  border-top: 0 !important;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1.5px solid #c9dfec;
+  color: #214a63 !important;
+  font-size: 13.5px !important;
+  font-weight: 600;
+}
+
+.storybook-game .objective:first-of-type {
+  margin-top: 0;
+}
+
+.storybook-game .objective-icon {
+  display: grid;
+  place-items: center;
+  width: 24px !important;
+  height: 24px !important;
+  flex: 0 0 24px;
+  border-radius: 50%;
+  background: #e5f2fa !important;
+  border: 1.5px solid #9cc7de;
+  color: #3b6d8a !important;
+}
+
+.storybook-game .objective.done {
+  background: #eaf9f0 !important;
+  border-color: #79c79b !important;
+  color: #155234 !important;
+}
+
+.storybook-game .objective.done .objective-icon {
+  background: #23965e !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.storybook-game .objective.active {
+  background: #e1f3fe !important;
+  border-color: #4aa5d8 !important;
+  color: #114363 !important;
+}
+
+.storybook-game .objective.active .objective-icon {
+  background: #2f94d1 !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.storybook-game .checking {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff5d6;
+  border: 1px solid #e6bf64;
+  color: #805404 !important;
+  font-size: 10.5px !important;
+  font-weight: 800;
+}
+
+.storybook-game .lead-status button {
+  border: 1.5px solid #9ec4d9 !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #21506e !important;
+  font-weight: 700;
+}
+
+.storybook-game .lead-status button.lead-done {
+  background: #e5f8ee !important;
+  border-color: #6bc494 !important;
+  color: #155937 !important;
+}
+
+.storybook-game .mission-panel>.feedback {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 2px 0 !important;
+  padding: 8px 11px !important;
+  min-height: 42px !important;
+  border-radius: 14px !important;
+  border: 2px solid #96c5de !important;
+  background: #eff8fd !important;
+  color: #1b4966 !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.45 !important;
+}
+
+.storybook-game .feedback-symbol {
+  display: grid;
+  place-items: center;
+  width: 26px !important;
+  height: 26px !important;
+  flex: 0 0 26px !important;
+  border-radius: 50%;
+  background: #ffffff !important;
+  border: 1.5px solid #7fb7d6;
+  color: #1f6d99 !important;
+  box-shadow: 0 2px 0 rgba(70, 130, 166, 0.16);
+}
+
+.storybook-game .mission-panel>.feedback.success {
+  background: #edfbf3 !important;
+  border-color: #5dbb8a !important;
+  color: #145334 !important;
+}
+
+.storybook-game .feedback.success .feedback-symbol {
+  background: #23965e !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.storybook-game .mission-panel>.feedback.error {
+  background: #fff3f3 !important;
+  border-color: #df7b7b !important;
+  color: #871d1d !important;
+}
+
+.storybook-game .feedback.error .feedback-symbol {
+  background: #cf3a3a !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.storybook-game .mission-panel.mode-field>.mission-actions {
+  margin: 2px 0 0 !important;
+}
+
+.storybook-game .mission-panel.mode-field>.aside-footer {
+  display: none !important;
+}
+
+.storybook-game .mission-panel.mode-field[data-initial-feedback="true"]>.feedback {
+  display: none !important;
+}
+
+.storybook-game .pause-card {
+  border: 2.5px solid #3c4b52 !important;
+  border-radius: 26px !important;
+  background: #fffefb !important;
+  box-shadow:
+    inset 0 0 0 2.5px #ffffff,
+    inset 0 0 0 6.5px #95d3ef,
+    6px 8px 0 rgba(59, 75, 82, 0.28) !important;
+  color: #214a66 !important;
+}
+
+.storybook-game .pause-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.storybook-game .pause-change-case {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2.5px solid #93bee2;
+  background: linear-gradient(180deg, #ffffff 0%, #e4f2fc 100%);
+  color: #1f4f78;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #8fb7d8;
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.storybook-game .pause-change-case:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #d4ebfb 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #8fb7d8;
 }
 
 /* Compact button width inside desktop bedside action bar */
@@ -1767,6 +2433,8 @@
   .storybook-game .workbench-confirm:enabled,
   .storybook-game .syringe-confirm:enabled,
   .storybook-game .result-actions .result-posttest:enabled,
+  .storybook-game .mission-panel.mode-briefing .full-primary:enabled::after,
+  .storybook-game .result-actions .result-posttest:enabled::after,
   .storybook-game .toolbar.supplied-toolbar .tool-pad,
   .storybook-game .marker-halo-outer,
   .storybook-game .drop-zone-ring,
@@ -1774,8 +2442,12 @@
   .storybook-game .nurse2-breathe,
   .storybook-game .nurse2-forearm-l,
   .storybook-game .nurse2-arm-r,
-  .storybook-game .monitor-zoom-backdrop,
-  .storybook-game .monitor-zoom-modal {
+  .storybook-game .monitor,
+  .storybook-game .monitor svg.monitor-wall-mount,
+  .storybook-game .monitor-extend-scrim,
+  .storybook-game .tool-drag-ghost,
+  .storybook-game .interaction-toast {
     animation: none !important;
+    transition: none !important;
   }
 }

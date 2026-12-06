@@ -12,7 +12,7 @@ export function MonitorHousing({ emergency }: { emergency: boolean }) {
         <circle cx="13" cy="60" r="4.5" fill="#9bc0d4" stroke="#3c4b52" strokeWidth="2" />
         <circle cx="13" cy="96" r="4" fill="#89a8ba" stroke="#3c4b52" strokeWidth="2" />
       </svg>
-      <img className="monitor-housing" src={ASSETS.handover.monitorWithArm} alt="" aria-hidden="true" data-alarm={emergency} draggable={false}/>
+      <img className="monitor-housing" src={ASSETS.handover.monitorWithArm} alt="" aria-hidden="true" data-alarm={emergency} draggable={false} />
     </>
   );
 }

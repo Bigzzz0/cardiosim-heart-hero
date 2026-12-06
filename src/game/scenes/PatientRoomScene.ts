@@ -590,7 +590,7 @@ export class PatientRoomScene extends Phaser.Scene {
     const dragPoint = this.toolDragPoint === undefined ? this.gamePointToWorld(pointer.x, pointer.y) : this.toolDragPoint;
     const pendingTarget = pending && this.activeInteraction?.targetId ? this.engine.hotspots.definitions.find(item => item.id === this.activeInteraction?.targetId) : undefined;
     const toolPoint = pendingTarget ? { x: pendingTarget.x, y: pendingTarget.y } : dragPoint;
-    const showTool = kind === 'interaction' && Boolean(toolPoint) && (this.engine.tools.dragging || Boolean(pending));
+    const showTool = kind === 'interaction' && Boolean(toolPoint) && Boolean(pending);
     const canShowSprite = showTool && Boolean(texture) && this.textures.exists(texture);
     this.toolShadow?.setVisible(showTool).setPosition((toolPoint?.x ?? 0) + 8, (toolPoint?.y ?? 0) + 27);
     if (canShowSprite && toolPoint) {

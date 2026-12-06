@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, Siren, X } from 'lucide-react';
+import { Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { CaseEngine } from '../core/CaseEngine';
 import type { ActivityStepProgress, Hotspot, MedicalTool, Objective } from '../types';
@@ -54,7 +54,7 @@ type MissionPanelProps = {
 export function MissionPanel({
   engine, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
   primaryLabel, nextObjective, nextTool, nextHotspot, nextToolIcon: NextToolIcon, onToggle, onMainAction,
-  onHint, onOpenChart, onRestart, onPostTest, onStartNormal, onStartEmergency, onStartAnswerDrag, onClickAnswer,
+  onHint, onOpenChart, onRestart, onPostTest, onStartAnswerDrag, onClickAnswer,
   activitySteps, activityStepProgress, activityPlacements, selectedActivityItemId, onAcknowledgeMissing, onStartActivityStepDrag,
   onStepAction, onCompleteActivityStep, onPlaceSyringeTool, onStartSyringeToolDrag, onSetSyringeAmount, onStartActivityItemDrag, onSelectActivityItem, onPlaceActivityItem,
 }: MissionPanelProps) {
@@ -179,7 +179,7 @@ export function MissionPanel({
         excited
         variant="hero"
         label="พยาบาลหัวหน้าเวร"
-        message="ตรวจข้อมูลแรกรับและเลือกช่วงภารกิจที่ต้องการฝึกได้เลยค่ะ!"
+        message="ตรวจข้อมูลแรกรับแล้วกดเริ่มดูแลผู้ป่วยได้เลยค่ะ!"
       />
       <div className="intro-vitals-strip" aria-label="สัญญาณชีพแรกรับ">
         <span><small>HR</small><b>{engine.vitals.current.hr ?? '—'}</b></span>
@@ -190,14 +190,6 @@ export function MissionPanel({
       <div className="scenario-select">
         <div className="panel-title">CURRENT CASE <span>{engine.config.scenarios[0]?.id.toUpperCase()}</span></div>
         <article className="scenario-card playable"><span className="scenario-number">{engine.config.scenarios[0]?.id.toUpperCase()}</span><b>{engine.config.title}</b><small>{engine.config.clinicalStatus}</small></article>
-        <div className="stage-switch-header">
-          <span>เลือก Stage</span>
-          <a className="stage-change-link" href="/?stage=SCENARIO_SELECT"><ArrowLeft size={14}/> เปลี่ยนเคส</a>
-        </div>
-        <div className="stage-select">
-          <button className="stage-option selected" onClick={onStartNormal}><Check size={13}/> Normal Stage</button>
-          <button className="stage-option" onClick={onStartEmergency}><Siren size={13}/> Emergency Stage</button>
-        </div>
       </div>
     </>}
     {mission.kind === 'decision' && decision && (decision.slots || !mission.activity) && (decision.presentation
@@ -230,7 +222,7 @@ export function MissionPanel({
     {mission.kind === 'decision' && mission.activity && !(mission.activity.kind === 'matching' && decision?.slots) && (mission.activity.presentation
       ? <InRoomActivitySurface presentation={mission.activity.presentation} missionTitle={mission.title} instruction={mission.description}>{worksheet}</InRoomActivitySurface>
       : worksheet)}
-    {mission.kind !== 'summary' && <button className="primary full-primary" onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel} <ChevronRight size={18}/></button>}
+    {mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && <button className="primary full-primary" onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel} <ChevronRight size={18}/></button>}
     {mission.id === 'ECG_INTERPRETATION' && <span className="clinical-pending"><ShieldAlert size={13}/> รอ ECG ต้นฉบับและเฉลยจากผู้เชี่ยวชาญ</span>}
     {mission.id === 'EMERGENCY_TREATMENT' && <span className="clinical-pending">⚑ แผนตอบสนองเพื่อแสดง visual demo · ยังไม่ใช่ protocol การรักษา</span>}
     {emergency && <div className="response-timer"><Clock3 size={14}/> EMERGENCY RESPONSE <b>{emergencyElapsedLabel}</b></div>}

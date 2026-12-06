@@ -89,11 +89,13 @@
 }
 
 @keyframes hub-sparkle-float {
+
   0%,
   100% {
     transform: translateY(0) scale(0.94);
     opacity: 0.65;
   }
+
   50% {
     transform: translateY(-9px) scale(1.1);
     opacity: 1;
@@ -280,7 +282,7 @@
   animation: hub-nurse-enter 0.45s cubic-bezier(0.22, 1.24, 0.36, 1) both;
 }
 
-.hub-nurse-stage > *,
+.hub-nurse-stage>*,
 .hub-nurse-stage svg {
   display: block;
   width: 100%;
@@ -293,6 +295,7 @@
   0% {
     transform: translateY(10px) scale(0.98);
   }
+
   100% {
     transform: translateY(0) scale(1);
   }
@@ -385,11 +388,13 @@
 }
 
 @keyframes hub-caret-bob {
+
   0%,
   100% {
     transform: translateY(0);
     opacity: 0.95;
   }
+
   50% {
     transform: translateY(2px);
     opacity: 0.5;
@@ -457,26 +462,31 @@
   border-color: #f9b0d1;
   color: #b8296a;
 }
+
 .knowledge-topic-number--stethoscope {
   background: #dff3ff;
   border-color: #93cef4;
   color: #1b5c8c;
 }
+
 .knowledge-topic-number--activity {
   background: #f0eaff;
   border-color: #c7b6f7;
   color: #5b32b8;
 }
+
 .knowledge-topic-number--bed {
   background: #e1fbf3;
   border-color: #8ee2c7;
   color: #146c51;
 }
+
 .knowledge-topic-number--pill {
   background: #fff3db;
   border-color: #f5cd7b;
   color: #8b5400;
 }
+
 .knowledge-topic-number--clipboard {
   background: #e6f0ff;
   border-color: #a4c3f5;
@@ -835,17 +845,20 @@
 }
 
 @keyframes hub-shine {
+
   0%,
   55% {
     transform: translateX(-130%);
   }
+
   100% {
     transform: translateX(140%);
   }
 }
 
 /* Tablet & Split-Screen Breakpoint */
-@media (max-width: 980px), (max-aspect-ratio: 108 / 100) {
+@media (max-width: 980px),
+(max-aspect-ratio: 108 / 100) {
   .knowledge-intro {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -963,6 +976,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .hub-sparkle,
   .hub-nurse-stage,
   .hub-vn-caret,

@@ -48,7 +48,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
   const [overview, setOverview] = useState(false);
   if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing} />;
   const nextStep = activity.steps?.[completedSteps.length];
-  const equipmentSprites: Partial<Record<ActivityEquipmentIcon,string>> = {
+  const equipmentSprites: Partial<Record<ActivityEquipmentIcon, string>> = {
     order: ASSETS.handover.orderSheet,
     ampoule: ASSETS.ui.coverPills,
     aseptic: ASSETS.nurseRig.props.firstaid,
