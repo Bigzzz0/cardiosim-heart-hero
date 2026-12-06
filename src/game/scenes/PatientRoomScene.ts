@@ -91,12 +91,12 @@ export class PatientRoomScene extends Phaser.Scene {
     this.graphics = this.add.graphics().setDepth(10);
     this.toolGhost = this.add.image(0, 0, 'ecg-leads').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
     this.toolShadow = this.add.ellipse(0, 0, 38, 13, 0x0b2925, .24).setDepth(29).setVisible(false);
-    this.toolGhostLabel = this.add.text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#edfff2', backgroundColor: '#244b42', padding: { x: 10, y: 7 } }).setOrigin(.5).setDepth(30).setVisible(false);
-    this.label = this.add.text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '13px', color: '#254c42', backgroundColor: '#f1f8ec', padding: { x: 10, y: 6 } }).setDepth(20);
+    this.toolGhostLabel = this.add.text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#edfff2', backgroundColor: '#244b42', padding: { x: 10, y: 7 }, resolution: 2 }).setOrigin(.5).setDepth(30).setVisible(false);
+    this.label = this.add.text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '13px', color: '#254c42', backgroundColor: '#f1f8ec', padding: { x: 10, y: 6 }, resolution: 2 }).setDepth(20);
     for (const hotspot of this.engine.hotspots.definitions) {
       const name = this.add.text(hotspot.x + hotspot.radius + 10, hotspot.y, hotspot.label, {
         fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#effaf2',
-        backgroundColor: '#14352ff0', padding: { x: 9, y: 7 }, stroke: '#8fd9b766', strokeThickness: 1,
+        backgroundColor: '#14352ff0', padding: { x: 9, y: 7 }, stroke: '#8fd9b766', strokeThickness: 1, resolution: 2,
       }).setOrigin(0, .5).setDepth(14).setVisible(false);
       this.hotspotLabels.set(hotspot.id, name);
     }
@@ -592,7 +592,7 @@ export class PatientRoomScene extends Phaser.Scene {
     const toolPoint = pendingTarget ? { x: pendingTarget.x, y: pendingTarget.y } : dragPoint;
     const showTool = kind === 'interaction' && Boolean(toolPoint) && Boolean(pending);
     const canShowSprite = showTool && Boolean(texture) && this.textures.exists(texture);
-    this.toolShadow?.setVisible(showTool).setPosition((toolPoint?.x ?? 0) + 8, (toolPoint?.y ?? 0) + 27);
+    this.toolShadow?.setVisible(false);
     if (canShowSprite && toolPoint) {
       const visual = activeTool?.visual;
       const size = pending ? visual?.contactSize : visual?.heldSize;
@@ -655,22 +655,12 @@ export class PatientRoomScene extends Phaser.Scene {
             graphics.fillStyle(color, .85).fillCircle(hotspot.x, hotspot.y, 5 + pulse);
             graphics.lineStyle(1, color, .45).strokeCircle(hotspot.x, hotspot.y, 11 + pulse);
           } else {
-            const pulse = this.reduceMotion ? 0 : Math.sin(time / 125) * 4;
+            const pulse = this.reduceMotion ? 0 : Math.sin(time / 125) * 3;
             const radius = hotspot.radius + pulse;
-            graphics.lineStyle(pending || validDrop || hovered ? 3 : 2, color, .95).strokeCircle(hotspot.x,hotspot.y,radius);
-            if (pending || validDrop || hovered || hinted) graphics.fillStyle(color, validDrop ? .12 : .18).fillCircle(hotspot.x,hotspot.y,radius);
+            if (!pending) {
+              graphics.lineStyle(validDrop || hovered ? 3 : 2, color, .92).strokeCircle(hotspot.x, hotspot.y, radius);
+            }
           }
-        }
-      }
-      if (this.engine.tools.dragging && dragPoint && dragPoint.x >= 0 && dragPoint.x < 1000 && dragPoint.y >= 0 && dragPoint.y < 720) {
-        graphics.lineStyle(2,0x285e4a,.7).strokeCircle(dragPoint.x,dragPoint.y,12);
-        const hovered = this.engine.hotspots.at(dragPoint);
-        if (hovered) {
-          const preview = this.engine.previewAt(dragPoint);
-          const text = preview.outcome === 'valid' ? hovered.label : preview.reason ?? 'จุดนี้ใช้ไม่ได้';
-          this.label?.setStyle({ backgroundColor: preview.outcome === 'valid' ? '#f1f8ec' : '#fff0eb', color: preview.outcome === 'valid' ? '#254c42' : '#8b3934' }).setText(text);
-          this.positionCanvasLabel(dragPoint.x + 20, dragPoint.y - 34);
-          this.label?.setVisible(true);
         }
       }
       const currentPending = this.engine.interaction.pending;
@@ -680,13 +670,12 @@ export class PatientRoomScene extends Phaser.Scene {
           const progress = currentPending.total > 0 ? Phaser.Math.Clamp(1 - currentPending.remaining / currentPending.total, 0, 1) : 1;
           if (!this.reduceMotion) {
             const wavePhase = (time % 900) / 900;
-            graphics.lineStyle(2, 0x73c9e8, (1 - wavePhase) * 0.55).strokeCircle(target.x, target.y, target.radius + 8 + wavePhase * 22);
+            graphics.lineStyle(2.5, 0x74cdfb, (1 - wavePhase) * 0.72).strokeCircle(target.x, target.y, target.radius + 7 + wavePhase * 20);
           }
-          graphics.lineStyle(5, 0x244b42, .22).strokeCircle(target.x, target.y, target.radius + 9);
-          graphics.beginPath(); graphics.lineStyle(5, 0x42ad7e, .95).arc(target.x, target.y, target.radius + 9, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2).strokePath();
-          this.label?.setStyle({ backgroundColor: '#e5f6e9', color: '#245c46' }).setText(`กำลังตรวจ ${Math.round(progress * 100)}%`);
-          this.positionCanvasLabel(target.x + 27, target.y + target.radius + 15);
-          this.label?.setVisible(true);
+          graphics.lineStyle(7, 0xffffff, 0.92).strokeCircle(target.x, target.y, target.radius + 6);
+          graphics.lineStyle(4.5, 0xcceafc, 0.96).strokeCircle(target.x, target.y, target.radius + 6);
+          graphics.beginPath();
+          graphics.lineStyle(4.5, 0x229c68, 1).arc(target.x, target.y, target.radius + 6, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2).strokePath();
         }
       }
     }

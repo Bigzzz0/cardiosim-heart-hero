@@ -1109,6 +1109,55 @@
   color: #c42b2b !important;
 }
 
+.storybook-game .pending-progress-pill {
+  position: absolute;
+  z-index: 22;
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid #2b7a55;
+  background: #f4fcf8;
+  color: #134a30;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4px #b5ead0,
+    3px 4px 0 rgba(20, 77, 50, 0.24);
+}
+
+.storybook-game .pending-progress-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #229c68;
+  flex-shrink: 0;
+}
+
+.storybook-game .pending-progress-track {
+  width: 44px;
+  height: 7px;
+  border-radius: 999px;
+  background: #d3eee1;
+  border: 1px solid #88cba9;
+  overflow: hidden;
+  display: inline-flex;
+}
+
+.storybook-game .pending-progress-track>i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #27a76f, #5ad39c);
+  transition: width 85ms linear;
+}
+
 @keyframes game-toast-pop {
   0% {
     opacity: 0.92;
