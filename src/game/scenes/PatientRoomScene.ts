@@ -35,6 +35,9 @@ export class PatientRoomScene extends Phaser.Scene {
   private unsubscribeBus?: () => void;
   private reduceMotion = false;
   private skyOverlay?: Phaser.GameObjects.Image;
+  private curtainLeft?: Phaser.GameObjects.Image;
+  private curtainRight?: Phaser.GameObjects.Image;
+  private sunRays: Phaser.GameObjects.Polygon[] = [];
   private dustMotes: Array<{ shape: Phaser.GameObjects.Arc; baseX: number; baseY: number; speed: number; phase: number }> = [];
 
   constructor(readonly engine: CaseEngine, readonly gameAudio: AudioSystem, readonly debug: boolean) { super('PatientRoomScene'); }
@@ -43,6 +46,8 @@ export class PatientRoomScene extends Phaser.Scene {
     const assets = this.engine.config.assets;
     this.load.image('room', assets.room);
     this.load.image('clinic-sky', ASSETS.clinicMotion.bgSkyClouds);
+    this.load.image('clinic-curtain-l', ASSETS.clinicMotion.bgCurtainLeft);
+    this.load.image('clinic-curtain-r', ASSETS.clinicMotion.bgCurtainRight);
     this.load.image('patient', assets.patient);
     this.load.image('patient-critical', assets.patientCritical);
     if (assets.patientSupport) {
@@ -72,6 +77,23 @@ export class PatientRoomScene extends Phaser.Scene {
         .setAlpha(0.16)
         .setDepth(1);
     }
+    if (this.textures.exists('clinic-curtain-l')) {
+      this.curtainLeft = this.add.image(layout.background.x + 88, 0, 'clinic-curtain-l')
+        .setOrigin(0.5, 0)
+        .setDisplaySize(62, 210)
+        .setAlpha(0.46)
+        .setDepth(2);
+    }
+    if (this.textures.exists('clinic-curtain-r')) {
+      this.curtainRight = this.add.image(layout.background.x + 425, 0, 'clinic-curtain-r')
+        .setOrigin(0.5, 0)
+        .setDisplaySize(76, 232)
+        .setAlpha(0.46)
+        .setDepth(2);
+    }
+    const ray1 = this.add.polygon(layout.background.x + 95, 115, [0, 0, 118, 0, 212, 238, 92, 238], 0xfffbeb, 0.08).setDepth(2);
+    const ray2 = this.add.polygon(layout.background.x + 250, 115, [0, 0, 92, 0, 182, 238, 86, 238], 0xfff8dc, 0.06).setDepth(2);
+    this.sunRays = [ray1, ray2];
     for (let i = 0; i < 8; i += 1) {
       const bx = 360 + i * 74;
       const by = 140 + (i % 4) * 58;
@@ -79,14 +101,14 @@ export class PatientRoomScene extends Phaser.Scene {
       this.dustMotes.push({ shape: mote, baseX: bx, baseY: by, speed: 0.45 + (i % 3) * 0.2, phase: i * 1.1 });
     }
     const body = layout.patient;
-    // Support layers share the patient's registration but remain still while breathing.
+    // Support layers share the patient's registration and stay above background window effects.
     if (assets.patientSupport) {
-      this.add.image(body.x, body.y, 'patient-bed').setDisplaySize(body.width, body.height);
-      this.add.image(body.x, body.y, 'patient-pillow').setDisplaySize(body.width, body.height);
+      this.add.image(body.x, body.y, 'patient-bed').setDisplaySize(body.width, body.height).setDepth(5);
+      this.add.image(body.x, body.y, 'patient-pillow').setDisplaySize(body.width, body.height).setDepth(5);
     }
-    this.patient = this.add.image(body.x, body.y, 'patient').setDisplaySize(body.width, body.height);
+    this.patient = this.add.image(body.x, body.y, 'patient').setDisplaySize(body.width, body.height).setDepth(5);
     this.patientBaseScale = { x: this.patient.scaleX, y: this.patient.scaleY };
-    this.criticalPatient = this.add.image(body.x, body.y, 'patient-critical').setDisplaySize(body.width, body.height).setAlpha(0);
+    this.criticalPatient = this.add.image(body.x, body.y, 'patient-critical').setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
     if (assets.patient === assets.patientCritical) this.criticalPatient.setTint(0xe4b5a8);
     this.graphics = this.add.graphics().setDepth(10);
     this.toolGhost = this.add.image(0, 0, 'ecg-leads').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
@@ -520,9 +542,22 @@ export class PatientRoomScene extends Phaser.Scene {
       const pointer = this.input.activePointer;
       const px = pointer && this.scale.width > 0 ? Math.max(-1, Math.min(1, (pointer.x / this.scale.width - 0.5) * 2)) : 0;
       const layout = this.engine.config.presentation;
+      const inEmergency = this.engine.emergency.alarm;
       if (this.skyOverlay && layout) {
         this.skyOverlay.x = layout.background.x + 140 + Math.sin(t * 0.14) * 42 - px * 8;
+        this.skyOverlay.setAlpha(inEmergency ? 0.08 : 0.16);
       }
+      if (this.curtainLeft) {
+        this.curtainLeft.setRotation(Math.sin(t * 0.85) * 0.022);
+        this.curtainLeft.setAlpha(inEmergency ? 0.26 : 0.46);
+      }
+      if (this.curtainRight) {
+        this.curtainRight.setRotation(Math.sin(t * 0.72 + 1.2) * -0.024);
+        this.curtainRight.setAlpha(inEmergency ? 0.26 : 0.46);
+      }
+      this.sunRays.forEach((ray, idx) => {
+        ray.setAlpha(inEmergency ? 0.02 : (idx === 0 ? 0.08 : 0.06) + Math.sin(t * 0.6 + idx * 1.4) * 0.015);
+      });
       for (const mote of this.dustMotes) {
         mote.shape.x = mote.baseX + Math.sin(t * mote.speed + mote.phase) * 14;
         mote.shape.y = mote.baseY + Math.cos(t * mote.speed * 0.8 + mote.phase) * 10;

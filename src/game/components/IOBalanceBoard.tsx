@@ -1,6 +1,6 @@
 import React from 'react';
-import { ASSETS } from '../../constants/assets';
 import { Droplets, MoveRight } from 'lucide-react';
+import { AnimatedClinicProp } from './AnimatedClinicProp';
 import type { ActivityConfig } from '../types';
 import type { Decision } from '../types';
 import { ActivityFields } from './ActivityFields';
@@ -86,7 +86,7 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     {Boolean(activity.items?.length) && (
       <div className="io-fluid-gauge" aria-label="กราฟเปรียบเทียบปริมาณสารน้ำเข้าและออก">
         <div className="io-gauge-head">
-          <img src={ASSETS.clinicMotion.labFlask} alt="" aria-hidden="true" draggable="false" />
+          <AnimatedClinicProp kind="lab" className="io-lab-prop" />
           <b>สมดุลสารน้ำที่จัดวางแล้ว</b>
         </div>
         <div className="io-gauge-bar">

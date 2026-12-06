@@ -1,47 +1,5 @@
 [
   {
-    "file": "/assets/clinic-motion/bg_curtain_left.webp",
-    "sha256": "7d34eee8e78551eb83efaa14bbfe55c4f0f8f6f6cc566ea6733f40c859e63412",
-    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
-    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
-    "provider": "medical-illustration"
-  },
-  {
-    "file": "/assets/clinic-motion/bg_curtain_right.webp",
-    "sha256": "f4cd5fe5e94a8d64b7a9c5d5aa1069cd62de94b3688caab840cb93bdc18f76ed",
-    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
-    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
-    "provider": "medical-illustration"
-  },
-  {
-    "file": "/assets/clinic-motion/bg_sky_clouds.webp",
-    "sha256": "f3b9ab48f6f5bccd75ff7b539de32bb71b46264c9087ae98af41959557a9a2ce",
-    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
-    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
-    "provider": "medical-illustration"
-  },
-  {
-    "file": "/assets/clinic-motion/edema_hand.webp",
-    "sha256": "ef95ca469f3fe70ea6f37e954587bdd690a69f45cb7c9f3a57ef44c5033e9fb8",
-    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
-    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
-    "provider": "medical-illustration"
-  },
-  {
-    "file": "/assets/clinic-motion/lab_flask.webp",
-    "sha256": "7bc416e277fd3a8f588ee0063c3f2cde94b7067d78ef3b11c9bf242a5210fd85",
-    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
-    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
-    "provider": "medical-illustration"
-  },
-  {
-    "file": "/assets/clinic-motion/lab_liquid.webp",
-    "sha256": "cc57fdc2900d58fbb28e8bc9565ead2bcbbd5276501adb9348e5c53b1c1cc273",
-    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
-    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
-    "provider": "medical-illustration"
-  },
-  {
     "file": "/assets/clinical-handover/action-toolbar.webp",
     "sha256": "3414716fc92f8873ed09520edaef00545669b55b28ffff8b646c5d1c1772dee9",
     "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
@@ -163,6 +121,146 @@
   {
     "file": "/assets/clinical-handover/ui-progressbar-gold.webp",
     "sha256": "433cd84c80d1787d9c3c917f51dba800f42762aff72c31c5ce005689dec02763",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/bg_curtain_left.webp",
+    "sha256": "7d34eee8e78551eb83efaa14bbfe55c4f0f8f6f6cc566ea6733f40c859e63412",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/bg_curtain_right.webp",
+    "sha256": "f4cd5fe5e94a8d64b7a9c5d5aa1069cd62de94b3688caab840cb93bdc18f76ed",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/bg_sky_clouds.webp",
+    "sha256": "f3b9ab48f6f5bccd75ff7b539de32bb71b46264c9087ae98af41959557a9a2ce",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/box_body.webp",
+    "sha256": "3c53ee1cf6bef448a3769418d6a99afe79cc3c85a9cefe6b5cad8db6f7c3e446",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/box_lid.webp",
+    "sha256": "2ab0ddd08772c66a7e694c37de01c1a5dbdcab27afed0f8da892bcf64ab399fd",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/chart_board.webp",
+    "sha256": "afe8667e28b42fd41941fc68e040e680722e4ce0d0ed3ca86a79a5502608da2b",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/chart_clip.webp",
+    "sha256": "812103419f05ea2a5e9d9fe7c31de9d8db1d07d786bd57f0936373b93c7f2713",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/chart_paper.webp",
+    "sha256": "15b27261f67839303bbc8473af1736d2ecdd8c667cd6d874693684ce463df0d3",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/edema_dent.webp",
+    "sha256": "e0ebbe49df9cae7e91646f6474888791d87802998387fb4c34e630f21c05ff76",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/edema_hand.webp",
+    "sha256": "ef95ca469f3fe70ea6f37e954587bdd690a69f45cb7c9f3a57ef44c5033e9fb8",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/edema_skin.webp",
+    "sha256": "5358019f90e32ed35b7c56ad551625a1dc8cf99e0c7ae4dbf9efc922b9a8f578",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/lab_flask.webp",
+    "sha256": "7bc416e277fd3a8f588ee0063c3f2cde94b7067d78ef3b11c9bf242a5210fd85",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/lab_liquid.webp",
+    "sha256": "cc57fdc2900d58fbb28e8bc9565ead2bcbbd5276501adb9348e5c53b1c1cc273",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/stetho_chest.webp",
+    "sha256": "f2b46bbec99de3ea454d6c6c30f1157721593ca04e188490abd37684ca85fd2e",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/stetho_ear_l.webp",
+    "sha256": "82abec1d8f05577d5caba2d4d07811b5dff22524714cd0c43ab8a0f1c3ec2fd4",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/stetho_ear_r.webp",
+    "sha256": "e0807a940aacfc368dc5f231857b32fe385d16edba15fed0208ce8b4aff3e92f",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/stetho_tubing.webp",
+    "sha256": "d033d59446b28f182720a70958d217a7e3c9d499ea7f188dfe14a743aee7b5d1",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/syr_barrel.webp",
+    "sha256": "9503caa9432ec2dd75d75a35bb6d7b840ef0b858fb49a95a2d5341b617122385",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/syr_liquid.webp",
+    "sha256": "927593202461b04705c2e7d51117abad87e0251597ed8711db2ac464a5acd996",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/clinic-motion/syr_plunger.webp",
+    "sha256": "8c2c7de416426c5982c21347e05321f7ed2f3803435ff6abda860ef1ba54ae92",
     "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
     "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
     "provider": "medical-illustration"
@@ -525,13 +623,6 @@
     "provider": "medical-illustration"
   },
   {
-    "file": "/assets/nurse-2/mouth.webp",
-    "sha256": "0ee04ad579da35d706b8d9e1400aa8a837764fbfe516789d3cff7f1111ae9eb9",
-    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
-    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
-    "provider": "medical-illustration"
-  },
-  {
     "file": "/assets/nurse-2/mouth_closed.webp",
     "sha256": "0ee04ad579da35d706b8d9e1400aa8a837764fbfe516789d3cff7f1111ae9eb9",
     "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
@@ -546,6 +637,13 @@
     "provider": "medical-illustration"
   },
   {
+    "file": "/assets/nurse-2/mouth_open.webp",
+    "sha256": "696a35bc16c10446b8da37bff3f1d994e8a1c74ecefc2c3698b8f8157c57fc5f",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
     "file": "/assets/nurse-2/mouth_o.webp",
     "sha256": "e9a3766503b07c7e3dc302af2ad1fbc82df3f466b674cf8388668848d9a13abc",
     "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
@@ -553,8 +651,8 @@
     "provider": "medical-illustration"
   },
   {
-    "file": "/assets/nurse-2/mouth_open.webp",
-    "sha256": "696a35bc16c10446b8da37bff3f1d994e8a1c74ecefc2c3698b8f8157c57fc5f",
+    "file": "/assets/nurse-2/mouth.webp",
+    "sha256": "0ee04ad579da35d706b8d9e1400aa8a837764fbfe516789d3cff7f1111ae9eb9",
     "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
     "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
     "provider": "medical-illustration"
@@ -581,6 +679,13 @@
     "provider": "medical-illustration"
   },
   {
+    "file": "/assets/nurse-2/topwear_badge.webp",
+    "sha256": "a5c5ed20ebede2583e0e287191ea17f28eb836c892a89e4fdd9b8fec56b8a891",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
     "file": "/assets/nurse-2/topwear.webp",
     "sha256": "974ff2a8c6e12eccfdc066a298f2ef0a24437f5e4fba5c1a83a40a9524e7c79a",
     "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
@@ -588,10 +693,472 @@
     "provider": "medical-illustration"
   },
   {
-    "file": "/assets/nurse-2/topwear_badge.webp",
-    "sha256": "a5c5ed20ebede2583e0e287191ea17f28eb836c892a89e4fdd9b8fec56b8a891",
+    "file": "/assets/nurse-rig/back_hair.webp",
+    "sha256": "3d7be6532419283bdbdf3cb9d3dbbd2968ac9be73dde4ba8c982a2aed01b187e",
     "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
     "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/closed_lash_l.webp",
+    "sha256": "cd82cdfb8e8e5eec61b3d09a0d1be9f53b37ba2e3dfe356e0e49c001c83ed7ef",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/closed_lash_r.webp",
+    "sha256": "82f7fb683c726aaf56b3d2a9b7354592e8dcd1065d1ce855e5fbf8e44e72035c",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/ears.webp",
+    "sha256": "6ce1bf1579d0c97e5e486d9715ca45b08b7e4537163033d0d3baac91af0ca574",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/eyebrow_l.webp",
+    "sha256": "d11a2c3998e01041f9f1260a2877fa0eeb88e9c84f6b0b84dbd560c2c0fd3396",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/eyebrow_r.webp",
+    "sha256": "bd6d22a465e092a2f31c8afb34cecb84c791ff372260ca85fb644fd1367f8917",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/eyelash_l.webp",
+    "sha256": "2fc0b9144ce23a5fa1b36068d0074b55c630448acd112704cd152d14405a4cf5",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/eyelash_r.webp",
+    "sha256": "e6c5906c5d1a7c4e6d682f62c3fc2a77c3290aaa2c97d5ee2deb7de47edff1e8",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/eyewhite_l.webp",
+    "sha256": "b3cbcea29b841a83aab066c091954385808c9c4bcd63b921df4ac269348b14cd",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/eyewhite_r.webp",
+    "sha256": "df035aa40e7167eeea9a7e9de3196968c78c581d1ed59a00b11db9afaf0c9601",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/face.webp",
+    "sha256": "ea95febc578b847a26d9d35a99ca9d0923b08656009f98134016307c34fee93c",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/front_hair.webp",
+    "sha256": "414b7012ea6e11165a39113f629fca4ab7a1e7a4631116b6291de6e6e0791c1b",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/hairwear.webp",
+    "sha256": "7dcc63644f90b4682a1d9aceaa61f2df8e6a4427c26c500d6329734da92ae9f8",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/handwear_l.webp",
+    "sha256": "fc688c2b9bada15ed96d1bdf3d07a21c33287ca21e03b7b07b71523bf6e89150",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/handwear_r_forearm.webp",
+    "sha256": "f72be576935616de3f5b8064bb47d910b8b1129120e8e2b63f699d8f22d8bd3a",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/handwear_r_hand.webp",
+    "sha256": "1ddd8e7e34ef0a3c89ed60f2c4f5a3831048bd77e37a15b410c80e941e609243",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/handwear_r_upper.webp",
+    "sha256": "1c690172c6e1598c34f45e72550c58715be9f8c0d4928a7eca2423ea6c8e5ff1",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/headwear.webp",
+    "sha256": "c0994aeb1f247b62c58a9cb05137321867cb497c8c4536696c1209ee2a398c6a",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/irides_l.webp",
+    "sha256": "71516f0823e9f34d46a9ade30a76c372d737e60c75349bb3d24961e094cf6b89",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/irides_r.webp",
+    "sha256": "da55e5705bddc5a7931a9aaf31cfb65c345f4040c33875c5fc207ccefce698ab",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/mouth_closed.webp",
+    "sha256": "5e766ac7e043ffa1f7ddfecbcb86febee25b6e0aab2d2f4eba5e86d3115a0043",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/mouth_mid.webp",
+    "sha256": "2794d30ba6232f41cdaf45ec9a4e1190eed42c2d4715fcebd1a491d157d16504",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/mouth_open.webp",
+    "sha256": "b458fa9e1ffea7557a9ccbc0eb9824baf5af50ccc821328c3e8cef0bffe3feb7",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/mouth_o.webp",
+    "sha256": "6ae296d1d90fc6a1a3e84d5e1979832069969e1219e452b00388ec1c40a29619",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/neck.webp",
+    "sha256": "58f76f775a3eb7e84d4220581bb02dd545428b8a1db0688c9826d929ad39c467",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/nose.webp",
+    "sha256": "a3e29862778a5bd245c670201a8fe0eab1dfc3b9453a02184203317a718015c6",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/props/prop_clipboard.webp",
+    "sha256": "f3868df22d8d137edc1866b53ee627dc0776bf81589de8babf1f9964231872db",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/props/prop_edema.webp",
+    "sha256": "be7c14db8606d76a38652c8bc5a3f66ff58bd057442f4ea0ffabc03fb298eaaf",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/props/prop_firstaid.webp",
+    "sha256": "f2d84d3333a830ed0da2aba87b65ecd909f30dac514df0d43a3af12f918bdb87",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/props/prop_lab.webp",
+    "sha256": "dedf231bc4b45f323bffb562c30a1062f29fbc1a845b2afda2782852d96874aa",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/props/prop_stetho.webp",
+    "sha256": "7d4446ab929505d3c14b938eabb9a8dc972b417a8db948ba24812c2a98606ccf",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/props/prop_syringe.webp",
+    "sha256": "523fab19f153a4ad6286d29cd650dbba8b8af495eeb9addc6f97af9ff0b5cd1e",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/topwear_badge.webp",
+    "sha256": "0e3c3026aaafcb0b31460f2e9a974171dead57aa26b548b017420dafd4724402",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/topwear_sleeve_l.webp",
+    "sha256": "61962bc4c1c7f230d30b27b8fee4388a4a8b3fdab9214b86281a39af593faa2e",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/topwear_sleeve_r.webp",
+    "sha256": "ba23236dd107df7523900e0e2b5043411cc0ccb1324a8e7718716f6e728d736f",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/nurse-rig/topwear.webp",
+    "sha256": "6931c00e098f1e8f1b125f0d5d5a4ffbd5633b9335033cb26dd9d944135eb85a",
+    "source": "art/medical-illustration/raw/03_รับข้อมูลผู้ป่วย_แก้.ai",
+    "sourceSha256": "afc7d6273306ff6c0b3f503a766b9cfbac403863c312b9df01bd79477df6f1e0",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_footboard.webp",
+    "sha256": "356f21b0fc66e9b0b5d2c14824b9a238048c6992fbac3f62cdc14418015276d3",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_frame_and_headboard.webp",
+    "sha256": "61c22291784db185d8dcbee34425d09ab81806eef8cc74affd527cfefa51bb11",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_mattress.webp",
+    "sha256": "34979576696b98d998135d7002ed960a8d5380418bbb54cff83d14c04b22773a",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_rail_backrest_far.webp",
+    "sha256": "37903a2f78f9fdb42b8c2b5d84870af68e9fee03530ac45d1f78b0af5b0c32e5",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_rail_backrest_near.webp",
+    "sha256": "faf8250fbbfe1a9169ab26161434c576ccb489f997f369e11bf5aecaa41f5c53",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_rail_far.webp",
+    "sha256": "16ed9464812b9f60555144103a68a50205a62ba419ba073065238948f4ae284a",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_rail_front.webp",
+    "sha256": "e5388c7454733b9387cc4b352a6bad7bb32cb6aff850d72f6a3618bb10432935",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_wheel_center.webp",
+    "sha256": "2705be418a5da3d6e5d7e06eebbcf66d073fc1e6e5d2a4db2f71cd0b1bb3f5bd",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_wheel_left.webp",
+    "sha256": "7883df3a0f58bfafc316769bc02865f4e03e0eb50f80661244e7a0bfd930a8bc",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/bed_wheel_right.webp",
+    "sha256": "59dc644b1a3eb1cb5c02bc86e18ebc4bebd7b3110577a3bf35f183450f8d904d",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_back_hair.webp",
+    "sha256": "2358da11abb1489428fe490939d014d6a47ee3f3b0684ab283cd26d1f3968cb5",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_blanket.webp",
+    "sha256": "b2618077b048d9fcff8dfad4f4a6c6a1b3625e90c6bd141ee3d3f5f84156174b",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_ears.webp",
+    "sha256": "476cfaaedb7680ad39f2353ea0735c17b2b65d9ec0f3417b006c97545b4ec6c2",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_eyebrow_l.webp",
+    "sha256": "eb3cb93dfcf3d027449a31344e80c951e493139a252b722a3e0ebf4f661a1297",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_eyebrow_r.webp",
+    "sha256": "53aa8092d8937feda6001a69b1f87723b44b822fb47641e77afce957e5b33c38",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_eyelash_l.webp",
+    "sha256": "cc62a19b474b9d6ee5c76b5d54c49181a730cd21b91eb85c6d078f4e1681a4cc",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_eyelash_r.webp",
+    "sha256": "cb1499b71055097ed2f3ac17aaf2559b6d5cf955e99d2b99d117e3e99a6c442c",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_eyewhite_l.webp",
+    "sha256": "1e3ce2360984ef39f4235c8937696f20e12f63541c4c0ee0019b3d3785d1cb6f",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_eyewhite_r.webp",
+    "sha256": "abce08ed615fa4eb8854b984e3d604897a8fc7cfc0ad4d0ad24db1e7fedaa359",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_face.webp",
+    "sha256": "2e53f1d11525d37224fdf835f9356efe3923fdf93cd150007ac1f611cc84ad69",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_front_hair.webp",
+    "sha256": "6a37cec3f12e037a4899d38936715271f7d7086f4a7be4967d3b71912ab63977",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_handwear.webp",
+    "sha256": "ce036dbac16a1138da8db3633ec73a05f3dd76567ef3eb205d7ca735e5e401e6",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_headwear.webp",
+    "sha256": "04d173a28f1dfb6e4518c3aaaea42d5913668ea98187cf37f93a6dcdff76abbd",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_irides_l.webp",
+    "sha256": "1cea46dc7dd8017b221221eec3b99a0fadeb67439516a900e5eab8ba749f7016",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_irides_r.webp",
+    "sha256": "13dfa2456fc33d3021ff6bd178f9aa6f43f9704da5847e28bd58a87f100daf9c",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_monitor.webp",
+    "sha256": "f6907cc49aab47e1ed412e5fbd877dfc8636ca345ccd76c6319c63d73e7efc18",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_mouth.webp",
+    "sha256": "7fefc05f1b5d0e1468bd38c9cd262309cfe27a1f9dc0c514e242ad28d969be9b",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_neck.webp",
+    "sha256": "c6e4cc9481215305a6aaf3ec1a5b5b8f6bbfdf2d0fb2f39c81ac7c075215110c",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_nose.webp",
+    "sha256": "81377a7cd1ef9d316883094f8185ede0c1e9089a3dce2d85707493889f6f5444",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_pillow.webp",
+    "sha256": "e1a4887579ce4e15ced8cec09a37e405fddb67f4c721c1d805ebcc61bfed69ca",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/patient-bed/patient_topwear.webp",
+    "sha256": "e6e8fe660bb5db51bb322b88779852278dfe447e11b50bbcc2992748bb2b6651",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
     "provider": "medical-illustration"
   },
   {
@@ -653,6 +1220,13 @@
   {
     "file": "/assets/ui/btn-start.webp",
     "sha256": "ab05bf9c84872ed3e28da4dd8960f101f548984a44e1b9e9477642425fb60bd3",
+    "source": "art/medical-illustration/raw/01_ปกเกม_แก้.ai",
+    "sourceSha256": "79529ff33788ad4e7833eb4351ab40e73a0dfc8d1f7a492ce6d5f5a4a838d412",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/cardiosim-logo-hd.webp",
+    "sha256": "a845479039fbba1a016878cd71a4d7d818582d7d0886b2faf97462aa7d4a2f94",
     "source": "art/medical-illustration/raw/01_ปกเกม_แก้.ai",
     "sourceSha256": "79529ff33788ad4e7833eb4351ab40e73a0dfc8d1f7a492ce6d5f5a4a838d412",
     "provider": "medical-illustration"
@@ -798,10 +1372,73 @@
     "provider": "user-supplied-branding"
   },
   {
+    "file": "/assets/ui/cover-asset-bandaid.webp",
+    "sha256": "aafca92f0e9619ce507ed3ee641a56d08231b91877fc345aa3e98d9113a3ddd4",
+    "source": "art/medical-illustration/raw/01_ปกเกม_แก้.ai",
+    "sourceSha256": "79529ff33788ad4e7833eb4351ab40e73a0dfc8d1f7a492ce6d5f5a4a838d412",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/cover-asset-firstaid.webp",
+    "sha256": "a480ae5edd6a12d22b794e8d1964b1d0165c69b42cb127cc958a01dd59bef4ac",
+    "source": "art/medical-illustration/raw/01_ปกเกม_แก้.ai",
+    "sourceSha256": "79529ff33788ad4e7833eb4351ab40e73a0dfc8d1f7a492ce6d5f5a4a838d412",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/cover-asset-pills.webp",
+    "sha256": "6ea6e1e9b73b6fbc53f39612855fdf8e8687e032832c5b1bdf54d78ced15319d",
+    "source": "art/medical-illustration/raw/01_ปกเกม_แก้.ai",
+    "sourceSha256": "79529ff33788ad4e7833eb4351ab40e73a0dfc8d1f7a492ce6d5f5a4a838d412",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/cover-backdrop.webp",
+    "sha256": "dd41b41ffbc5fe7bca65f5c3acb413eff4bc93d0bbaef19607c2efc85ccf63a1",
+    "source": "art/medical-illustration/raw/01_ปกเกม_แก้.ai",
+    "sourceSha256": "79529ff33788ad4e7833eb4351ab40e73a0dfc8d1f7a492ce6d5f5a4a838d412",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/cover-logo-hd.webp",
+    "sha256": "f2e45a13aa7d95fd1b15c5d2f2db14cd5a7a3b28da553b6aae5ac25a196c770f",
+    "source": "art/medical-illustration/raw/01_ปกเกม_แก้.ai",
+    "sourceSha256": "79529ff33788ad4e7833eb4351ab40e73a0dfc8d1f7a492ce6d5f5a4a838d412",
+    "provider": "medical-illustration"
+  },
+  {
     "file": "/assets/ui/cover.webp",
     "sha256": "d9f275c8262892befd60661a4ec9ff78196fe21be629a09a7e0fef887087e509",
     "source": "art/medical-illustration/raw/01_ปกเกม_แก้.ai",
     "sourceSha256": "79529ff33788ad4e7833eb4351ab40e73a0dfc8d1f7a492ce6d5f5a4a838d412",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/login-backdrop.webp",
+    "sha256": "46ac6ef102fd840de2be547f662d364f09e4f63eb13ac2786d62d00158bdefb8",
+    "source": "art/medical-illustration/raw/01_Login_แก้.ai",
+    "sourceSha256": "89abe7320093d0bae347a96e26f2b91bb7cb9316730ea1bfff3e5527fd92d45e",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/login-clipboard.webp",
+    "sha256": "c4c151b33141392af18cb2bba11f848db4c58e72cfc42ff5e78e6f7eb0028732",
+    "source": "art/medical-illustration/raw/01_Login_แก้.ai",
+    "sourceSha256": "89abe7320093d0bae347a96e26f2b91bb7cb9316730ea1bfff3e5527fd92d45e",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/login-heart.webp",
+    "sha256": "d1b5e10b05b00d928ec074d7108d95e4a710db92723f55841c3fb4415de3c3b9",
+    "source": "art/medical-illustration/raw/01_Login_แก้.ai",
+    "sourceSha256": "89abe7320093d0bae347a96e26f2b91bb7cb9316730ea1bfff3e5527fd92d45e",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/ui/login-logo.webp",
+    "sha256": "5ca1913a660bddbd0c4fc22b07b04058134792f63fc5973e4e7ccfbdaca96a1b",
+    "source": "art/medical-illustration/raw/01_Login_แก้.ai",
+    "sourceSha256": "89abe7320093d0bae347a96e26f2b91bb7cb9316730ea1bfff3e5527fd92d45e",
     "provider": "medical-illustration"
   },
   {

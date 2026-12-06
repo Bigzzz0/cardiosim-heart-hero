@@ -2476,6 +2476,545 @@
   }
 }
 
+/* ============================================================================
+   5. Web-Native Rive-Adapted Props, Nurse Poses & Articulated Bed Rigs
+   ============================================================================ */
+
+/* 5a. Nurse 2 Contextual Poses & Floating Tool Pin */
+.storybook-game .nurse2-pose-consult .nurse2-svg {
+  transform: translateY(-2px) rotate(-0.8deg);
+  transition: transform 320ms ease;
+}
+
+.storybook-game .nurse2-pose-vitals .nurse2-breathe {
+  animation-duration: 2.8s;
+}
+
+.storybook-game .nurse2-pose-vitals .nurse2-forearm-l {
+  transform: rotate(-3.5deg) translateY(-4px);
+}
+
+.storybook-game .nurse2-pose-careplan .nurse2-arm-r {
+  animation-duration: 5.4s;
+}
+
+.storybook-game .nurse2-prop-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 56%;
+  width: 62px;
+  height: 62px;
+  padding: 6px;
+  border-radius: 50%;
+  border: 2px solid #3c4b52;
+  background: #fffefb;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #cceafc,
+    3px 4px 0 rgba(59, 75, 82, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 8;
+  animation: nurse2-prop-float 3.2s ease-in-out infinite;
+}
+
+@media (max-width: 1080px) {
+  .storybook-game .nurse2-prop-badge {
+    display: none;
+  }
+}
+
+@keyframes nurse2-prop-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+/* 5b. Embedded Clinic Prop Layout Containers */
+.storybook-game .clinic-prop-rig {
+  width: 100%;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.storybook-game .clinic-prop-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.storybook-game .io-lab-prop {
+  width: 34px;
+  height: 40px;
+  flex: 0 0 34px;
+}
+
+.storybook-game .medication-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.storybook-game .medication-head-row .activity-head {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.storybook-game .med-prop-spotlight {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #f2faff;
+  border: 1.5px solid #9dc9e0;
+  box-shadow: inset 0 0 0 2px #ffffff, 0 2px 6px rgba(34, 68, 92, 0.12);
+}
+
+.storybook-game .chart-intro-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.storybook-game .chart-header-prop {
+  width: 54px;
+  height: 58px;
+  flex: 0 0 54px;
+}
+
+.storybook-game .chart-edema-spotlight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #8fc5e3;
+  background: linear-gradient(135deg, #f3faff 0%, #e4f3fc 100%);
+}
+
+.storybook-game .chart-edema-prop {
+  width: 74px;
+  height: 60px;
+  flex: 0 0 74px;
+}
+
+.storybook-game .chart-edema-spotlight strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #1f5c7e;
+}
+
+.storybook-game .chart-edema-spotlight p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #2c4e62;
+}
+
+/* 5c. Animated Clinic Prop Motion Keyframes (clinic_pack) */
+.storybook-game .cp-edema-hand {
+  transform-origin: center center;
+  animation: cp-edema-press 3.4s ease-in-out infinite;
+}
+
+.storybook-game .cp-edema-skin-group {
+  transform-origin: 470px 334px;
+  animation: cp-edema-skin-dip 3.4s ease-in-out infinite;
+}
+
+.storybook-game .cp-edema-dent {
+  opacity: 0;
+  transform-origin: center center;
+  animation: cp-edema-dent-hold 3.4s ease-in-out infinite;
+}
+
+.storybook-game .cp-edema-blanch {
+  fill: rgba(255, 250, 244, 0.55);
+  opacity: 0;
+  animation: cp-edema-blanch-fade 3.4s ease-in-out infinite;
+}
+
+.storybook-game .cp-edema-ring {
+  fill: none;
+  stroke: #0284c7;
+  stroke-width: 4.5;
+  opacity: 0;
+  transform-origin: 469px 322px;
+  animation: cp-edema-ring-out 3.4s ease-out infinite;
+}
+
+.storybook-game .cp-edema-ring-2 {
+  animation-delay: 0.25s;
+}
+
+@keyframes cp-edema-press {
+  0%, 10% { transform: translate(0px, -48px) rotate(-3deg); }
+  32%, 56% { transform: translate(-26px, 24px) rotate(1.5deg); }
+  74%, 100% { transform: translate(0px, -48px) rotate(-3deg); }
+}
+
+@keyframes cp-edema-skin-dip {
+  0%, 24%, 76%, 100% { transform: scaleY(1); }
+  36%, 54% { transform: scaleY(0.95); }
+}
+
+@keyframes cp-edema-dent-hold {
+  0%, 30% { opacity: 0; transform: scale(0.7); }
+  42%, 82% { opacity: 0.92; transform: scale(1); }
+  94%, 100% { opacity: 0; transform: scale(0.8); }
+}
+
+@keyframes cp-edema-blanch-fade {
+  0%, 30%, 92%, 100% { opacity: 0; }
+  40%, 72% { opacity: 0.72; }
+}
+
+@keyframes cp-edema-ring-out {
+  0%, 30% { opacity: 0; transform: scale(0.5); }
+  45% { opacity: 0.72; }
+  76%, 100% { opacity: 0; transform: scale(1.38); }
+}
+
+.storybook-game .cp-syringe-tilt {
+  transform-origin: 500px 440px;
+  animation: cp-syringe-hover 3.6s ease-in-out infinite;
+}
+
+.storybook-game .cp-syringe-plunger {
+  animation: cp-syringe-pump 3.6s ease-in-out infinite;
+}
+
+.storybook-game .cp-syringe-liquid {
+  transform-origin: 530px 485px;
+  animation: cp-syringe-fluid 3.6s ease-in-out infinite;
+}
+
+.storybook-game .cp-syr-bubble {
+  fill: rgba(255, 255, 255, 0.85);
+  animation: cp-bubble-rise 2.4s ease-in infinite;
+}
+
+.storybook-game .cp-syr-bub-2 { animation-delay: 0.7s; }
+.storybook-game .cp-syr-bub-3 { animation-delay: 1.4s; }
+
+.storybook-game .cp-syringe-drop {
+  animation: cp-drop-fall 3.6s ease-in infinite;
+}
+
+@keyframes cp-syringe-hover {
+  0%, 100% { transform: rotate(-2deg) translateY(0px); }
+  50% { transform: rotate(2deg) translateY(-10px); }
+}
+
+@keyframes cp-syringe-pump {
+  0%, 15% { transform: translate(0px, 0px); }
+  48% { transform: translate(24px, -42px); }
+  82%, 100% { transform: translate(0px, 0px); }
+}
+
+@keyframes cp-syringe-fluid {
+  0%, 15% { transform: scaleY(1); }
+  48% { transform: scaleY(0.45); }
+  82%, 100% { transform: scaleY(1); }
+}
+
+@keyframes cp-drop-fall {
+  0%, 40% { opacity: 0; transform: translateY(-6px) scale(0.5); }
+  48% { opacity: 1; transform: translateY(0px) scale(1); }
+  66% { opacity: 1; transform: translateY(34px) scale(0.9); }
+  74%, 100% { opacity: 0; transform: translateY(48px) scale(0.4); }
+}
+
+@keyframes cp-bubble-rise {
+  0% { opacity: 0; transform: translateY(14px); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-48px); }
+}
+
+.storybook-game .cp-lab-flask-pivot {
+  transform-origin: 515px 560px;
+  animation: cp-lab-sway 3.8s ease-in-out infinite;
+}
+
+.storybook-game .cp-lab-liquid-counter {
+  transform-origin: 515px 690px;
+  animation: cp-lab-counter 3.8s ease-in-out infinite;
+}
+
+.storybook-game .cp-lab-bubble {
+  fill: rgba(255, 255, 255, 0.78);
+  animation: cp-bubble-rise 2.2s ease-in infinite;
+}
+
+.storybook-game .cp-lab-bub-2 { animation-delay: 0.6s; }
+.storybook-game .cp-lab-bub-3 { animation-delay: 1.2s; }
+
+.storybook-game .cp-steam-dot {
+  fill: rgba(148, 197, 232, 0.62);
+  animation: cp-steam-drift 2.8s ease-out infinite;
+}
+
+.storybook-game .cp-steam-2 { animation-delay: 0.8s; }
+.storybook-game .cp-steam-3 { animation-delay: 1.5s; }
+
+@keyframes cp-lab-sway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@keyframes cp-lab-counter {
+  0%, 100% { transform: rotate(5deg) translateX(6px); }
+  50% { transform: rotate(-5deg) translateX(-6px); }
+}
+
+@keyframes cp-steam-drift {
+  0% { opacity: 0; transform: translateY(16px) scale(0.5); }
+  35% { opacity: 0.75; }
+  100% { opacity: 0; transform: translateY(-42px) scale(1.4); }
+}
+
+.storybook-game .cp-stetho-chest {
+  transform-origin: 0px 0px;
+  animation: cp-stetho-lubdub 1.2s ease-out infinite;
+}
+
+.storybook-game .cp-stetho-heart {
+  transform-origin: 0px 0px;
+  animation: cp-stetho-lubdub 1.2s ease-out infinite;
+}
+
+.storybook-game .cp-sonar-ring {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 7;
+  transform-origin: 0px 0px;
+  animation: cp-sonar-expand 1.8s ease-out infinite;
+}
+
+.storybook-game .cp-sonar-2 { animation-delay: 0.6s; }
+.storybook-game .cp-sonar-3 { animation-delay: 1.2s; }
+
+.storybook-game .cp-stetho-ear-l,
+.storybook-game .cp-stetho-ear-r {
+  transform-origin: 240px 360px;
+  animation: cp-ear-sway 3.2s ease-in-out infinite;
+}
+
+.storybook-game .cp-ear-wave {
+  fill: none;
+  stroke: #0ea5e9;
+  stroke-width: 6;
+  animation: cp-ear-ping 1.2s ease-out infinite;
+}
+
+@keyframes cp-stetho-lubdub {
+  0%, 40%, 100% { transform: scale(1); }
+  12% { transform: scale(1.13); }
+  26% { transform: scale(1.07); }
+}
+
+@keyframes cp-sonar-expand {
+  0% { opacity: 0.85; transform: scale(0.65); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+
+@keyframes cp-ear-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-2.5deg); }
+}
+
+@keyframes cp-ear-ping {
+  0% { opacity: 0.9; transform: scale(0.6); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+.storybook-game .cp-box-lid {
+  transform-origin: 185px 395px;
+  animation: cp-box-open 3.8s ease-in-out infinite;
+}
+
+.storybook-game .cp-box-supplies {
+  transform-origin: 500px 410px;
+  animation: cp-box-pop 3.8s ease-in-out infinite;
+}
+
+.storybook-game .cp-spark {
+  transform-origin: center;
+  animation: cp-sparkle-twinkle 1.9s ease-in-out infinite;
+}
+
+.storybook-game .cp-spark-2 { animation-delay: 0.5s; }
+.storybook-game .cp-spark-3 { animation-delay: 1s; }
+
+@keyframes cp-box-open {
+  0%, 18%, 85%, 100% { transform: rotate(0deg) translateY(0px); }
+  34%, 72% { transform: rotate(-16deg) translateY(-14px); }
+}
+
+@keyframes cp-box-pop {
+  0%, 20%, 82%, 100% { opacity: 0; transform: translateY(42px) scale(0.84); }
+  36%, 70% { opacity: 1; transform: translateY(-10px) scale(1); }
+}
+
+@keyframes cp-sparkle-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+.storybook-game .cp-chart-clip {
+  transform-origin: 508px 140px;
+  animation: cp-clip-snap 4s ease-in-out infinite;
+}
+
+.storybook-game .cp-chart-ecg {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: cp-ecg-draw 3.2s linear infinite;
+}
+
+.storybook-game .cp-chart-stamp {
+  animation: cp-stamp-pulse 4s ease-in-out infinite;
+}
+
+.storybook-game .cp-check {
+  animation: cp-check-blink 4s ease-in-out infinite;
+}
+
+.storybook-game .cp-check-2 { animation-delay: 0.25s; }
+.storybook-game .cp-check-3 { animation-delay: 0.5s; }
+
+@keyframes cp-clip-snap {
+  0%, 82%, 100% { transform: translateY(0px); }
+  90% { transform: translateY(-6px); }
+}
+
+@keyframes cp-ecg-draw {
+  0% { stroke-dashoffset: 420; }
+  65%, 100% { stroke-dashoffset: 0; }
+}
+
+@keyframes cp-stamp-pulse {
+  0%, 28% { opacity: 0.35; transform: scale(1.12); }
+  40%, 88% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.35; transform: scale(1.12); }
+}
+
+@keyframes cp-check-blink {
+  0%, 20% { opacity: 0.3; }
+  35%, 90% { opacity: 1; }
+  100% { opacity: 0.3; }
+}
+
+/* 5d. Articulated Patient Bed Elevation Simulator (patient_bed) */
+.storybook-game .surface-bed-strip {
+  margin: 2px 0 8px;
+}
+
+.storybook-game .patient-bed-rig {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px 8px;
+  border-radius: 14px;
+  border: 1.5px solid #96c5de;
+  background: linear-gradient(180deg, #f5fbff 0%, #e7f4fc 100%);
+  box-shadow: inset 0 0 0 1.5px #ffffff;
+}
+
+.storybook-game .patient-bed-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.storybook-game .patient-bed-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #d7eefb;
+  color: #164f70;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.storybook-game .patient-bed-stage-head b {
+  color: #17435e;
+  font-size: 12px;
+}
+
+.storybook-game .patient-bed-svg {
+  width: 100%;
+  height: 112px;
+  display: block;
+  overflow: visible;
+}
+
+.storybook-game .pb-backrest-hinge,
+.storybook-game .pb-torso-pivot,
+.storybook-game .pb-head-counter {
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.storybook-game .pb-breath-layer {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: pb-patient-breathe 3.8s ease-in-out infinite;
+}
+
+.storybook-game .patient-bed-rig.breathing-labored .pb-breath-layer {
+  animation-duration: 2.1s;
+}
+
+.storybook-game .patient-bed-rig.breathing-severe .pb-breath-layer {
+  animation-duration: 1.3s;
+}
+
+@keyframes pb-patient-breathe {
+  0%, 100% { transform: scaleY(1) translateY(0px); }
+  50% { transform: scaleY(1.028) translateY(-2.5px); }
+}
+
+.storybook-game .patient-bed-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.storybook-game .patient-bed-controls button {
+  min-height: 26px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  border: 1.5px solid #96bdd2;
+  background: #ffffff;
+  color: #214e68;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.storybook-game .patient-bed-controls button:hover {
+  background: #eef8fe;
+  border-color: #468eb5;
+}
+
+.storybook-game .patient-bed-controls button.is-active {
+  background: #1b6b96;
+  border-color: #134d6d;
+  color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .storybook-game .primary:enabled,
@@ -2492,6 +3031,9 @@
   .storybook-game .nurse2-breathe,
   .storybook-game .nurse2-forearm-l,
   .storybook-game .nurse2-arm-r,
+  .storybook-game .nurse2-prop-badge,
+  .storybook-game .clinic-prop-rig *,
+  .storybook-game .patient-bed-rig *,
   .storybook-game .monitor,
   .storybook-game .monitor svg.monitor-wall-mount,
   .storybook-game .monitor-extend-scrim,

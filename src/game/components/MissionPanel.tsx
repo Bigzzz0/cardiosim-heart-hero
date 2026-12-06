@@ -9,6 +9,7 @@ import { MissionWorksheet } from './MissionWorksheet';
 import { InRoomDecisionSurface } from './InRoomDecisionSurface';
 import { InRoomActivitySurface } from './InRoomActivitySurface';
 import { VnNurseCoach } from './VnNurseCoach';
+import type { BedPostureMode } from './AnimatedPatientBed';
 
 export type MissionPresentation = 'briefing' | 'field' | 'decision-board' | 'bedside-clipboard' | 'monitor-response' | 'medication-station' | 'io-board' | 'ecg-console' | 'worksheet' | 'procedure' | 'result';
 
@@ -96,6 +97,16 @@ export function MissionPanel({
     onSelectItem={onSelectActivityItem}
     onPlaceItem={onPlaceActivityItem}
   /> : null;
+
+  const showBedPreview = mission.id === 'NURSING_INTERVENTION' || mission.id === 'EMERGENCY_TREATMENT' || mission.id === 'PATIENT_STABILIZED';
+  const bedPosture: BedPostureMode | undefined = !showBedPreview
+    ? undefined
+    : engine.mission.decisions.includes('position-high-fowler') || mission.id === 'PATIENT_STABILIZED'
+      ? 'high_fowler'
+      : engine.mission.decisions.includes('position-care')
+        ? 'semi_fowler'
+        : 'low';
+  const bedBreathing = engine.patient.state.breathing;
 
   return <aside
     data-presentation={presentation}
@@ -193,7 +204,15 @@ export function MissionPanel({
       </div>
     </>}
     {mission.kind === 'decision' && decision && (decision.slots || !mission.activity) && (decision.presentation
-      ? <InRoomDecisionSurface findings={engine.chart} presentation={decision.presentation} missionTitle={mission.title} instruction={mission.description}><DecisionBoard
+      ? <InRoomDecisionSurface
+          findings={engine.chart}
+          presentation={decision.presentation}
+          missionTitle={mission.title}
+          instruction={mission.description}
+          bedPosture={bedPosture}
+          bedBreathing={bedBreathing}
+          bedTitle="แบบจำลองระดับเตียงผู้ป่วย"
+        ><DecisionBoard
           decision={decision}
           activity={mission.activity?.kind === 'matching' ? mission.activity : undefined}
           responses={engine.responses}

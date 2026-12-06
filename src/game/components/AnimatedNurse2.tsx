@@ -3,6 +3,7 @@ import { ASSETS } from '../../constants/assets';
 
 export interface AnimatedNurse2Props {
   mood?: 'calm' | 'focused' | 'alert' | 'celebrate';
+  pose?: 'greet' | 'consult' | 'vitals' | 'careplan';
   speaking?: boolean;
   framing?: 'full' | 'bust';
   className?: string;
@@ -16,6 +17,7 @@ const MOUTH_SEQUENCE = [0, 1, 3, 2, 1, 3, 0, 2] as const;
  */
 export function AnimatedNurse2({
   mood = 'calm',
+  pose = 'greet',
   speaking = false,
   framing = 'full',
   className = '',
@@ -116,7 +118,7 @@ export function AnimatedNurse2({
   return (
     <div
       ref={hostRef}
-      className={`nurse2-rig nurse2-mood-${mood} ${speaking ? 'is-speaking' : ''} ${className}`.trim()}
+      className={`nurse2-rig nurse2-mood-${mood} nurse2-pose-${pose} ${speaking ? 'is-speaking' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <svg

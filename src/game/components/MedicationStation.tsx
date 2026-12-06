@@ -1,6 +1,7 @@
 import { ASSETS } from '../../constants/assets';
 import { DocumentArt } from '../../components/ui/DocumentArt';
 import { ObjectWorkbench } from './ObjectWorkbench';
+import { AnimatedClinicProp, type ClinicPropKind } from './AnimatedClinicProp';
 import React, { useState } from 'react';
 import { suppliedArt } from '../presentationAssets';
 import { Activity, BadgeCheck, ClipboardList, FileText, Hand, IdCard, Pill, ShieldCheck, Syringe } from 'lucide-react';
@@ -60,8 +61,18 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
   const equipmentSprite = nextStep ? equipmentSprites[nextStep.icon] : undefined;
   const NextEquipment = nextStep ? stepIcons[nextStep.icon] : ShieldCheck;
   const autoOpenOrder = Boolean(activity.steps?.length) && typeof window !== 'undefined' && window.innerWidth >= 1200 && window.innerHeight >= 780;
+  const medPropKind: ClinicPropKind = !nextStep
+    ? 'chart'
+    : nextStep.icon === 'aseptic'
+      ? 'firstaid'
+      : nextStep.icon === 'ampoule'
+        ? 'lab'
+        : 'syringe';
   return <section className="activity-card medication-station-card">
-    <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
+    <div className="medication-head-row">
+      <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
+      <AnimatedClinicProp kind={medPropKind} className="med-prop-spotlight" />
+    </div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
     <details className="medication-order-card supplied-order-document" open={autoOpenOrder}><summary><DocumentArt kind="order" /><span>{autoOpenOrder ? 'Doctor Order · ข้อมูลเดโม' : 'เปิด Doctor Order · ข้อมูลเดโม'}</span></summary>
       <div className="order-document-body">

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ChartEntry, ChartSection, VitalSigns } from '../types';
+import { AnimatedClinicProp } from './AnimatedClinicProp';
 
 const CHART_SECTIONS: readonly ChartSection[] = [
   'History',
@@ -77,8 +78,23 @@ export function PatientChartModal({
           </button>
         </div>
 
-        <h2 id="chart-title">ข้อมูลที่ค้นพบ</h2>
-        <p>ข้อมูลที่ยังไม่ได้ตรวจจะแสดงเป็น ???</p>
+        <div className="chart-intro-strip">
+          <div>
+            <h2 id="chart-title">ข้อมูลที่ค้นพบ</h2>
+            <p>ข้อมูลที่ยังไม่ได้ตรวจจะแสดงเป็น ???</p>
+          </div>
+          <AnimatedClinicProp kind="chart" className="chart-header-prop" />
+        </div>
+
+        {entries.some((entry) => /edema|บวม/i.test(`${entry.title} ${entry.text}`)) && (
+          <div className="chart-edema-spotlight">
+            <AnimatedClinicProp kind="edema" className="chart-edema-prop" />
+            <div>
+              <strong>PITTING EDEMA ASSESSMENT</strong>
+              <p>พบอาการบวมกดบุ๋ม (Pitting Edema) บริเวณขาทั้ง 2 ข้าง แสดงถึงภาวะน้ำเกิน</p>
+            </div>
+          </div>
+        )}
 
         <div className="chart-binder-grid">
           {CHART_SECTIONS.map((section) => {
