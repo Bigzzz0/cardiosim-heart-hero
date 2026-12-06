@@ -1119,24 +1119,25 @@
   gap: 7px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 2px solid #2b7a55;
-  background: #f4fcf8;
-  color: #134a30;
+  border: 2px solid #3c4b52;
+  background: #fffefb;
+  color: #164461;
   font-size: 13px;
   font-weight: 800;
   line-height: 1.1;
   white-space: nowrap;
   box-shadow:
     inset 0 0 0 2px #ffffff,
-    inset 0 0 0 4px #b5ead0,
-    3px 4px 0 rgba(20, 77, 50, 0.24);
+    inset 0 0 0 4.5px #cceafc,
+    3px 4px 0 rgba(59, 75, 82, 0.24);
 }
 
 .storybook-game .pending-progress-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #229c68;
+  background: #2f94d1;
+  box-shadow: 0 0 0 3px rgba(116, 205, 251, 0.45);
   flex-shrink: 0;
 }
 
@@ -1144,8 +1145,8 @@
   width: 44px;
   height: 7px;
   border-radius: 999px;
-  background: #d3eee1;
-  border: 1px solid #88cba9;
+  background: #e3f3fc;
+  border: 1px solid #8fc5e3;
   overflow: hidden;
   display: inline-flex;
 }
@@ -1154,7 +1155,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #27a76f, #5ad39c);
+  background: linear-gradient(90deg, #2f94d1, #74cdfb);
   transition: width 85ms linear;
 }
 

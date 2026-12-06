@@ -672,10 +672,10 @@ export class PatientRoomScene extends Phaser.Scene {
             const wavePhase = (time % 900) / 900;
             graphics.lineStyle(2.5, 0x74cdfb, (1 - wavePhase) * 0.72).strokeCircle(target.x, target.y, target.radius + 7 + wavePhase * 20);
           }
-          graphics.lineStyle(7, 0xffffff, 0.92).strokeCircle(target.x, target.y, target.radius + 6);
-          graphics.lineStyle(4.5, 0xcceafc, 0.96).strokeCircle(target.x, target.y, target.radius + 6);
+          graphics.lineStyle(7, 0xfffefb, 0.94).strokeCircle(target.x, target.y, target.radius + 6);
+          graphics.lineStyle(4.5, 0xd6eefc, 0.96).strokeCircle(target.x, target.y, target.radius + 6);
           graphics.beginPath();
-          graphics.lineStyle(4.5, 0x229c68, 1).arc(target.x, target.y, target.radius + 6, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2).strokePath();
+          graphics.lineStyle(4.5, 0x2f94d1, 1).arc(target.x, target.y, target.radius + 6, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2).strokePath();
         }
       }
     }
