@@ -62,6 +62,11 @@ function App() {
   const skipAnswerClick = useRef(false);
   const skipLeadClick = useRef(false);
   const skipStationClick = useRef(false);
+  const capturedTarget = useRef<{ element: HTMLElement; pointerId: number } | null>(null);
+  const toolGhostRef = useRef<HTMLDivElement | null>(null);
+  const answerGhostRef = useRef<HTMLDivElement | null>(null);
+  const leadGhostRef = useRef<HTMLDivElement | null>(null);
+  const stationGhostRef = useRef<HTMLDivElement | null>(null);
   const activityProgressSaveTimer = useRef<number | null>(null);
   const [chartOpen, setChartOpen] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -102,37 +107,71 @@ function App() {
       const heldLead = leadDrag.current;
       if (heldLead && heldLead.pointerId === event.pointerId) {
         if (Math.hypot(event.clientX - heldLead.x, event.clientY - heldLead.y) > 8) {
-          const lead = activeCase.ecg.targets.find(item => item.id === heldLead.id);
-          if (lead) { setLeadGhost({ label: lead.label, x: event.clientX, y: event.clientY, art: lead.art?.electrode }); document.body.classList.add('dragging'); }
+          if (leadGhostRef.current) {
+            leadGhostRef.current.style.left = `${event.clientX}px`;
+            leadGhostRef.current.style.top = `${event.clientY}px`;
+          } else {
+            const lead = activeCase.ecg.targets.find(item => item.id === heldLead.id);
+            if (lead) { setLeadGhost({ label: lead.label, x: event.clientX, y: event.clientY, art: lead.art?.electrode }); }
+          }
+          document.body.classList.add('dragging');
         }
         return;
       }
       const heldAnswer = answerDrag.current;
       if (heldAnswer && heldAnswer.pointerId === event.pointerId) {
         if (Math.hypot(event.clientX - heldAnswer.x, event.clientY - heldAnswer.y) > 8) {
-          const option = app.mission.current.decision?.options.find(item => item.id === heldAnswer.id);
-          if (option) { setAnswerGhost({ label: option.label, x: event.clientX, y: event.clientY }); document.body.classList.add('dragging'); }
+          if (answerGhostRef.current) {
+            answerGhostRef.current.style.left = `${event.clientX}px`;
+            answerGhostRef.current.style.top = `${event.clientY}px`;
+          } else {
+            const option = app.mission.current.decision?.options.find(item => item.id === heldAnswer.id);
+            if (option) { setAnswerGhost({ label: option.label, x: event.clientX, y: event.clientY }); }
+          }
+          document.body.classList.add('dragging');
         }
         return;
       }
       const heldStationItem = stationDrag.current;
       if (heldStationItem && heldStationItem.pointerId === event.pointerId) {
         if (Math.hypot(event.clientX - heldStationItem.x, event.clientY - heldStationItem.y) > 8) {
-          const activity = app.mission.current.activity;
-          const label = heldStationItem.kind === 'medication-step'
-            ? activity?.steps?.find(step => step.id === heldStationItem.id)?.equipmentLabel
-            : heldStationItem.kind === 'io-item' ? activity?.items?.find(item => item.id === heldStationItem.id)?.label : 'Syringe';
-          if (label) { setStationGhost({ label, x: event.clientX, y: event.clientY }); document.body.classList.add('dragging'); }
+          if (stationGhostRef.current) {
+            stationGhostRef.current.style.left = `${event.clientX}px`;
+            stationGhostRef.current.style.top = `${event.clientY}px`;
+          } else {
+            const activity = app.mission.current.activity;
+            const label = heldStationItem.kind === 'medication-step'
+              ? activity?.steps?.find(step => step.id === heldStationItem.id)?.equipmentLabel
+              : heldStationItem.kind === 'io-item' ? activity?.items?.find(item => item.id === heldStationItem.id)?.label : 'Syringe';
+            if (label) { setStationGhost({ label, x: event.clientX, y: event.clientY }); }
+          }
+          document.body.classList.add('dragging');
         }
         return;
       }
       const start = drag.current;
       if (!start || start.pointerId !== event.pointerId) return;
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) document.body.classList.add('dragging');
-      setToolGhost(current => current ? { ...current, x: event.clientX, y: event.clientY } : current);
+      if (toolGhostRef.current) {
+        toolGhostRef.current.style.left = `${event.clientX}px`;
+        toolGhostRef.current.style.top = `${event.clientY}px`;
+      } else {
+        setToolGhost(current => current ? { ...current, x: event.clientX, y: event.clientY } : current);
+      }
       scene().setToolDragPoint(scene().screenPoint(event.clientX, event.clientY));
     };
+    const releaseCapture = () => {
+      const held = capturedTarget.current;
+      capturedTarget.current = null;
+      if (!held) return;
+      try {
+        if (held.element.isConnected && held.element.hasPointerCapture(held.pointerId)) {
+          held.element.releasePointerCapture(held.pointerId);
+        }
+      } catch { /* Ignore already-released capture. */ }
+    };
     const onUp = (event: PointerEvent) => {
+      releaseCapture();
       const heldLead = leadDrag.current;
       if (heldLead && heldLead.pointerId === event.pointerId) {
         const didDrag = Math.hypot(event.clientX - heldLead.x, event.clientY - heldLead.y) > 8;
@@ -160,6 +199,7 @@ function App() {
         answerDrag.current = null; setAnswerGhost(null); document.body.classList.remove('dragging');
         if (didDrag) {
           skipAnswerClick.current = true;
+          window.setTimeout(() => { skipAnswerClick.current = false; }, 120);
           const slot = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-answer-slot]');
           if (slot?.dataset.answerSlot) app.chooseForSlot(slot.dataset.answerSlot, heldAnswer.id);
         }
@@ -204,16 +244,17 @@ function App() {
       const id = option?.dataset.answerOption;
       if (!option || !id) return;
       event.preventDefault();
-      try { option.setPointerCapture(event.pointerId); } catch { /* Synthetic browser-test pointers are not active DOM pointers. */ }
+      try { option.setPointerCapture(event.pointerId); capturedTarget.current = { element: option, pointerId: event.pointerId }; } catch { /* Synthetic browser-test pointers are not active DOM pointers. */ }
       // A previous Phaser-owned pointer may have left a lead/tool drag ref behind after a scene transition.
       leadDrag.current = null; setLeadGhost(null);
       if (drag.current) { drag.current = null; setToolGhost(null); scene().setToolDragPoint(null); app.cancelToolDrag(); }
       skipAnswerClick.current = false;
       answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
     };
-    const onCancel = () => { drag.current = null; answerDrag.current = null; leadDrag.current = null; stationDrag.current = null; setToolGhost(null); setAnswerGhost(null); setLeadGhost(null); setStationGhost(null); document.body.classList.remove('dragging'); scene().setToolDragPoint(null); app.cancelToolDrag(); };
+    const onCancel = () => { releaseCapture(); drag.current = null; answerDrag.current = null; leadDrag.current = null; stationDrag.current = null; setToolGhost(null); setAnswerGhost(null); setLeadGhost(null); setStationGhost(null); document.body.classList.remove('dragging'); scene().setToolDragPoint(null); app.cancelToolDrag(); };
+    const onLostCapture = () => { if (drag.current || answerDrag.current || leadDrag.current || stationDrag.current) onCancel(); };
     dragDownHandler = onDown; dragMoveHandler = onMove; dragUpHandler = onUp;
-    window.addEventListener('pointercancel', onCancel); window.addEventListener('blur', onCancel);
+    window.addEventListener('pointercancel', onCancel); window.addEventListener('lostpointercapture', onLostCapture, true); window.addEventListener('blur', onCancel);
     const unsubscribe = app.bus.subscribe(event => {
       if (['MISSION_CHANGED', 'ASSESSMENT_RECORDED', 'ECG_LEAD_PLACED', 'ECG_CONFIRMED', 'ECG_LEAD_REMOVED', 'DECISION_SELECTED', 'DECISION_REMOVED', 'DECISION_CORRECT', 'WRONG_ACTION', 'HINT_REVEALED', 'ACTIVITY_OBJECT_CHANGED', 'ACTIVITY_STEP_TOOL_PLACED', 'ACTIVITY_STEP_COMPLETED', 'ACTIVITY_ITEM_PLACED', 'ACTIVITY_CONFIRMED', 'ACTIVITY_DRAFT_SAVED'].includes(event.type)) { saveCheckpoint(app.checkpoint()); setResumeAvailable(true); }
       if (event.type === 'MISSION_CHANGED') {
@@ -303,7 +344,7 @@ function App() {
       const index = Number(event.key) - 1; if (index >= 0 && index < activeTools.length) app.selectTool(activeTools[index].id);
     };
     window.addEventListener('keydown', onKeys);
-    return () => { unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
+    return () => { unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('lostpointercapture', onLostCapture, true); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
   }, []);
   useEffect(() => { app.paused = chartOpen || paused; app.refresh(); }, [chartOpen, paused]);
   useEffect(() => {
@@ -359,7 +400,11 @@ function App() {
     if (event.button !== 0 || mission.kind !== 'interaction') return;
     event.preventDefault();
     capturePointer(event);
-    if (!app.beginToolDrag(tool.id)) return;
+    capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId };
+    if (!app.beginToolDrag(tool.id)) {
+      capturedTarget.current = null;
+      return;
+    }
     drag.current = { id: tool.id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
     setToolGhost({ id: tool.id, name: tool.name, sprite: tool.sprite, x: event.clientX, y: event.clientY });
     const room = game.current?.scene.getScene('PatientRoomScene') as unknown as PatientRoomScene | undefined;
@@ -376,21 +421,21 @@ function App() {
   const primaryLabel = primaryAction.label;
   const startAnswerDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
-    event.preventDefault(); capturePointer(event); skipAnswerClick.current = false; answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipAnswerClick.current = false; answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   };
   const startActivityStepDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
-    event.preventDefault(); capturePointer(event); skipStationClick.current = false;
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipStationClick.current = false;
     stationDrag.current = { kind: 'medication-step', id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   };
   const startActivityItemDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
-    event.preventDefault(); capturePointer(event); skipStationClick.current = false;
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipStationClick.current = false;
     stationDrag.current = { kind: 'io-item', id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   };
   const startSyringeToolDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
-    event.preventDefault(); capturePointer(event); skipStationClick.current = false;
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipStationClick.current = false;
     stationDrag.current = { kind: 'syringe-tool', id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   };
   const placeSyringeTool = (stepId: string, targetId: string) => {
@@ -423,7 +468,7 @@ function App() {
   };
   const startLeadDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || mission.kind !== 'placement' || app.ecg.validated.has(id)) return;
-    event.preventDefault(); capturePointer(event); skipLeadClick.current = false; app.ecg.selected = id; app.refresh();
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipLeadClick.current = false; app.ecg.selected = id; app.refresh();
     leadDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   };
   const clickLead = (id: string) => {
@@ -575,8 +620,8 @@ function App() {
         onPlaceActivityItem={placeActivityItem}
       />{paused && !chartOpen && <div className="pause-overlay"><section className="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title" tabIndex={-1}><Pause size={28} /><span className="eyebrow">SIMULATION PAUSED</span><h2 id="pause-title">พักภารกิจชั่วคราว</h2><p>ผู้ป่วยและเวลาในภารกิจหยุดไว้แล้ว</p><div className="pause-actions"><button className="primary" onClick={() => setPaused(false)}><Play size={16} /> กลับไปเล่น</button><a className="pause-change-case" href="/?stage=SCENARIO_SELECT"><ArrowLeft size={15} /> เปลี่ยนเคส (กลับหน้าเลือกเคส)</a></div></section></div>}</main>
     <footer><span><span className="live-dot" /> ห้องจำลองพร้อมใช้งาน</span><span>PHASER 3 <i /> MOUSE & TOUCH <i /> {debug ? 'DEBUG ENABLED' : 'DEMO BUILD 0.1'}</span></footer>
-    {toolGhost && <div className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true">{toolGhost.sprite ? <img src={toolGhost.sprite} alt="" draggable={false} /> : <ToolCustomArt toolId={toolGhost.id} />}<span>{toolGhost.name}</span></div>}
-    {leadGhost && <div className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}>{stationGhost.label}</div>}
+    {toolGhost && <div ref={toolGhostRef} className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true">{toolGhost.sprite ? <img src={toolGhost.sprite} alt="" draggable={false} /> : <ToolCustomArt toolId={toolGhost.id} />}<span>{toolGhost.name}</span></div>}
+    {leadGhost && <div ref={leadGhostRef} className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div ref={answerGhostRef} className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div ref={stationGhostRef} className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}>{stationGhost.label}</div>}
     {chartOpen && (
       <PatientChartModal
         entries={app.chart}

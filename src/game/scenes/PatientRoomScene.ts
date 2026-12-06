@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ASSETS } from '../../constants/assets';
-import {clientToWorld,worldToClient,ROOM_UI_OCCLUDERS} from '../presentationCoordinates';
+import { clientToWorld, worldToClient, ROOM_UI_OCCLUDERS } from '../presentationCoordinates';
+import { suppliedPatientFrame, suppliedPatientPoint } from '../suppliedPatientPresentation';
 import type { AudioSystem } from '../systems/AudioSystem';
 import type { CaseEngine } from '../core/CaseEngine';
 import type { InteractionEventData, PatientState, Point } from '../types';
@@ -9,6 +10,20 @@ import { ecgPreparationArt } from '../suppliedECGLayout';
 export class PatientRoomScene extends Phaser.Scene {
   private patient?: Phaser.GameObjects.Image;
   private criticalPatient?: Phaser.GameObjects.Image;
+  private patientRigActive = false;
+  private patientChestGroup?: Phaser.GameObjects.Container;
+  private patientChestBase = { x: 0, y: 0 };
+  private patientHeadGroup?: Phaser.GameObjects.Container;
+  private patientHeadBase = { x: 0, y: 0 };
+  private patientHandLayer?: Phaser.GameObjects.Image;
+  private patientHandBaseY = 0;
+  private patientBlanketLayer?: Phaser.GameObjects.Image;
+  private patientIridesLayers: Phaser.GameObjects.Image[] = [];
+  private patientEyelashLayers: Array<{ img: Phaser.GameObjects.Image; baseScaleY: number }> = [];
+  private patientBrowLayers: Array<{ img: Phaser.GameObjects.Image; baseY: number }> = [];
+  private patientTintableParts: Phaser.GameObjects.Image[] = [];
+  private nextBlinkAt = 2400;
+  private blinkUntil = 0;
   private toolGhost?: Phaser.GameObjects.Image;
   private toolShadow?: Phaser.GameObjects.Ellipse;
   private toolGhostLabel?: Phaser.GameObjects.Text;
@@ -53,6 +68,26 @@ export class PatientRoomScene extends Phaser.Scene {
     if (assets.patientSupport) {
       this.load.image('patient-bed', assets.patientSupport.bed);
       this.load.image('patient-pillow', assets.patientSupport.pillow);
+      const pb = ASSETS.patientBed;
+      this.load.image('pb-neck', pb.neck);
+      this.load.image('pb-topwear', pb.topwear);
+      this.load.image('pb-blanket', pb.blanket);
+      this.load.image('pb-handwear', pb.handwear);
+      this.load.image('pb-back-hair', pb.backHair);
+      this.load.image('pb-ears', pb.ears);
+      this.load.image('pb-face', pb.face);
+      this.load.image('pb-eyewhite-r', pb.eyewhiteR);
+      this.load.image('pb-eyewhite-l', pb.eyewhiteL);
+      this.load.image('pb-irides-r', pb.iridesR);
+      this.load.image('pb-irides-l', pb.iridesL);
+      this.load.image('pb-eyelash-r', pb.eyelashR);
+      this.load.image('pb-eyelash-l', pb.eyelashL);
+      this.load.image('pb-nose', pb.nose);
+      this.load.image('pb-mouth', pb.mouth);
+      this.load.image('pb-eyebrow-r', pb.eyebrowR);
+      this.load.image('pb-eyebrow-l', pb.eyebrowL);
+      this.load.image('pb-front-hair', pb.frontHair);
+      this.load.image('pb-headwear', pb.headwear);
     }
     this.load.image('ecg-leads', assets.ecgLeads);
     this.load.image('ecg-chest', assets.ecgChest);
@@ -110,6 +145,9 @@ export class PatientRoomScene extends Phaser.Scene {
     this.patientBaseScale = { x: this.patient.scaleX, y: this.patient.scaleY };
     this.criticalPatient = this.add.image(body.x, body.y, 'patient-critical').setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
     if (assets.patient === assets.patientCritical) this.criticalPatient.setTint(0xe4b5a8);
+    if (assets.patientSupport && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
+      this.buildSeparatedPatientRig();
+    }
     this.graphics = this.add.graphics().setDepth(10);
     this.toolGhost = this.add.image(0, 0, 'ecg-leads').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
     this.toolShadow = this.add.ellipse(0, 0, 38, 13, 0x0b2925, .24).setDepth(29).setVisible(false);
@@ -166,6 +204,92 @@ export class PatientRoomScene extends Phaser.Scene {
     });
     this.queueResize();
     this.applyCameraFrame();
+  }
+
+  /**
+   * Build anatomical separated patient layers from RML coordinates (1920x1080 = 0.5x of 3840x2160 PSD)
+   * so only the chest & forearms rise/expand gently on inhale while the bed, pillow, and head never rubber-squash together.
+   */
+  private buildSeparatedPatientRig() {
+    this.patientIridesLayers = [];
+    this.patientEyelashLayers = [];
+    this.patientBrowLayers = [];
+    this.patientTintableParts = [];
+    const rmlToWorld = (800 / suppliedPatientFrame.width) * 2;
+    const toWorldCenter = (rx: number, ry: number, rw: number, rh: number) => {
+      const topLeft = suppliedPatientPoint({ x: rx * 2, y: ry * 2 });
+      return {
+        x: topLeft.x + (rw * rmlToWorld) / 2,
+        y: topLeft.y + (rh * rmlToWorld) / 2,
+        w: rw * rmlToWorld,
+        h: rh * rmlToWorld,
+      };
+    };
+
+    // Chest group pivoted near lower sternum/diaphragm (rx 810, ry 495)
+    const chestPivot = suppliedPatientPoint({ x: 810 * 2, y: 495 * 2 });
+    const chestContainer = this.add.container(chestPivot.x, chestPivot.y).setDepth(5);
+    const makeChestPart = (key: string, rx: number, ry: number, rw: number, rh: number) => {
+      const rect = toWorldCenter(rx, ry, rw, rh);
+      const img = this.add.image(rect.x - chestPivot.x, rect.y - chestPivot.y, key).setDisplaySize(rect.w, rect.h);
+      chestContainer.add(img);
+      this.patientTintableParts.push(img);
+      return img;
+    };
+    makeChestPart('pb-neck', 739, 316, 81, 76);
+    makeChestPart('pb-topwear', 704, 365, 246, 213);
+    this.patientChestGroup = chestContainer;
+    this.patientChestBase = { x: chestPivot.x, y: chestPivot.y };
+
+    // Head group pivoted at neck joint (rx 776, ry 326) so it rests smoothly on the pillow
+    const headPivot = suppliedPatientPoint({ x: 776 * 2, y: 326 * 2 });
+    const headContainer = this.add.container(headPivot.x, headPivot.y).setDepth(5);
+    const makeHeadPart = (key: string, dx: number, dy: number, rw: number, rh: number, tintable = false) => {
+      const cx = (dx + rw / 2) * rmlToWorld;
+      const cy = (dy + rh / 2) * rmlToWorld;
+      const img = this.add.image(cx, cy, key).setDisplaySize(rw * rmlToWorld, rh * rmlToWorld);
+      headContainer.add(img);
+      if (tintable) this.patientTintableParts.push(img);
+      return img;
+    };
+    makeHeadPart('pb-back-hair', -69, -99, 150, 154, true);
+    makeHeadPart('pb-ears', -50, -20, 31, 45, true);
+    makeHeadPart('pb-face', -68, -104, 141, 159, true);
+    makeHeadPart('pb-eyewhite-r', -4, -22, 28, 13);
+    makeHeadPart('pb-eyewhite-l', 42, -29, 21, 14);
+    const irisR = makeHeadPart('pb-irides-r', -2, -21, 26, 13);
+    const irisL = makeHeadPart('pb-irides-l', 41, -29, 22, 16);
+    this.patientIridesLayers.push(irisR, irisL);
+    const lashR = makeHeadPart('pb-eyelash-r', -14, -31, 41, 24);
+    const lashL = makeHeadPart('pb-eyelash-l', 44, -33, 22, 12);
+    this.patientEyelashLayers.push({ img: lashR, baseScaleY: lashR.scaleY }, { img: lashL, baseScaleY: lashL.scaleY });
+    makeHeadPart('pb-nose', 36, -33, 19, 42, true);
+    makeHeadPart('pb-mouth', 12, 11, 47, 19);
+    const browR = makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
+    const browL = makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
+    this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
+    makeHeadPart('pb-front-hair', -50, -105, 118, 102, true);
+    makeHeadPart('pb-headwear', -45, -101, 112, 96, true);
+    this.patientHeadGroup = headContainer;
+    this.patientHeadBase = { x: headPivot.x, y: headPivot.y };
+
+    // Blanket stays planted over the bed; folded hands rest in foreground above the blanket
+    const blanketRect = toWorldCenter(724, 494, 726, 433);
+    this.patientBlanketLayer = this.add.image(blanketRect.x, blanketRect.y, 'pb-blanket')
+      .setDisplaySize(blanketRect.w, blanketRect.h)
+      .setDepth(5);
+    this.patientTintableParts.push(this.patientBlanketLayer);
+
+    const handRect = toWorldCenter(705, 371, 297, 249);
+    this.patientHandLayer = this.add.image(handRect.x, handRect.y, 'pb-handwear')
+      .setDisplaySize(handRect.w, handRect.h)
+      .setDepth(5);
+    this.patientHandBaseY = handRect.y;
+    this.patientTintableParts.push(this.patientHandLayer);
+
+    this.patient?.setAlpha(0);
+    this.criticalPatient?.setAlpha(0);
+    this.patientRigActive = true;
   }
 
   /** Convert browser client coordinates into the active Phaser camera's world. */
@@ -569,7 +693,7 @@ export class PatientRoomScene extends Phaser.Scene {
     if (this.cameraFrameSize !== frameSize) this.applyCameraFrame(this.game.canvas.width, this.game.canvas.height);
     this.syncMissionView();
     const patient = this.engine.patient.state;
-    if (patient.animation !== this.patientAnimation) {
+    if (!this.patientRigActive && patient.animation !== this.patientAnimation) {
       this.patientAnimation = patient.animation;
       const inDistress = patient.animation === 'critical';
       const normalPatient = this.patient;
@@ -582,18 +706,60 @@ export class PatientRoomScene extends Phaser.Scene {
           this.tweens.add({ targets: criticalPatient, alpha: inDistress ? 1 : 0, duration: 420, ease: 'Sine.InOut' });
         }
       }
+    } else if (this.patientRigActive) {
+      this.patientAnimation = patient.animation;
     }
     const severity = patient.breathing === 'severe' ? 2.4 : patient.breathing === 'labored' ? 1.4 : .5;
     const conditionTint = patient.condition === 'critical' ? 0xe4b5a8 : patient.condition === 'unstable' ? 0xdfe8f2 : 0xffffff;
-    this.patient?.setTint(conditionTint);
     const rr = this.engine.vitals.current.rr;
     const breathPhase = rr === null ? time / 1250 : time * rr / 9550;
     const breathing = this.engine.paused || this.reduceMotion ? 0 : Math.sin(breathPhase);
     const responsePulse = this.engine.paused || this.reduceMotion ? 0 : Math.max(0, 1 - (time - this.patientResponseAt) / 360);
-    this.patient?.setScale(this.patientBaseScale.x * (1 + breathing * .002 * severity), this.patientBaseScale.y * (1 + breathing * .006 * severity + responsePulse * .003));
-    this.criticalPatient?.setScale(this.patientBaseScale.x * (1 + breathing * .002 * severity), this.patientBaseScale.y * (1 + breathing * .006 * severity + responsePulse * .003));
-    this.patient?.setX(this.engine.config.presentation!.patient.x + (patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 1.2 : 0));
-    this.criticalPatient?.setX(this.engine.config.presentation!.patient.x + (patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 1.2 : 0));
+    if (this.patientRigActive) {
+      for (const part of this.patientTintableParts) part.setTint(conditionTint);
+      const liftRatio = Math.max(-0.35, breathing);
+      if (this.patientChestGroup) {
+        this.patientChestGroup.setPosition(
+          this.patientChestBase.x,
+          this.patientChestBase.y - liftRatio * 1.45 * severity,
+        );
+        this.patientChestGroup.setScale(
+          1 + Math.max(0, breathing) * 0.005 * severity,
+          1 + Math.max(0, breathing) * 0.015 * severity,
+        );
+      }
+      if (this.patientHandLayer) {
+        this.patientHandLayer.setY(this.patientHandBaseY - liftRatio * 0.65 * severity);
+      }
+      if (this.patientHeadGroup) {
+        const tremor = patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 0.85 : 0;
+        this.patientHeadGroup.setPosition(
+          this.patientHeadBase.x + tremor,
+          this.patientHeadBase.y - liftRatio * 0.35 * severity + responsePulse * 1.4,
+        );
+        this.patientHeadGroup.setRotation((breathing * 0.006 * severity) + responsePulse * 0.018);
+      }
+      const browLift = patient.condition === 'critical' ? -2.1 : patient.breathing !== 'normal' ? -0.9 : 0;
+      for (const brow of this.patientBrowLayers) brow.img.setY(brow.baseY + browLift);
+      if (!this.engine.paused && !this.reduceMotion) {
+        if (time >= this.nextBlinkAt) {
+          this.blinkUntil = time + 125;
+          this.nextBlinkAt = time + 3400 + Math.random() * 2400;
+        }
+        const blinking = time < this.blinkUntil;
+        for (const iris of this.patientIridesLayers) iris.setVisible(!blinking);
+        for (const lash of this.patientEyelashLayers) lash.img.setScale(lash.img.scaleX, lash.baseScaleY * (blinking ? 0.24 : 1));
+      } else {
+        for (const iris of this.patientIridesLayers) iris.setVisible(true);
+        for (const lash of this.patientEyelashLayers) lash.img.setScale(lash.img.scaleX, lash.baseScaleY);
+      }
+    } else {
+      this.patient?.setTint(conditionTint);
+      this.patient?.setScale(this.patientBaseScale.x * (1 + breathing * .002 * severity), this.patientBaseScale.y * (1 + breathing * .006 * severity + responsePulse * .003));
+      this.criticalPatient?.setScale(this.patientBaseScale.x * (1 + breathing * .002 * severity), this.patientBaseScale.y * (1 + breathing * .006 * severity + responsePulse * .003));
+      this.patient?.setX(this.engine.config.presentation!.patient.x + (patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 1.2 : 0));
+      this.criticalPatient?.setX(this.engine.config.presentation!.patient.x + (patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 1.2 : 0));
+    }
     const graphics = this.graphics; if (!graphics) return; graphics.clear();
     if (!this.reduceMotion && !this.engine.paused && (patient.breathing === 'labored' || patient.breathing === 'severe') && patient.animation !== 'recovering') {
       const patientFrame = this.engine.config.presentation?.patient;

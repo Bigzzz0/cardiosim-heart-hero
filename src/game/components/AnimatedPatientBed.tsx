@@ -163,9 +163,9 @@ export function AnimatedPatientBed({
           </g>
         </g>
 
-        {/* Patient Blanket & Hands + Foreground Rails */}
+        {/* Patient Blanket stays planted; Hands follow subtly */}
+        <image href={pb.blanket} x={724} y={494} width={726} height={433} />
         <g className="pb-breath-layer">
-          <image href={pb.blanket} x={724} y={494} width={726} height={433} />
           <image href={pb.handwear} x={705} y={371} width={297} height={249} />
         </g>
 

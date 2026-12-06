@@ -42,18 +42,36 @@ export function PatientHotspotLayer({ hotspots, active, dragging, debug, tutoria
       if (!world.width || !world.height || !canvasBounds.width || !canvasBounds.height) return;
       const scaleX = canvasBounds.width / world.width;
       const scaleY = canvasBounds.height / world.height;
-      setPositions(hotspots.map(hotspot => ({
-        ...hotspot,
-        left: worldToClient(hotspot,world,canvasBounds).x - stageBounds.left,
-        top: worldToClient(hotspot,world,canvasBounds).y - stageBounds.top,
-      width: Math.max(44, hotspot.radius * 2 * scaleX),
-      height: Math.max(44, hotspot.radius * 2 * scaleY),
-      })));
+      const next = hotspots.map(hotspot => {
+        const pt = worldToClient(hotspot, world, canvasBounds);
+        return {
+          ...hotspot,
+          left: pt.x - stageBounds.left,
+          top: pt.y - stageBounds.top,
+          width: Math.max(44, hotspot.radius * 2 * scaleX),
+          height: Math.max(44, hotspot.radius * 2 * scaleY),
+        };
+      });
+      setPositions(prev => {
+        if (
+          prev.length === next.length &&
+          prev.every((p, i) =>
+            p.id === next[i].id &&
+            Math.abs(p.left - next[i].left) < 0.25 &&
+            Math.abs(p.top - next[i].top) < 0.25 &&
+            Math.abs(p.width - next[i].width) < 0.25 &&
+            Math.abs(p.height - next[i].height) < 0.25,
+          )
+        ) {
+          return prev;
+        }
+        return next;
+      });
     };
     const resizeObserver = new ResizeObserver(update);
     resizeObserver.observe(stage);
     const mutationObserver = new MutationObserver(update);
-    mutationObserver.observe(stage, { attributes: true, attributeFilter: ['data-world-view'], childList: true, subtree: true });
+    mutationObserver.observe(stage, { attributes: true, attributeFilter: ['data-world-view'] });
     window.addEventListener('resize', update);
     update();
     return () => {
