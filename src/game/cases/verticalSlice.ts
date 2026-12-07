@@ -107,7 +107,7 @@ export const verticalSlice: GameCase = {
       rows: [{ label: 'Doctor Order', value: 'Furosemide 40 mg IV slow push stat over 2 minutes' }, { label: 'แพ้ยา', value: 'NKDA · ตาม EHR draft' }],
       fields: [
         { id: 'drug', label: 'ยา', placeholder: 'เลือกยา', type: 'select', options: ['Furosemide (Lasix)', 'Dopamine', 'Morphine'] },
-        { id: 'dose', label: 'ขนาดยาตาม order · mg', placeholder: '40', type: 'number' },
+        { id: 'dose', label: 'ขนาดยาตาม order · mg', placeholder: 'ระบุขนาดยา (mg)', type: 'number' },
         { id: 'route', label: 'วิธีให้ยา', placeholder: 'เลือกวิธีให้', type: 'select', options: ['IV slow push', 'IV drip', 'รับประทาน'] },
         { id: 'side-effect', label: 'ผลข้างเคียงตัวอย่างที่ต้องเฝ้าระวัง', placeholder: 'เลือกคำตอบเพื่อบันทึกการฝึก', type: 'select', options: ['Hypotension', 'Hypokalemia', 'Hypomagnesemia', 'Increased urine output'], assessmentMode: 'record-only' },
         { id: 'monitoring', label: 'การติดตามตามข้อมูลเคส', placeholder: 'เลือกการติดตาม', type: 'select', options: ['BP, urine output, K⁺/Mg²⁺', 'ติดตามเฉพาะอุณหภูมิ', 'ไม่ต้องติดตาม'] },
@@ -123,9 +123,9 @@ export const verticalSlice: GameCase = {
       notice: 'ตัวเลขนี้เป็นแบบฝึกเดโมจากเว็บเดิม ไม่ใช่คำแนะนำการรักษา',
       rows: [{ label: 'IV intake', value: '100 mL' }, { label: 'Oral intake', value: '50 mL' }, { label: 'Urine output', value: '350 mL' }],
       fields: [
-        { id: 'intake-total', label: 'สารน้ำเข้ารวม · mL', placeholder: '150', type: 'number' },
-        { id: 'output-total', label: 'สารน้ำออกรวม · mL', placeholder: '350', type: 'number' },
-        { id: 'balance-total', label: 'สมดุลสุทธิ · mL', placeholder: '-200', type: 'number' },
+        { id: 'intake-total', label: 'สารน้ำเข้ารวม · mL', placeholder: 'ระบุผลรวม Intake', type: 'number' },
+        { id: 'output-total', label: 'สารน้ำออกรวม · mL', placeholder: 'ระบุผลรวม Output', type: 'number' },
+        { id: 'balance-total', label: 'สมดุลสุทธิ · mL', placeholder: 'คำนวณ Intake − Output', type: 'number' },
       ],
       expectedResponses: { 'intake-total': '150', 'output-total': '350', 'balance-total': '-200' },
       success: 'คำนวณตรงกับข้อมูล I/O เดโม · บันทึกผลแล้ว',
@@ -179,7 +179,7 @@ export const verticalSlice: GameCase = {
       explanation: 'ทบทวนการพยาบาลทั้ง 4 กรอบตามเอกสารเคส 1 หน้า 29 แล้วลองใหม่',
       success: 'จับคู่ตรงกับคำตอบในเอกสารเคส 1 แล้ว · ดูผลตอบสนองจำลองของผู้ป่วย',
     } },
-    { id: 'PATIENT_STABILIZED', kind: 'transition', phase: '11 · PATIENT RESPONSE', title: 'ผู้ป่วยตอบสนอง\nต่อการดูแล', description: 'สัญญาณชีพเปลี่ยนตามผลลัพธ์จำลองที่เอกสารเคส 1 หน้า 30–31 กำหนด', hint: 'สังเกตการหายใจ สีหน้าและเสียงเตือน · ตัวเลขยังเป็นเนื้อหาเดโม', minDuration: 6500, button: 'ดูผลภารกิจ', onEnter: { alarm: false, duration: 6000, vitals: { bpSystolic: 150, bpDiastolic: 90, hr: 92, rr: 24, spo2: 94 }, patient: { condition: 'stable', breathing: 'normal', animation: 'recovering' } } },
+    { id: 'PATIENT_STABILIZED', kind: 'transition', phase: '11 · PATIENT RESPONSE', title: 'ผู้ป่วยตอบสนอง\nต่อการดูแล', description: 'สัญญาณชีพเปลี่ยนตามผลลัพธ์จำลองที่เอกสารเคส 1 หน้า 30–31 กำหนด', hint: 'สังเกตการหายใจ สีหน้าและเสียงเตือน · ตัวเลขยังเป็นเนื้อหาเดโม', minDuration: 6500, button: 'ดูผลภารกิจ', onEnter: { alarm: false, duration: 1200, vitals: { bpSystolic: 150, bpDiastolic: 90, hr: 92, rr: 24, spo2: 94 }, patient: { condition: 'stable', breathing: 'normal', animation: 'recovering' } } },
     { id: 'CASE_SUMMARY', kind: 'summary', phase: '12 · MISSION RESULT', title: 'ดูแลครบ\nจบภารกิจจำลอง', description: 'ผลนี้สรุปเส้นทางในห้องผู้ป่วยเดียว ตั้งแต่ Normal Stage ไป Emergency Stage · คะแนนยังไม่ใช่สมรรถนะทางคลินิก', hint: 'ทบทวน Chart หรือเริ่มใหม่ได้' },
   ],
 };

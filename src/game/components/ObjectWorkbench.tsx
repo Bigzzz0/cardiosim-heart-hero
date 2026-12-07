@@ -4,6 +4,7 @@ import { ASSETS } from '../../constants/assets';
 import React, { useRef, useState } from 'react';
 import { Check, ClipboardList, Hand, IdCard, Monitor, Pill, Syringe } from 'lucide-react';
 import type { ActivityConfig, ActivityStep, ActivityStepProgress, ObjectWorkbenchInteraction, VitalSigns, WorkbenchObject } from '../types';
+import { WorkbenchObjectArt } from './WorkbenchObjectArt';
 
 interface Props {
  step: ActivityStep;
@@ -18,7 +19,7 @@ interface Props {
 function ObjectGraphic({object}:{object:WorkbenchObject}) {
  const Icon=object.icon==='syringe'?Syringe:object.icon==='patient-id'?IdCard:object.icon==='monitor'?Monitor:object.icon==='aseptic'?Hand:object.icon==='ampoule'?Pill:ClipboardList;
  if(object.icon==='order'&&!object.visual)return <DocumentArt kind="order"/>;
- if(object.visual)return <span className="workbench-text-symbol">{object.label}</span>;
+ if (object.visual) return <WorkbenchObjectArt visual={object.visual} />;
  if(object.icon==='ampoule')return <span className="workbench-text-symbol">แอมพูล</span>;
  if(object.icon==='syringe')return <img src={ASSETS.handover.syringe} alt="" draggable="false"/>;
  return <Icon size={27}/>;

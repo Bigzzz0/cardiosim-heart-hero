@@ -39,13 +39,27 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
   useEffect(() => {
     try {
       confetti({
-        particleCount: 120,
-        spread: 90,
-        origin: { y: 0.5 }
+        particleCount: 42,
+        angle: 60,
+        spread: 48,
+        origin: { x: 0.1, y: 0.72 },
+      });
+      confetti({
+        particleCount: 42,
+        angle: 120,
+        spread: 48,
+        origin: { x: 0.9, y: 0.72 },
       });
     } catch {
       // ignore
     }
+    return () => {
+      try {
+        confetti.reset();
+      } catch {
+        // ignore
+      }
+    };
   }, []);
 
   const center = 150;

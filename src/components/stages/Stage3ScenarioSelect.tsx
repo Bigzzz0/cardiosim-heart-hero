@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { ASSETS } from '../../constants/assets';
+import { MALE_FACIAL_SVG_BODY, MALE_HAIR_SVG_BODY } from '../../game/patientMaleOverlays';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import './scenario-select.css';
@@ -238,12 +239,38 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                       >
                         <img src={ASSETS.patients.patientCase02Bed} alt="" draggable={false} />
                         <img src={ASSETS.patients.patientCase02Pillow} alt="" draggable={false} />
-                        <img
-                          className={scenario.avatarMode === 'urgent' ? 'is-dyspnea' : ''}
-                          src={scenario.avatar}
-                          alt=""
-                          draggable={false}
-                        />
+                        {scenario.id === 'case-02' ? (
+                          <svg
+                            className={`scenario-bed-male-svg ${scenario.avatarMode === 'urgent' ? 'is-dyspnea' : ''}`}
+                            viewBox="382.5 177 1198.5 903"
+                            preserveAspectRatio="xMidYMid meet"
+                          >
+                            <image href={ASSETS.patientBed.pillow} x={612} y={246} width={360} height={262} />
+                            <image href={ASSETS.patientBed.neck} x={739} y={316} width={81} height={76} />
+                            <image href={ASSETS.patientBed.topwear} x={704} y={365} width={246} height={213} />
+                            <image href={ASSETS.patientBed.ears} x={726} y={306} width={31} height={45} />
+                            <image href={ASSETS.patientBed.face} x={708} y={222} width={141} height={159} />
+                            <image href={ASSETS.patientBed.eyewhiteR} x={772} y={304} width={28} height={13} />
+                            <image href={ASSETS.patientBed.eyewhiteL} x={818} y={297} width={21} height={14} />
+                            <image href={ASSETS.patientBed.iridesR} x={774} y={305} width={26} height={13} />
+                            <image href={ASSETS.patientBed.iridesL} x={817} y={297} width={22} height={16} />
+                            <image href={ASSETS.patientBed.eyelashR} x={762} y={295} width={41} height={24} />
+                            <image href={ASSETS.patientBed.eyelashL} x={820} y={293} width={22} height={12} />
+                            <image href={ASSETS.patientBed.nose} x={812} y={293} width={19} height={42} />
+                            <image href={ASSETS.patientBed.mouth} x={788} y={337} width={47} height={19} />
+                            <g transform="translate(776 326)" dangerouslySetInnerHTML={{ __html: MALE_FACIAL_SVG_BODY }} />
+                            <g transform="translate(776 326)" dangerouslySetInnerHTML={{ __html: MALE_HAIR_SVG_BODY }} />
+                            <image href={ASSETS.patientBed.blanket} x={724} y={494} width={726} height={433} />
+                            <image href={ASSETS.patientBed.handwear} x={705} y={371} width={297} height={249} />
+                          </svg>
+                        ) : (
+                          <img
+                            className={scenario.avatarMode === 'urgent' ? 'is-dyspnea' : ''}
+                            src={scenario.avatar}
+                            alt=""
+                            draggable={false}
+                          />
+                        )}
                       </div>
 
                       {scenario.avatarMode === 'urgent' && (
@@ -253,21 +280,28 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                             alt=""
                             draggable={false}
                           />
-                          <svg
-                            className="scenario-monitor-ecg"
-                            viewBox="0 0 120 36"
-                            preserveAspectRatio="none"
-                          >
-                            <path
-                              className="scenario-monitor-ecg-base"
-                              d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
-                            />
-                            <path
-                              className="scenario-monitor-ecg-pulse"
-                              pathLength={100}
-                              d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
-                            />
-                          </svg>
+                          {scenario.id === 'case-02' ? (
+                            <div className="scenario-monitor-nostrip">
+                              <span>ECG · NO STRIP</span>
+                              <i />
+                            </div>
+                          ) : (
+                            <svg
+                              className="scenario-monitor-ecg"
+                              viewBox="0 0 120 36"
+                              preserveAspectRatio="none"
+                            >
+                              <path
+                                className="scenario-monitor-ecg-base"
+                                d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
+                              />
+                              <path
+                                className="scenario-monitor-ecg-pulse"
+                                pathLength={100}
+                                d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
+                              />
+                            </svg>
+                          )}
                         </div>
                       )}
 

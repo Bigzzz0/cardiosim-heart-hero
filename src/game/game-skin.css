@@ -15,7 +15,7 @@
   filter: none !important;
   padding: 11px 24px 11px 16px !important;
   min-height: 68px !important;
-  flex: 0 1 405px;
+  flex: 0 1 432px;
   display: grid !important;
   grid-template-columns: 42px minmax(0, 1fr) auto !important;
   gap: 2px 10px !important;
@@ -70,6 +70,12 @@
 
 .storybook-game .hud-phase {
   grid-column: 2 !important;
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.15px !important;
   color: #4f7285 !important;
   font-weight: 700 !important;
 }
@@ -808,19 +814,25 @@
   display: inline-flex;
   align-items: center;
   gap: 2.5px;
-  min-height: 17px;
-  padding: 1px 6px;
+  min-height: 20px;
+  padding: 2px 7px;
   border-radius: 999px;
   border: 1.5px solid #487791;
   background: rgba(246, 252, 255, 0.94);
   color: #194763;
-  font-size: 7.5px;
+  font-size: 8px;
   font-weight: 800;
   line-height: 1.1;
   box-shadow: 0 2px 4px rgba(24, 52, 70, 0.22);
   transform-origin: top right;
   transition: transform 220ms ease, background 150ms ease, border-color 150ms ease;
   z-index: 3;
+}
+
+.storybook-game .monitor-zoom-btn::before {
+  content: '';
+  position: absolute;
+  inset: -11px -9px;
 }
 
 .storybook-game .monitor-zoom-btn svg {
@@ -3085,16 +3097,23 @@
 }
 
 .storybook-game .patient-bed-controls button {
-  min-height: 26px;
-  padding: 3px 6px;
+  min-height: 34px;
+  padding: 4px 8px;
   border-radius: 8px;
   border: 1.5px solid #96bdd2;
   background: #ffffff;
   color: #214e68;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1.1;
   transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.storybook-game .workbench-prop-art {
+  width: 64px;
+  height: 34px;
+  display: block;
+  pointer-events: none;
 }
 
 .storybook-game .patient-bed-controls button:hover {
@@ -3109,26 +3128,48 @@
 }
 
 /* 5e. Compact I/O Board Fluid Gauge & Controls */
+.storybook-game .activity-surface-io-board {
+  gap: 5px !important;
+  padding: 6px 10px !important;
+}
+
+.storybook-game .activity-surface-io-board .surface-hardware {
+  padding: 5px 10px !important;
+  margin-bottom: 0 !important;
+}
+
 .storybook-game .io-balance-board {
-  gap: 7px !important;
+  gap: 4px !important;
+  padding: 5px 8px !important;
 }
 
 .storybook-game .io-balance-board > .activity-notice {
-  padding: 5px 9px !important;
+  padding: 2px 8px !important;
   margin: 0 !important;
-  font-size: 12px !important;
+  font-size: 11px !important;
 }
 
 .storybook-game .io-source-tray,
 .storybook-game .io-calculation-panel {
-  padding: 7px 9px !important;
-  gap: 5px !important;
+  padding: 5px 8px !important;
+  gap: 3px !important;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .io-source-tray small {
+    display: none !important;
+  }
 }
 
 .storybook-game .io-item-token {
-  min-height: 68px !important;
-  padding: 5px !important;
-  gap: 4px !important;
+  min-height: 46px !important;
+  padding: 3px 5px !important;
+  gap: 2px !important;
+}
+
+.storybook-game .io-token-art {
+  width: 24px !important;
+  height: 24px !important;
 }
 
 .storybook-game .io-zones {
@@ -3136,16 +3177,16 @@
 }
 
 .storybook-game .io-zone {
-  min-height: 70px !important;
-  padding: 7px 8px !important;
-  gap: 4px !important;
+  min-height: 48px !important;
+  padding: 4px 8px !important;
+  gap: 2px !important;
 }
 
 .storybook-game .io-fluid-gauge {
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) !important;
   align-items: center !important;
-  gap: 10px !important;
-  padding: 6px 10px !important;
+  gap: 8px !important;
+  padding: 3px 9px !important;
 }
 
 .storybook-game .io-fluid-gauge .io-gauge-head {
@@ -3158,22 +3199,29 @@
 }
 
 .storybook-game .io-calculation-panel .activity-field {
-  margin-top: 2px !important;
+  margin-top: 0 !important;
+  gap: 1px !important;
+}
+
+.storybook-game .io-calculation-panel .activity-field > span {
+  font-size: 11px !important;
+  line-height: 1.15 !important;
 }
 
 .storybook-game .io-calculation-panel .activity-field input {
   min-height: 32px !important;
-  padding: 5px 8px !important;
+  padding: 3px 8px !important;
+  font-size: 12.5px !important;
 }
 
 .storybook-game .io-calculation-panel .balance-options {
-  margin: 4px 0 0 !important;
+  margin: 2px 0 0 !important;
   gap: 6px !important;
 }
 
 .storybook-game .io-calculation-panel .balance-options button {
-  min-height: 46px !important;
-  padding: 5px 8px !important;
+  min-height: 44px !important;
+  padding: 3px 8px !important;
 }
 
 @media (max-width: 760px) {
@@ -3471,38 +3519,40 @@
   height: 54px !important;
 }
 
-.storybook-game .ecg-review-console .ecg-review-record {
-  display: grid !important;
-  grid-template-columns: auto minmax(0, 1fr) !important;
-  align-items: center !important;
-  gap: 8px 14px !important;
-  padding: 6px 10px !important;
-}
+@media (min-width: 761px) {
+  .storybook-game .ecg-review-console .ecg-review-record {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 8px 14px !important;
+    padding: 6px 10px !important;
+  }
 
-.storybook-game .ecg-review-console .ecg-review-record > b {
-  font-size: 13px;
-  white-space: nowrap;
-}
+  .storybook-game .ecg-review-console .ecg-review-record > b {
+    font-size: 13px;
+    white-space: nowrap;
+  }
 
-.storybook-game .ecg-review-console .ecg-review-record .activity-fields-grid {
-  display: block !important;
-}
+  .storybook-game .ecg-review-console .ecg-review-record .activity-fields-grid {
+    display: block !important;
+  }
 
-.storybook-game .ecg-review-console .ecg-review-record .activity-field {
-  display: grid !important;
-  grid-template-columns: auto minmax(200px, 1fr) !important;
-  align-items: center !important;
-  gap: 10px !important;
-}
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field {
+    display: grid !important;
+    grid-template-columns: auto minmax(200px, 1fr) !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
 
-.storybook-game .ecg-review-console .ecg-review-record .activity-field > span {
-  font-size: 12.5px !important;
-  white-space: nowrap;
-}
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field > span {
+    font-size: 12.5px !important;
+    white-space: nowrap;
+  }
 
-.storybook-game .ecg-review-console .ecg-review-record .activity-field select {
-  min-height: 38px !important;
-  padding: 5px 10px !important;
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field select {
+    min-height: 38px !important;
+    padding: 5px 10px !important;
+  }
 }
 
 /* 5i. Compact Emergency Decision Order Strip & Cards */
@@ -3598,6 +3648,61 @@
 }
 
 @media (max-width: 760px) {
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response) {
+    gap: 5px !important;
+    padding: 8px !important;
+  }
+
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response) > .mission-actions {
+    gap: 4px !important;
+    min-width: 0;
+  }
+
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response) > .mission-actions button {
+    padding: 5px 7px !important;
+    font-size: 11px !important;
+    gap: 3px !important;
+    white-space: nowrap;
+  }
+
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response) > .full-primary {
+    padding: 6px 10px !important;
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    max-width: 146px !important;
+    min-width: 0;
+  }
+
+  .storybook-game .in-room-activity-surface,
+  .storybook-game .in-room-decision-surface {
+    padding: 8px 9px !important;
+  }
+
+  .storybook-game .ecg-review-console {
+    padding: 7px 9px !important;
+    gap: 5px !important;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 4px !important;
+    padding: 6px 8px !important;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 3px !important;
+    min-width: 0;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
   .storybook-game .medication-procedure.is-steps-complete {
     grid-template-columns: 1fr;
   }

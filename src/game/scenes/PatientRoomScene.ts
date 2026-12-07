@@ -6,6 +6,7 @@ import type { AudioSystem } from '../systems/AudioSystem';
 import type { CaseEngine } from '../core/CaseEngine';
 import type { InteractionEventData, PatientState, Point } from '../types';
 import { ecgPreparationArt } from '../suppliedECGLayout';
+import { MALE_FACIAL_BOX, MALE_HAIR_BOX, registerMalePatientTextures } from '../patientMaleOverlays';
 
 export class PatientRoomScene extends Phaser.Scene {
   private patient?: Phaser.GameObjects.Image;
@@ -147,6 +148,7 @@ export class PatientRoomScene extends Phaser.Scene {
     this.criticalPatient = this.add.image(body.x, body.y, 'patient-critical').setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
     if (assets.patient === assets.patientCritical) this.criticalPatient.setTint(0xe4b5a8);
     if (assets.patientSupport && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
+      registerMalePatientTextures(this);
       this.buildSeparatedPatientRig();
     }
     this.graphics = this.add.graphics().setDepth(10);
@@ -256,7 +258,10 @@ export class PatientRoomScene extends Phaser.Scene {
       if (tintable) this.patientTintableParts.push(img);
       return img;
     };
-    makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
+    const isMalePatient = this.engine.config.id.includes('case-02');
+    if (!isMalePatient) {
+      makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
+    }
     makeHeadPart('pb-ears', -50, -20, 31, 45, true);
     makeHeadPart('pb-face', -68, -104, 141, 159, true);
     makeHeadPart('pb-eyewhite-r', -4, -22, 28, 13);
@@ -270,11 +275,16 @@ export class PatientRoomScene extends Phaser.Scene {
     makeHeadPart('pb-nose', 36, -33, 19, 42, true);
     const mouthImg = makeHeadPart('pb-mouth', 12, 11, 47, 19);
     this.patientMouthLayer = { img: mouthImg, baseScaleY: mouthImg.scaleY, baseY: mouthImg.y };
-    const browR = makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
-    const browL = makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
-    this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
-    makeHeadPart('pb-front-hair', -50, -105, 118, 102, false);
-    makeHeadPart('pb-headwear', -45, -101, 112, 96, false);
+    if (isMalePatient) {
+      makeHeadPart('pb-male-facial', MALE_FACIAL_BOX.dx, MALE_FACIAL_BOX.dy, MALE_FACIAL_BOX.width, MALE_FACIAL_BOX.height);
+      makeHeadPart('pb-male-hair', MALE_HAIR_BOX.dx, MALE_HAIR_BOX.dy, MALE_HAIR_BOX.width, MALE_HAIR_BOX.height);
+    } else {
+      const browR = makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
+      const browL = makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
+      this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
+      makeHeadPart('pb-front-hair', -50, -105, 118, 102, false);
+      makeHeadPart('pb-headwear', -45, -101, 112, 96, false);
+    }
     this.patientHeadGroup = headContainer;
     this.patientHeadBase = { x: headPivot.x, y: headPivot.y };
 
@@ -602,8 +612,7 @@ export class PatientRoomScene extends Phaser.Scene {
     objects.push(this.add.circle(boardLayout.x + boardLayout.width - 20, boardLayout.y + 22, 4, 0x8be3ac).setStrokeStyle(1, 0xd6ffdf, .9));
     objects.push(this.add.text(imageLayout.x - 24, imageLayout.y + 46, 'R', {fontSize:'15px',color:'#7b8c75'}));
     objects.push(this.add.text(imageLayout.x + imageLayout.width + 8, imageLayout.y + 46, 'L', {fontSize:'15px',color:'#7b8c75'}));
-    objects.push(this.add.text(boardLayout.x + 24, boardLayout.y + boardLayout.height - 68, 'LEAD TRAY', {fontFamily:'sans-serif',fontSize:'10px',fontStyle:'bold',color:'#60796c'}));
-    objects.push(this.add.image(boardLayout.x + 66, boardLayout.y + boardLayout.height - 27, 'ecg-leads').setDisplaySize(50, 46));
+    objects.push(this.add.text(boardLayout.x + 26, boardLayout.y + boardLayout.height - 41, 'LEAD TRAY', {fontFamily:'sans-serif',fontSize:'10.5px',fontStyle:'bold',color:'#527387'}));
     this.ecgBoard = this.add.container(0, 0, objects).setDepth(11);
     this.leadLayer = this.add.container(0, 0).setDepth(13);
     this.leadWires = this.add.graphics().setDepth(12);
@@ -616,7 +625,7 @@ export class PatientRoomScene extends Phaser.Scene {
         V2: [-8, -21],
         V3: [12, -19],
         V4: [-4, 21],
-        V5: [2, -21],
+        V5: [-14, -22],
         V6: [12, 20],
       };
       const [lx, ly] = labelOffsets[target.id] ?? [0, index % 2 ? 20 : -21];

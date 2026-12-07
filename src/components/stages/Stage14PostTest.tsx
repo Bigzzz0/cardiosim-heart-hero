@@ -48,25 +48,15 @@ export const Stage14PostTest: React.FC<Stage14PostTestProps> = ({ onComplete }) 
       }
     });
 
-    try {
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-    } catch {
-      // ignore
-    }
-
     clinicalAudio.playSuccessChime();
     onComplete(score, answers);
   };
 
   return (
-    <div className="supplied-quiz max-w-4xl mx-auto p-4 py-6">
+    <div className="supplied-quiz max-w-4xl mx-auto p-3 py-3">
       {/* Top Game Briefing Banner */}
-      <div className="quiz-banner p-5 sm:p-6 mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="quiz-banner p-4 mb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <div className="shrink-0">
               <DocumentArt />
@@ -103,7 +93,7 @@ export const Stage14PostTest: React.FC<Stage14PostTestProps> = ({ onComplete }) 
         </div>
 
         {/* Question Palette Pips */}
-        <div className="flex items-center gap-1.5 mt-4 pt-3.5 border-t border-[#d7e8f2] overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 mt-2.5 pt-2.5 border-t border-[#d7e8f2] overflow-x-auto pb-1">
           {POSTTEST_QUESTIONS.map((q, idx) => {
             const isAnswered = answers[q.id] !== undefined;
             const isCurrent = idx === currentIdx;
@@ -112,7 +102,7 @@ export const Stage14PostTest: React.FC<Stage14PostTestProps> = ({ onComplete }) 
                 key={q.id}
                 type="button"
                 onClick={() => setCurrentIdx(idx)}
-                className={`w-8 h-8 rounded-xl text-xs font-mono font-extrabold transition-all shrink-0 border-2 ${
+                className={`min-w-[44px] h-11 rounded-xl text-xs font-mono font-extrabold transition-all shrink-0 border-2 ${
                   isCurrent
                     ? 'bg-[#e63e88] text-white border-[#3f4b53] shadow-[0_2px_0_#9f1f59] scale-105'
                     : isAnswered
@@ -128,20 +118,20 @@ export const Stage14PostTest: React.FC<Stage14PostTestProps> = ({ onComplete }) 
       </div>
 
       {/* Main Clipboard Question Card */}
-      <div className="quiz-paper p-6 sm:p-8 mt-4">
-        <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-[#d9e8f1]">
+      <div className="quiz-paper p-4 sm:p-5 mt-3">
+        <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#d9e8f1]">
           <span className="text-xs font-mono font-extrabold text-[#173d5c] bg-[#e0f1fc] border border-[#9bd5ee] px-3 py-1 rounded-full">
             ข้อที่ {currentIdx + 1} จาก {totalQuestions}
           </span>
           <span className="text-xs text-[#64849a] font-mono font-bold">CHF-POST-{question.id}</span>
         </div>
 
-        <h3 className="text-base sm:text-lg font-extrabold text-[#173d5c] leading-relaxed mb-6">
+        <h3 className="text-base sm:text-lg font-extrabold text-[#173d5c] leading-snug mb-3.5">
           {question.question}
         </h3>
 
         {/* Options */}
-        <div className="space-y-3 mb-7">
+        <div className="space-y-2 mb-4">
           {question.options.map(opt => {
             const isSelected = answers[question.id] === opt.key;
             return (
@@ -150,7 +140,7 @@ export const Stage14PostTest: React.FC<Stage14PostTestProps> = ({ onComplete }) 
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => handleSelectOption(opt.key)}
-                className={`quiz-choice-btn w-full text-left p-4 flex items-start gap-3.5 ${
+                className={`quiz-choice-btn w-full text-left p-3 flex items-center gap-3.5 ${
                   isSelected ? 'is-selected' : ''
                 }`}
               >
