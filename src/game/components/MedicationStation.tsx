@@ -68,9 +68,16 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
       : nextStep.icon === 'ampoule'
         ? 'lab'
         : 'syringe';
+  const totalSteps = activity.steps?.length ?? 0;
+  const medBannerEyebrow = totalSteps > 0
+    ? nextStep
+      ? `ขั้นตอน ${Math.min(completedSteps.length + 1, totalSteps)}/${totalSteps} · ${activity.eyebrow}`
+      : `ครบ ${totalSteps}/${totalSteps} ขั้น · พร้อมตรวจทาน`
+    : activity.eyebrow;
+  const medBannerTitle = nextStep ? nextStep.label : activity.title;
   return <section className="activity-card medication-station-card">
     <div className="medication-head-row">
-      <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
+      <div className="activity-head"><span>{medBannerEyebrow}</span><b>{medBannerTitle}</b></div>
       <AnimatedClinicProp kind={medPropKind} className="med-prop-spotlight" />
     </div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}

@@ -2575,22 +2575,59 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 1.5px solid #9dc9e0;
+  background: linear-gradient(135deg, #f3faff 0%, #e7f4fc 100%);
+  box-shadow: inset 0 0 0 1.5px #ffffff;
 }
 
 .storybook-game .medication-head-row .activity-head {
+  display: flex !important;
+  flex-direction: column;
+  gap: 1px;
   flex: 1 1 auto;
   min-width: 0;
 }
 
+.storybook-game .medication-head-row .activity-head span {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #2f6c8e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.storybook-game .medication-head-row .activity-head b {
+  font-size: 14px;
+  font-weight: 800;
+  color: #163f59;
+  line-height: 1.2;
+}
+
+.storybook-game .medication-procedure.has-syringe-activity {
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100%;
+}
+
+.storybook-game .syringe-minigame,
+.storybook-game .syringe-workbench {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .storybook-game .med-prop-spotlight {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
-  padding: 4px;
-  border-radius: 14px;
-  background: #f2faff;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #ffffff;
   border: 1.5px solid #9dc9e0;
-  box-shadow: inset 0 0 0 2px #ffffff, 0 2px 6px rgba(34, 68, 92, 0.12);
+  box-shadow: 0 2px 5px rgba(34, 68, 92, 0.1);
 }
 
 .storybook-game .chart-intro-strip {
@@ -3069,6 +3106,81 @@
   background: #1b6b96;
   border-color: #134d6d;
   color: #ffffff;
+}
+
+/* 5e. Compact I/O Board Fluid Gauge & Controls */
+.storybook-game .io-balance-board {
+  gap: 7px !important;
+}
+
+.storybook-game .io-balance-board > .activity-notice {
+  padding: 5px 9px !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+}
+
+.storybook-game .io-source-tray,
+.storybook-game .io-calculation-panel {
+  padding: 7px 9px !important;
+  gap: 5px !important;
+}
+
+.storybook-game .io-item-token {
+  min-height: 68px !important;
+  padding: 5px !important;
+  gap: 4px !important;
+}
+
+.storybook-game .io-zones {
+  gap: 6px !important;
+}
+
+.storybook-game .io-zone {
+  min-height: 70px !important;
+  padding: 7px 8px !important;
+  gap: 4px !important;
+}
+
+.storybook-game .io-fluid-gauge {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 6px 10px !important;
+}
+
+.storybook-game .io-fluid-gauge .io-gauge-head {
+  margin-bottom: 0 !important;
+  padding-right: 4px;
+}
+
+.storybook-game .io-calculation-panel .activity-fields-grid {
+  gap: 6px !important;
+}
+
+.storybook-game .io-calculation-panel .activity-field {
+  margin-top: 2px !important;
+}
+
+.storybook-game .io-calculation-panel .activity-field input {
+  min-height: 32px !important;
+  padding: 5px 8px !important;
+}
+
+.storybook-game .io-calculation-panel .balance-options {
+  margin: 4px 0 0 !important;
+  gap: 6px !important;
+}
+
+.storybook-game .io-calculation-panel .balance-options button {
+  min-height: 46px !important;
+  padding: 5px 8px !important;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .io-fluid-gauge {
+    grid-template-columns: 1fr !important;
+    gap: 5px !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

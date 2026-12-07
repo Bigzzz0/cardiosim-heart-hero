@@ -21,6 +21,7 @@ export class PatientRoomScene extends Phaser.Scene {
   private patientIridesLayers: Phaser.GameObjects.Image[] = [];
   private patientEyelashLayers: Array<{ img: Phaser.GameObjects.Image; baseScaleY: number }> = [];
   private patientBrowLayers: Array<{ img: Phaser.GameObjects.Image; baseY: number }> = [];
+  private patientMouthLayer?: { img: Phaser.GameObjects.Image; baseScaleY: number; baseY: number };
   private patientTintableParts: Phaser.GameObjects.Image[] = [];
   private nextBlinkAt = 2400;
   private blinkUntil = 0;
@@ -232,15 +233,15 @@ export class PatientRoomScene extends Phaser.Scene {
     // Chest group pivoted near lower sternum/diaphragm (rx 810, ry 495)
     const chestPivot = suppliedPatientPoint({ x: 810 * 2, y: 495 * 2 });
     const chestContainer = this.add.container(chestPivot.x, chestPivot.y).setDepth(5);
-    const makeChestPart = (key: string, rx: number, ry: number, rw: number, rh: number) => {
+    const makeChestPart = (key: string, rx: number, ry: number, rw: number, rh: number, tintable = false) => {
       const rect = toWorldCenter(rx, ry, rw, rh);
       const img = this.add.image(rect.x - chestPivot.x, rect.y - chestPivot.y, key).setDisplaySize(rect.w, rect.h);
       chestContainer.add(img);
-      this.patientTintableParts.push(img);
+      if (tintable) this.patientTintableParts.push(img);
       return img;
     };
-    makeChestPart('pb-neck', 739, 316, 81, 76);
-    makeChestPart('pb-topwear', 704, 365, 246, 213);
+    makeChestPart('pb-neck', 739, 316, 81, 76, true);
+    makeChestPart('pb-topwear', 704, 365, 246, 213, false);
     this.patientChestGroup = chestContainer;
     this.patientChestBase = { x: chestPivot.x, y: chestPivot.y };
 
@@ -255,7 +256,7 @@ export class PatientRoomScene extends Phaser.Scene {
       if (tintable) this.patientTintableParts.push(img);
       return img;
     };
-    makeHeadPart('pb-back-hair', -69, -99, 150, 154, true);
+    makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
     makeHeadPart('pb-ears', -50, -20, 31, 45, true);
     makeHeadPart('pb-face', -68, -104, 141, 159, true);
     makeHeadPart('pb-eyewhite-r', -4, -22, 28, 13);
@@ -267,21 +268,21 @@ export class PatientRoomScene extends Phaser.Scene {
     const lashL = makeHeadPart('pb-eyelash-l', 44, -33, 22, 12);
     this.patientEyelashLayers.push({ img: lashR, baseScaleY: lashR.scaleY }, { img: lashL, baseScaleY: lashL.scaleY });
     makeHeadPart('pb-nose', 36, -33, 19, 42, true);
-    makeHeadPart('pb-mouth', 12, 11, 47, 19);
+    const mouthImg = makeHeadPart('pb-mouth', 12, 11, 47, 19);
+    this.patientMouthLayer = { img: mouthImg, baseScaleY: mouthImg.scaleY, baseY: mouthImg.y };
     const browR = makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
     const browL = makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
     this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
-    makeHeadPart('pb-front-hair', -50, -105, 118, 102, true);
-    makeHeadPart('pb-headwear', -45, -101, 112, 96, true);
+    makeHeadPart('pb-front-hair', -50, -105, 118, 102, false);
+    makeHeadPart('pb-headwear', -45, -101, 112, 96, false);
     this.patientHeadGroup = headContainer;
     this.patientHeadBase = { x: headPivot.x, y: headPivot.y };
 
-    // Blanket stays planted over the bed; folded hands rest in foreground above the blanket
+    // Blanket stays planted over the bed without emergency color muddying
     const blanketRect = toWorldCenter(724, 494, 726, 433);
     this.patientBlanketLayer = this.add.image(blanketRect.x, blanketRect.y, 'pb-blanket')
       .setDisplaySize(blanketRect.w, blanketRect.h)
       .setDepth(5);
-    this.patientTintableParts.push(this.patientBlanketLayer);
 
     const handRect = toWorldCenter(705, 371, 297, 249);
     this.patientHandLayer = this.add.image(handRect.x, handRect.y, 'pb-handwear')
@@ -610,7 +611,16 @@ export class PatientRoomScene extends Phaser.Scene {
       const placed = this.engine.ecg.placed.has(target.id);
       const tray = this.engine.config.ecg.layout.tray;
       const disc = this.add.image(0, 0, target.art ? `ecg-electrode-${target.id}` : 'ecg-leads').setDisplaySize(24, 27);
-      const label = this.add.text(0, index % 2 ? 20 : -21, target.label, {fontFamily:'sans-serif',fontSize:'11px',fontStyle:'bold',color:'#274c67',stroke:'#ffffff',strokeThickness:3}).setOrigin(.5);
+      const labelOffsets: Record<string, [number, number]> = {
+        V1: [-2, -21],
+        V2: [-8, -21],
+        V3: [12, -19],
+        V4: [-4, 21],
+        V5: [2, -21],
+        V6: [12, 20],
+      };
+      const [lx, ly] = labelOffsets[target.id] ?? [0, index % 2 ? 20 : -21];
+      const label = this.add.text(lx, ly, target.label, {fontFamily:'sans-serif',fontSize:'11px',fontStyle:'bold',color:'#274c67',stroke:'#ffffff',strokeThickness:3}).setOrigin(.5);
       const lead = this.add.container(placed ? target.x : tray.x + index * tray.spacing, placed ? target.y : tray.y, [disc, label]);
       lead.setName(target.id).setSize(26, 28);
       if (!this.engine.ecg.validated.has(target.id)) {
@@ -713,13 +723,14 @@ export class PatientRoomScene extends Phaser.Scene {
       this.patientAnimation = patient.animation;
     }
     const severity = patient.breathing === 'severe' ? 2.4 : patient.breathing === 'labored' ? 1.4 : .5;
+    const skinTint = patient.condition === 'critical' ? 0xf2d4ce : patient.condition === 'unstable' ? 0xf7fafe : 0xffffff;
     const conditionTint = patient.condition === 'critical' ? 0xe4b5a8 : patient.condition === 'unstable' ? 0xdfe8f2 : 0xffffff;
     const rr = this.engine.vitals.current.rr;
     const breathPhase = rr === null ? time / 1250 : time * rr / 9550;
     const breathing = this.engine.paused || this.reduceMotion ? 0 : Math.sin(breathPhase);
     const responsePulse = this.engine.paused || this.reduceMotion ? 0 : Math.max(0, 1 - (time - this.patientResponseAt) / 360);
     if (this.patientRigActive) {
-      for (const part of this.patientTintableParts) part.setTint(conditionTint);
+      for (const part of this.patientTintableParts) part.setTint(skinTint);
       const liftRatio = Math.max(-0.35, breathing);
       if (this.patientChestGroup) {
         this.patientChestGroup.setPosition(
@@ -742,8 +753,20 @@ export class PatientRoomScene extends Phaser.Scene {
         );
         this.patientHeadGroup.setRotation((breathing * 0.006 * severity) + responsePulse * 0.018);
       }
-      const browLift = patient.condition === 'critical' ? -2.1 : patient.breathing !== 'normal' ? -0.9 : 0;
-      for (const brow of this.patientBrowLayers) brow.img.setY(brow.baseY + browLift);
+      const browLift = patient.condition === 'critical' ? -2.2 : patient.breathing !== 'normal' ? -0.9 : 0;
+      const inCrisisExpression = patient.condition === 'critical' && patient.animation !== 'recovering';
+      this.patientBrowLayers.forEach((brow, idx) => {
+        brow.img.setY(brow.baseY + browLift);
+        brow.img.setRotation(inCrisisExpression ? (idx === 0 ? -0.075 : 0.085) : 0);
+      });
+      if (this.patientMouthLayer) {
+        this.patientMouthLayer.img.setFlipY(inCrisisExpression);
+        this.patientMouthLayer.img.setScale(
+          this.patientMouthLayer.img.scaleX,
+          this.patientMouthLayer.baseScaleY * (inCrisisExpression ? 0.68 : 1),
+        );
+        this.patientMouthLayer.img.setY(this.patientMouthLayer.baseY + (inCrisisExpression ? 1.8 : 0));
+      }
       if (!this.engine.paused && !this.reduceMotion) {
         if (time >= this.nextBlinkAt) {
           this.blinkUntil = time + 125;
@@ -784,7 +807,7 @@ export class PatientRoomScene extends Phaser.Scene {
         }
       }
     }
-    if (this.engine.emergency.alarm) graphics.lineStyle(7,0xca715f,.2 + (Math.sin(time / 650) + 1) * .08).strokeRect(3,3,994,714);
+    // Emergency stage vignette is rendered full-bleed by .crisis-vignette in CSS so no world-space rectangle cuts mid-viewport.
     this.label?.setVisible(false);
     const pointer = this.input.activePointer;
     const pending = this.engine.interaction.pending;
