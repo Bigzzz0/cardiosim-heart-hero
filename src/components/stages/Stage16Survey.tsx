@@ -27,9 +27,16 @@ import '../ui/supplied-documents.css';
 interface Stage16SurveyProps {
   telemetry: GameTelemetry;
   onRestart: () => void;
+  onSubmitSurvey?: (updatedTelemetry: GameTelemetry) => Promise<void> | void;
+  onDraftChange?: (surveyScores: Record<string, number>, feedbackText: string) => void;
 }
 
-export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onRestart }) => {
+export const Stage16Survey: React.FC<Stage16SurveyProps> = ({
+  telemetry,
+  onRestart,
+  onSubmitSurvey,
+  onDraftChange,
+}) => {
   const [ratings, setRatings] = useState<Record<string, number>>(() => ({
     ...telemetry.surveyScores,
   }));
@@ -50,10 +57,14 @@ export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onResta
 
   const handleSetRating = (id: string, score: number) => {
     clinicalAudio.playHeartBeep(880, 0.04);
-    setRatings((prev) => ({
-      ...prev,
-      [id]: score,
-    }));
+    setRatings((prev) => {
+      const next = {
+        ...prev,
+        [id]: score,
+      };
+      onDraftChange?.(next, feedback);
+      return next;
+    });
     if (isSubmitted) {
       setIsSubmitted(false);
     }
@@ -74,9 +85,16 @@ export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onResta
       return;
     }
     setShowValidationError(false);
-    setSubmittedAt(new Date().toISOString());
+    const nowIso = new Date().toISOString();
+    setSubmittedAt(nowIso);
     clinicalAudio.playSuccessChime();
     setIsSubmitted(true);
+    void onSubmitSurvey?.({
+      ...telemetry,
+      surveyScores: ratings,
+      feedbackText: feedback,
+      completedAt: nowIso,
+    });
   };
 
   const remainingCount = summary.totalItems - summary.answeredCount;
@@ -233,7 +251,11 @@ export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onResta
             <textarea
               rows={3}
               value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setFeedback(next);
+                onDraftChange?.(ratings, next);
+              }}
               placeholder="แสดงความคิดเห็นหรือข้อเสนอแนะ..."
               className="w-full bg-[#fffdf8] border-2 border-[#8eb6cf] rounded-2xl p-3.5 text-xs sm:text-sm text-[#173d5c] focus:ring-2 focus:ring-[#56b1e3] focus:bg-white focus:outline-none"
             />

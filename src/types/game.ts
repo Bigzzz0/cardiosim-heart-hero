@@ -17,10 +17,16 @@ export type GameStage =
   | 'RESULTS_DASHBOARD'
   | 'SURVEY';
 
+export type UserRole = 'student' | 'admin';
+
 export interface StudentProfile {
   studentId: string;
   name: string;
   institution?: string;
+  userId?: string;
+  email?: string;
+  role?: UserRole;
+  avatarUrl?: string;
 }
 
 export interface GameResult {

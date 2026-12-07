@@ -1,13 +1,28 @@
 import React, { useState } from 'react';
-import { Heart, Volume2, VolumeX, UserCheck, RotateCcw } from 'lucide-react';
+import {
+  Cloud,
+  CloudOff,
+  Database,
+  Heart,
+  LogOut,
+  RotateCcw,
+  UserCheck,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { GameStage, StudentProfile } from '../../types/game';
+
+export type CloudSyncStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 interface HeaderProps {
   currentStage: GameStage;
   progressPercent: number;
   student: StudentProfile;
   onResetToLanding: () => void;
+  cloudSyncStatus?: CloudSyncStatus;
+  onOpenAdminExport?: () => void;
+  onSignOut?: () => void;
 }
 
 const STAGE_STEPS: { stage: GameStage; label: string }[] = [
@@ -23,7 +38,10 @@ export const Header: React.FC<HeaderProps> = ({
   currentStage,
   progressPercent,
   student,
-  onResetToLanding
+  onResetToLanding,
+  cloudSyncStatus,
+  onOpenAdminExport,
+  onSignOut,
 }) => {
   const [isMuted, setIsMuted] = useState(clinicalAudio.getIsMuted());
   const [volume, setVolumeState] = useState(clinicalAudio.getVolume());
@@ -114,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </div>
 
-        {/* Right HUD Controls: Nurse ID Badge + Sound + Home */}
+        {/* Right HUD Controls: Nurse ID Badge + Cloud Status + Admin Export + Sound + Home */}
         <div className="pointer-events-auto flex items-center gap-2 shrink-0">
           {student.studentId && (
             <div
@@ -126,7 +144,68 @@ export const Header: React.FC<HeaderProps> = ({
               <UserCheck className="w-3.5 h-3.5 text-[#216c99]" />
               <span className="font-mono font-extrabold text-[#216c99]">{student.studentId}</span>
               <span className="text-[#456a84] font-semibold truncate max-w-[130px]">{student.name}</span>
+              {student.userId && cloudSyncStatus && (
+                <span
+                  title={
+                    cloudSyncStatus === 'saving'
+                      ? 'กำลังบันทึกขึ้น Cloud...'
+                      : cloudSyncStatus === 'error'
+                        ? 'บันทึกบนเครื่องแล้ว (รอซิงค์ Cloud)'
+                        : 'ซิงค์กับบัญชี Google แล้ว'
+                  }
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                    cloudSyncStatus === 'error'
+                      ? 'bg-[#fff0eb] border-[#de8a78] text-[#963b2a]'
+                      : cloudSyncStatus === 'saving'
+                        ? 'bg-[#fff6dd] border-[#edbd6d] text-[#7a5414]'
+                        : 'bg-[#e5f5ec] border-[#7eb79c] text-[#1f6c4a]'
+                  }`}
+                >
+                  {cloudSyncStatus === 'error' ? (
+                    <CloudOff className="w-3 h-3" />
+                  ) : (
+                    <Cloud className="w-3 h-3" />
+                  )}
+                  <span>
+                    {cloudSyncStatus === 'saving'
+                      ? 'กำลังเซฟ'
+                      : cloudSyncStatus === 'error'
+                        ? 'ออฟไลน์'
+                        : 'Cloud'}
+                  </span>
+                </span>
+              )}
             </div>
+          )}
+
+          {student.role === 'admin' && onOpenAdminExport && (
+            <button
+              type="button"
+              onClick={onOpenAdminExport}
+              title="ส่งออกข้อมูลวิจัยรวม (Admin SPSS CSV)"
+              className="h-11 px-3.5 rounded-full border-2 border-[#3f4b53] bg-[#edf7fc] text-[#173d5c] text-xs font-extrabold flex items-center gap-1.5 transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
+              style={{
+                boxShadow: 'inset 0 0 0 3px #ffffff, 0 4px 0 #3f4b5338'
+              }}
+            >
+              <Database className="w-3.5 h-3.5 text-[#216c99]" />
+              <span className="hidden sm:inline">Admin CSV</span>
+            </button>
+          )}
+
+          {student.userId && onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              title="ออกจากระบบ Google"
+              aria-label="ออกจากระบบ Google"
+              className="w-11 h-11 rounded-full border-2 border-[#3f4b53] bg-[#fffdf5] text-[#2b546f] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
+              style={{
+                boxShadow: 'inset 0 0 0 3px #ffffff, 0 4px 0 #3f4b5338'
+              }}
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           )}
 
           {/* Volume Control */}

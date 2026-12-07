@@ -19,9 +19,23 @@ import './scenario-select.css';
 
 interface Stage3ScenarioSelectProps {
   onSelectScenario: (scenarioId: string) => void;
+  cloudProgressMap?: Record<string, CaseProgressStatus>;
 }
 
 type CaseProgressStatus = 'none' | 'in_progress' | 'cleared';
+
+function mergeProgressStatus(
+  localStatus: CaseProgressStatus,
+  cloudStatus?: CaseProgressStatus,
+): CaseProgressStatus {
+  const rank: Record<CaseProgressStatus, number> = {
+    none: 0,
+    in_progress: 1,
+    cleared: 2,
+  };
+  if (!cloudStatus) return localStatus;
+  return rank[cloudStatus] >= rank[localStatus] ? cloudStatus : localStatus;
+}
 
 function readCaseProgress(checkpointCaseId: string): CaseProgressStatus {
   if (typeof window === 'undefined') return 'none';
@@ -82,15 +96,24 @@ const scenarios = [
   },
 ];
 
-export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario }) => {
+export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({
+  onSelectScenario,
+  cloudProgressMap,
+}) => {
   const [focusedCase, setFocusedCase] = useState<'case-01' | 'case-02' | null>(null);
 
   const progressMap = useMemo(
     () => ({
-      'case-01': readCaseProgress(scenarios[0].checkpointCaseId),
-      'case-02': readCaseProgress(scenarios[1].checkpointCaseId),
+      'case-01': mergeProgressStatus(
+        readCaseProgress(scenarios[0].checkpointCaseId),
+        cloudProgressMap?.['case-01'],
+      ),
+      'case-02': mergeProgressStatus(
+        readCaseProgress(scenarios[1].checkpointCaseId),
+        cloudProgressMap?.['case-02'],
+      ),
     }),
-    []
+    [cloudProgressMap]
   );
 
   const vnDialogue = useMemo(() => {

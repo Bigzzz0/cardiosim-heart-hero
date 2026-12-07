@@ -4,8 +4,13 @@ import {
   AlertCircle,
   ArrowLeft,
   BadgeInfo,
+  Cloud,
+  Database,
+  Edit3,
   GraduationCap,
   HeartPulse,
+  LogOut,
+  Play,
   Sparkles,
   Stethoscope,
   Syringe,
@@ -15,6 +20,11 @@ import {
   VolumeX
 } from 'lucide-react';
 import { StudentProfile } from '../../types/game';
+import {
+  AuthProfileRecord,
+  DEFAULT_INSTITUTION,
+  ProfileUpdateInput,
+} from '../../services/authService';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { IllustratedButton } from '../ui/IllustratedButton';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
@@ -23,10 +33,37 @@ import { ASSETS } from '../../constants/assets';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import '../../illustrated-entry.css';
 
-interface Stage0LandingProps { onStartGame: (profile: StudentProfile) => void; }
+interface Stage0LandingProps {
+  onStartGame: (profile: StudentProfile) => void;
+  cloudAuthEnabled?: boolean;
+  authLoading?: boolean;
+  authError?: string | null;
+  authProfile?: AuthProfileRecord | null;
+  savedStageLabel?: string | null;
+  onGoogleSignIn?: () => Promise<void> | void;
+  onSaveCloudProfile?: (input: ProfileUpdateInput) => Promise<boolean>;
+  onContinueCloudSession?: () => void;
+  onSignOut?: () => Promise<void> | void;
+  onOpenAdminExport?: () => void;
+}
 
-export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => {
+export const Stage0Landing: React.FC<Stage0LandingProps> = ({
+  onStartGame,
+  cloudAuthEnabled = false,
+  authLoading = false,
+  authError = null,
+  authProfile = null,
+  savedStageLabel = null,
+  onGoogleSignIn,
+  onSaveCloudProfile,
+  onContinueCloudSession,
+  onSignOut,
+  onOpenAdminExport,
+}) => {
   const [showLogin, setShowLogin] = useState(false);
+  const [isEditingCloudProfile, setIsEditingCloudProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [startExcited, setStartExcited] = useState(false);
   const [isMuted, setIsMuted] = useState(() => clinicalAudio.getIsMuted());
   const [volume, setVolume] = useState(() => Math.round(clinicalAudio.getVolume() * 100));
@@ -59,6 +96,16 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
       clinicalAudio.stopBgm();
     };
   }, []);
+
+  useEffect(() => {
+    if (!cloudAuthEnabled || !authProfile) return;
+    setStudentId((prev) => authProfile.studentId || prev);
+    setName((prev) => authProfile.name || prev);
+    setInstitution((prev) => authProfile.institution || prev || DEFAULT_INSTITUTION);
+    if (!authProfile.isProfileComplete) {
+      setShowLogin(true);
+    }
+  }, [cloudAuthEnabled, authProfile]);
 
   useEffect(() => {
     if (showLogin) {
@@ -188,7 +235,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
     setShowLogin(false);
   };
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!studentId.trim()) {
       setValidationError({ field: 'id', nonce: Date.now() });
@@ -206,8 +253,37 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
     }
     setValidationError(null);
     clinicalAudio.playHeartBeep(880, 0.1);
+
+    if (cloudAuthEnabled && authProfile && onSaveCloudProfile) {
+      setSavingProfile(true);
+      const ok = await onSaveCloudProfile({
+        studentId: studentId.trim(),
+        name: name.trim(),
+        institution: institution.trim() || DEFAULT_INSTITUTION,
+      });
+      setSavingProfile(false);
+      if (ok) {
+        setIsEditingCloudProfile(false);
+      }
+      return;
+    }
+
     onStartGame({ studentId: studentId.trim(), name: name.trim(), institution: institution.trim() });
   };
+
+  const handleGoogleLoginClick = async () => {
+    if (!onGoogleSignIn || googleSubmitting) return;
+    clinicalAudio.playHeartBeep(880, 0.08);
+    setGoogleSubmitting(true);
+    try {
+      await onGoogleSignIn();
+    } finally {
+      setGoogleSubmitting(false);
+    }
+  };
+
+  const showReturningCloudCard =
+    cloudAuthEnabled && Boolean(authProfile?.isProfileComplete) && !isEditingCloudProfile;
 
   const idValid = Boolean(studentId.trim());
   const nameValid = Boolean(name.trim());
@@ -498,21 +574,169 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
                           {isFormReady ? 'RANK: ACTIVE ♥' : 'PASS BUILDER'}
                         </span>
                       </div>
-                      <h1 ref={heading} tabIndex={-1}>เข้าสู่บทเรียน</h1>
-                      <p>ลงชื่อเข้าเวรเพื่อบันทึกคะแนนและรับใบรับรอง</p>
-                      <div className="login-sync-bar" aria-hidden="true">
-                        <div className="login-sync-track">
-                          <span
-                            className={`login-sync-fill ${isFormReady ? 'is-ready' : ''}`}
-                            style={{ width: `${syncPercent}%` }}
-                          />
+                      <h1 ref={heading} tabIndex={-1}>
+                        {cloudAuthEnabled && authProfile
+                          ? authProfile.isProfileComplete && !isEditingCloudProfile
+                            ? 'ยินดีต้อนรับกลับเข้าเวร'
+                            : 'ยืนยันข้อมูลผู้เรียน'
+                          : 'เข้าสู่บทเรียน'}
+                      </h1>
+                      <p>
+                        {cloudAuthEnabled && authProfile
+                          ? authProfile.isProfileComplete && !isEditingCloudProfile
+                            ? 'บัญชี Google พร้อมซิงค์ความคืบหน้าอัตโนมัติทุกอุปกรณ์'
+                            : 'กรอกรหัสนักศึกษาและชื่อภาษาไทยครั้งแรกเพื่อบันทึกผลและพิมพ์ใบประกาศ'
+                          : 'ลงชื่อเข้าเวรเพื่อบันทึกคะแนนและรับใบรับรอง'}
+                      </p>
+
+                      {cloudAuthEnabled && authError && (
+                        <div
+                          className="mt-2.5 p-2.5 rounded-xl bg-[#fff0eb] border-2 border-[#de8a78] text-[#963b2a] text-xs font-bold flex items-start gap-2 text-left"
+                          role="alert"
+                        >
+                          <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                          <span>{authError}</span>
                         </div>
-                        <span className="meter-label">
-                          {isFormReady ? '2/2 READY!' : `${completedRequired}/2 REQUIRED`}
-                        </span>
-                      </div>
+                      )}
+
+                      {cloudAuthEnabled && !authProfile && (
+                        <div className="mt-3 mb-2 space-y-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleGoogleLoginClick()}
+                            disabled={authLoading || googleSubmitting}
+                            className="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-[#f4fafe] text-[#173d5c] border-2 border-[#3f4b53] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2.5 shadow-[0_3px_0_#9bd5ee] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 disabled:opacity-60"
+                          >
+                            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                            </svg>
+                            <span>
+                              {googleSubmitting || authLoading
+                                ? 'กำลังเชื่อมต่อ Google...'
+                                : 'เข้าสู่ระบบด้วย Google (แนะนำ · เซฟข้ามเครื่องได้)'}
+                            </span>
+                          </button>
+                          <p className="text-[11px] text-[#4a6c85] font-semibold flex items-center justify-center gap-1">
+                            <Cloud size={13} className="text-[#216c99]" />
+                            <span>รองรับบัญชี Google ทุกบัญชี และอีเมล มข. (@kkumail.com / @kku.ac.th)</span>
+                          </p>
+                          <div className="flex items-center gap-2 pt-1 text-[10px] font-bold text-[#6c8a9e] uppercase tracking-wider">
+                            <span className="h-px flex-1 bg-[#c5dfee]" />
+                            <span>หรือกรอกเพื่อทดลองเล่นบนเครื่องนี้</span>
+                            <span className="h-px flex-1 bg-[#c5dfee]" />
+                          </div>
+                        </div>
+                      )}
+
+                      {cloudAuthEnabled && authProfile && (
+                        <div className="mt-2.5 mb-2 p-2.5 rounded-2xl bg-[#edf7fc] border-2 border-[#9ecbe2] flex flex-wrap items-center justify-between gap-2 text-left">
+                          <div className="min-w-0">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#1f6c4a] uppercase">
+                              <Cloud size={12} /> เชื่อมต่อบัญชี Google แล้ว
+                            </span>
+                            <p className="text-xs font-extrabold text-[#173d5c] truncate">
+                              {authProfile.email}
+                            </p>
+                          </div>
+                          {onSignOut && (
+                            <button
+                              type="button"
+                              onClick={() => void onSignOut()}
+                              className="px-2.5 py-1 rounded-full bg-white border border-[#8eb6cf] text-[11px] font-bold text-[#2e5975] hover:bg-[#dff1fc] inline-flex items-center gap-1"
+                            >
+                              <LogOut size={12} />
+                              <span>เปลี่ยนบัญชี</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {!showReturningCloudCard && (
+                        <div className="login-sync-bar" aria-hidden="true">
+                          <div className="login-sync-track">
+                            <span
+                              className={`login-sync-fill ${isFormReady ? 'is-ready' : ''}`}
+                              style={{ width: `${syncPercent}%` }}
+                            />
+                          </div>
+                          <span className="meter-label">
+                            {isFormReady ? '2/2 READY!' : `${completedRequired}/2 REQUIRED`}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
+                    {showReturningCloudCard && authProfile ? (
+                      <div className="space-y-3 py-1">
+                        <div className="rounded-2xl bg-[#fffdf5] border-2 border-[#9ecbe2] p-3.5 text-left space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-[#4a6c85]">รหัสนักศึกษา</span>
+                            <span className="text-xs font-mono font-extrabold text-[#216c99]">
+                              {authProfile.studentId}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-[#4a6c85]">ชื่อ–นามสกุล</span>
+                            <span className="text-xs font-extrabold text-[#173d5c]">
+                              {authProfile.name}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-[#4a6c85]">สถาบัน</span>
+                            <span className="text-[11px] font-bold text-[#2e5975] text-right">
+                              {authProfile.institution}
+                            </span>
+                          </div>
+                          {savedStageLabel && (
+                            <div className="pt-1.5 mt-1.5 border-t border-[#d8eaf4] flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-[#4a6c85]">ความคืบหน้าล่าสุด</span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#e5f5ec] border border-[#7eb79c] text-[#1f6c4a] text-[11px] font-extrabold">
+                                {savedStageLabel}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onContinueCloudSession?.()}
+                            className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-[#216c99] to-[#2e86ba] hover:from-[#1a587e] hover:to-[#216c99] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-[0_3px_0_#13415d] transition-transform hover:-translate-y-0.5"
+                          >
+                            <Play size={16} />
+                            <span>
+                              {savedStageLabel ? 'เข้าสู่บทเรียนต่อจากที่เซฟไว้' : 'เข้าสู่บทเรียน'}
+                            </span>
+                          </button>
+
+                          <div className="flex flex-wrap items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setIsEditingCloudProfile(true)}
+                              className="px-3 py-1.5 rounded-full bg-[#edf7fc] border border-[#8eb6cf] text-[#173d5c] text-xs font-bold hover:bg-[#dff1fc] inline-flex items-center gap-1.5"
+                            >
+                              <Edit3 size={13} />
+                              <span>แก้ไขข้อมูลผู้เรียน</span>
+                            </button>
+
+                            {authProfile.role === 'admin' && onOpenAdminExport && (
+                              <button
+                                type="button"
+                                onClick={onOpenAdminExport}
+                                className="px-3 py-1.5 rounded-full bg-[#fff6dd] border border-[#edbd6d] text-[#7a5414] text-xs font-extrabold hover:bg-[#feefc3] inline-flex items-center gap-1.5"
+                              >
+                                <Database size={13} />
+                                <span>ส่งออกข้อมูลวิจัย (Admin)</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                    <>
                     <div className="login-fields-stack">
                       <div className="login-field-block">
                         <label htmlFor="entry-student-id">
@@ -671,29 +895,38 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
                           {isFormReady ? 'ON DUTY ✓' : 'QUEST 01'}
                         </span>
                         <small className={isFormReady ? 'is-ready-hint' : ''}>
-                          {isFormReady
-                            ? 'พร้อมแล้ว! กดปุ่มหัวใจ Login →'
-                            : 'Pre-Test → ใบความรู้ → ดูแล 2 เคสผู้ป่วย'}
+                          {savingProfile
+                            ? 'กำลังบันทึกข้อมูลขึ้น Cloud...'
+                            : isFormReady
+                              ? 'พร้อมแล้ว! กดปุ่มหัวใจ Login →'
+                              : 'Pre-Test → ใบความรู้ → ดูแล 2 เคสผู้ป่วย'}
                         </small>
                       </div>
                     </div>
+                    </>
+                    )}
                   </div>
 
-                  <button
-                    type="submit"
-                    className={`illustrated-login-submit ${isFormReady ? 'is-ready' : ''}`}
-                    aria-label="เข้าสู่บทเรียน"
-                    title="กด Login เพื่อเข้าสู่บทเรียน"
-                  >
-                    <img
-                      className="login-heart-art"
-                      src={ASSETS.ui.loginHeart}
-                      alt=""
-                      aria-hidden="true"
-                      draggable={false}
-                    />
-                    <span className="login-submit-mobile-label">เข้าสู่บทเรียน (Login)</span>
-                  </button>
+                  {!showReturningCloudCard && (
+                    <button
+                      type="submit"
+                      disabled={savingProfile}
+                      className={`illustrated-login-submit ${isFormReady ? 'is-ready' : ''}`}
+                      aria-label="เข้าสู่บทเรียน"
+                      title="กด Login เพื่อเข้าสู่บทเรียน"
+                    >
+                      <img
+                        className="login-heart-art"
+                        src={ASSETS.ui.loginHeart}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                      />
+                      <span className="login-submit-mobile-label">
+                        {savingProfile ? 'กำลังบันทึก...' : 'เข้าสู่บทเรียน (Login)'}
+                      </span>
+                    </button>
+                  )}
                 </form>
               </div>
             </div>

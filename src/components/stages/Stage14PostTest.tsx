@@ -8,11 +8,19 @@ import confetti from 'canvas-confetti';
 
 interface Stage14PostTestProps {
   onComplete: (score: number, answers: Record<number, string>) => void;
+  initialAnswers?: Record<number, string>;
+  onDraftChange?: (answers: Record<number, string>) => void;
 }
 
-export const Stage14PostTest: React.FC<Stage14PostTestProps> = ({ onComplete }) => {
+export const Stage14PostTest: React.FC<Stage14PostTestProps> = ({
+  onComplete,
+  initialAnswers,
+  onDraftChange,
+}) => {
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [answers, setAnswers] = useState<Record<number, string>>(() => ({
+    ...(initialAnswers ?? {}),
+  }));
 
   const question = POSTTEST_QUESTIONS[currentIdx];
   const totalQuestions = POSTTEST_QUESTIONS.length;
@@ -20,10 +28,14 @@ export const Stage14PostTest: React.FC<Stage14PostTestProps> = ({ onComplete }) 
 
   const handleSelectOption = (key: string) => {
     clinicalAudio.playHeartBeep(880, 0.05);
-    setAnswers(prev => ({
-      ...prev,
-      [question.id]: key
-    }));
+    setAnswers(prev => {
+      const next = {
+        ...prev,
+        [question.id]: key
+      };
+      onDraftChange?.(next);
+      return next;
+    });
   };
 
   const handleNext = () => {

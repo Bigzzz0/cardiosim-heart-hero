@@ -18,11 +18,19 @@ import './pretest-game.css';
 
 interface Stage1PreTestProps {
   onComplete: (score: number, answers: Record<number, string>) => void;
+  initialAnswers?: Record<number, string>;
+  onDraftChange?: (answers: Record<number, string>) => void;
 }
 
-export const Stage1PreTest: React.FC<Stage1PreTestProps> = ({ onComplete }) => {
+export const Stage1PreTest: React.FC<Stage1PreTestProps> = ({
+  onComplete,
+  initialAnswers,
+  onDraftChange,
+}) => {
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [answers, setAnswers] = useState<Record<number, string>>(() => ({
+    ...(initialAnswers ?? {}),
+  }));
   const [alertNonce, setAlertNonce] = useState(0);
 
   const question = PRETEST_QUESTIONS[currentIdx];
@@ -69,10 +77,14 @@ export const Stage1PreTest: React.FC<Stage1PreTestProps> = ({ onComplete }) => {
     const pitchStep = Math.min(10, answeredCount + (answers[question.id] ? 0 : 1));
     clinicalAudio.playHeartBeep(760 + pitchStep * 24, 0.05);
     setAlertNonce(0);
-    setAnswers(prev => ({
-      ...prev,
-      [question.id]: key,
-    }));
+    setAnswers(prev => {
+      const next = {
+        ...prev,
+        [question.id]: key,
+      };
+      onDraftChange?.(next);
+      return next;
+    });
   };
 
   const handleNext = () => {

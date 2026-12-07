@@ -7,7 +7,17 @@ import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
 import { ArrowLeft, Bug, Check, ClipboardList, HeartPulse, Pause, Play, X } from 'lucide-react';
 import { CaseEngine } from './core/CaseEngine';
-import { clearCheckpoint, readCheckpoint, saveCheckpoint } from './core/checkpoint';
+import { clearCheckpoint, parseCheckpoint, readCheckpoint, readCheckpointSavedAt, saveCheckpoint } from './core/checkpoint';
+import { getCurrentSession } from '../services/authService';
+import { isSupabaseConfigured } from '../services/supabaseClient';
+import {
+  canonicalCaseId,
+  clearCloudCaseCheckpoint,
+  loadCaseProgress,
+  pickNewerCheckpoint,
+  upsertCaseCheckpoint,
+  upsertCaseGameResult,
+} from '../services/cloudPersistenceService';
 import { getGameCase } from './cases';
 import { readGameReturn, writeGameReturn } from '../types/cardioGameBridge';
 import { AudioSystem } from './systems/AudioSystem';
@@ -69,6 +79,11 @@ function App() {
   const stationGhostRef = useRef<HTMLDivElement | null>(null);
   const audioManuallyToggled = useRef(false);
   const activityProgressSaveTimer = useRef<number | null>(null);
+  const cloudUserIdRef = useRef<string | null>(null);
+  const cloudSaveTimerRef = useRef<number | null>(null);
+  const cloudDirtyRef = useRef(false);
+  const [cloudRestoredFromRemote, setCloudRestoredFromRemote] = useState(false);
+  const [cloudSyncState, setCloudSyncState] = useState<'none' | 'saving' | 'synced' | 'error'>('none');
   const [chartOpen, setChartOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [audio, setAudio] = useState(false);
@@ -87,6 +102,77 @@ function App() {
 
   useEffect(() => {
     setResumeAvailable(Boolean(readCheckpoint(activeCase)));
+    const canonicalId = canonicalCaseId(activeCase.scenarios[0]?.id ?? activeCase.id);
+
+    const flushCloudCheckpoint = async () => {
+      const userId = cloudUserIdRef.current;
+      if (!userId || app.mission.current.id === 'CASE_INTRO') return;
+      cloudDirtyRef.current = false;
+      setCloudSyncState('saving');
+      const ok = await upsertCaseCheckpoint(userId, canonicalId, app.checkpoint());
+      setCloudSyncState(ok ? 'synced' : 'error');
+    };
+
+    const scheduleCloudCheckpoint = (immediate = false) => {
+      if (!cloudUserIdRef.current || app.mission.current.id === 'CASE_INTRO') return;
+      cloudDirtyRef.current = true;
+      if (immediate) {
+        if (cloudSaveTimerRef.current !== null) {
+          window.clearTimeout(cloudSaveTimerRef.current);
+          cloudSaveTimerRef.current = null;
+        }
+        void flushCloudCheckpoint();
+        return;
+      }
+      if (cloudSaveTimerRef.current !== null) return;
+      cloudSaveTimerRef.current = window.setTimeout(() => {
+        cloudSaveTimerRef.current = null;
+        if (cloudDirtyRef.current) void flushCloudCheckpoint();
+      }, 4000);
+    };
+
+    let cancelledCloudInit = false;
+    if (isSupabaseConfigured()) {
+      void (async () => {
+        const session = await getCurrentSession();
+        if (cancelledCloudInit || !session?.user) return;
+        cloudUserIdRef.current = session.user.id;
+        setCloudSyncState('synced');
+
+        const cloudRecord = await loadCaseProgress(session.user.id, canonicalId);
+        if (cancelledCloudInit) return;
+
+        const localCheckpoint = readCheckpoint(activeCase);
+        const localSavedAt = readCheckpointSavedAt(activeCase.id);
+        const cloudCheckpoint = cloudRecord?.checkpointJson
+          ? parseCheckpoint(JSON.stringify(cloudRecord.checkpointJson), activeCase)
+          : null;
+
+        const chosen = pickNewerCheckpoint(
+          localCheckpoint,
+          localSavedAt,
+          cloudCheckpoint,
+          cloudRecord?.updatedAt,
+        );
+
+        if (chosen.source === 'cloud' && chosen.checkpoint) {
+          const cloudEpoch = cloudRecord?.updatedAt ? Date.parse(cloudRecord.updatedAt) : Date.now();
+          saveCheckpoint(chosen.checkpoint, Number.isFinite(cloudEpoch) ? cloudEpoch : Date.now());
+          setResumeAvailable(true);
+          setCloudRestoredFromRemote(true);
+        } else if (chosen.source === 'local' && chosen.checkpoint && !cloudCheckpoint) {
+          void upsertCaseCheckpoint(session.user.id, canonicalId, chosen.checkpoint);
+        }
+      })();
+    }
+
+    const onVisibilityOrHide = () => {
+      if (document.visibilityState === 'hidden' && cloudDirtyRef.current) {
+        void flushCloudCheckpoint();
+      }
+    };
+    window.addEventListener('pagehide', onVisibilityOrHide);
+    document.addEventListener('visibilitychange', onVisibilityOrHide);
     let dragMoveHandler: ((event: PointerEvent) => void) | null = null;
     let dragUpHandler: ((event: PointerEvent) => void) | null = null;
     let dragDownHandler: ((event: PointerEvent) => void) | null = null;
@@ -260,7 +346,11 @@ function App() {
     dragDownHandler = onDown; dragMoveHandler = onMove; dragUpHandler = onUp;
     window.addEventListener('pointercancel', onCancel); window.addEventListener('lostpointercapture', onLostCapture, true); window.addEventListener('blur', onCancel);
     const unsubscribe = app.bus.subscribe(event => {
-      if (['MISSION_CHANGED', 'ASSESSMENT_RECORDED', 'ECG_LEAD_PLACED', 'ECG_CONFIRMED', 'ECG_LEAD_REMOVED', 'DECISION_SELECTED', 'DECISION_REMOVED', 'DECISION_CORRECT', 'WRONG_ACTION', 'HINT_REVEALED', 'ACTIVITY_OBJECT_CHANGED', 'ACTIVITY_STEP_TOOL_PLACED', 'ACTIVITY_STEP_COMPLETED', 'ACTIVITY_ITEM_PLACED', 'ACTIVITY_CONFIRMED', 'ACTIVITY_DRAFT_SAVED'].includes(event.type)) { saveCheckpoint(app.checkpoint()); setResumeAvailable(true); }
+      if (['MISSION_CHANGED', 'ASSESSMENT_RECORDED', 'ECG_LEAD_PLACED', 'ECG_CONFIRMED', 'ECG_LEAD_REMOVED', 'DECISION_SELECTED', 'DECISION_REMOVED', 'DECISION_CORRECT', 'WRONG_ACTION', 'HINT_REVEALED', 'ACTIVITY_OBJECT_CHANGED', 'ACTIVITY_STEP_TOOL_PLACED', 'ACTIVITY_STEP_COMPLETED', 'ACTIVITY_ITEM_PLACED', 'ACTIVITY_CONFIRMED', 'ACTIVITY_DRAFT_SAVED'].includes(event.type)) {
+        saveCheckpoint(app.checkpoint());
+        setResumeAvailable(true);
+        scheduleCloudCheckpoint(event.type === 'MISSION_CHANGED' || event.type === 'ECG_CONFIRMED' || event.type === 'ACTIVITY_CONFIRMED');
+      }
       if (event.type === 'MISSION_CHANGED') {
         if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer);
         setInteractionToast(null);
@@ -325,7 +415,12 @@ function App() {
         if (navigator.vibrate) navigator.vibrate([160, 100, 160]);
       }
     });
-    const ticker = window.setInterval(() => { if (app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);
+    const ticker = window.setInterval(() => {
+      if (app.mission.current.id !== 'CASE_INTRO') {
+        saveCheckpoint(app.checkpoint());
+        if (cloudDirtyRef.current) void flushCloudCheckpoint();
+      }
+    }, 5000);
     const onKeys = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { onCancel(); app.selectTool(null); setChartOpen(false); setPaused(false); }
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
@@ -348,7 +443,7 @@ function App() {
       const index = Number(event.key) - 1; if (index >= 0 && index < activeTools.length) app.selectTool(activeTools[index].id);
     };
     window.addEventListener('keydown', onKeys);
-    return () => { unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('lostpointercapture', onLostCapture, true); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
+    return () => { cancelledCloudInit = true; if (cloudSaveTimerRef.current !== null) window.clearTimeout(cloudSaveTimerRef.current); window.removeEventListener('pagehide', onVisibilityOrHide); document.removeEventListener('visibilitychange', onVisibilityOrHide); unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('lostpointercapture', onLostCapture, true); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
   }, []);
   useEffect(() => { app.paused = chartOpen || paused; app.refresh(); }, [chartOpen, paused]);
   useEffect(() => {
@@ -496,7 +591,19 @@ function App() {
   const unlockAudioOnStart = () => {
     if (!audioManuallyToggled.current && sound.muted) void toggleAudio(false);
   };
-  const restart = () => { clearCheckpoint(activeCase.id); window.location.reload(); };
+  const restart = () => {
+    clearCheckpoint(activeCase.id);
+    const userId = cloudUserIdRef.current;
+    const canonicalId = canonicalCaseId(activeCase.scenarios[0]?.id ?? activeCase.id);
+    if (userId) {
+      void Promise.race([
+        clearCloudCaseCheckpoint(userId, canonicalId),
+        new Promise(resolve => window.setTimeout(resolve, 1200)),
+      ]).finally(() => window.location.reload());
+      return;
+    }
+    window.location.reload();
+  };
   const resume = () => { const checkpoint = readCheckpoint(activeCase); if (checkpoint) app.restore(checkpoint); setResumeAvailable(false); };
   const returnToPostTest = () => {
     const result: GameResult = {
@@ -514,6 +621,19 @@ function App() {
     const bridge = readGameReturn();
     if (bridge) writeGameReturn({ ...bridge, telemetry: { ...bridge.telemetry, gameResult: result } });
     try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* Result remains visible in this scene if session storage is unavailable. */ }
+
+    const userId = cloudUserIdRef.current;
+    const canonicalId = canonicalCaseId(result.caseId);
+    if (userId) {
+      setCloudSyncState('saving');
+      void Promise.race([
+        upsertCaseGameResult(userId, canonicalId, result, app.checkpoint()),
+        new Promise(resolve => window.setTimeout(resolve, 1500)),
+      ]).finally(() => {
+        if (launchedFromWeb) window.location.assign('/?stage=POSTTEST');
+      });
+      return;
+    }
     if (launchedFromWeb) window.location.assign('/?stage=POSTTEST');
   };
 
@@ -587,8 +707,8 @@ function App() {
 
   return <div className="app-shell storybook-game" style={skinStyle}>
     <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next); }} onTogglePause={() => setPaused(value => !value)} onFullscreen={() => void document.documentElement.requestFullscreen?.()} />
-    <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
-    {savedCheckpoint && <div className="resume-banner"><span>พบข้อมูลค้างไว้ · <b>{savedMissionPhase}</b></span><button type="button" onClick={resume}>เล่นต่อ</button><button type="button" className="start-fresh" onClick={restart}>เริ่มใหม่</button></div>}
+    <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}{cloudSyncState !== 'none' ? ` · ${cloudSyncState === 'saving' ? 'กำลังเซฟ Cloud...' : cloudSyncState === 'error' ? 'เซฟในเครื่องแล้ว' : 'Cloud Synced'}` : ''}</span></div>
+    {savedCheckpoint && <div className="resume-banner"><span>{cloudRestoredFromRemote ? 'พบข้อมูลค้างไว้บนบัญชี Google' : 'พบข้อมูลค้างไว้'} · <b>{savedMissionPhase}</b></span><button type="button" onClick={resume}>เล่นต่อ</button><button type="button" className="start-fresh" onClick={restart}>เริ่มใหม่</button></div>}
     <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} pendingProgress={app.interaction.pending ? { targetId: app.interaction.pending.objective.target, progress: app.interaction.pending.total > 0 ? Math.min(1, Math.max(0, 1 - app.interaction.pending.remaining / app.interaction.pending.total)) : 1 } : null} onActivate={point => app.useAt(point)} />{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{app.patient.state.animation === 'recovering' && mission.kind !== 'summary' && <div className="recovery-celebration" role="status"><HeartPulse size={16} /><span>สัญญาณชีพเริ่มคงที่ · อาการหอบเหนื่อยดีขึ้น</span></div>}<PatientMonitor emergency={emergency} gradable={activeCase.gradable} pulse={monitorPing} trace={monitorTrace} vitals={app.vitals.current} />{mission.kind === 'intro' && <div className="room-caption"><span className="caption-icon"><HeartPulse size={18} /></span><div><b>{app.patient.state.condition === 'critical' ? 'ผู้ป่วยมีอาการทรุดลง' : app.patient.state.condition === 'stable' ? 'ผู้ป่วยตอบสนองต่อการดูแล' : 'ผู้ป่วยพร้อมรับการประเมิน'}</b><span>ดูข้อมูลภารกิจเพื่อเริ่มดูแล</span></div></div>}<span className="room-watermark">CARDIOSIM / ORIGINAL SIMULATION ART</span>{mission.kind === 'transition' && app.patient.state.animation !== 'recovering' && <div className="room-alert" role="status"><EmergencyArt /><span><strong>Emergency Stage</strong>ผู้ป่วยทรุดลง<small>สังเกตผู้ป่วยและ Monitor · กำลังเข้าสู่การประเมิน ABC</small></span></div>}{debug && <div className="debug-panel"><b><Bug size={12} /> LIVE DEBUG</b><span>MISSION · {mission.id}</span><span>PATIENT · {app.patient.state.condition} / {app.patient.state.breathing}</span><span>TOOL · {app.tools.selected ?? 'none'}</span><span>VITAL · HR {fmtVital(app.vitals.current.hr)} · SpO₂ {fmtVital(app.vitals.current.spo2, '%')}</span>{app.bus.logs.slice(0, 4).map((event, index) => <small key={`${event.at}-${index}`}>{event.type} · {event.detail}</small>)}</div>}</div>
       {mission.kind === 'interaction' && <MedicalToolTray onOpenChart={() => setChartOpen(true)} onHint={() => app.hint()} findingsCount={app.chart.length} tools={availableTools} selectedId={app.tools.selected} dragging={app.tools.dragging} interactive={true} tutorial={tutorial} onPointerDown={startDrag} onClick={(tool, event) => { if (event.detail === 0) app.selectTool(tool.id); }} />}
       {showNurse2Host && <div className={`nurse2-stage-host ${mission.kind === 'intro' ? 'is-intro' : 'is-room'}`} aria-hidden="true">

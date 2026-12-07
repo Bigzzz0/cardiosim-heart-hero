@@ -24,6 +24,8 @@ import './learning-hub.css';
 
 interface Stage2LearningHubProps {
   onComplete: () => void;
+  initialReviewedIds?: number[];
+  onReviewedChange?: (reviewedIds: number[]) => void;
 }
 
 const TOPIC_NURSE_LINES: Record<number, string> = {
@@ -53,9 +55,15 @@ const renderTopicIcon = (iconKey: string) => {
 };
 
 /** Gamified Ward Briefing & Clinical Skill Deck preserving readable summaries (no simulated video). */
-export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete }) => {
+export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({
+  onComplete,
+  initialReviewedIds,
+  onReviewedChange,
+}) => {
   const [selectedId, setSelectedId] = useState(LEARNING_VIDEOS[0].id);
-  const [reviewedIds, setReviewedIds] = useState<number[]>([]);
+  const [reviewedIds, setReviewedIds] = useState<number[]>(() => [
+    ...(initialReviewedIds ?? []),
+  ]);
 
   const selectedIndex = LEARNING_VIDEOS.findIndex(topic => topic.id === selectedId);
   const activeTopic = LEARNING_VIDEOS[selectedIndex];
@@ -89,9 +97,13 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
 
   const toggleReviewed = () => {
     const adding = !reviewedIds.includes(selectedId);
-    setReviewedIds(ids =>
-      ids.includes(selectedId) ? ids.filter(id => id !== selectedId) : [...ids, selectedId]
-    );
+    setReviewedIds(ids => {
+      const next = ids.includes(selectedId)
+        ? ids.filter(id => id !== selectedId)
+        : [...ids, selectedId];
+      onReviewedChange?.(next);
+      return next;
+    });
     if (adding) {
       clinicalAudio.playSuccessChime();
     } else {

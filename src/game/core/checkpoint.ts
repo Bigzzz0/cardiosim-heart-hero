@@ -80,6 +80,30 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     return { ...data, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as Checkpoint;
   } catch { return null; }
 }
+const metaKey = (caseId: string) => `cardiosim.phaser.checkpoint.${caseId}.v2.meta`;
+export function readCheckpointSavedAt(caseId: string): number {
+  try {
+    const raw = localStorage.getItem(metaKey(caseId));
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { savedAt?: unknown };
+    return typeof parsed?.savedAt === 'number' && Number.isFinite(parsed.savedAt) ? parsed.savedAt : 0;
+  } catch {
+    return 0;
+  }
+}
 export function readCheckpoint(config: GameCase): Checkpoint | null { try { const raw = localStorage.getItem(key(config.id)); return raw ? parseCheckpoint(raw, config) : null; } catch { return null; } }
-export function saveCheckpoint(value: Checkpoint): boolean { try { localStorage.setItem(key(value.caseId), JSON.stringify(value)); return true; } catch { return false; } }
-export function clearCheckpoint(caseId: string) { try { localStorage.removeItem(key(caseId)); } catch { /* Storage is optional; in-memory play remains available. */ } }
+export function saveCheckpoint(value: Checkpoint, savedAt = Date.now()): boolean {
+  try {
+    localStorage.setItem(key(value.caseId), JSON.stringify(value));
+    localStorage.setItem(metaKey(value.caseId), JSON.stringify({ savedAt }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function clearCheckpoint(caseId: string) {
+  try {
+    localStorage.removeItem(key(caseId));
+    localStorage.removeItem(metaKey(caseId));
+  } catch { /* Storage is optional; in-memory play remains available. */ }
+}
