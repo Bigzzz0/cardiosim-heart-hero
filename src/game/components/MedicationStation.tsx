@@ -75,13 +75,13 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
       : `ครบ ${totalSteps}/${totalSteps} ขั้น · พร้อมตรวจทาน`
     : activity.eyebrow;
   const medBannerTitle = nextStep ? nextStep.label : activity.title;
-  return <section className="activity-card medication-station-card">
+  return <section className={`activity-card medication-station-card ${totalSteps > 0 && !nextStep ? 'is-complete' : ''} ${nextStep?.interaction ? 'has-active-workbench' : ''}`}>
     <div className="medication-head-row">
       <div className="activity-head"><span>{medBannerEyebrow}</span><b>{medBannerTitle}</b></div>
       <AnimatedClinicProp kind={medPropKind} className="med-prop-spotlight" />
     </div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
-    <details className="medication-order-card supplied-order-document" open={autoOpenOrder}><summary><DocumentArt kind="order" /><span>{autoOpenOrder ? 'Doctor Order · ข้อมูลเดโม' : 'เปิด Doctor Order · ข้อมูลเดโม'}</span></summary>
+    <details key={totalSteps > 0 ? (nextStep ? 'order-active' : 'order-done') : 'order-static'} className="medication-order-card supplied-order-document" open={totalSteps > 0 ? autoOpenOrder && Boolean(nextStep) : autoOpenOrder}><summary><DocumentArt kind="order" /><span>{totalSteps > 0 && !nextStep ? 'เปิด/ย่อ Doctor Order · ข้อมูลเดโม' : autoOpenOrder ? 'Doctor Order · ข้อมูลเดโม' : 'เปิด Doctor Order · ข้อมูลเดโม'}</span></summary>
       <div className="order-document-body">
         <div className="order-card-head"><FileText size={17} /><b>Doctor Order · ข้อมูลเดโม</b><span>VERIFY</span></div>
         {activity.rows?.map(row => <div className="activity-rows" key={row.label}><div><span>{row.label}</span><b>{row.value}</b></div></div>)}
@@ -104,7 +104,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
         })}
       </div>
     )}
-    {Boolean(activity.steps?.length) && <div className={`medication-procedure ${nextStep?.interaction ? 'has-syringe-activity' : ''}`}>
+    {Boolean(activity.steps?.length) && <div className={`medication-procedure ${nextStep?.interaction ? 'has-syringe-activity' : ''} ${!nextStep ? 'is-steps-complete' : ''}`}>
       <div><button type="button" className="medication-overview" aria-expanded={overview} onClick={() => setOverview(value => !value)}>{overview ? 'ย่อรายการ' : 'ดูขั้นตอนทั้งหมด'} · {completedSteps.length}/{activity.steps?.length ?? 0}</button>
         <div className={`medication-step-list ${overview ? 'expanded' : ''}`} aria-label="ลำดับเตรียมยา">
           {activity.steps?.map((step, index) => {
