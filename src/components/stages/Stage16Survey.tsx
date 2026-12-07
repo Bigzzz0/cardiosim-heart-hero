@@ -190,7 +190,7 @@ export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onResta
                       <p className="text-xs sm:text-sm text-[#173d5c] mb-3 font-bold leading-relaxed">
                         {item.text}
                       </p>
-                      <div className="grid grid-cols-5 gap-2 max-w-lg">
+                      <div className="grid grid-cols-5 gap-1.5 sm:gap-2 max-w-lg">
                         {SURVEY_SCALE_OPTIONS.map((opt) => {
                           const isSelected = currentScore === opt.score;
                           return (
@@ -199,7 +199,7 @@ export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onResta
                               type="button"
                               onClick={() => handleSetRating(item.id, opt.score)}
                               aria-pressed={isSelected}
-                              className={`py-2 px-1.5 rounded-xl transition-all border-2 flex flex-col items-center justify-center gap-0.5 ${
+                              className={`min-h-[48px] py-2 px-1 sm:px-1.5 rounded-xl transition-all border-2 flex flex-col items-center justify-center gap-0.5 ${
                                 isSelected
                                   ? 'bg-[#216c99] text-white border-[#154b6e] shadow-[0_2px_0_#154b6e]'
                                   : 'bg-[#fffdf5] text-[#2e5975] border-[#b6d4e5] shadow-[0_2px_0_#c6dce8] hover:border-[#6ea9cf]'
@@ -248,7 +248,7 @@ export const Stage16Survey: React.FC<Stage16SurveyProps> = ({ telemetry, onResta
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#d9e8f1]">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-[#d9e8f1]">
             <button
               type="button"
               onClick={onRestart}

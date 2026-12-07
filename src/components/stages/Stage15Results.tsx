@@ -1,11 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { Award, ChevronRight, TrendingUp, Trophy, Star, Printer, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  Award,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  Clock,
+  HelpCircle,
+  Info,
+  Printer,
+  RotateCcw,
+  ShieldCheck,
+  Star,
+  TrendingUp,
+  Trophy,
+} from 'lucide-react';
 import { calculateHakeGain } from '../../services/researchExporter';
-import { StudentProfile, NCJMMCompetencyScore, GameTelemetry } from '../../types/game';
+import { GameTelemetry, NCJMMCompetencyScore, StudentProfile } from '../../types/game';
+import { buildResultsSummary } from '../../data/resultsSummary';
 import { CertificateModal } from '../common/CertificateModal';
 import { AnimatedCounter } from '../ui/AnimatedCounter';
 import { AnimatedNurse2 } from '../../game/components/AnimatedNurse2';
-import { ASSETS } from '../../constants/assets';
 import '../ui/supplied-documents.css';
 import confetti from 'canvas-confetti';
 
@@ -67,11 +82,13 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
   preScore,
   postScore,
   telemetry,
-  onProceedToSurvey
+  onProceedToSurvey,
 }) => {
   const [showCertificate, setShowCertificate] = useState(false);
   const gain = calculateHakeGain(preScore, postScore);
   const scoreDiff = postScore - preScore;
+  const gameResult = telemetry?.gameResult;
+  const summary = buildResultsSummary(gameResult);
 
   // Dynamic NCJMM 6-Dimensional Competency Scores derived from simulation & test telemetry
   const competencies = computeDynamicCompetencies(preScore, postScore, telemetry);
@@ -100,7 +117,7 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
         origin: { x: 0.9, y: 0.72 },
       });
     } catch {
-      // ignore
+      // ignore in headless/no-canvas environments
     }
     return () => {
       try {
@@ -123,7 +140,7 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
   ];
 
   const getCoordinates = (index: number, val: number) => {
-    const angle = (Math.PI * 2 / 6) * index - Math.PI / 2;
+    const angle = ((Math.PI * 2) / 6) * index - Math.PI / 2;
     const r = (val / 100) * maxR;
     const x = center + r * Math.cos(angle);
     const y = center + r * Math.sin(angle);
@@ -137,13 +154,10 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
     })
     .join(' ');
 
-  const milestones = [
-    'ทักษะการซักประวัติและรับเวร ISBAR',
-    'ทักษะการตรวจร่างกายและฟังเสียงปอด Crepitation',
-    'การบริหารยาขับปัสสาวะและความปลอดภัย 6 Rights',
-    'การคำนวณสมดุลสารน้ำ Intake/Output (-200 mL)',
-    'การแก้ไขภาวะวิกฤตน้ำท่วมปอดและ SVT ฉุกเฉิน'
-  ];
+  const badgeValue = summary.hasGameResult
+    ? `${summary.completedStepsCount}/${summary.totalStepsCount}`
+    : `${postScore}/10`;
+  const badgeCaption = summary.hasGameResult ? 'ขั้นที่บันทึกแล้ว' : 'คะแนน Post-test';
 
   return (
     <div className="supplied-quiz max-w-4xl mx-auto p-4 py-6">
@@ -160,8 +174,8 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
                   className="w-full h-full"
                 />
               </div>
-              <span className=" -mt-3 px-4 py-1 rounded-full bg-[#edbd6d] border-2 border-[#3f4b53] text-[#173d5c] text-xs font-extrabold shadow-[0_3px_0_#9b7638]">
-                RANK S · 100% CLEAR
+              <span className="-mt-3 px-4 py-1 rounded-full bg-[#edbd6d] border-2 border-[#3f4b53] text-[#173d5c] text-xs font-extrabold shadow-[0_3px_0_#9b7638]">
+                {badgeCaption} · {badgeValue}
               </span>
             </div>
           </div>
@@ -169,15 +183,18 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
           <div className="md:col-span-8 text-center md:text-left">
             <div className="inline-flex items-center gap-2 bg-[#fff6dd] text-[#7a5414] border-2 border-[#edbd6d] px-3.5 py-1 rounded-full text-xs font-extrabold mb-3">
               <Trophy className="w-4 h-4 text-[#c4831b]" />
-              <span>MISSION COMPLETED · เสร็จสิ้นภารกิจ</span>
+              <span>
+                {summary.caseCode} · {summary.statusBadgeText}
+              </span>
             </div>
 
             <h2 className="text-2xl sm:text-4xl font-extrabold text-[#173d5c] tracking-tight">
-              ขอแสดงความยินดี! คุณคือ{' '}
+              สรุปผลการฝึกสถานการณ์{' '}
               <span className="text-[#e63e88]">Nurse Hero</span>
             </h2>
-            <p className="text-sm text-[#496b84] mt-2 leading-relaxed">
-              คุณผ่านการจำลองสถานการณ์การดูแลผู้ป่วยโรคหัวใจครบทุกขั้นตอน และบรรลุเป้าหมายการเรียนรู้ทางการพยาบาล
+            <p className="text-sm font-bold text-[#173d5c] mt-2">{summary.caseTitle}</p>
+            <p className="text-xs text-[#496b84] mt-1 leading-relaxed">
+              {summary.clinicalStatusNote}
             </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center md:justify-start gap-3">
@@ -190,16 +207,24 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
                 <span>รับใบประกาศนียบัตร (Nurse Hero Certificate)</span>
               </button>
             </div>
+            <p className="text-[11px] text-[#5b7b91] mt-2">
+              ตัวอย่างใบประกาศนียบัตรสำหรับทดลองพิมพ์ (เกณฑ์การผ่านอย่างเป็นทางการรอทีมผู้เชี่ยวชาญยืนยัน)
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Stat Plaques & Skill Hexagon Clipboard */}
+      {/* Stat Plaques, Real Telemetry & Skill Hexagon Clipboard */}
       <div className="quiz-paper p-6 sm:p-8 mb-6 mt-4">
-        <h3 className="text-base font-extrabold text-[#173d5c] mb-4 flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-[#216c99]" />
-          <span>ผลสัมฤทธิ์ทางการเรียนรู้ (Learning Gain Evaluation)</span>
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 className="text-base font-extrabold text-[#173d5c] flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-[#216c99]" />
+            <span>ผลสัมฤทธิ์ทางการเรียนรู้ (Pre-test / Post-test)</span>
+          </h3>
+          <span className="text-[11px] px-2.5 py-1 rounded-full bg-[#edf7fc] text-[#2e5975] font-bold border border-[#b6d4e5]">
+            เฉลยข้อสอบ 20 ข้ออยู่ระหว่างรอผู้เชี่ยวชาญรับรอง
+          </span>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <div className="bg-[#f2f9fd] p-4 rounded-2xl border-2 border-[#9ecbe2] shadow-[0_3px_0_#b2d2e5] text-center">
@@ -216,11 +241,21 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
               <AnimatedCounter value={postScore} durationMs={1000} />{' '}
               <span className="text-sm text-[#4e8f71] font-bold">/ 10</span>
             </p>
-            {scoreDiff > 0 && (
-              <span className="text-xs text-[#1f6c4a] font-mono font-extrabold">
-                +{scoreDiff} คะแนน ({Math.round((scoreDiff / 10) * 100)}%)
-              </span>
-            )}
+            <span
+              className={`text-xs font-mono font-extrabold ${
+                scoreDiff > 0
+                  ? 'text-[#1f6c4a]'
+                  : scoreDiff < 0
+                    ? 'text-[#b45309]'
+                    : 'text-[#5b7b91]'
+              }`}
+            >
+              {scoreDiff > 0
+                ? `+${scoreDiff} คะแนน (+${Math.round((scoreDiff / 10) * 100)}%)`
+                : scoreDiff < 0
+                  ? `${scoreDiff} คะแนน`
+                  : 'คงที่ (0 คะแนน)'}
+            </span>
           </div>
 
           <div className="bg-[#fff8e4] p-4 rounded-2xl border-2 border-[#e3b96d] shadow-[0_3px_0_#d7b272] text-center">
@@ -232,6 +267,91 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
               {gain >= 0.7 ? 'ระดับสูง (High Gain)' : gain >= 0.3 ? 'ระดับปานกลาง (Medium Gain)' : 'ระดับเริ่มต้น'}
             </span>
           </div>
+        </div>
+
+        {/* Real Simulation Session Metrics */}
+        <div className="border-2 border-[#9ecbe2] rounded-2xl p-5 bg-[#f4fafe] mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <span className="text-xs font-extrabold text-[#216c99] uppercase tracking-wider">
+                SIMULATION TELEMETRY · {summary.caseCode}
+              </span>
+              <h4 className="text-sm sm:text-base font-extrabold text-[#173d5c]">
+                บันทึกผลการปฏิบัติในห้องผู้ป่วยจำลอง
+              </h4>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-extrabold ${
+                summary.isUnscored || !summary.hasGameResult
+                  ? 'bg-[#fff6dd] border-[#edbd6d] text-[#7a5414]'
+                  : 'bg-[#e5f5ec] border-[#7eb79c] text-[#1f6c4a]'
+              }`}
+            >
+              {!summary.hasGameResult
+                ? 'ยังไม่มีผลจากห้องผู้ป่วย'
+                : summary.isUnscored
+                  ? 'รอบฝึก · ไม่คิดคะแนน'
+                  : `คะแนนเดโม: ${gameResult?.demoScore ?? '—'}/100`}
+            </span>
+          </div>
+
+          {summary.hasGameResult && gameResult ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="bg-[#fffdf5] p-3.5 rounded-2xl border-2 border-[#b6d4e5]">
+                <div className="flex items-center gap-1.5 text-[#4a6c85] text-xs font-bold mb-1">
+                  <Clock className="w-3.5 h-3.5 text-[#216c99]" />
+                  <span>เวลาที่ใช้ในเกม</span>
+                </div>
+                <p className="text-lg font-extrabold font-mono text-[#173d5c]">
+                  {summary.durationLabel}
+                </p>
+              </div>
+
+              <div className="bg-[#fffdf5] p-3.5 rounded-2xl border-2 border-[#b6d4e5]">
+                <div className="flex items-center gap-1.5 text-[#4a6c85] text-xs font-bold mb-1">
+                  <RotateCcw className="w-3.5 h-3.5 text-[#216c99]" />
+                  <span>จำนวนครั้งที่ลอง</span>
+                </div>
+                <p className="text-lg font-extrabold font-mono text-[#173d5c]">
+                  {gameResult.attempts} <span className="text-xs font-normal text-[#5b7b91]">ครั้ง</span>
+                </p>
+              </div>
+
+              <div className="bg-[#fffdf5] p-3.5 rounded-2xl border-2 border-[#b6d4e5]">
+                <div className="flex items-center gap-1.5 text-[#4a6c85] text-xs font-bold mb-1">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#c4831b]" />
+                  <span>ตอบผิด / คำใบ้</span>
+                </div>
+                <p className="text-lg font-extrabold font-mono text-[#173d5c]">
+                  {gameResult.mistakes}{' '}
+                  <span className="text-xs font-normal text-[#7f9cb0]">/</span>{' '}
+                  <span className="inline-flex items-center gap-0.5 text-[#2e5975]">
+                    {gameResult.hints}
+                    <HelpCircle className="w-3 h-3 text-[#7f9cb0]" />
+                  </span>
+                </p>
+              </div>
+
+              <div className="bg-[#fffdf5] p-3.5 rounded-2xl border-2 border-[#b6d4e5]">
+                <div className="flex items-center gap-1.5 text-[#4a6c85] text-xs font-bold mb-1">
+                  <ClipboardCheck className="w-3.5 h-3.5 text-[#1f6c4a]" />
+                  <span>บันทึกใน Chart</span>
+                </div>
+                <p className="text-lg font-extrabold font-mono text-[#173d5c]">
+                  {gameResult.findings.length}{' '}
+                  <span className="text-xs font-normal text-[#5b7b91]">รายการ</span>
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 rounded-2xl bg-[#fffdf5] border-2 border-[#b6d4e5] text-xs text-[#2e5975] flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-[#216c99] shrink-0 mt-0.5" />
+              <span>
+                ไม่พบบันทึกผลจากการเล่นในห้องผู้ป่วยจำลองสำหรับรอบนี้ (อาจเกิดจากการเปิดหน้าสรุปโดยตรง)
+                — ระบบจะบันทึกเฉพาะคะแนน Pre-test, Post-test และแบบประเมินความพึงพอใจโดยไม่สร้างคะแนนจำลองปลอม
+              </span>
+            </div>
+          )}
         </div>
 
         {/* NCJMM 6-Dimensional Skill Hexagon */}
@@ -254,12 +374,14 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             {/* SVG Skill Hexagon (7 cols) */}
             <div className="md:col-span-7 flex justify-center">
-              <svg width="300" height="300" viewBox="0 0 300 300" className="overflow-visible">
+              <svg width="300" height="300" viewBox="0 0 300 300" className="overflow-visible max-w-full">
                 {[0.25, 0.5, 0.75, 1.0].map((step, sIdx) => {
-                  const pts = axes.map((_, i) => {
-                    const { x, y } = getCoordinates(i, step * 100);
-                    return `${x},${y}`;
-                  }).join(' ');
+                  const pts = axes
+                    .map((_, i) => {
+                      const { x, y } = getCoordinates(i, step * 100);
+                      return `${x},${y}`;
+                    })
+                    .join(' ');
                   return (
                     <polygon
                       key={sIdx}
@@ -352,26 +474,41 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
           </div>
         </div>
 
-        {/* Unlocked Clinical Badges */}
+        {/* Case-Specific Milestones List */}
         <h4 className="text-xs font-extrabold text-[#216c99] uppercase tracking-wider mb-3 flex items-center gap-1.5">
           <Award className="w-4 h-4 text-[#c4831b]" />
-          <span>เหรียญทักษะคลินิกที่ปลดล็อก (Unlocked Clinical Badges)</span>
+          <span>ขั้นตอนการฝึกที่บันทึกไว้ ({summary.caseCode})</span>
         </h4>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {milestones.map(label => (
+          {summary.milestones.map((milestone) => (
             <div
-              key={label}
-              className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#f5fbff] border-2 border-[#b6d4e5]"
+              key={milestone.id}
+              className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 p-3.5 rounded-2xl bg-[#f5fbff] border-2 border-[#b6d4e5]"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-full bg-[#fff5d9] border border-[#edbd6d] flex items-center justify-center shrink-0">
-                  <Star className="w-3.5 h-3.5 text-[#c4831b] fill-[#edbd6d]" />
+              <div className="flex items-start gap-2.5 min-w-0">
+                {milestone.completed ? (
+                  <CheckCircle2 className="w-4 h-4 text-[#1f6c4a] shrink-0 mt-0.5" />
+                ) : (
+                  <Star className="w-4 h-4 text-[#c4831b] shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <p className="text-xs sm:text-sm text-[#173d5c] font-bold leading-snug">
+                    {milestone.title}
+                  </p>
+                  <p className="text-[11px] text-[#4a6c85] mt-0.5 leading-snug">
+                    {milestone.detail}
+                  </p>
                 </div>
-                <span className="text-xs sm:text-sm text-[#173d5c] font-bold leading-snug">{label}</span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#e5f5ec] border border-[#7eb79c] text-[#1f6c4a] text-[11px] font-extrabold shrink-0">
-                ผ่านเกณฑ์
+              <span
+                className={`px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold shrink-0 self-start ${
+                  milestone.completed
+                    ? 'bg-[#e5f5ec] border-[#7eb79c] text-[#1f6c4a]'
+                    : 'bg-[#fff6dd] border-[#edbd6d] text-[#7a5414]'
+                }`}
+              >
+                {milestone.badgeText}
               </span>
             </div>
           ))}
@@ -395,7 +532,7 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
           onClick={() => onProceedToSurvey()}
           className="game-action-btn game-action-btn--primary w-full max-w-md"
         >
-          <span>ทำแบบประเมินความพึงพอใจ & ส่งออกข้อมูลวิจัย</span>
+          <span>ทำแบบประเมินความพึงพอใจ 10 ข้อ & ส่งออกข้อมูลวิจัย</span>
           <ChevronRight className="w-5 h-5" />
         </button>
       </div>
