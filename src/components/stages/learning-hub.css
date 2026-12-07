@@ -985,3 +985,25 @@
     transition: none;
   }
 }
+
+@media (min-width: 960px) {
+  .knowledge-next {
+    position: sticky;
+    bottom: 10px;
+    z-index: 20;
+  }
+}
+
+@media (min-width: 960px) and (max-height: 820px) {
+  .learning-hub-stage {
+    padding: 8px 20px 18px;
+  }
+
+  .knowledge-sheet {
+    padding: 14px 18px;
+  }
+
+  .knowledge-next {
+    padding: 10px 16px;
+  }
+}

@@ -70,7 +70,7 @@ export const Header: React.FC<HeaderProps> = ({
   const activeStepIdx = STAGE_STEPS.findIndex(item => item.stage === currentStage);
 
   return (
-    <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-1 pointer-events-none">
+    <header className="relative z-40 px-3 sm:px-6 pt-2.5 pb-1 pointer-events-none">
       <div className="max-w-[1260px] mx-auto flex items-center justify-between gap-3">
         {/* Left HUD Pill: Brand + Current Quest */}
         <div

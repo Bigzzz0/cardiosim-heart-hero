@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Award, ChevronRight, TrendingUp, Trophy, Star, Printer, ShieldCheck } from 'lucide-react';
 import { calculateHakeGain } from '../../services/researchExporter';
-import { StudentProfile, NCJMMCompetencyScore } from '../../types/game';
+import { StudentProfile, NCJMMCompetencyScore, GameTelemetry } from '../../types/game';
 import { CertificateModal } from '../common/CertificateModal';
 import { AnimatedCounter } from '../ui/AnimatedCounter';
 import { AnimatedNurse2 } from '../../game/components/AnimatedNurse2';
@@ -13,28 +13,77 @@ interface Stage15ResultsProps {
   student: StudentProfile;
   preScore: number;
   postScore: number;
+  telemetry?: GameTelemetry;
   onProceedToSurvey: () => void;
+}
+
+function computeDynamicCompetencies(
+  preScore: number,
+  postScore: number,
+  telemetry?: GameTelemetry,
+): NCJMMCompetencyScore {
+  const clamp = (val: number) => Math.max(45, Math.min(100, Math.round(val)));
+  const testScorePct = postScore * 10;
+  const game = telemetry?.gameResult;
+
+  if (!game) {
+    const errs =
+      (telemetry?.prioritizationErrors ?? 0) +
+      (telemetry?.medicationErrors ?? 0) +
+      (telemetry?.ioErrors ?? 0);
+    const cuesFound = telemetry?.discoveredHotspots?.length ?? 0;
+    const base = clamp(testScorePct - errs * 4);
+    return {
+      recognizeCues: clamp(base * 0.7 + (cuesFound > 0 ? 30 : 22)),
+      analyzeCues: clamp(base - (telemetry?.prioritizationErrors ?? 0) * 5),
+      prioritizeHypotheses: clamp(base - (telemetry?.prioritizationErrors ?? 0) * 6),
+      generateSolutions: clamp(base * 0.55 + testScorePct * 0.45),
+      takeAction: clamp(base - (telemetry?.medicationErrors ?? 0) * 5 - (telemetry?.ioErrors ?? 0) * 5),
+      evaluateOutcomes: clamp((postScore >= preScore ? testScorePct : base) * 0.6 + base * 0.4),
+    };
+  }
+
+  const perfBase = game.demoScore ?? Math.max(60, 100 - game.mistakes * 6);
+  const findingBonus = Math.min(100, game.findings.length >= 8 ? 100 : 65 + game.findings.length * 4);
+  const recognizeCues = clamp(findingBonus * 0.45 + perfBase * 0.55 - game.hints * 2);
+  const analyzeCues = clamp(perfBase * 0.65 + testScorePct * 0.35 - game.mistakes * 2);
+  const prioritizeHypotheses = clamp(perfBase - game.mistakes * 4);
+  const generateSolutions = clamp(perfBase * 0.55 + testScorePct * 0.45 - game.hints * 2);
+  const takeAction = clamp(perfBase - game.mistakes * 3);
+  const evaluateOutcomes = clamp(testScorePct * 0.5 + perfBase * 0.5);
+
+  return {
+    recognizeCues,
+    analyzeCues,
+    prioritizeHypotheses,
+    generateSolutions,
+    takeAction,
+    evaluateOutcomes,
+  };
 }
 
 export const Stage15Results: React.FC<Stage15ResultsProps> = ({
   student,
   preScore,
   postScore,
+  telemetry,
   onProceedToSurvey
 }) => {
   const [showCertificate, setShowCertificate] = useState(false);
   const gain = calculateHakeGain(preScore, postScore);
   const scoreDiff = postScore - preScore;
 
-  // NCJMM 6-Dimensional Competency Scores (Scored out of 100)
-  const competencies: NCJMMCompetencyScore = {
-    recognizeCues: 95,
-    analyzeCues: 90,
-    prioritizeHypotheses: 85,
-    generateSolutions: 90,
-    takeAction: 95,
-    evaluateOutcomes: 90
-  };
+  // Dynamic NCJMM 6-Dimensional Competency Scores derived from simulation & test telemetry
+  const competencies = computeDynamicCompetencies(preScore, postScore, telemetry);
+  const overallNcjmm = (
+    (competencies.recognizeCues +
+      competencies.analyzeCues +
+      competencies.prioritizeHypotheses +
+      competencies.generateSolutions +
+      competencies.takeAction +
+      competencies.evaluateOutcomes) /
+    6
+  ).toFixed(1);
 
   useEffect(() => {
     try {
@@ -198,7 +247,7 @@ export const Stage15Results: React.FC<Stage15ResultsProps> = ({
             </div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e5f5ec] border border-[#7eb79c] text-[#1f6c4a] text-xs font-extrabold">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Overall Score: 90.8%
+              Overall Score: {overallNcjmm}%
             </span>
           </div>
 

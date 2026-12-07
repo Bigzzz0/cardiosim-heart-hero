@@ -338,6 +338,7 @@ export const App: React.FC = () => {
             student={student}
             preScore={telemetry.preTestScore}
             postScore={telemetry.postTestScore}
+            telemetry={telemetry}
             onProceedToSurvey={handleProceedToSurvey}
           />
         )}

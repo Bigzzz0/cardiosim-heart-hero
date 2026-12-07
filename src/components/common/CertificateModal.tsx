@@ -3,6 +3,7 @@ import { Award, Printer, X, Edit3 } from 'lucide-react';
 import { StudentProfile } from '../../types/game';
 import { ASSETS } from '../../constants/assets';
 import '../ui/supplied-documents.css';
+import confetti from 'canvas-confetti';
 
 interface CertificateModalProps {
   isOpen: boolean;
@@ -29,6 +30,11 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      try {
+        confetti.reset();
+      } catch {
+        // ignore
+      }
       setEditableStudent({
         studentId: student.studentId || DEFAULT_STUDENT.studentId,
         name: student.name || DEFAULT_STUDENT.name,
@@ -36,6 +42,15 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
       });
     }
   }, [isOpen, student]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -122,6 +137,14 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={handlePrint}
+              className="px-3.5 py-2 rounded-full border-2 border-[#166534] bg-[#dcfce7] text-[#14532d] text-xs font-extrabold hover:bg-[#bbf7d0] transition-colors flex items-center gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              พิมพ์ / PDF
+            </button>
+            <button
+              type="button"
               onClick={() => setIsEditing(!isEditing)}
               className="px-3.5 py-2 rounded-full border-2 border-[#7eb7d0] bg-[#edf7fc] text-[#173d5c] text-xs font-extrabold hover:bg-[#dff1fc] transition-colors flex items-center gap-1.5"
             >
@@ -131,6 +154,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              aria-label="ปิดหน้าต่าง"
               className="w-9 h-9 rounded-full border-2 border-[#3f4b53] bg-[#fffdf5] text-[#2e5975] hover:bg-[#edf7fc] flex items-center justify-center transition-colors"
               title="ปิดหน้าต่าง"
             >
@@ -205,7 +229,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             />
 
             {/* Content Container (Layered to match official certificate PDF) */}
-            <div className="relative z-10 w-full h-full flex flex-col justify-between px-16 py-12 select-none">
+            <div className="relative z-10 w-full h-full flex flex-col justify-between px-16 pt-10 pb-14 select-none">
               {/* Header Titles */}
               <div className="pt-4">
                 <h1
@@ -261,7 +285,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
               </div>
 
               {/* Signatures (Project Advisors matching official PDF) */}
-              <div className="pt-2 max-w-xl mx-auto w-full text-center">
+              <div className="pt-1 pb-2 max-w-xl mx-auto w-full text-center">
                 <div className="grid grid-cols-2 gap-8">
                   <p className="text-xs font-bold text-slate-900 leading-tight">
                     รองศาสตราจารย์ ดร.วาสนา รวยสูงเนิน
@@ -270,7 +294,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                     ผู้ช่วยศาสตราจารย์ ดร.มะลิวรรณ ศิลารัตน์
                   </p>
                 </div>
-                <p className="text-[11px] text-slate-700 font-medium mt-1.5">
+                <p className="mt-1 inline-block px-3 py-0.5 rounded-full bg-white/85 text-[11px] text-slate-800 font-bold shadow-sm">
                   อาจารย์ที่ปรึกษาโครงการ
                 </p>
               </div>

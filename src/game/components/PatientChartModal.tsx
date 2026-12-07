@@ -86,7 +86,7 @@ export function PatientChartModal({
           <AnimatedClinicProp kind="chart" className="chart-header-prop" />
         </div>
 
-        {entries.some((entry) => /edema|บวม/i.test(`${entry.title} ${entry.text}`)) && (
+        {entries.some((entry) => entry.section !== 'History' && /edema|บวม/i.test(`${entry.title} ${entry.text}`)) && (
           <div className="chart-edema-spotlight">
             <AnimatedClinicProp kind="edema" className="chart-edema-prop" />
             <div>

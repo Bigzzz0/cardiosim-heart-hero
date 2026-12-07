@@ -42,7 +42,8 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
   }
 
   const textOnly = decision.presentation === 'monitor-response';
-  return <div className={`matching-board ${decision.rows?.length || activity?.fields?.length ? 'has-order' : ''}`}>
+  const multiSlots = decision.slots.length >= 6;
+  return <div className={`matching-board ${decision.rows?.length || activity?.fields?.length ? 'has-order' : ''} ${multiSlots ? 'has-multi-slots' : ''}`}>
     {Boolean(decision.rows?.length || activity?.fields?.length) && <section className="decision-order" aria-label="คำสั่งแพทย์ช่วงฉุกเฉิน"><dl>{decision.rows?.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>{activity && <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>}</section>}
     <div className="panel-title">{textOnly ? 'จัดการ์ดข้อความลงกรอบ' : 'จัดบัตรลงแฟ้ม'} <span>{selections.length}/{decision.slots.length}</span></div>
     <div className="answer-slots">{decision.slots.map((slot, index) => {
