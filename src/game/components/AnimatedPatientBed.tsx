@@ -90,7 +90,7 @@ export function AnimatedPatientBed({
           </div>
         )}
       </div>
-      <svg viewBox="360 170 1245 845" className="patient-bed-svg" role="img" aria-label={`เตียงผู้ป่วยปรับระดับ ${label}`}>
+      <svg viewBox="360 170 1245 925" className="patient-bed-svg" role="img" aria-label={`เตียงผู้ป่วยปรับระดับ ${label}`}>
         {/* Static Lower Chassis, Wheels & Headboard */}
         <image href={pb.bedWheelLeft} x={450} y={784} width={93} height={155} />
         <image href={pb.bedWheelRight} x={1423} y={953} width={52} height={72} />
@@ -179,10 +179,15 @@ export function AnimatedPatientBed({
           </g>
         </g>
 
-        {/* Patient Blanket stays planted; Hands follow subtly */}
+        {/* Patient Blanket stays planted; Hands follow torso softly in lockstep */}
         <image href={pb.blanket} x={724} y={494} width={726} height={433} />
-        <g className="pb-breath-layer">
-          <image href={pb.handwear} x={705} y={371} width={297} height={249} />
+        <g
+          className="pb-torso-pivot"
+          style={{ transform: `rotate(${torsoDeg * 0.35}deg)`, transformOrigin: '821px 564.5px' }}
+        >
+          <g className="pb-breath-layer">
+            <image href={pb.handwear} x={705} y={371} width={297} height={249} />
+          </g>
         </g>
 
         <g

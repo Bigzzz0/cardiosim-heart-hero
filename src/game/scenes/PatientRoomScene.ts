@@ -16,8 +16,8 @@ export class PatientRoomScene extends Phaser.Scene {
   private patientChestBase = { x: 0, y: 0 };
   private patientHeadGroup?: Phaser.GameObjects.Container;
   private patientHeadBase = { x: 0, y: 0 };
-  private patientHandLayer?: Phaser.GameObjects.Image;
-  private patientHandBaseY = 0;
+  private patientHandGroup?: Phaser.GameObjects.Container;
+  private patientHandBase = { x: 0, y: 0 };
   private patientBlanketLayer?: Phaser.GameObjects.Image;
   private patientIridesLayers: Phaser.GameObjects.Image[] = [];
   private patientEyelashLayers: Array<{ img: Phaser.GameObjects.Image; baseScaleY: number }> = [];
@@ -137,9 +137,12 @@ export class PatientRoomScene extends Phaser.Scene {
       const mote = this.add.circle(bx, by, 2.2 + (i % 3) * 0.8, 0xfff8dc, 0.28).setDepth(3);
       this.dustMotes.push({ shape: mote, baseX: bx, baseY: by, speed: 0.45 + (i % 3) * 0.2, phase: i * 1.1 });
     }
+    // Extended lower hospital floor wash + bed base/caster completion so raw PSD bottom crop never leaves the bed cut off
+    this.add.rectangle(layout.background.x, layout.background.y + layout.background.height / 2 + 120, layout.background.width + 400, 260, 0xeef6fa).setDepth(0);
     const body = layout.patient;
     // Support layers share the patient's registration and stay above background window effects.
     if (assets.patientSupport) {
+      this.drawBedFloorCompletion();
       this.add.image(body.x, body.y, 'patient-bed').setDisplaySize(body.width, body.height).setDepth(5);
       this.add.image(body.x, body.y, 'patient-pillow').setDisplaySize(body.width, body.height).setDepth(5);
     }
@@ -294,16 +297,127 @@ export class PatientRoomScene extends Phaser.Scene {
       .setDisplaySize(blanketRect.w, blanketRect.h)
       .setDepth(5);
 
+    // Parent forearms + hands to the same sternum pivot (rx 810, ry 495) above the blanket so sleeves & torso move as one unit
+    const handContainer = this.add.container(chestPivot.x, chestPivot.y).setDepth(5);
     const handRect = toWorldCenter(705, 371, 297, 249);
-    this.patientHandLayer = this.add.image(handRect.x, handRect.y, 'pb-handwear')
-      .setDisplaySize(handRect.w, handRect.h)
-      .setDepth(5);
-    this.patientHandBaseY = handRect.y;
-    this.patientTintableParts.push(this.patientHandLayer);
+    const handImg = this.add.image(handRect.x - chestPivot.x, handRect.y - chestPivot.y, 'pb-handwear')
+      .setDisplaySize(handRect.w, handRect.h);
+    handContainer.add(handImg);
+    this.patientHandGroup = handContainer;
+    this.patientHandBase = { x: chestPivot.x, y: chestPivot.y };
+    this.patientTintableParts.push(handImg);
 
     this.patient?.setAlpha(0);
     this.criticalPatient?.setAlpha(0);
     this.patientRigActive = true;
+  }
+
+  /**
+   * Completes the lower caster wheel housing, footboard corner, and soft floor shadow
+   * just below the 1080p RML crop edge so the bed never ends in a flat cut.
+   */
+  private drawBedFloorCompletion() {
+    const p = (rx: number, ry: number) => suppliedPatientPoint({ x: rx * 2, y: ry * 2 });
+    const poly = (g: Phaser.GameObjects.Graphics, pts: Point[], fill?: { color: number; alpha: number }, stroke?: { width: number; color: number; alpha?: number }) => {
+      g.beginPath();
+      g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+      g.closePath();
+      if (fill) { g.fillStyle(fill.color, fill.alpha); g.fillPath(); }
+      if (stroke) { g.lineStyle(stroke.width, stroke.color, stroke.alpha ?? 1); g.strokePath(); }
+    };
+    const g = this.add.graphics().setDepth(4);
+
+    // Soft ambient floor shadows beneath left wheel, center caster, and footboard
+    const shRear = p(496, 944);
+    const shCenter = p(1055, 1102);
+    const shFoot = p(1360, 1103);
+    g.fillStyle(0x8aa4b8, 0.22);
+    g.fillEllipse(shRear.x, shRear.y, 72, 20);
+    g.fillEllipse(shCenter.x - 14, shCenter.y, 260, 34);
+    g.fillEllipse(shFoot.x, shFoot.y + 1, 130, 24);
+    g.fillStyle(0x6b8498, 0.24);
+    g.fillEllipse(shCenter.x + 8, shCenter.y + 1, 110, 16);
+    g.fillEllipse(shFoot.x - 12, shFoot.y + 1, 70, 14);
+
+    // Left cropped piece (RML ry 1079.3): sloped chassis beam (964..1018) joining round caster cover (1018..1108)
+    poly(g, [
+      p(963.5, 1078.5),
+      p(1108.5, 1078.5),
+      p(1103, 1091),
+      p(1089, 1101),
+      p(1067, 1105),
+      p(1042, 1103),
+      p(1022, 1095),
+      p(1002, 1095),
+      p(987, 1092),
+    ], { color: 0x79808d, alpha: 1 });
+
+    // Lighter metallic inner wheel hub disk continuing from rx 1018..1055
+    poly(g, [
+      p(1018, 1078.5),
+      p(1054, 1078.5),
+      p(1052, 1093),
+      p(1038, 1098),
+      p(1024, 1093),
+    ], { color: 0xa4aab3, alpha: 1 });
+
+    // Subtle dark caster tire edge tucked directly beneath the housing
+    const tire = p(1063, 1103);
+    g.fillStyle(0x4b5561, 1);
+    g.fillEllipse(tire.x, tire.y, 22, 8);
+    g.lineStyle(1.4, 0x262e35, 1);
+    g.strokeEllipse(tire.x, tire.y, 22, 8);
+
+    // Crisp outer contour lines matching left chassis slope & round wheel cover arc (without top seam stroke)
+    g.lineStyle(2.1, 0x262a2e, 1);
+    g.beginPath();
+    const lc = [p(964.5, 1079), p(987, 1092), p(1002, 1095), p(1022, 1095), p(1042, 1103), p(1067, 1105), p(1089, 1101), p(1103, 1091), p(1108, 1079)];
+    g.moveTo(lc[0].x, lc[0].y);
+    for (let i = 1; i < lc.length; i++) g.lineTo(lc[i].x, lc[i].y);
+    g.strokePath();
+
+    // Footboard cropped bottom tip (RML rx 1315..1393, ry 1079.3 -> rounded corner at ~1102)
+    // Left beveled grey trim (rx 1315..1352)
+    poly(g, [
+      p(1315, 1078.5),
+      p(1353, 1078.5),
+      p(1349, 1101),
+      p(1335, 1102),
+      p(1318, 1095),
+      p(1314.5, 1087),
+    ], { color: 0xb4c0cc, alpha: 1 });
+
+    // Right white side panel (rx 1352..1393)
+    poly(g, [
+      p(1352, 1078.5),
+      p(1393, 1078.5),
+      p(1382, 1097),
+      p(1372, 1102),
+      p(1349, 1101),
+    ], { color: 0xf8fafc, alpha: 1 });
+
+    // Diagonal blue stripe continuation matching #a6bdd7 slope (-0.60)
+    poly(g, [
+      p(1353, 1078.5),
+      p(1367, 1078.5),
+      p(1357, 1095),
+      p(1350, 1095),
+    ], { color: 0xa6bdd7, alpha: 0.96 });
+
+    // Inner seam line at ~rx 1352 fading near rounded corner + outer #32383e contour
+    g.lineStyle(1.4, 0x5c6b78, 0.75);
+    g.beginPath();
+    const seam0 = p(1352, 1079), seam1 = p(1349, 1098);
+    g.moveTo(seam0.x, seam0.y); g.lineTo(seam1.x, seam1.y);
+    g.strokePath();
+
+    g.lineStyle(2.1, 0x30363c, 1);
+    g.beginPath();
+    const fc = [p(1315.2, 1079), p(1314.5, 1087), p(1318, 1095), p(1335, 1102), p(1349, 1101), p(1372, 1102), p(1382, 1097), p(1392.8, 1079)];
+    g.moveTo(fc[0].x, fc[0].y);
+    for (let i = 1; i < fc.length; i++) g.lineTo(fc[i].x, fc[i].y);
+    g.strokePath();
   }
 
   /** Convert browser client coordinates into the active Phaser camera's world. */
@@ -354,15 +468,17 @@ export class PatientRoomScene extends Phaser.Scene {
     const kind = this.engine.mission.current.kind;
     const portrait = width <= 760;
     // Portrait uses a vertical bedside close-up; desktop keeps the patient,
-    // monitor and procedure board inside one camera frame.
+    // monitor and entire bed base/wheels inside one camera frame.
     const zoom = portrait
       ? height / 720
-      : Math.min(width / 1000, height / 720);
+      : kind === 'placement'
+        ? Math.min(width / 1000, height / 720)
+        : Math.min(width / 1140, height / 830);
     const frame = this.engine.config.presentation!.camera;
     const center = kind === 'placement' ? frame.procedureCenter : kind === 'transition' ? frame.transitionCenter : frame.center;
     const sideDockedDecision = kind === 'decision' && window.innerWidth >= 1120;
     const centerX = center.x + (sideDockedDecision ? 165 : 0);
-    let centerY = center.y;
+    let centerY = center.y + (!portrait && kind !== 'placement' ? 38 : 0);
     const appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35);
     const root = this.game.canvas.closest('.storybook-game');
     if (root && kind === 'interaction') {
@@ -740,27 +856,36 @@ export class PatientRoomScene extends Phaser.Scene {
     const responsePulse = this.engine.paused || this.reduceMotion ? 0 : Math.max(0, 1 - (time - this.patientResponseAt) / 360);
     if (this.patientRigActive) {
       for (const part of this.patientTintableParts) part.setTint(skinTint);
-      const liftRatio = Math.max(-0.35, breathing);
+      const smoothBreath = (Math.sin(breathPhase) + 0.22 * Math.sin(breathPhase * 2 - Math.PI / 2)) * 0.65;
+      const liftY = smoothBreath * 1.05 * severity;
+      const scaleDelta = (smoothBreath + 0.7) * 0.0045 * severity;
       if (this.patientChestGroup) {
         this.patientChestGroup.setPosition(
           this.patientChestBase.x,
-          this.patientChestBase.y - liftRatio * 1.45 * severity,
+          this.patientChestBase.y - liftY,
         );
         this.patientChestGroup.setScale(
-          1 + Math.max(0, breathing) * 0.005 * severity,
-          1 + Math.max(0, breathing) * 0.015 * severity,
+          1 + scaleDelta * 0.55,
+          1 + scaleDelta,
         );
       }
-      if (this.patientHandLayer) {
-        this.patientHandLayer.setY(this.patientHandBaseY - liftRatio * 0.65 * severity);
+      if (this.patientHandGroup) {
+        this.patientHandGroup.setPosition(
+          this.patientHandBase.x,
+          this.patientHandBase.y - liftY,
+        );
+        this.patientHandGroup.setScale(
+          1 + scaleDelta * 0.55,
+          1 + scaleDelta,
+        );
       }
       if (this.patientHeadGroup) {
-        const tremor = patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 0.85 : 0;
+        const tremor = patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 0.75 : 0;
         this.patientHeadGroup.setPosition(
           this.patientHeadBase.x + tremor,
-          this.patientHeadBase.y - liftRatio * 0.35 * severity + responsePulse * 1.4,
+          this.patientHeadBase.y - liftY * 0.35 + responsePulse * 1.4,
         );
-        this.patientHeadGroup.setRotation((breathing * 0.006 * severity) + responsePulse * 0.018);
+        this.patientHeadGroup.setRotation((smoothBreath * 0.0045 * severity) + responsePulse * 0.018);
       }
       const browLift = patient.condition === 'critical' ? -2.2 : patient.breathing !== 'normal' ? -0.9 : 0;
       const inCrisisExpression = patient.condition === 'critical' && patient.animation !== 'recovering';
