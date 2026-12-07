@@ -9,7 +9,7 @@ case02.version = 1;
 case02.title = 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ';
 case02.clinicalStatus = 'CASE 02 · รอบฝึก · อัปเดตการช่วยชีวิตตามคำตอบทีม';
 case02.gradable = false;
-case02.tools.push({ id: 'cpr', name: 'เริ่ม CPR', icon: 'hand', allowedTargets: ['chest'], duration: 950 });
+case02.tools.push({ id: 'cpr', name: 'เริ่ม CPR', icon: 'hand', allowedTargets: ['chest'], duration: 800 });
 case02.sources = ['Stage3ScenarioSelect.tsx · เรื่องย่อ Case 2', 'เนื้อหาSim.pdf · หน้า 23 และ 27–30 · คำยืนยันทีมผ่านแชต 18 พฤศจิกายน 2026', 'เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 14–17 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac'];
 case02.sources.push('เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 2–4 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac');
 case02.sources.push('เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 7–13 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac');

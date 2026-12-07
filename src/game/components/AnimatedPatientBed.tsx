@@ -70,9 +70,25 @@ export function AnimatedPatientBed({
 
   return (
     <div className={`patient-bed-rig breathing-${breathing} ${className}`.trim()}>
-      <div className="patient-bed-stage-head">
-        <span className="patient-bed-badge">HEAD ELEVATION · {angleTag}</span>
-        <b>{label}</b>
+      <div className="patient-bed-meta">
+        <div className="patient-bed-stage-head">
+          <span className="patient-bed-badge">{angleTag}</span>
+          <b>{label}</b>
+        </div>
+        {interactive && (
+          <div className="patient-bed-controls" role="group" aria-label="ทดลองปรับระดับหัวเตียง">
+            {(['low', 'semi_fowler', 'high_fowler'] as const).map(mode => (
+              <button
+                key={mode}
+                type="button"
+                className={activePosture === mode ? 'is-active' : ''}
+                onClick={() => choose(mode)}
+              >
+                {POSTURE_ANGLES[mode].label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <svg viewBox="360 170 1245 845" className="patient-bed-svg" role="img" aria-label={`เตียงผู้ป่วยปรับระดับ ${label}`}>
         {/* Static Lower Chassis, Wheels & Headboard */}
@@ -179,21 +195,6 @@ export function AnimatedPatientBed({
         <image href={pb.bedFootboard} x={1310} y={566} width={270} height={514} />
         <image href={pb.bedWheelCenter} x={964} y={944} width={150} height={136} />
       </svg>
-
-      {interactive && (
-        <div className="patient-bed-controls" role="group" aria-label="ทดลองปรับระดับหัวเตียง">
-          {(['low', 'semi_fowler', 'high_fowler'] as const).map(mode => (
-            <button
-              key={mode}
-              type="button"
-              className={activePosture === mode ? 'is-active' : ''}
-              onClick={() => choose(mode)}
-            >
-              {POSTURE_ANGLES[mode].label}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

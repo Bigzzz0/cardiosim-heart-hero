@@ -184,7 +184,10 @@ export class PatientRoomScene extends Phaser.Scene {
       if (this.engine.mission.current.kind === 'placement' && pointer.getDistance() < 12 && over.length === 0 && this.engine.ecg.selected) this.place(this.engine.ecg.selected, this.gamePointToWorld(pointer.x, pointer.y));
     });
     this.input.on('drag', (_pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container, x: number, y: number) => {
-      if (!this.engine.paused) object.setPosition(x, y).setDepth(15);
+      if (!this.engine.paused) {
+        object.setPosition(x, y);
+        this.leadLayer?.bringToTop(object);
+      }
     });
     this.input.on('dragend', (pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container) => {
       this.place(object.name, this.gamePointToWorld(pointer.x, pointer.y));
@@ -600,9 +603,9 @@ export class PatientRoomScene extends Phaser.Scene {
     objects.push(this.add.text(imageLayout.x + imageLayout.width + 8, imageLayout.y + 46, 'L', {fontSize:'15px',color:'#7b8c75'}));
     objects.push(this.add.text(boardLayout.x + 24, boardLayout.y + boardLayout.height - 68, 'LEAD TRAY', {fontFamily:'sans-serif',fontSize:'10px',fontStyle:'bold',color:'#60796c'}));
     objects.push(this.add.image(boardLayout.x + 66, boardLayout.y + boardLayout.height - 27, 'ecg-leads').setDisplaySize(50, 46));
-    this.ecgBoard = this.add.container(0, 0, objects).setDepth(4);
-    this.leadLayer = this.add.container(0, 0).setDepth(12);
-    this.leadWires = this.add.graphics().setDepth(5);
+    this.ecgBoard = this.add.container(0, 0, objects).setDepth(11);
+    this.leadLayer = this.add.container(0, 0).setDepth(13);
+    this.leadWires = this.add.graphics().setDepth(12);
     this.engine.ecg.targets.forEach((target, index) => {
       const placed = this.engine.ecg.placed.has(target.id);
       const tray = this.engine.config.ecg.layout.tray;

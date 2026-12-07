@@ -265,6 +265,19 @@
   }
 }
 
+@media (min-width: 1240px) {
+  .storybook-game .hud-emergency {
+    position: static !important;
+    order: 2;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    height: 42px !important;
+    padding: 4px 12px 4px 6px !important;
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 1023px) {
   .storybook-game .hud-utilities {
     top: 76px !important;
@@ -275,6 +288,10 @@
   .storybook-game .hud-status-group {
     display: none;
   }
+}
+
+.storybook-game .hud-case {
+  display: none !important;
 }
 
 .storybook-game .hud-utilities button {
@@ -2598,12 +2615,19 @@
   border-radius: 14px;
   border: 1.5px solid #8fc5e3;
   background: linear-gradient(135deg, #f3faff 0%, #e4f3fc 100%);
+  overflow: hidden;
 }
 
 .storybook-game .chart-edema-prop {
   width: 74px;
-  height: 60px;
+  height: 58px;
   flex: 0 0 74px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.storybook-game .chart-edema-prop .clinic-prop-svg {
+  overflow: hidden;
 }
 
 .storybook-game .chart-edema-spotlight strong {
@@ -2917,18 +2941,25 @@
 
 /* 5d. Articulated Patient Bed Elevation Simulator (patient_bed) */
 .storybook-game .surface-bed-strip {
-  margin: 2px 0 8px;
+  margin: 2px 0 6px;
 }
 
 .storybook-game .patient-bed-rig {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 7px 10px 8px;
-  border-radius: 14px;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 13px;
   border: 1.5px solid #96c5de;
   background: linear-gradient(180deg, #f5fbff 0%, #e7f4fc 100%);
   box-shadow: inset 0 0 0 1.5px #ffffff;
+}
+
+.storybook-game .patient-bed-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
 }
 
 .storybook-game .patient-bed-stage-head {
@@ -2955,9 +2986,34 @@
 
 .storybook-game .patient-bed-svg {
   width: 100%;
-  height: 112px;
+  height: 76px;
   display: block;
   overflow: visible;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .patient-bed-rig {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 12px;
+  }
+
+  .storybook-game .patient-bed-meta {
+    flex: 1 1 auto;
+    gap: 6px;
+  }
+
+  .storybook-game .patient-bed-stage-head {
+    justify-content: flex-start;
+  }
+
+  .storybook-game .patient-bed-svg {
+    width: 152px;
+    height: 82px;
+    flex: 0 0 152px;
+  }
 }
 
 .storybook-game .pb-backrest-hinge,
