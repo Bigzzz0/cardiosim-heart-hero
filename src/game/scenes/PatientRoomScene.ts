@@ -16,8 +16,6 @@ export class PatientRoomScene extends Phaser.Scene {
   private patientChestBase = { x: 0, y: 0 };
   private patientHeadGroup?: Phaser.GameObjects.Container;
   private patientHeadBase = { x: 0, y: 0 };
-  private patientHandGroup?: Phaser.GameObjects.Container;
-  private patientHandBase = { x: 0, y: 0 };
   private patientBlanketLayer?: Phaser.GameObjects.Image;
   private patientIridesLayers: Phaser.GameObjects.Image[] = [];
   private patientEyelashLayers: Array<{ img: Phaser.GameObjects.Image; baseScaleY: number }> = [];
@@ -216,6 +214,47 @@ export class PatientRoomScene extends Phaser.Scene {
   }
 
   /**
+   * Slices seamless sub-regions directly from the composite 'patient' artwork
+   * using RML alpha masks so chest, sleeves, hands, and neck share zero internal seams.
+   */
+  private extractFromPatient(
+    outKey: string,
+    masks: ReadonlyArray<{ texKey: string; rx: number; ry: number; rw: number; rh: number }>,
+  ): boolean {
+    if (this.textures.exists(outKey)) this.textures.remove(outKey);
+    const patientSrc = this.textures.get('patient')?.getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+    if (!patientSrc || !('width' in patientSrc) || !patientSrc.width || !patientSrc.height) return false;
+    const w = patientSrc.width;
+    const h = patientSrc.height;
+    const canvasTex = this.textures.createCanvas(outKey, w, h);
+    if (!canvasTex) return false;
+    const ctx = canvasTex.getContext();
+    ctx.clearRect(0, 0, w, h);
+    let drewMask = false;
+    for (const part of masks) {
+      const partSrc = this.textures.get(part.texKey)?.getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+      if (!partSrc) continue;
+      const dx = ((part.rx * 2 - suppliedPatientFrame.left) / suppliedPatientFrame.width) * w;
+      const dy = ((part.ry * 2 - suppliedPatientFrame.top) / suppliedPatientFrame.height) * h;
+      const dw = ((part.rw * 2) / suppliedPatientFrame.width) * w;
+      const dh = ((part.rh * 2) / suppliedPatientFrame.height) * h;
+      // Double-stamp mask alpha to keep crisp contour lines without dilating into background pillow pixels.
+      ctx.drawImage(partSrc, dx, dy, dw, dh);
+      ctx.drawImage(partSrc, dx, dy, dw, dh);
+      drewMask = true;
+    }
+    if (!drewMask) {
+      this.textures.remove(outKey);
+      return false;
+    }
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.drawImage(patientSrc, 0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    canvasTex.refresh();
+    return true;
+  }
+
+  /**
    * Build anatomical separated patient layers from RML coordinates (1920x1080 = 0.5x of 3840x2160 PSD)
    * so only the chest & forearms rise/expand gently on inhale while the bed, pillow, and head never rubber-squash together.
    */
@@ -234,23 +273,54 @@ export class PatientRoomScene extends Phaser.Scene {
         h: rh * rmlToWorld,
       };
     };
+    const patientLayout = this.engine.config.presentation!.patient;
 
-    // Chest group pivoted near lower sternum/diaphragm (rx 810, ry 495)
+    // 1) Blanket stays planted on the mattress behind torso & hands
+    const hasUnifiedBlanket = this.extractFromPatient('patient-unified-blanket', [
+      { texKey: 'pb-blanket', rx: 724, ry: 494, rw: 726, rh: 433 },
+    ]);
+    if (hasUnifiedBlanket) {
+      this.patientBlanketLayer = this.add.image(patientLayout.x, patientLayout.y, 'patient-unified-blanket')
+        .setDisplaySize(patientLayout.width, patientLayout.height)
+        .setDepth(5);
+    } else {
+      const blanketRect = toWorldCenter(724, 494, 726, 433);
+      this.patientBlanketLayer = this.add.image(blanketRect.x, blanketRect.y, 'pb-blanket')
+        .setDisplaySize(blanketRect.w, blanketRect.h)
+        .setDepth(5);
+    }
+
+    // 2) Chest + both arms + hands pivoted together at lower sternum (rx 810, ry 495)
     const chestPivot = suppliedPatientPoint({ x: 810 * 2, y: 495 * 2 });
     const chestContainer = this.add.container(chestPivot.x, chestPivot.y).setDepth(5);
-    const makeChestPart = (key: string, rx: number, ry: number, rw: number, rh: number, tintable = false) => {
-      const rect = toWorldCenter(rx, ry, rw, rh);
-      const img = this.add.image(rect.x - chestPivot.x, rect.y - chestPivot.y, key).setDisplaySize(rect.w, rect.h);
-      chestContainer.add(img);
-      if (tintable) this.patientTintableParts.push(img);
-      return img;
-    };
-    makeChestPart('pb-neck', 739, 316, 81, 76, true);
-    makeChestPart('pb-topwear', 704, 365, 246, 213, false);
+    const hasUnifiedTorso = this.extractFromPatient('patient-unified-torso', [
+      { texKey: 'pb-neck', rx: 739, ry: 316, rw: 81, rh: 76 },
+      { texKey: 'pb-topwear', rx: 704, ry: 365, rw: 246, rh: 213 },
+      { texKey: 'pb-handwear', rx: 705, ry: 371, rw: 297, rh: 249 },
+    ]);
+    if (hasUnifiedTorso) {
+      const torsoImg = this.add.image(
+        patientLayout.x - chestPivot.x,
+        patientLayout.y - chestPivot.y,
+        'patient-unified-torso',
+      ).setDisplaySize(patientLayout.width, patientLayout.height);
+      chestContainer.add(torsoImg);
+    } else {
+      const makeChestPart = (key: string, rx: number, ry: number, rw: number, rh: number, tintable = false) => {
+        const rect = toWorldCenter(rx, ry, rw, rh);
+        const img = this.add.image(rect.x - chestPivot.x, rect.y - chestPivot.y, key).setDisplaySize(rect.w, rect.h);
+        chestContainer.add(img);
+        if (tintable) this.patientTintableParts.push(img);
+        return img;
+      };
+      makeChestPart('pb-neck', 739, 316, 81, 76, true);
+      makeChestPart('pb-topwear', 704, 365, 246, 213, false);
+      makeChestPart('pb-handwear', 705, 371, 297, 249, false);
+    }
     this.patientChestGroup = chestContainer;
     this.patientChestBase = { x: chestPivot.x, y: chestPivot.y };
 
-    // Head group pivoted at neck joint (rx 776, ry 326) so it rests smoothly on the pillow
+    // 3) Head group pivoted at neck joint (rx 776, ry 326) above torso collar
     const headPivot = suppliedPatientPoint({ x: 776 * 2, y: 326 * 2 });
     const headContainer = this.add.container(headPivot.x, headPivot.y).setDepth(5);
     const makeHeadPart = (key: string, dx: number, dy: number, rw: number, rh: number, tintable = false) => {
@@ -290,22 +360,6 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     this.patientHeadGroup = headContainer;
     this.patientHeadBase = { x: headPivot.x, y: headPivot.y };
-
-    // Blanket stays planted over the bed without emergency color muddying
-    const blanketRect = toWorldCenter(724, 494, 726, 433);
-    this.patientBlanketLayer = this.add.image(blanketRect.x, blanketRect.y, 'pb-blanket')
-      .setDisplaySize(blanketRect.w, blanketRect.h)
-      .setDepth(5);
-
-    // Parent forearms + hands to the same sternum pivot (rx 810, ry 495) above the blanket so sleeves & torso move as one unit
-    const handContainer = this.add.container(chestPivot.x, chestPivot.y).setDepth(5);
-    const handRect = toWorldCenter(705, 371, 297, 249);
-    const handImg = this.add.image(handRect.x - chestPivot.x, handRect.y - chestPivot.y, 'pb-handwear')
-      .setDisplaySize(handRect.w, handRect.h);
-    handContainer.add(handImg);
-    this.patientHandGroup = handContainer;
-    this.patientHandBase = { x: chestPivot.x, y: chestPivot.y };
-    this.patientTintableParts.push(handImg);
 
     this.patient?.setAlpha(0);
     this.criticalPatient?.setAlpha(0);
@@ -865,16 +919,6 @@ export class PatientRoomScene extends Phaser.Scene {
           this.patientChestBase.y - liftY,
         );
         this.patientChestGroup.setScale(
-          1 + scaleDelta * 0.55,
-          1 + scaleDelta,
-        );
-      }
-      if (this.patientHandGroup) {
-        this.patientHandGroup.setPosition(
-          this.patientHandBase.x,
-          this.patientHandBase.y - liftY,
-        );
-        this.patientHandGroup.setScale(
           1 + scaleDelta * 0.55,
           1 + scaleDelta,
         );
