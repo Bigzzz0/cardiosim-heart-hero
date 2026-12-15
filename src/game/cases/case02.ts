@@ -60,22 +60,23 @@ case02.missions = case02.missions.map(mission => {
   };
   if (mission.id === 'DIAGNOSIS' || mission.id === 'NURSING_INTERVENTION') return carePlan(true).find(item => item.id === mission.id)!;
   if (mission.id === 'MEDICATION') return {
-    ...mission, dataStatus: 'demo-derived', gradable: false,
+    ...mission, dataStatus: 'demo-derived', gradable: true,
     description: 'อ่าน Doctor Order จากเอกสารเคส 2 แล้วเลือกผลข้างเคียงและการพยาบาลที่ต้องเฝ้าระวัง',
     hint: 'เปิดใบคำสั่งแพทย์และเลือกคำตอบทั้งสองช่องก่อนบันทึก',
     activity: mission.activity ? {
-      ...mission.activity, dataStatus: 'demo-derived', source: case02.sources[2], gradable: false, expectedResponses: undefined,
+      ...mission.activity, dataStatus: 'demo-derived', source: case02.sources[2], gradable: true, drugPhoto: 'amiodarone', eyebrow: 'CASE 02 · MEDICATION', expectedResponses: { 'side-effect':'หัวใจเต้นช้าและความดันโลหิตตก', monitoring:'Monitor EKG และเฝ้าระวัง Phlebitis' },
+      explanation: 'ทบทวนผลต่อชีพจร ความดันและการเฝ้าระวังบริเวณให้ยาอีกครั้ง',
       steps: [], allowMissingDataAcknowledgement: false,
       title: 'ทบทวนความปลอดภัยของยา',
-      notice: 'คำสั่งจากเอกสารสถานการณ์ที่ 2 หน้า 14–16 · รอบฝึกบันทึกคำตอบ',
+      notice: 'เคส 2 · ทบทวนคำสั่งยาจากสถานการณ์จำลอง',
       rows: [
         { label: 'O₂', value: 'Cannula 3 L/min เป้าหมาย SpO₂ ≥ 94%' },
-        { label: 'Doctor Order', value: 'Amiodarone 150 mg + D5W 100 mL IV drip over 1 hr then Amiodarone 900 mg + D5W 500 mL IV drip in 24 hr' },
-        { label: 'การติดตาม', value: 'Monitor V/S และ SpO₂ ทุก 2 ชั่วโมง · Strict I/O · Electrolyte TMR' },
+        { label: 'Doctor Order', value: 'Amiodarone 150 mg + D5W 100 mL IV drip over 1 hr' },
+        { label: 'การติดตาม', value: 'Monitor ECG และ V/S · Strict I/O' },
       ],
       fields: [
-        { id: 'side-effect', label: 'ผลข้างเคียงที่ต้องเฝ้าระวัง', placeholder: 'เลือกคำตอบ', type: 'select', assessmentMode: 'record-only', options: ['หัวใจเต้นช้าและความดันโลหิตตก', 'หัวใจเต้นเร็วและความดันโลหิตตก', 'ความดันโลหิตสูง', 'ปัสสาวะออกมากผิดปกติ'] },
-        { id: 'monitoring', label: 'การพยาบาลที่ต้องเฝ้าระวัง', placeholder: 'เลือกคำตอบ', type: 'select', assessmentMode: 'record-only', options: ['Monitor EKG และเฝ้าระวัง Phlebitis', 'ประเมิน bowel sound', 'ติดตามระดับน้ำตาลในเลือดและเฝ้าระวัง Infiltrate', 'เฝ้าระวัง K⁺ ต่ำ'] },
+        { id: 'side-effect', label: 'ผลข้างเคียงที่ต้องเฝ้าระวัง', placeholder: 'เลือกคำตอบ', type: 'select', options: ['หัวใจเต้นช้าและความดันโลหิตตก', 'หัวใจเต้นเร็วและความดันโลหิตตก', 'ความดันโลหิตสูง', 'ปัสสาวะออกมากผิดปกติ'] },
+        { id: 'monitoring', label: 'การพยาบาลที่ต้องเฝ้าระวัง', placeholder: 'เลือกคำตอบ', type: 'select', options: ['Monitor EKG และเฝ้าระวัง Phlebitis', 'ประเมิน bowel sound', 'ติดตามระดับน้ำตาลในเลือดและเฝ้าระวัง Infiltrate', 'เฝ้าระวัง K⁺ ต่ำ'] },
       ],
       success: 'บันทึกคำตอบรอบฝึกเรื่องความปลอดภัยของยาแล้ว',
     } : undefined,

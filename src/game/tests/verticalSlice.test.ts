@@ -87,7 +87,7 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   }
   assert.equal(game.mission.current.id,'MEDICATION');
   const attemptsBeforeMedication = game.score.data.attempts;
-  game.setResponse('drug','Furosemide (Lasix)'); game.setResponse('dose','10'); game.setResponse('route','IV slow push'); game.setResponse('side-effect','Hypotension'); game.setResponse('monitoring','BP, urine output, K⁺/Mg²⁺');
+  game.setResponse('drug','Furosemide (Lasix)'); game.setResponse('dose','10'); game.setResponse('route','IV stat'); game.setResponse('side-effect','Hypotension'); game.setResponse('monitoring','BP, urine output, K⁺');
   assert.equal(game.completeActivityStep('step_label_check'),false,'equipment steps must be completed in the configured order');
   assert.equal(game.confirmActivity(),false,'confirmation waits for all seven preparation steps');
   const prepSteps = verticalSlice.missions.find(mission=>mission.id==='MEDICATION')?.activity?.steps ?? [];
@@ -122,7 +122,7 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   game.setResponse('dose','40');
   assert.equal(game.canContinue,true); assert.equal(game.confirmActivity(),true,'the configured medication demo data can be confirmed');
   assert.equal(game.mission.current.id,'MEDICATION'); assert.equal(game.mission.decisionConfirmed,true);
-  assert.equal(game.score.data.attempts,attemptsBeforeMedication+14,'tool placement, withdrawal retries, preparation actions, and both confirmations are recorded');
+  assert.equal(game.score.data.attempts,attemptsBeforeMedication+11,'tool placement, withdrawal retries, preparation actions, and both confirmations are recorded');
   game.next(); assert.equal(game.mission.current.id,'IO_BALANCE');
   game.setResponse('intake-total','150'); game.setResponse('output-total','350'); game.setResponse('balance-total','-200');
   game.placeActivityItem('iv-intake','output'); game.placeActivityItem('oral-intake','intake'); game.placeActivityItem('urine-output','output'); game.choose('positive'); assert.equal(game.confirmDecision(),false,'I/O placement and totals are checked on Confirm');
@@ -141,7 +141,7 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   assert.equal(game.patient.state.condition, 'critical');
 
   game.selectTool('hand'); game.interact('chest');
-  assert.equal(game.score.data.mistakeCount, 11, 'ordered ABC actions can be retried after earlier practice errors');
+  assert.equal(game.score.data.mistakeCount, 8, 'ordered ABC actions can be retried after earlier practice errors');
   game.selectTool(null);
   for (const [target, duration] of [['head',950],['chest',950],['wrist',950]] as const) { game.selectTool('hand'); game.interact(target); game.update(duration); }
   game.next(); assert.equal(game.mission.current.id, 'ECG_PLACEMENT');

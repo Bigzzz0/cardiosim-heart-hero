@@ -216,6 +216,7 @@ export class CaseEngine {
     if (this.paused || this.mission.current.kind !== 'decision' || this.mission.decisionConfirmed || !activity?.steps?.length) return false;
     const next = activity.steps[this.activitySteps.length];
     if (!activity.steps.some(step => step.id === id)) return false;
+    if (this.activitySteps.includes(id)) return false;
     if (next?.id !== id) {
       this.score.attempt(false);
       this.feedback = { kind: 'error', text: `ลำดับยังไม่ตรง · ทำ “${next?.label ?? 'ขั้นถัดไป'}” ก่อน แล้วลองอีกครั้ง` };
@@ -225,13 +226,13 @@ export class CaseEngine {
     if (next.interaction?.kind === 'syringe-withdrawal') {
       const progress = this.activityStepProgress[id];
       if (!progress?.toolPlaced) {
-        this.score.attempt(false);
+        // Equipment practice only. The source does not establish a volume key.
         this.feedback = { kind: 'error', text: 'วาง Syringe ที่แอมพูลก่อน แล้วลากแกนดึงยา' };
         this.emit('WRONG_ACTION', this.feedback.text);
         return false;
       }
       if (Math.abs(progress.amount - next.interaction.targetAmount) > next.interaction.accuracyWindow) {
-        this.score.attempt(false);
+        // Equipment practice only. The source does not establish a volume key.
         this.feedback = { kind: 'error', text: `ปริมาณยังไม่ตรง Order · ปรับแกนให้อยู่ที่ ${next.interaction.targetAmount.toFixed(1)} ${next.interaction.unit} แล้วลองยืนยันอีกครั้ง` };
         this.emit('WRONG_ACTION', this.feedback.text);
         return false;
@@ -259,7 +260,6 @@ export class CaseEngine {
     const step = activity?.steps?.[this.activitySteps.length];
     if (step?.id !== stepId || step.interaction?.kind !== 'syringe-withdrawal') return false;
     if (targetId !== step.interaction.targetId) {
-      this.score.attempt(false);
       this.feedback = { kind: 'error', text: 'จุดวางไม่ตรง · วางปลายเข็มที่ ampoule แล้วลองใหม่' };
       this.emit('WRONG_ACTION', this.feedback.text);
       return false;

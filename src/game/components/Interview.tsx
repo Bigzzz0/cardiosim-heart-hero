@@ -5,7 +5,7 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   const questions = engine.config.findings.filter(f => f.interview);
   const asked = engine.chart.filter(f => f.interview);
   const [reading, setReading] = useState('');
-  const current = asked.find(q => q.id === reading) ?? asked.at(-1);
+  const current = asked.find(q => q.id === reading) ?? asked[asked.length - 1];
   const count = asked.filter(q => q.interview === 'relevant').length;
   const total = questions.filter(q => q.interview === 'relevant').length;
   if (!questions.length) return null;

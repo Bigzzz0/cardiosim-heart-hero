@@ -46,6 +46,7 @@ export interface ActivityItem { visual?: 'iv'|'drink'|'urine'; id: string; label
 export interface ActivityZone { id: string; label: string }
 export interface Decision { rows?: { label: string; value: string }[]; options: { id: string; label: string; detail: string; icon?: 'assessment' | 'position' | 'monitor' | 'medication' | 'care' | 'device' }[]; expected: string[]; ordered: boolean; explanation: string; success: string; slots?: DecisionSlot[]; answerMode?: 'select' | 'drag-slot'; presentation?: DecisionPresentation }
 export interface ActivityConfig {
+  drugPhoto?: 'lasix' | 'amiodarone';
   kind: 'matching' | 'fluid-balance' | 'medication' | 'text-response';
   presentation?: ActivityPresentation;
   steps?: ActivityStep[];

@@ -83,6 +83,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
     <details key={totalSteps > 0 ? (nextStep ? 'order-active' : 'order-done') : 'order-static'} className="medication-order-card supplied-order-document" open={totalSteps > 0 ? autoOpenOrder && Boolean(nextStep) : autoOpenOrder}><summary><DocumentArt kind="order" /><span>{totalSteps > 0 && !nextStep ? 'เปิด/ย่อ Doctor Order · ข้อมูลเดโม' : autoOpenOrder ? 'Doctor Order · ข้อมูลเดโม' : 'เปิด Doctor Order · ข้อมูลเดโม'}</span></summary>
       <div className="order-document-body">
+        {activity.drugPhoto && <img className="order-photo" src={'/assets/bedside-media/' + activity.drugPhoto + '.jpg'} alt={'ภาพบรรจุภัณฑ์ ' + activity.drugPhoto} style={{display:'block',width:120,height:100,objectFit:'contain',margin:'4px auto',borderRadius:12}} />}
         <div className="order-card-head"><FileText size={17} /><b>Doctor Order · ข้อมูลเดโม</b><span>VERIFY</span></div>
         {activity.rows?.map(row => <div className="activity-rows" key={row.label}><div><span>{row.label}</span><b>{row.value}</b></div></div>)}
       </div>
