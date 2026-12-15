@@ -1,3 +1,4 @@
+import {StageReport} from './course/StageReport';
 import React,{useState,useRef,useEffect} from 'react';
 import {Stage0Landing} from './components/stages/Stage0Landing';
 import {Stage2LearningHub} from './components/stages/Stage2LearningHub';
@@ -76,10 +77,10 @@ export function App(){
    return <Stage0Landing onResume={s=>{void commit(s)}} onStartGame={profile=>{void commit(start(profile))}}/>;
  }
  const {step,telemetry:t}=round;
- async function launch(key:string){
+ async function launch(key:string,retryStage?:number){
    try {
      await commit(round!);
-     if(!writeGameReturn({student:t.student,telemetry:t,roundId:round!.id}))throw Error();
+     if(!writeGameReturn({student:t.student,telemetry:t,roundId:round!.id,retryStage}))throw Error();
      location.assign('/game.html?case='+encodeURIComponent(key)+'&from=web');
    }catch{setStatus('error')}
  }
@@ -93,7 +94,8 @@ export function App(){
    {step==='lessons'&&<Stage2LearningHub selected={round.selectedLesson} reviewedLessons={round.reviewed} onChange={patch} onComplete={()=>finish()}/>}
    {step==='cases'&&<Stage3ScenarioSelect results={t.caseResults} studentId={runKey(round.id)} onSelectScenario={launch}/>}
    {(step==='before'||step==='after')&&<Confidence round={round} patch={patch} finish={finish}/>}
-   {!['pre','post','before','after','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
+   {step==='report'&&<section className="course-sheet report-sheet"><StageReport results={t.caseResults??{}}/><button className="primary-course" onClick={()=>finish()}>ไปแบบทดสอบหลังเรียน</button></section>}
+   {!['report','pre','post','before','after','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
    </main>
  </div>
 }

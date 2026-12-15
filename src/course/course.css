@@ -14,3 +14,9 @@
 .course-shell button:focus-visible{outline:3px solid #175ba5;outline-offset:3px}
 @media(max-width:900px){.trail-bar li:not(.here),.trail-bar ol:before{display:none}.trail-person{max-width:30vw}.trail-bar{gap:6px;min-height:62px}.trail-bar .here{padding:0 8px}.trail-bar .here span{font-size:12px}.trail-bar b{font-size:12px}}
 @media(max-width:430px){.trail-person strong{font-size:12px}.trail-person small{font-size:10px}.trail-bar li>svg{display:none}.trail-person{max-width:24vw}}
+
+.report-sheet{max-width:800px;width:94%;margin:30px auto}
+.stage-report h2{font-size:21px;font-weight:700}.stage-report h3{font-size:18px;font-weight:700;margin:18px 0 8px}.stage-report h3 span{color:#f6ab22}
+.stage-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed #b0d8f0}
+.stage-row small{display:block;color:#486c88}.stage-row b{margin-left:auto;color:#1b6195}.stage-row button{padding:6px 12px;flex:none}
+.stage-report{margin-bottom:18px}

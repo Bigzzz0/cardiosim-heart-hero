@@ -18,3 +18,18 @@ export function stageResults(end:Checkpoint):Pick<GameResult,'stages'|'starts'|'
  const stages=starts.map((entry,i)=>measure(entry,starts[i+1]??end));
  return {stages,starts,originalStages:stages};
 }
+export function retryStart(original:GameResult,stage:number):Checkpoint{
+ const entry=original.starts?.[stage-1];
+ if(!entry||entry.mission!==stageStarts[stage-1])throw Error('Missing checkpoint');
+ return {...structuredClone(entry),elapsed:0,practiceAnswers:[],score:{attempts:0,mistakeCount:0,hintCount:0,completionTime:null}};
+}
+export function replaceStage(original:GameResult,stage:number,end:Checkpoint,completedAt:string):GameResult{
+ if(!original.stages||original.stages.length!==7||end.mission!=='CASE_SUMMARY')throw Error('Incomplete attempt');
+ const result=measure(retryStart(original,stage),end);
+ const stages=original.stages.map(s=>s.stage===stage?result:s);
+ const sum=(key:'hints'|'mistakes'|'attempts'|'durationMs')=>stages.reduce((n,s)=>n+s[key],0);
+ const mistakes=sum('mistakes'),hints=sum('hints');
+ return {...original,completedAt,stages,mistakes,hints,attempts:sum('attempts'),durationMs:sum('durationMs'),
+  demoScore:penaltyScore(mistakes,hints),practiceAnswers:stages.flatMap(s=>s.practice),
+  originalStages:original.originalStages??original.stages,retries:[...(original.retries??[]),{...result,completedAt}]};
+}

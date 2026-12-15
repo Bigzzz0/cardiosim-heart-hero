@@ -56,7 +56,12 @@ export class CaseEngine {
     }
     this.bus.emit({ type, detail, at: this.elapsed, ...(interaction ? { interaction } : {}) }); this.refresh(); }
   private starts:Checkpoint[]=[];
+  retryStage?:number;
   private enter() {
+    // Stop before applying effects from the next stage. Stage 7 exits at the normal summary.
+    if(this.retryStage && this.mission.current.id===stageStarts[this.retryStage]){
+      this.mission.index=this.config.missions.length-1;
+    }
     this.tools.endDrag(); this.hints.reset(); this.feedback = { kind: 'info', text: this.mission.current.description };
     const effect = this.mission.current.onEnter;
     if (effect) {

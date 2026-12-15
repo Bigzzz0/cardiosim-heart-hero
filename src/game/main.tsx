@@ -1,3 +1,5 @@
+import {retryStart,replaceStage} from '../course/stages';
+import {backup,loadRound,saveRound,update,nextStep,runKey} from '../course/session';
 import {stageResults} from '../course/stages';
 import {storageOwner} from '../types/cardioGameBridge';
 import { skillMedals } from './rewards';
@@ -48,6 +50,15 @@ import { Interview } from './components/Interview';
 const activeCase = getGameCase(new URLSearchParams(location.search).get('case'));
 const launchedFromWeb = new URLSearchParams(location.search).get('from') === 'web';
 const app = new CaseEngine(activeCase);
+const launchInfo=launchedFromWeb?readGameReturn():null;
+const currentKey=activeCase.scenarios[0].id as 'case-01'|'case-02';
+const previous=launchInfo?.telemetry.caseResults?.[currentKey];
+const retry=launchInfo?.roundId && previous?.starts ? launchInfo.retryStage : undefined;
+if(retry && previous){
+  app.retryStage=retry;
+  const checkpoint=readCheckpoint(activeCase);
+  app.restore(checkpoint && checkpoint.mission!=='CASE_SUMMARY'?checkpoint:retryStart(previous,retry));
+}
 const sound = new AudioSystem();
 const debug = new URLSearchParams(location.search).get('debug') === 'true';
 function fmtTime(ms: number) { const seconds = Math.floor(ms / 1000); return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; }
@@ -351,7 +362,7 @@ function App() {
         if (navigator.vibrate) navigator.vibrate([160, 100, 160]);
       }
     });
-    const ticker = window.setInterval(() => { if (app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);
+    const ticker = window.setInterval(() => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);
     const onKeys = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { onCancel(); app.selectTool(null); setChartOpen(false); setPaused(false); }
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
@@ -532,6 +543,8 @@ function App() {
     if (!audioManuallyToggled.current && sound.muted) void toggleAudio(false);
   };
   const restarting = useRef(false);
+  const saving=useRef(Promise.resolve(true));
+  const [saveFailed,setSaveFailed]=useState(false);
   useEffect(() => {
     const save = () => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); };
     window.addEventListener('pagehide',save);
@@ -541,7 +554,7 @@ function App() {
   const resume = () => { const checkpoint = readCheckpoint(activeCase); if (checkpoint) app.restore(checkpoint); setResumeAvailable(false); };
   useEffect(() => {
     if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb) return;
-    const result: GameResult = {
+    let result: GameResult = {
       ...stageResults(app.checkpoint()),
       caseId: activeCase.scenarios[0]?.id ?? activeCase.id,
       medals: skillMedals(app.chart).filter(item => item.done).map(item => item.id),
@@ -558,14 +571,30 @@ function App() {
     };
     const bridge = readGameReturn();
     if (!bridge) return;
-    const combined = {...readResults(storageOwner(bridge),bridge.telemetry), [result.caseId]:result};
+    if(retry&&previous)result=replaceStage(previous,retry,app.checkpoint(),result.completedAt);
+    const owner=bridge.roundId?runKey(bridge.roundId):bridge.student.studentId;
+    const combined = {...readResults(owner,bridge.telemetry), [result.caseId]:result};
     if (average(results) === null && average(combined) !== null) setUnlocked(true);
     setResults(combined);
-    saveResults(storageOwner(bridge),combined);
-    writeGameReturn({ ...bridge, telemetry: { ...bridge.telemetry, gameResult:result, caseResults:combined } });
+    const telemetry={...bridge.telemetry,gameResult:result,caseResults:combined};
+    const write=async()=>{
+      if(bridge.roundId){
+        const saved=await loadRound(bridge.roundId);
+        if(!saved || saved.owner!==bridge.student.studentId)throw Error('Missing round');
+        const updated=update(saved,{telemetry:{...telemetry,totalTimeSeconds:saved.telemetry.totalTimeSeconds+app.elapsed/1000}});
+        updated.step=nextStep(updated);
+        try{await saveRound(updated)}catch(err){backup(updated);throw err}
+      }
+      saveResults(owner,combined);
+      if(retry){restarting.current=true;clearCheckpoint(activeCase.id)}
+      writeGameReturn({...bridge,retryStage:undefined,telemetry});
+      if(retry)window.location.replace('/?stage=RESULTS_DASHBOARD');
+    };
+    saving.current=write().then(()=>true,()=>{setSaveFailed(true);return false});
     try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* In-memory summary remains available. */ }
   }, [mission.id]);
-  const returnToPostTest = () => {
+  const returnToPostTest = async () => {
+    if(!await saving.current)return;
     const stage = average(results) === null ? 'SCENARIO_SELECT' : 'POSTTEST';
     window.location.assign('/?stage=' + stage);
   };
@@ -640,6 +669,7 @@ function App() {
     : '';
 
   return <Playback.Provider value={{clip,paused:paused || chartOpen}}><div className="app-shell storybook-game" style={skinStyle}>
+    {saveFailed&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>location.reload()}>โหลดใหม่</button></div>}
     <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next); }} onTogglePause={() => setPaused(value => !value)} onFullscreen={() => void document.documentElement.requestFullscreen?.()} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
     {savedCheckpoint && <div className="resume-banner"><span>พบข้อมูลค้างไว้ · <b>{savedMissionPhase}</b></span><button type="button" onClick={resume}>เล่นต่อ</button><button type="button" className="start-fresh" onClick={restart}>เริ่มใหม่</button></div>}

@@ -63,7 +63,7 @@ test('interaction preview is side-effect-free and reports the same target and ou
 
 test('the storyboard missions share one room and support retry, confirm, emergency response and a full checkpoint round trip', () => {
   validateCase(verticalSlice);
-  const game = new CaseEngine(verticalSlice);
+  const {game,verifyRetries}=recordedJourney(verticalSlice);
   assert.equal(game.mission.current.id, 'CASE_INTRO');
   game.next();
   assert.equal(game.mission.current.id, 'PATIENT_INFORMATION');
@@ -175,6 +175,7 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   assert.equal(game.vitals.current.rr,24);
   assert.equal(game.emergency.alarm,false);
   game.next(); assert.equal(game.mission.current.id, 'CASE_SUMMARY');
+  verifyRetries();
   const breakdown=stageResults(game.checkpoint());
   assert.equal(breakdown.stages?.length,7);
   assert.equal(breakdown.stages?.reduce((n,s)=>n+s.mistakes,0),game.score.data.mistakeCount);
@@ -222,7 +223,7 @@ test('Case 2 uses source-documented admission and assessment vitals and scores m
 });
 
 test('Case 2 completes sourced activities with scenario-specific emergency vitals', () => {
-  const game = new CaseEngine(case02);
+  const {game,verifyRetries}=recordedJourney(case02);
   const clinicalScore = game.score.total;
   game.next(); game.selectTool('interview'); game.interact('head'); game.update(750);
   for(const n of [1,2,4,6,7])game.askPatient('ask-'+n);
@@ -265,6 +266,7 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   game.chooseForSlot('monitor','monitor-patient');
   assert.equal(game.confirmDecision(),true); game.next(); game.update(6500); game.next();
   assert.equal(game.mission.current.id,'CASE_SUMMARY');
+  verifyRetries();
   const breakdown=stageResults(game.checkpoint());
   assert.equal(breakdown.stages?.length,7);
   assert.equal(breakdown.stages?.reduce((n,s)=>n+s.mistakes,0),game.score.data.mistakeCount);
@@ -461,3 +463,47 @@ test('reward thresholds and unscored hints', () => {
   const assessed = new CaseEngine(case02);
   assessed.next(); assessed.hint(); assessed.hint(); assert.equal(assessed.score.total,98);
 });
+
+import {replaceStage,retryStart,stageStarts} from '../../course/stages';
+import type {GameResult} from '../../types/game';
+import type {GameCase} from '../types';
+
+// Capture actual high-level player inputs from the two journeys, then repeat each stage in isolation.
+function recordedJourney(config:GameCase){
+ const engine=new CaseEngine(config);
+ const actions:((e:CaseEngine)=>void)[][]=stageStarts.map(()=>[]);
+ const game=new Proxy(engine,{get(target,key){
+   const member=Reflect.get(target,key);
+   if(typeof member!=='function'||key==='checkpoint')return member;
+   return (...args:unknown[])=>{
+     const index=target.checkpoint().stageStarts?.length??0;
+     if(index)actions[index-1].push(e=>Reflect.apply(member,e,args));
+     return Reflect.apply(member,target,args);
+   };
+ }});
+ function verifyRetries(){
+  const original:GameResult={...stageResults(engine.checkpoint()),caseId:config.id,completedAt:new Date().toISOString(),
+   demoScore:engine.score.total,hints:engine.score.data.hintCount,mistakes:engine.score.data.mistakeCount,attempts:engine.score.data.attempts,
+   durationMs:engine.elapsed,clinicalStatus:'simulation',scoreStatus:'demo',findings:[]};
+  for(let stage=1;stage<=7;stage++){
+   const trial=new CaseEngine(config);
+   trial.retryStage=stage;
+   trial.restore(parseCheckpoint(JSON.stringify(retryStart(original,stage)),config)!);
+   assert.equal(trial.mission.current.id,stageStarts[stage-1]);
+   for(const act of actions[stage-1]){
+    if(trial.mission.current.kind==='summary')break;
+    act(trial);
+   }
+   assert.equal(trial.mission.current.id,'CASE_SUMMARY',config.id+' stage '+stage);
+   const same=replaceStage(original,stage,trial.checkpoint(),new Date().toISOString());
+   assert.equal(same.demoScore,original.demoScore);
+   const end=trial.checkpoint();end.score.mistakeCount++;
+   const lower=replaceStage(same,stage,end,new Date().toISOString());
+   assert.equal(lower.demoScore,original.demoScore!-3);
+   assert.equal(lower.retries?.length,2);
+   assert.deepEqual(lower.originalStages,original.stages);
+   assert.deepEqual(lower.stages?.filter(s=>s.stage!==stage),original.stages?.filter(s=>s.stage!==stage));
+  }
+ }
+ return {game,verifyRetries};
+}
