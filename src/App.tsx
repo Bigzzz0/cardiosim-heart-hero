@@ -5,6 +5,7 @@ import {Stage3ScenarioSelect} from './components/stages/Stage3ScenarioSelect';
 import {Stage1PreTest} from './components/stages/Stage1PreTest';
 import {Stage14PostTest} from './components/stages/Stage14PostTest';
 import {activeKey,advance,backup,loadRound,nextStep,runKey,saveRound,start,update,type CourseSession,type SessionPatch} from './course/session';
+import {Confidence} from './course/Confidence';
 import {TrailBar} from './course/TrailBar';
 import {readGameReturn,writeGameReturn,GAME_RETURN_KEY} from './types/cardioGameBridge';
 import {readResults,average} from './types/courseProgress';
@@ -91,7 +92,8 @@ export function App(){
    {step==='post'&&<Stage14PostTest round={round} patch={patch} finish={finish}/>}
    {step==='lessons'&&<Stage2LearningHub onComplete={()=>finish()}/>}
    {step==='cases'&&<Stage3ScenarioSelect results={t.caseResults} studentId={runKey(round.id)} onSelectScenario={launch}/>}
-   {!['pre','post','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
+   {(step==='before'||step==='after')&&<Confidence round={round} patch={patch} finish={finish}/>}
+   {!['pre','post','before','after','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
    </main>
  </div>
 }

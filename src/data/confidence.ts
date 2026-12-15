@@ -25,3 +25,9 @@ export const confidenceItems = [
   'ท่านสามารถตัดสินใจแก้ไขปัญหาทางคลินิกของผู้ป่วยภาวะหัวใจล้มเหลวได้อย่างเป็นระบบ',
   'ความมั่นใจโดยรวมต่อความพร้อมในการปฏิบัติการพยาบาลแก่ผู้ป่วยภาวะหัวใจล้มเหลว',
 ].map((text,i) => ({text, id:i+1, domain:[5,8,11,13,17].findIndex(end=>i<end)}));
+
+export function confidenceSummary(values:Record<number,number>={}){
+ const mean=(items:typeof confidenceItems)=> items.every(({id})=>Number.isInteger(values[id])&&values[id]>=0&&values[id]<=10)
+  ? items.reduce((sum,item)=>sum+values[item.id],0)/items.length : null;
+ return {overall:mean(confidenceItems),domains:domains.map((_,d)=>mean(confidenceItems.filter(i=>i.domain===d)))};
+}
