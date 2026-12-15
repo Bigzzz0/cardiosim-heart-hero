@@ -25,7 +25,7 @@ export function VnNurseCoach({
     <div className={`vn-coach vn-coach--${tone} vn-coach--${variant} ${compact ? 'is-compact' : ''}`}>
       <div className="vn-coach-avatar" aria-hidden="true">
         <div className="vn-coach-nurse-frame">
-          <AnimatedNurse2 framing="bust" mood={mood} speaking={excited} />
+          <AnimatedNurse2 framing="portrait" mood={mood} speaking={excited} />
         </div>
       </div>
       <div className="vn-coach-bubble">

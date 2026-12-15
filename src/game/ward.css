@@ -205,8 +205,12 @@
 .course-unlock {display:flex;justify-content:center;align-items:center;gap:6px;font-weight:bold;color:#754406;background:#fff0bc;border:2px solid #ffce58;border-radius:12px;padding:5px 8px;animation:medal-rise .45s .45s backwards}
 
 /* Keep controls tappable when the Thai action label wraps. */
-.storybook-game .vn-coach-avatar .vn-coach-nurse-frame {width:53px;height:auto;top:-4px}
-.storybook-game .vn-coach--hero .vn-coach-avatar .vn-coach-nurse-frame {width:72px;top:-5px}
+/* Use both dimensions of the portrait aperture so the SVG fits through the shoulders. */
+.storybook-game .vn-coach .vn-coach-avatar .vn-coach-nurse-frame {
+  inset:0;width:100%;height:100%;transform:none;
+}
+.storybook-game .vn-coach-avatar .nurse2-svg {filter:drop-shadow(0 1px 1px #28588633)}
+.storybook-game .vn-coach-avatar {background:linear-gradient(150deg,#effaff,#cfebff 55%,#fcebf4)}
 .storybook-game .vn-coach--success {background:linear-gradient(135deg,#eef9ff,#fff7fc);border-color:#89c8ee;color:#225a86}
 .storybook-game .mission-panel>.mission-actions button {min-width:44px;min-height:44px}
 .storybook-game .mission-panel>.full-primary:not(:disabled),.storybook-game .ecg-mobile-actions .primary:not(:disabled) {background:linear-gradient(#ff97bc,#df4989);color:white;border:2px solid white;box-shadow:0 3px #ad366b,inset 0 2px #ffc5de;text-shadow:0 1px 2px #873454}

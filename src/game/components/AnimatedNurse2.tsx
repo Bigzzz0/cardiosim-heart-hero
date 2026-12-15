@@ -6,7 +6,7 @@ export interface AnimatedNurse2Props {
   mood?: 'calm' | 'focused' | 'alert' | 'celebrate';
   pose?: 'greet' | 'consult' | 'vitals' | 'careplan';
   speaking?: boolean;
-  framing?: 'full' | 'bust';
+  framing?: 'full' | 'bust' | 'portrait';
   className?: string;
 }
 
@@ -128,7 +128,7 @@ export function AnimatedNurse2({
     >
       <svg
         className="nurse2-svg"
-        viewBox={framing === 'bust' ? '115 28 310 430' : '0 20 530 900'}
+        viewBox={framing === 'portrait' ? '108 12 380 405' : framing === 'bust' ? '115 28 310 430' : '0 20 530 900'}
         preserveAspectRatio="xMidYMax meet"
         role="presentation"
       >
