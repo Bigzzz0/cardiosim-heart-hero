@@ -283,7 +283,7 @@ function App() {
         const screenPoint = event.interaction.point ? scene().worldToClient(event.interaction.point) : null;
         const anchor = bounds && screenPoint ? {
           left: Phaser.Math.Clamp(screenPoint.x - bounds.left, window.innerWidth <= 760
-            ? (room?.querySelector<HTMLElement>('.monitor')?.getBoundingClientRect().right ?? bounds.left) - bounds.left + Math.min(136, bounds.width * .4)
+            ? Math.min(124, bounds.width * .4)
             : 190, bounds.width - (window.innerWidth <= 760 ? 124 : 190)),
           top: Phaser.Math.Clamp(screenPoint.y - bounds.top - 18, 72, bounds.height - 146),
         } : undefined;
@@ -295,13 +295,14 @@ function App() {
         if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer);
         interactionToastTimer = window.setTimeout(() => setInteractionToast(current => current?.id === id ? null : current), success ? 1850 : 2450);
       }
+      if (event.type === 'QUESTION_ASKED') sound.cue('success');
       if (event.type === 'TOOL_DRAG_STARTED') sound.cue('tool-pickup');
       if (event.type === 'INTERACTION_STARTED') { sound.cue('tool-contact'); if (event.detail === 'auscultation') sound.cue('auscultation'); }
       if (event.type === 'ASSESSMENT_RECORDED') {
         sound.cue('success');
         setStreak(value => value + 1);
         if (event.detail === 'history') {
-          setPatientSpeech('“เมื่อคืนเหนื่อยหอบ นอนราบไม่ได้เลยค่ะ ขาก็บวมมากขึ้นด้วย...”');
+          setPatientSpeech(activeCase.scenarios[0].id === 'case-02' ? '“ใจสั่นแล้วก็เหนื่อยหอบครับ”' : '“เมื่อคืนเหนื่อยหอบ นอนราบไม่ได้เลยค่ะ ขาก็บวมมากขึ้นด้วย...”');
           if (speechTimer !== undefined) window.clearTimeout(speechTimer);
           speechTimer = window.setTimeout(() => setPatientSpeech(null), 4600);
         }
@@ -382,6 +383,12 @@ function App() {
   const nextTool = nextObjective ? activeCase.tools.find(tool => tool.id === nextObjective.tool) : undefined;
   const nextHotspot = nextObjective ? activeCase.hotspots.find(hotspot => hotspot.id === nextObjective.target) : undefined;
   const emergency = app.emergency.alarm;
+  useEffect(() => {
+    const sync = () => sound.scene(emergency, paused || chartOpen || document.hidden || !audio);
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [emergency, paused, chartOpen, audio]);
   const second = activeCase.scenarios[0].id === 'case-02';
   const clip: Clip | undefined = app.patient.state.condition === 'stable' ? (second ? 'af' : 'nsr')
     : app.patient.state.condition === 'critical' ? (second ? 'vt' : 'st') : undefined;
@@ -531,7 +538,7 @@ function App() {
     '--skin-cert-frame': `url("${ASSETS.ui.certificateFrame}")`,
   } as React.CSSProperties;
 
-  const showNurse2Host = (mission.kind === 'intro' || mission.kind === 'interaction') && !debug;
+  const showNurse2Host = (mission.kind === 'intro' || mission.kind === 'interaction' || mission.id === 'PATIENT_STABILIZED') && !debug;
   const nurse2Mood = emergency
     ? 'alert'
     : app.patient.state.animation === 'recovering'
@@ -572,6 +579,7 @@ function App() {
     (mission.kind === 'interaction' && app.feedback.text && app.feedback.text !== mission.description),
   );
   const nurse2HintText =
+    mission.id === 'PATIENT_STABILIZED' ? (second ? 'ผู้ป่วยพูดคุยได้ดีขึ้นแล้วค่ะ ลองเทียบชีพจรกับตอนแรกรับนะคะ' : 'ผู้ป่วยหอบน้อยลงแล้วค่ะ ลองเทียบค่าออกซิเจนก่อนและหลังดูแลนะคะ') :
     mission.kind === 'intro'
       ? 'รับช่วงต่อเวรแล้วค่ะ! ตรวจสอบสัญญาณชีพแรกรับแล้วกดเริ่มดูแลผู้ป่วยได้เลยค่ะ'
       : mission.kind === 'interaction' &&
@@ -581,7 +589,7 @@ function App() {
           !onboardingActive
         ? app.patient.state.condition === 'critical'
           ? 'สัญญาณชีพทรุดลง รีบประเมินตามขั้นตอน ABC ค่ะ'
-          : 'เลือกเครื่องมือด้านล่างแล้วลากมาตรวจผู้ป่วยค่ะ'
+          : 'แตะเครื่องมือแล้วแตะจุดตรวจ หรือลากไปที่ผู้ป่วยได้ค่ะ'
         : undefined;
   const savedCheckpoint = resumeAvailable && mission.id === 'CASE_INTRO' ? readCheckpoint(activeCase) : null;
   const savedMissionPhase = savedCheckpoint

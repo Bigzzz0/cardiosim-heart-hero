@@ -4,6 +4,28 @@ export class AudioSystem {
   private context: AudioContext | null = null;
   private gain: GainNode | null = null;
   private nextBeat = 0;
+  private music?: HTMLAudioElement;
+  private effect?: HTMLAudioElement;
+  private track = '';
+  private suspended = false;
+  private play(node: HTMLAudioElement) {
+    void node.play().catch(() => { /* Muted or unsupported media must never block a mission. */ });
+  }
+  scene(alarm: boolean, suspended: boolean) {
+    this.suspended = suspended;
+    const track = alarm ? 'emergency' : 'room';
+    if (track !== this.track) {
+      this.music?.pause();
+      this.music = new Audio('/assets/bedside-media/' + track + '.mp3');
+      this.music.loop = true;
+      this.track = track;
+    }
+    this.setVolume(this.volume);
+    if (suspended || this.muted) {
+      this.music?.pause();
+      this.effect?.pause();
+    } else if (this.music?.paused) this.play(this.music);
+  }
   muted = true;
   volume = .22;
   async toggle() {
@@ -12,7 +34,10 @@ export class AudioSystem {
     }
     await this.context.resume(); this.muted = !this.muted; this.setVolume(this.volume);
   }
-  setVolume(value: number) { this.volume = Math.max(0, Math.min(1, value)); if (this.gain) this.gain.gain.value = this.muted ? 0 : this.volume; }
+  setVolume(value: number) { this.volume = Math.max(0, Math.min(1, value)); if (this.gain) this.gain.gain.value = this.muted || this.suspended ? 0 : this.volume;
+    if (this.music) this.music.volume = this.volume * .42;
+    if (this.effect) this.effect.volume = this.volume;
+  }
   private tone(frequency: number, duration: number, delay = 0) {
     if (!this.context || !this.gain || this.muted) return;
     const at = this.context.currentTime + delay;
@@ -22,10 +47,18 @@ export class AudioSystem {
     oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
   }
   cue(kind: AudioCue) {
-    if (kind === 'tool-pickup') { this.tone(430, .045); return; }
+    if (this.muted || this.suspended) return;
+    if (kind !== 'auscultation' && kind !== 'tool-contact') {
+      const file = kind === 'success' ? 'correct' : kind === 'error' ? 'retry' : 'click';
+      this.effect?.pause();
+      this.effect = new Audio('/assets/bedside-media/' + file + '.mp3');
+      this.effect.volume = this.volume;
+      this.play(this.effect);
+      return;
+    }
     if (kind === 'tool-contact') { this.tone(560, .035); return; }
     if (kind === 'auscultation') { for (let i = 0; i < 12; i++) this.tone(120 + ((i * 71) % 170), .06, i * .075); }
-    else { this.tone(kind === 'error' ? 180 : 700, .12); if (kind !== 'error') this.tone(920, .12, .13); }
+
   }
   update(delta: number, hr: number | null, alarm: boolean) {
     this.nextBeat -= delta;
@@ -34,5 +67,5 @@ export class AudioSystem {
     if (hr !== null || alarm) this.tone(alarm ? 780 : 640, .07);
     if (alarm) this.tone(620, .10, .18);
   }
-  dispose() { void this.context?.close(); this.context = null; }
+  dispose() { this.music?.pause(); this.effect?.pause(); this.track = ''; void this.context?.close(); this.context = null; }
 }
