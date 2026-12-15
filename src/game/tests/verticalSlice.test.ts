@@ -338,7 +338,7 @@ test('Case 1 version 2 checkpoints migrate vitals by phase and reopen the supers
     }
     const migrated = parseCheckpoint(JSON.stringify(old),verticalSlice);
     assert(migrated);
-    assert.equal(migrated.version,3);
+    assert.equal(migrated.version,4);
     assert.deepEqual(migrated.vitals,expected);
     assert.deepEqual(migrated.completed,['history']);
     if(mission==='ECG_INTERPRETATION'){

@@ -1,5 +1,9 @@
 import type { Checkpoint, GameCase, VitalSigns } from '../types';
-const key = (caseId: string) => `cardiosim.phaser.checkpoint.${caseId}.v2`;
+import { checkpointKey } from '../../types/courseProgress';
+import { readGameReturn } from '../../types/cardioGameBridge';
+const key = (caseId: string) => checkpointKey(caseId,
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('from') === 'web'
+    ? readGameReturn()?.student.studentId : undefined);
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const nonnegative = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
@@ -7,8 +11,10 @@ const vitals = (value: unknown): value is VitalSigns => record(value) && ['hr','
 export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | null {
   try {
     const data: unknown = JSON.parse(raw);
-    const legacyCase1Content = record(data) && config.id === 'cardiosim-vertical-slice' && config.version === 3 && data.version === 2;
-    if (!record(data) || data.caseId !== config.id || (data.version !== config.version && !legacyCase1Content) || !config.missions.some(m => m.id === data.mission)) return null;
+    const legacyCase1Content = record(data) && config.id === 'cardiosim-vertical-slice' && config.version === 4 && (data.version === 2 || data.version === 3);
+    const legacySecond = record(data) && config.id === 'case-02-acute-decompensated-heart-failure' && data.version === 1;
+    const updated = legacyCase1Content || legacySecond;
+    if (!record(data) || data.caseId !== config.id || (data.version !== config.version && !updated) || !config.missions.some(m => m.id === data.mission)) return null;
     if (!strings(data.completed) || !strings(data.leads) || !strings(data.decisions) || !record(data.responses) || !Object.values(data.responses).every(value => typeof value === 'string') || !Array.isArray(data.chart) || !record(data.score) || !vitals(data.vitals)) return null;
     if (data.activitySteps !== undefined && !strings(data.activitySteps)) return null;
     if (data.activityPlacements !== undefined && (!record(data.activityPlacements) || !Object.values(data.activityPlacements).every(value => typeof value === 'string'))) return null;
@@ -17,6 +23,11 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     if (data.score.completionTime !== null && !nonnegative(data.score.completionTime)) return null;
     if (typeof data.decisionConfirmed !== 'boolean') return null;
     if (data.score.review !== undefined && (!strings(data.score.review) || data.score.review.some(id => !config.missions.some(m => m.id === id)))) return null;
+    if (legacySecond) {
+      data.completed = data.completed.filter(id => id !== 'case2-start-cpr');
+      data.chart = data.chart.filter(entry => entry.id !== 'cpr-started');
+    }
+    if (!strings(data.completed) || !Array.isArray(data.chart)) return null;
     const objectives = config.missions.flatMap(m => (m.objectives ?? []).map(o => o.id));
     if (data.completed.some(id => !objectives.includes(id)) || data.leads.some(id => !config.ecg.targets.some(target => target.id === id))) return null;
     if(new Set(data.leads).size!==data.leads.length)return null;
@@ -31,7 +42,7 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     const active = config.missions.find(m => m.id === data.mission)!;
     const legacyMatchingOptions = active.id === 'DIAGNOSIS' ? ['breathing-problem','other-problem','respiratory-evidence','unrelated-evidence'] : active.id === 'NURSING_INTERVENTION' ? ['position-care','monitor-care','skip-monitoring'] : [];
     const legacyMatchingSlots = active.id === 'DIAGNOSIS' ? ['problem','support'] : ['intervention-1','intervention-2'];
-    const legacyCase2Matching = config.id === 'case-02-acute-decompensated-heart-failure' && data.decisions.length > 0 && data.decisions.every(value => {
+    const legacyCase2Matching = (legacyCase1Content || config.id === 'case-02-acute-decompensated-heart-failure') && data.decisions.length > 0 && data.decisions.every(value => {
       const [slot, option] = value.split('::');
       return legacyMatchingSlots.includes(slot) && legacyMatchingOptions.includes(option);
     });
@@ -76,8 +87,9 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     const chart = data.chart.map(entry => ({ ...config.findings.find(f => f.id === entry.id)!, at: entry.at as number, mission: entry.mission as Checkpoint['mission'], ...(entry.vitals ? { vitals: entry.vitals as VitalSigns } : {}) }));
     const sourceVitals = { ...config.initialVitals };
     for (const mission of config.missions.slice(0, config.missions.indexOf(active) + 1)) Object.assign(sourceVitals, mission.onEnter?.vitals);
-    const savedVitals = legacyCase1Content || (Object.values(data.vitals).every(value => value === null)) ? sourceVitals : data.vitals;
-    const resetLegacyRhythm = legacyCase1Content && active.id === 'ECG_INTERPRETATION';
+    const savedVitals = updated || (Object.values(data.vitals).every(value => value === null)) ? sourceVitals : data.vitals;
+    const resetLegacyRhythm = updated && active.kind === 'decision';
+    if (resetLegacyRhythm) { activitySteps = []; activityPlacements = {}; activityStepProgress = {}; }
     return { ...data, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as Checkpoint;
   } catch { return null; }
 }

@@ -182,4 +182,5 @@ export interface GameTelemetry {
   feedbackText: string;
   completedAt?: string;
   gameResult?: GameResult;
+  caseResults?: Partial<Record<'case-01' | 'case-02', GameResult>>;
 }

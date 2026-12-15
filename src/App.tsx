@@ -1,3 +1,4 @@
+import { average, readResults } from './types/courseProgress';
 import React, { useState, useEffect } from 'react';
 import { GameStage, StudentProfile, GameTelemetry } from './types/game';
 import { Header } from './components/common/Header';
@@ -29,6 +30,10 @@ export const App: React.FC = () => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const stageParam = urlParams.get('stage') as GameStage;
+      if (stageParam === 'POSTTEST') {
+        const bridge = readGameReturn();
+        if (!bridge || average(readResults(bridge.student.studentId,bridge.telemetry)) == null) return 'SCENARIO_SELECT';
+      }
       if (stageParam) return stageParam;
     } catch {
       // ignore
@@ -70,7 +75,8 @@ export const App: React.FC = () => {
 
   // Telemetry
   const [telemetry, setTelemetry] = useState<GameTelemetry>(() => {
-    const returned = readGameReturn()?.telemetry;
+    const bridge = readGameReturn();
+    const returned = bridge?.telemetry;
     const defaults: GameTelemetry = {
     student: {
       studentId: '66010204',
@@ -99,7 +105,7 @@ export const App: React.FC = () => {
       evaluateOutcomes: 90
     }
     };
-    return returned ? { ...defaults, ...returned } : defaults;
+    return returned && bridge ? { ...defaults, ...returned, caseResults:readResults(bridge.student.studentId,returned) } : defaults;
   });
 
   useEffect(() => {
@@ -148,7 +154,7 @@ export const App: React.FC = () => {
   // Stage Handlers
   const handleStartGame = (profile: StudentProfile) => {
     setStudent(profile);
-    setTelemetry(prev => ({ ...prev, student: profile }));
+    setTelemetry(prev => ({ ...prev, student: profile, gameResult:undefined, caseResults: readResults(profile.studentId) }));
     setCurrentStage('PRETEST');
   };
 
@@ -166,7 +172,7 @@ export const App: React.FC = () => {
   };
 
   const handleSelectScenario = (scenarioId: string) => {
-    writeGameReturn({ student, telemetry: { ...telemetry, gameResult: undefined } });
+    writeGameReturn({ student, telemetry: { ...telemetry, student, caseResults:readResults(student.studentId,telemetry) } });
     try { sessionStorage.removeItem('cardiosim.game.result.v1'); } catch { /* Game launch still works without session storage. */ }
     window.location.assign(`/game.html?case=${encodeURIComponent(scenarioId)}&from=web`);
   };
@@ -294,7 +300,7 @@ export const App: React.FC = () => {
           <Stage2LearningHub onComplete={handleCompleteLearningHub} />
         )}
         {currentStage === 'SCENARIO_SELECT' && (
-          <Stage3ScenarioSelect onSelectScenario={handleSelectScenario} />
+          <Stage3ScenarioSelect studentId={student.studentId} results={telemetry.caseResults} onSelectScenario={handleSelectScenario} />
         )}
         {currentStage === 'MISSION_BRIEF' && (
           <Stage4MissionBrief onAcceptMission={handleAcceptMission} />

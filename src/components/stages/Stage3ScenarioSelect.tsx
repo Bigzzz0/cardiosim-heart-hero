@@ -1,3 +1,4 @@
+import { checkpointKey, type Results } from '../../types/courseProgress';
 import React, { useMemo, useState } from 'react';
 import {
   Activity,
@@ -18,15 +19,17 @@ import { useVnDialogue } from '../../hooks/useVnDialogue';
 import './scenario-select.css';
 
 interface Stage3ScenarioSelectProps {
+  studentId?: string;
+  results?: Results;
   onSelectScenario: (scenarioId: string) => void;
 }
 
 type CaseProgressStatus = 'none' | 'in_progress' | 'cleared';
 
-function readCaseProgress(checkpointCaseId: string): CaseProgressStatus {
+function readCaseProgress(checkpointCaseId: string, studentId?: string): CaseProgressStatus {
   if (typeof window === 'undefined') return 'none';
   try {
-    const raw = window.localStorage.getItem(`cardiosim.phaser.checkpoint.${checkpointCaseId}.v2`);
+    const raw = window.localStorage.getItem(checkpointKey(checkpointCaseId,studentId));
     if (!raw) return 'none';
     const data = JSON.parse(raw) as { score?: { completionTime?: unknown }; mission?: unknown };
     if (data?.score && typeof data.score.completionTime === 'number') {
@@ -48,7 +51,7 @@ const scenarios = [
     number: 1,
     cardVariant: 'blue' as const,
     ctaVariant: 'blue' as const,
-    status: 'เคสหลัก',
+    status: 'ภารกิจ 1',
     vitalsChip: 'HR 108 · ~5 นาที',
     avatar: ASSETS.patients.patientCase02,
     avatarMode: 'patient' as const,
@@ -67,7 +70,7 @@ const scenarios = [
     number: 2,
     cardVariant: 'pink' as const,
     ctaVariant: 'pink' as const,
-    status: 'เคสทางเลือก',
+    status: 'ภารกิจ 2',
     vitalsChip: 'AF w/ RVR 148 · ~7 นาที',
     avatar: ASSETS.patients.patientCase02,
     avatarMode: 'urgent' as const,
@@ -82,21 +85,21 @@ const scenarios = [
   },
 ];
 
-export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario }) => {
+export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario, studentId, results }) => {
   const [focusedCase, setFocusedCase] = useState<'case-01' | 'case-02' | null>(null);
 
   const progressMap = useMemo(
     () => ({
-      'case-01': readCaseProgress(scenarios[0].checkpointCaseId),
-      'case-02': readCaseProgress(scenarios[1].checkpointCaseId),
+      'case-01': results?.['case-01'] ? 'cleared' : readCaseProgress(scenarios[0].checkpointCaseId, studentId),
+      'case-02': results?.['case-02'] ? 'cleared' : readCaseProgress(scenarios[1].checkpointCaseId, studentId),
     }),
-    []
+    [studentId,results]
   );
 
   const vnDialogue = useMemo(() => {
     if (focusedCase === 'case-01') return scenarios[0].nurseTip;
     if (focusedCase === 'case-02') return scenarios[1].nurseTip;
-    return 'พร้อมขึ้นวอร์ดดูแลผู้ป่วยแล้วค่ะ! เลือกดูรายละเอียดและกดเริ่มเล่นสถานการณ์ด้านขวาได้เลย';
+    return 'เลือกเล่นเคสไหนก่อนก็ได้ค่ะ เมื่อจบทั้งสองเคสแล้วจะเปิดแบบทดสอบหลังเรียน';
   }, [focusedCase]);
 
   const { typedText, isTyping } = useVnDialogue(vnDialogue, {
@@ -207,7 +210,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                       {caseProgress === 'cleared' && (
                         <span className="scenario-progress-badge is-cleared font-mono">
                           <Award size={11} aria-hidden="true" />
-                          <span>★ เคลียร์แล้ว</span>
+                          <span>★ จบแล้ว {results?.[scenario.id as keyof Results]?.demoScore ?? ''}</span>
                         </span>
                       )}
                       {caseProgress === 'in_progress' && (

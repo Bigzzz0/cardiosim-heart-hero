@@ -1,3 +1,4 @@
+import { average, type Results } from '../../types/courseProgress';
 import React from 'react';
 import { Award, Check, HeartPulse, Radio, RotateCcw } from 'lucide-react';
 import type { ChartEntry, PatientState, VitalSigns } from '../types';
@@ -5,6 +6,7 @@ import { starsFor } from '../systems/ScoreSystem';
 import { VnNurseCoach } from './VnNurseCoach';
 
 type MissionResultCardProps = {
+  results?: Results;
   gradable: boolean;
   clinicalStatus: string;
   vitals: VitalSigns;
@@ -33,6 +35,8 @@ function getRank(score: number): { grade: 'S' | 'A' | 'B'; title: string; tone: 
 export function MissionResultCard(props: MissionResultCardProps) {
   const { gradable, clinicalStatus, vitals, findings, patientCondition, score, timeLabel, attempts, mistakes, hints, onRestart, onPostTest } = props;
   const rank = getRank(score);
+  const results = props.results ?? {};
+  const mean = average(results);
   const stars = starsFor(score);
   const foundIds = new Set(findings.map(entry => entry.id));
 
@@ -70,6 +74,10 @@ export function MissionResultCard(props: MissionResultCardProps) {
       <div><span>เวลาที่ใช้</span><b>{timeLabel}</b></div>
     </div>
 
+    {onPostTest && <p className="review-list" data-course-results>
+      เคส 1 · {results['case-01']?.demoScore ?? 'ยังไม่จบ'}　เคส 2 · {results['case-02']?.demoScore ?? 'ยังไม่จบ'}
+      {mean !== null && <b>　เฉลี่ย {mean}/100</b>}
+    </p>}
     <div className="result-pillars" aria-label="สรุปทักษะรายด้าน">
       {pillars.map(pillar => (
         <span key={pillar.label} className={`result-pillar ${pillar.done ? 'is-done' : ''}`}>
@@ -86,6 +94,6 @@ export function MissionResultCard(props: MissionResultCardProps) {
       <div className="result-findings">{findings.map(entry => <article key={entry.id}><b>{entry.title}</b><p>{entry.captureVitals && entry.vitals ? `HR ${formatVital(entry.vitals.hr)} · BP ${formatVital(entry.vitals.bpSystolic)}/${formatVital(entry.vitals.bpDiastolic)} · RR ${formatVital(entry.vitals.rr)} · SpO₂ ${formatVital(entry.vitals.spo2,'%')}` : entry.text}</p></article>)}</div>
     </details>
     <small className="result-clinical-status">{clinicalStatus}</small>
-    <div className="result-actions"><button className="restart-button" onClick={onRestart}><RotateCcw size={16}/> เล่นซ้ำ</button>{onPostTest && <button className="primary result-posttest" onClick={onPostTest}>ไปทำ Post-test <span aria-hidden="true">›</span></button>}</div>
+    <div className="result-actions"><button className="restart-button" onClick={onRestart}><RotateCcw size={16}/> เล่นซ้ำ</button>{onPostTest && <button className="primary result-posttest" onClick={onPostTest}>{mean === null ? 'ไปเลือกเคสที่เหลือ' : 'ไปทำ Post-test'} <span aria-hidden="true">›</span></button>}</div>
   </div>;
 }

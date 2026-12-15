@@ -20,7 +20,7 @@ const medicationEquipment = [
   { label: 'ตรวจ Monitor และบันทึก MAR', equipmentLabel: 'Monitor / MAR', icon: 'monitor' as const },
 ];
 export const verticalSlice: GameCase = {
-  id: 'cardiosim-vertical-slice', version: 3,
+  id: 'cardiosim-vertical-slice', version: 4,
   title: 'หัวใจล้มเหลวกำเริบร่วมกับภาวะน้ำเกิน',
   clinicalStatus: 'CASE 01 · DEMO DATA · รอผู้เชี่ยวชาญตรวจรับรอง',
   gradable: true,

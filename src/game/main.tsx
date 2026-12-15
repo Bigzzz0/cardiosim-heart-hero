@@ -1,3 +1,4 @@
+import { average, readResults, saveResults, type Results } from '../types/courseProgress';
 import { ASSETS } from '../constants/assets';
 import { EmergencyArt } from './components/EmergencyArt';
 import { AnimatedNurse2 } from './components/AnimatedNurse2';
@@ -74,6 +75,10 @@ function App() {
   const activityProgressSaveTimer = useRef<number | null>(null);
   const [chartOpen, setChartOpen] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [results, setResults] = useState<Results>(() => {
+    const bridge = launchedFromWeb && readGameReturn();
+    return bridge ? readResults(bridge.student.studentId,bridge.telemetry) : {};
+  });
   const [audio, setAudio] = useState(false);
   const [volume, setVolume] = useState(.22);
   const [resumeAvailable, setResumeAvailable] = useState(false);
@@ -260,7 +265,7 @@ function App() {
     dragDownHandler = onDown; dragMoveHandler = onMove; dragUpHandler = onUp;
     window.addEventListener('pointercancel', onCancel); window.addEventListener('lostpointercapture', onLostCapture, true); window.addEventListener('blur', onCancel);
     const unsubscribe = app.bus.subscribe(event => {
-      if (['MISSION_CHANGED', 'ASSESSMENT_RECORDED', 'ECG_LEAD_PLACED', 'ECG_CONFIRMED', 'ECG_LEAD_REMOVED', 'DECISION_SELECTED', 'DECISION_REMOVED', 'DECISION_CORRECT', 'WRONG_ACTION', 'HINT_REVEALED', 'ACTIVITY_OBJECT_CHANGED', 'ACTIVITY_STEP_TOOL_PLACED', 'ACTIVITY_STEP_COMPLETED', 'ACTIVITY_ITEM_PLACED', 'ACTIVITY_CONFIRMED', 'ACTIVITY_DRAFT_SAVED'].includes(event.type)) { saveCheckpoint(app.checkpoint()); setResumeAvailable(true); }
+      if (['QUESTION_ASKED','DECISION_RECORDED_UNSCORED','MISSION_CHANGED', 'ASSESSMENT_RECORDED', 'ECG_LEAD_PLACED', 'ECG_CONFIRMED', 'ECG_LEAD_REMOVED', 'DECISION_SELECTED', 'DECISION_REMOVED', 'DECISION_CORRECT', 'WRONG_ACTION', 'HINT_REVEALED', 'ACTIVITY_OBJECT_CHANGED', 'ACTIVITY_STEP_TOOL_PLACED', 'ACTIVITY_STEP_COMPLETED', 'ACTIVITY_ITEM_PLACED', 'ACTIVITY_CONFIRMED', 'ACTIVITY_DRAFT_SAVED'].includes(event.type)) { saveCheckpoint(app.checkpoint()); setResumeAvailable(true); }
       if (event.type === 'MISSION_CHANGED') {
         if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer);
         setInteractionToast(null);
@@ -506,9 +511,16 @@ function App() {
   const unlockAudioOnStart = () => {
     if (!audioManuallyToggled.current && sound.muted) void toggleAudio(false);
   };
-  const restart = () => { clearCheckpoint(activeCase.id); window.location.reload(); };
+  const restarting = useRef(false);
+  useEffect(() => {
+    const save = () => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); };
+    window.addEventListener('pagehide',save);
+    return () => window.removeEventListener('pagehide',save);
+  }, []);
+  const restart = () => { restarting.current = true; clearCheckpoint(activeCase.id); window.location.reload(); };
   const resume = () => { const checkpoint = readCheckpoint(activeCase); if (checkpoint) app.restore(checkpoint); setResumeAvailable(false); };
-  const returnToPostTest = () => {
+  useEffect(() => {
+    if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb) return;
     const result: GameResult = {
       caseId: activeCase.scenarios[0]?.id ?? activeCase.id,
       completedAt: new Date().toISOString(),
@@ -522,9 +534,16 @@ function App() {
       scoreStatus: activeCase.gradable ? 'demo' : 'unscored',
     };
     const bridge = readGameReturn();
-    if (bridge) writeGameReturn({ ...bridge, telemetry: { ...bridge.telemetry, gameResult: result } });
-    try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* Result remains visible in this scene if session storage is unavailable. */ }
-    if (launchedFromWeb) window.location.assign('/?stage=POSTTEST');
+    if (!bridge) return;
+    const combined = {...readResults(bridge.student.studentId,bridge.telemetry), [result.caseId]:result};
+    setResults(combined);
+    saveResults(bridge.student.studentId,combined);
+    writeGameReturn({ ...bridge, telemetry: { ...bridge.telemetry, gameResult:result, caseResults:combined } });
+    try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* In-memory summary remains available. */ }
+  }, [mission.id]);
+  const returnToPostTest = () => {
+    const stage = average(results) === null ? 'SCENARIO_SELECT' : 'POSTTEST';
+    window.location.assign('/?stage=' + stage);
   };
 
   const skinStyle = {
@@ -632,6 +651,7 @@ function App() {
         onHint={() => app.hint()}
         onOpenChart={() => setChartOpen(true)}
         onRestart={restart}
+        results={results}
         onPostTest={launchedFromWeb ? returnToPostTest : undefined}
         onStartNormal={() => { unlockAudioOnStart(); app.next(); }}
         onStartEmergency={() => app.startEmergencyStage()}

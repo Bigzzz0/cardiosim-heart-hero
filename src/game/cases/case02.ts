@@ -7,7 +7,7 @@ import { ASSETS } from '../../constants/assets';
 
 const case02 = structuredClone(verticalSlice) satisfies GameCase;
 case02.id = 'case-02-acute-decompensated-heart-failure';
-case02.version = 1;
+case02.version = 2;
 case02.title = 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ';
 case02.clinicalStatus = 'CASE 02 · เกมจำลองเพื่อการศึกษา · รอตรวจรับรอง';
 case02.gradable = true;

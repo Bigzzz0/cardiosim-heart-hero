@@ -14,6 +14,7 @@ import type { BedPostureMode } from './AnimatedPatientBed';
 export type MissionPresentation = 'briefing' | 'field' | 'decision-board' | 'bedside-clipboard' | 'monitor-response' | 'medication-station' | 'io-board' | 'ecg-console' | 'worksheet' | 'procedure' | 'result';
 
 type MissionPanelProps = {
+  results?: import('../../types/courseProgress').Results;
   engine: CaseEngine;
   presentation: MissionPresentation;
   isOpen: boolean;
@@ -53,7 +54,7 @@ type MissionPanelProps = {
 };
 
 export function MissionPanel({
-  engine, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
+  engine, results, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
   primaryLabel, nextObjective, nextTool, nextHotspot, nextToolIcon: NextToolIcon, onToggle, onMainAction,
   onHint, onOpenChart, onRestart, onPostTest, onStartAnswerDrag, onClickAnswer,
   activitySteps, activityStepProgress, activityPlacements, selectedActivityItemId, onAcknowledgeMissing, onStartActivityStepDrag,
@@ -163,6 +164,7 @@ export function MissionPanel({
       <small className="support-copy">{engine.config.ecg.label}</small>
     </div>}
     {mission.kind === 'summary' && <MissionResultCard
+      results={results}
       gradable={engine.config.gradable}
       clinicalStatus={engine.config.clinicalStatus}
       vitals={engine.vitals.current}
