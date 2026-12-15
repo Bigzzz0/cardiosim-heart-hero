@@ -24,6 +24,7 @@ export class PatientRoomScene extends Phaser.Scene {
   private patientTintableParts: Phaser.GameObjects.Image[] = [];
   private nextBlinkAt = 2400;
   private blinkUntil = 0;
+  private talkZoom = 0;
   private replyAt = -5000;
   private toolGhost?: Phaser.GameObjects.Image;
   private toolShadow?: Phaser.GameObjects.Ellipse;
@@ -535,9 +536,9 @@ export class PatientRoomScene extends Phaser.Scene {
     const frame = this.engine.config.presentation!.camera;
     const center = kind === 'placement' ? frame.procedureCenter : kind === 'transition' ? frame.transitionCenter : frame.center;
     const sideDockedDecision = kind === 'decision' && window.innerWidth >= 1120;
-    const centerX = center.x + (sideDockedDecision ? 165 : 0);
+    const centerX = center.x + (sideDockedDecision ? 165 : 0) + this.talkZoom * (portrait ? -25 : 120);
     let centerY = center.y + (!portrait && kind !== 'placement' ? 38 : 0);
-    const appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35);
+    const appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35) * (1 + this.talkZoom * (portrait ? .12 : .36));
     const root = this.game.canvas.closest('.storybook-game');
     if (root && kind === 'interaction') {
       const style = getComputedStyle(root);
@@ -557,6 +558,7 @@ export class PatientRoomScene extends Phaser.Scene {
       const projectedBottom = (focus.point.y + focus.radius - centerY) * appliedZoom + height / 2;
       centerY += (projectedBottom - safeBottom) / appliedZoom;
     }
+    centerY -= this.talkZoom * (portrait ? 0 : 78);
     this.cameras.main.setViewport(0, 0, width, height).setZoom(appliedZoom).centerOn(centerX, centerY);
     this.cameraFrameSize = `${width}x${height}`;
     this.cameraViewport = { width, height };
@@ -856,6 +858,12 @@ export class PatientRoomScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     this.engine.update(delta);
+    const talking = this.engine.mission.current.id==='PATIENT_INFORMATION' && this.engine.mission.completed.has('history');
+    const zoom = talking && !this.reduceMotion ? Math.min(1,this.talkZoom + delta/420) : 0;
+    if (zoom !== this.talkZoom && !this.engine.paused) {
+      this.talkZoom=zoom;
+      this.applyCameraFrame();
+    }
     this.gameAudio.update(delta, this.engine.vitals.current.hr, this.engine.emergency.alarm);
     if (!this.reduceMotion) {
       const t = time * 0.001;

@@ -1,3 +1,5 @@
+import { PatientBadge } from './PatientBadge';
+import { NotebookPen } from 'lucide-react';
 import React, { useState } from 'react';
 import type { CaseEngine } from '../core/CaseEngine';
 
@@ -29,10 +31,9 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   const total = questions.filter(q => q.interview === 'relevant').length;
   if (!questions.length) return null;
   return <section {...gestures} className="interview-sheet" aria-label="ซักประวัติผู้ป่วย">
-    <header><b>เลือกคำถามที่เกี่ยวกับอาการ</b><strong>{count} / {total}</strong></header>
-    <div className="interview-reply" aria-live="polite">
-      {current ? <>“{current.text}”<small>{current.interview === 'other' ? 'ประเด็นนี้ยังไม่เกี่ยวกับอาการหลัก ลองถามเรื่องอื่น' : '✓ บันทึกคำตอบลงแฟ้มแล้ว'}</small></> : 'แตะคำถามด้านล่างเพื่อฟังคำตอบจากผู้ป่วย'}
-    </div>
+    <header><b>ซักประวัติ</b><strong>ประเด็นสำคัญ {count} / {total}</strong></header>
+    <Reply key={current?.id ?? 'welcome'} second={engine.config.id.includes('case-02')}
+      text={current?.text} relevant={current?.interview === 'relevant'}/>
     <div className="interview-choices">{questions.map(q => {
       const answered = asked.some(entry => entry.id === q.id);
       return <button type="button" key={q.id} data-question={q.id} aria-pressed={answered}
@@ -42,4 +43,23 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
     })}</div>
     {count === total && <button className="primary" onClick={onFinish}>เริ่มประเมิน</button>}
   </section>;
+}
+
+function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:boolean}) {
+  const [count,setCount]=useState(0);
+  const full=text ?? 'เลือกคำถามเพื่อเริ่มคุยกับผู้ป่วย';
+  const typing=!!text && count<full.length && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  React.useEffect(()=>{
+    if(!typing)return;
+    const timer=window.setInterval(()=>setCount(n=>n+2),32);
+    return ()=>window.clearInterval(timer);
+  },[typing]);
+  return <div className="vn-patient">
+    <div className="speaker"><PatientBadge second={second}/>{second?'ผู้ป่วยชาย · 68 ปี':'ผู้ป่วยหญิง · 65 ปี'}</div>
+    <button type="button" className="interview-reply" onClick={()=>setCount(full.length)}
+      aria-label={full} aria-live="polite">
+      <span aria-hidden="true">{typing ? full.slice(0,count)+'▏' : full}</span>
+    </button>
+    {text && <small><NotebookPen size={15}/>{relevant?'บันทึกลงแฟ้มแล้ว':'ยังไม่ตรงกับอาการหลัก ลองถามเรื่องอื่น'}{typing?' · แตะเพื่ออ่านทันที':''}</small>}
+  </div>;
 }

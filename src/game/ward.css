@@ -30,3 +30,41 @@
 @keyframes ward-drop {0%{translate:0 -6px}70%{translate:0 2px}100%{translate:0 0}}
 @keyframes ward-flash {to{opacity:.3}}
 @keyframes ward-success {0%{scale:.3;opacity:0}20%{scale:1.12;opacity:1}40%,70%{scale:1;opacity:1}100%{translate:-50% -110%;opacity:0}}
+
+.storybook-game:has(.interview-sheet) .nurse2-stage-host {display:none!important}
+.storybook-game .interview-sheet {background:linear-gradient(155deg,#fff 28%,#def3ff);gap:10px}
+.interview-sheet header strong {font-size:13px;background:#d8f0ff;border-radius:12px;padding:4px 10px}
+.vn-patient {display:grid;gap:3px;min-height:0;flex:none}
+.vn-patient .speaker,.vn-patient small {display:flex;align-items:center;gap:7px;font-weight:700;color:#20547b}
+.vn-patient .ward-portrait {width:36px;height:36px}
+.vn-patient .interview-reply {text-align:left;border:0;color:#143e61;font:inherit;line-height:1.5;min-height:44px;overflow:auto;max-height:15dvh;touch-action:pan-y}
+.vn-patient small {min-height:20px;font-size:12px}
+.interview-choices button {cursor:pointer;transition:background .15s}
+.interview-choices button:hover {background:#cceaff}
+@media(min-width:1000px) {
+ .storybook-game .interview-sheet {width:min(440px,36vw);max-height:calc(100dvh - 125px)}
+ .vn-patient {position:fixed;bottom:5%;left:5%;width:49%;background:#fffef9f7;border:2px solid #385574;border-radius:26px;box-shadow:var(--ward-shadow);padding:20px;gap:8px}
+ .vn-patient .speaker {margin-top:-42px;width:max-content;background:#247eb7;color:white;padding:4px 18px 4px 5px;border-radius:32px;box-shadow:0 2px 0 #24527b}
+ .vn-patient .interview-reply {font-size:18px;min-height:84px;background:none}
+}
+.storybook-game {--ward-shadow:inset 0 0 0 4px white,inset 0 0 0 7px #90d6fa,3px 5px 0 #34465e42}
+@media(max-width:999px){
+ .storybook-game .interview-sheet {left:3%;width:94%;bottom:2%;max-height:59dvh;gap:5px;padding:15px}
+ .vn-patient .interview-reply {font-size:14px;padding:6px 9px}
+ .vn-patient .speaker {font-size:13px}
+ .vn-patient .ward-portrait {width:27px;height:27px}
+ .interview-choices {min-height:54px}
+}
+@media(max-height:520px){.storybook-game .interview-sheet{max-height:88dvh;overflow:auto}.vn-patient .speaker{display:none}}
+@media(prefers-reduced-motion:no-preference) {
+ .vn-patient small svg {animation:ward-file .55s both}
+ .storybook-game .chart-modal {transform-origin:10% 50%;animation:ward-open .26s ease-out}
+ .storybook-game .chart-entry.is-latest {animation:ward-new 1s ease-out}
+}
+@keyframes ward-open {from{opacity:0;rotate:y -22deg;scale:.96}}
+@keyframes ward-file {0%{translate:18px -25px;opacity:.2;rotate:20deg}70%{scale:1.3}}
+@keyframes ward-new {from{box-shadow:inset 0 0 0 2px #64bcf6;background:#daf3ff}}
+
+.storybook-game main.presentation-field:has(.interview-sheet) .toolbar {display:none!important}
+.storybook-game .interview-sheet>header {height:auto!important;min-height:0!important;padding:0 0 5px!important;border-bottom:1px solid #b9dff7!important}
+.storybook-game .vn-patient {background-color:#fffefa}
