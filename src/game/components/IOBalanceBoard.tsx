@@ -1,6 +1,5 @@
 import React from 'react';
 import { Droplets, MoveRight } from 'lucide-react';
-import { AnimatedClinicProp } from './AnimatedClinicProp';
 import type { ActivityConfig } from '../types';
 import type { Decision } from '../types';
 import { ActivityFields } from './ActivityFields';
@@ -60,9 +59,9 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     const match = item.label.replace(/,/g,'').match(/(\d+)\s*mL/i);
     return total + (match ? Number(match[1]) : 0);
   }, 0);
-  const placedIntakeMl = sumZoneMl('intake');
-  const placedOutputMl = sumZoneMl('output');
-  const gaugeMax = Math.max(400, placedIntakeMl, placedOutputMl);
+  const intake = sumZoneMl('intake'), output = sumZoneMl('output');
+  const capacity = Math.max(1,intake+output);
+  const net = intake-output;
   return <section className="activity-card io-balance-board">
     <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
@@ -79,26 +78,20 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     <div className="io-zones">{activity.zones?.map(zone => {
       const zoneItems = activity.items?.filter(item => placements[item.id] === zone.id) ?? [];
       return <button key={zone.id} type="button" data-activity-zone={zone.id} className={`io-zone ${zoneItems.length ? 'has-items' : ''}`} onClick={() => selectedItemId && onPlaceItem(selectedItemId,zone.id)} disabled={confirmed}>
+        <span className="ward-glass" aria-hidden="true">
+          <i style={{height:((zone.id==='intake'?intake:output)/capacity)*100+'%'}}/>
+        </span>
         <span className="io-zone-heading"><b>{zone.label}</b><MoveRight size={15}/></span>
         {zoneItems.length ? <span className="io-zone-items">{zoneItems.map(item => <i key={item.id}>{item.label}</i>)}</span> : <small>วางรายการที่นี่</small>}
       </button>;
     })}</div>
-    {Boolean(activity.items?.length) && (
-      <div className="io-fluid-gauge" aria-label="กราฟเปรียบเทียบปริมาณสารน้ำเข้าและออก">
-        <div className="io-gauge-head">
-          <AnimatedClinicProp kind="lab" className="io-lab-prop" />
-          <b>สมดุลสารน้ำที่จัดวางแล้ว</b>
-        </div>
-        <div className="io-gauge-bar">
-          <span>Intake ที่จัดแล้ว <b>{placedIntakeMl} mL</b></span>
-          <div className="io-gauge-track"><i className="is-intake" style={{ width: `${Math.min(100, (placedIntakeMl / gaugeMax) * 100)}%` }} /></div>
-        </div>
-        <div className="io-gauge-bar">
-          <span>Output ที่จัดแล้ว <b>{placedOutputMl} mL</b></span>
-          <div className="io-gauge-track"><i className="is-output" style={{ width: `${Math.min(100, (placedOutputMl / gaugeMax) * 100)}%` }} /></div>
-        </div>
-      </div>
-    )}
+    {confirmed && <section className="fluid-check" role="status">
+      <b>เทียบปริมาณจากรายการที่จัด</b>
+      <div className="fluid-share" aria-hidden="true"><i style={{width:intake/capacity*100+'%'}}/></div>
+      <p>เข้า {intake.toLocaleString('en-US')} − ออก {output.toLocaleString('en-US')} = {net>0?'+':''}{net.toLocaleString('en-US')} mL</p>
+      {activity.fields?.some(f=>f.id==='balance-total' && f.assessmentMode==='record-only') &&
+       <small>ยอดที่คำนวณจากรายการต่างจากเฉลยในเอกสาร ช่องยอดสุทธิจึงใช้ฝึกเท่านั้น</small>}
+    </section>}
     <div className="io-calculation-panel">
       <b className="io-module-title">รวมและคำนวณจากข้อมูลใน Case</b>
       <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>
