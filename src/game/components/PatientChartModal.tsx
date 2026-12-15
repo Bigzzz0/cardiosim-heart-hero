@@ -17,6 +17,7 @@ import { AnimatedClinicProp } from './AnimatedClinicProp';
 const CHART_SECTIONS: readonly ChartSection[] = [
   'History',
   'Vital Signs',
+  'Laboratory',
   'Respiratory Assessment',
   'Perfusion Assessment',
   'Care Plan',
@@ -28,6 +29,7 @@ const CHART_SECTIONS: readonly ChartSection[] = [
 const SECTION_ICONS: Record<ChartSection, React.ReactNode> = {
   History: <FileClock size={14} />,
   'Vital Signs': <Activity size={14} />,
+  Laboratory: <Droplets size={14} />,
   'Respiratory Assessment': <Wind size={14} />,
   'Perfusion Assessment': <HeartPulse size={14} />,
   'Care Plan': <ClipboardList size={14} />,

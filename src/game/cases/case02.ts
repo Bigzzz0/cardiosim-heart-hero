@@ -28,7 +28,8 @@ case02.findings = case02.findings.filter(f => !f.interview).concat(interview2);
 case02.findings = case02.findings.map(finding => {
   switch (finding.id) {
     case 'history': return { ...finding, text: 'ผู้ป่วยชายอายุ 68 ปี เป็น Heart Failure มา 3 ปี และ Hypertension ประมาณ 10 ปี รับประทานยาประจำ มีใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล แรกรับรู้สึกตัวดี พูดเป็นประโยคสั้น ๆ ได้ ขาบวมสองข้าง pitting edema 2+ เอกสารระบุ EKG เป็น AF with RVR อัตราประมาณ 145 ครั้ง/นาที', source: case02.sources[3] };
-    case 'lungs': return { ...finding, text: 'พบ fine crackles หอบและขาบวมทั้งสองข้าง · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.2 mEq, Na⁺ 133 mEq/L, BNP 850 pg/mL', source: case02.sources[3] };
+    case 'lungs': return { ...finding, text: 'พบ fine crackles หอบและขาบวมทั้งสองข้าง · ศีรษะสูง 45°', source: case02.sources[3] };
+    case 'labs': return { ...finding, text:'K⁺ 3.2 mEq, Na⁺ 133 mEq/L, BNP 850 pg/mL', source: case02.sources[3] };
     case 'bp': return { ...finding, text: 'ช่วงประเมินผู้ป่วย BP 148/88 mmHg, HR 144 ครั้ง/นาที ตามหน้า 3', source: case02.sources[3] };
     case 'oxygen': return { ...finding, text: 'ช่วงประเมินผู้ป่วย SpO₂ 90% ขณะหายใจ Room air และ RR 26 ครั้ง/นาที ตามหน้า 3', source: case02.sources[3] };
     case 'airway': return { ...finding, text: 'ประเมินทางเดินหายใจในฉากฉุกเฉิน · ผู้ป่วยหอบเหนื่อยมากขึ้น', source: case02.sources[1] };

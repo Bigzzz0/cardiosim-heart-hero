@@ -31,6 +31,8 @@ export function InRoomDecisionSurface({
   children,
 }: InRoomDecisionSurfaceProps) {
   const detail = surfaceDetails[presentation];
+  const labs = findings.find(entry => entry.section === 'Laboratory');
+  const evidence = findings.filter(entry => ['Vital Signs','Respiratory Assessment','Perfusion Assessment'].includes(entry.section));
   const Icon = presentation === 'bedside-clipboard' ? ClipboardCheck : Monitor;
   return <section className={`in-room-decision-surface surface-${presentation}`} data-room-surface={presentation}>
     <header className="surface-hardware">
@@ -48,7 +50,13 @@ export function InRoomDecisionSurface({
         />
       </div>
     )}
-    {presentation==='bedside-clipboard'&&<details className="evidence-strip" aria-label="หลักฐานที่ค้นพบแล้ว"><summary>ข้อมูลจากการตรวจ · {findings.filter(f=>['History','Vital Signs','Respiratory Assessment','Perfusion Assessment'].includes(f.section)).length} รายการ</summary><div>{findings.filter(f=>['History','Vital Signs','Respiratory Assessment','Perfusion Assessment'].includes(f.section)).map(f=><span key={f.id} title={f.text}>{f.title}</span>)}</div></details>}
+    {presentation==='bedside-clipboard' && <details className="evidence-strip" aria-label="หลักฐานที่ค้นพบแล้ว">
+      <summary>เปิดแฟ้มผลตรวจและข้อมูลสนับสนุน</summary>
+      <div className="evidence-reading">
+        {labs && <p><b>{labs.title}</b> · {labs.text}</p>}
+        {evidence.map(entry => <p key={entry.id}><b>{entry.title}</b> · {entry.text}</p>)}
+      </div>
+    </details>}
     <div className="surface-content">{children}</div>
   </section>;
 }

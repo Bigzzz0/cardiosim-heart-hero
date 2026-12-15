@@ -55,7 +55,8 @@ export const verticalSlice: GameCase = {
   findings: [
     ...interview1,
     { id: 'history', section: 'History', title: 'อาการที่ผู้ป่วยบอก', text: 'ผู้ป่วยหญิงอายุ 65 ปี มี Chronic Heart Failure และ Hypertension หนึ่งสัปดาห์ก่อนมาโรงพยาบาลน้ำหนักเพิ่ม 3 กก. ขาบวมและปัสสาวะลดลง สองวันก่อนมาโรงพยาบาลเหนื่อยมากขึ้น นอนราบไม่ได้ และตื่นกลางดึกจากหายใจหอบเหนื่อย ตรวจพบ pitting edema 2+, JVP โป่ง และ capillary refill time 3 วินาที', source: suppliedCase },
-    { id: 'lungs', section: 'Respiratory Assessment', title: 'Auscultation', text: 'Bibasal fine crackles · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.4 mEq, Na⁺ 132 mEq/L, BUN 35 mg/dL, Creatinine 1.5 mg/dL', source: suppliedCase },
+    { id: 'lungs', section: 'Respiratory Assessment', title: 'Auscultation', text: 'Bibasal fine crackles · ศีรษะสูง 45°', source: suppliedCase },
+    { id:'labs', section:'Laboratory', title:'ผลตรวจทางห้องปฏิบัติการ', text:'K⁺ 3.4 mEq, Na⁺ 132 mEq/L, BUN 35 mg/dL, Creatinine 1.5 mg/dL', source:suppliedCase },
     { id: 'bp', section: 'Vital Signs', title: 'วัดความดันโลหิต', text: 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ', source: suppliedCase, captureVitals: true },
     { id: 'oxygen', section: 'Vital Signs', title: 'วัด SpO₂', text: 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ', source: suppliedCase, captureVitals: true },
     { id: 'airway', section: 'Respiratory Assessment', title: 'A · Airway', text: 'ผู้ป่วยยังรู้สึกตัว พูดเป็นประโยคยาวไม่ได้ ไอมีเสมหะเป็นฟองสีชมพู ต้องประเมินความโล่งของทางเดินหายใจ', source: suppliedCase },

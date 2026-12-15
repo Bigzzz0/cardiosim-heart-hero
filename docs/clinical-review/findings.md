@@ -19,7 +19,7 @@ Doctor Order ระบุ 40 mg และขั้นเตรียมเดิ
 
 **ผู้ตรวจ:** เภสัชกรและอาจารย์พยาบาล · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:97](../../src/game/cases/verticalSlice.ts#L97)
+- [src/game/cases/verticalSlice.ts:98](../../src/game/cases/verticalSlice.ts#L98)
 - [src/data/medicationStepsData.ts:9](../../src/data/medicationStepsData.ts#L9)
 
 **อ้างอิง:** REF-DRUG — ดู references.md
@@ -65,8 +65,8 @@ Case 1 ใช้ป้าย SVT และคลื่นสร้างจา�
 **ผู้ตรวจ:** แพทย์/ผู้สอนกู้ชีพและอาจารย์พยาบาล · **สถานะ:** pending
 
 - [src/components/stages/Stage12CrisisEvent.tsx:37](../../src/components/stages/Stage12CrisisEvent.tsx#L37)
-- [src/game/cases/verticalSlice.ts:141](../../src/game/cases/verticalSlice.ts#L141)
-- [src/game/cases/verticalSlice.ts:168](../../src/game/cases/verticalSlice.ts#L168)
+- [src/game/cases/verticalSlice.ts:142](../../src/game/cases/verticalSlice.ts#L142)
+- [src/game/cases/verticalSlice.ts:169](../../src/game/cases/verticalSlice.ts#L169)
 
 **อ้างอิง:** REF-ACLS, REF-HF — ดู references.md
 
@@ -76,8 +76,8 @@ Case 1 ใช้ป้าย SVT และคลื่นสร้างจา�
 
 **ผู้ตรวจ:** เจ้าของเคสและผู้เชี่ยวชาญการจำลองสถานการณ์ · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:168](../../src/game/cases/verticalSlice.ts#L168)
-- [src/game/cases/case02.ts:156](../../src/game/cases/case02.ts#L156)
+- [src/game/cases/verticalSlice.ts:169](../../src/game/cases/verticalSlice.ts#L169)
+- [src/game/cases/case02.ts:157](../../src/game/cases/case02.ts#L157)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 
@@ -87,8 +87,8 @@ Case 1 ใช้ป้าย SVT และคลื่นสร้างจา�
 
 **ผู้ตรวจ:** อาจารย์พยาบาลเจ้าของเคส · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:114](../../src/game/cases/verticalSlice.ts#L114)
-- [src/game/cases/case02.ts:87](../../src/game/cases/case02.ts#L87)
+- [src/game/cases/verticalSlice.ts:115](../../src/game/cases/verticalSlice.ts#L115)
+- [src/game/cases/case02.ts:88](../../src/game/cases/case02.ts#L88)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 
@@ -110,7 +110,7 @@ Case 1 ใช้ป้าย SVT และคลื่นสร้างจา�
 **ผู้ตรวจ:** เจ้าของเคส Case 2 · **สถานะ:** pending
 
 - [src/game/cases/case02.ts:23](../../src/game/cases/case02.ts#L23)
-- [src/game/cases/case02.ts:131](../../src/game/cases/case02.ts#L131)
+- [src/game/cases/case02.ts:132](../../src/game/cases/case02.ts#L132)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 

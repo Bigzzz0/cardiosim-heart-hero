@@ -62,6 +62,7 @@ export class CaseEngine {
       if (effect.vitals) this.vitals.transition(effect.vitals, effect.duration ?? 0);
       this.emergency.apply(effect);
     }
+    if (this.mission.current.id === 'DIAGNOSIS') this.record('labs');
     if (this.mission.current.kind === 'summary') { this.score.data.completionTime = this.elapsed; }
     this.emit('MISSION_CHANGED', this.mission.current.id);
   }
@@ -450,7 +451,9 @@ export class CaseEngine {
     ));
     this.mission.index = index; this.mission.completed = new Set(checkpoint.completed); this.mission.decisions = resetIncompatibleDecision ? [] : checkpoint.decisions; this.mission.decisionConfirmed = resetIncompatibleDecision ? false : checkpoint.decisionConfirmed; this.mission.phaseElapsed = checkpoint.phaseElapsed; this.responses = resetIncompatibleActivity ? {} : { ...checkpoint.responses }; this.activitySteps = resetIncompatibleActivity ? [] : [...checkpoint.activitySteps]; this.activityPlacements = resetIncompatibleActivity ? {} : { ...checkpoint.activityPlacements }; this.activityStepProgress = resetIncompatibleActivity ? {} : Object.fromEntries(Object.entries(checkpoint.activityStepProgress).filter(([id,progress]) => {const kind=activeActivity?.steps?.find(step=>step.id===id)?.interaction?.kind;return kind==='syringe-withdrawal'||progress.layoutVersion===1;}).map(([id,progress])=>[id,{...progress,actions:{...progress.actions}}]));
     this.practiceAnswers = [...(checkpoint.practiceAnswers ?? [])];
-    this.chart = checkpoint.chart; this.ecg.placed = new Set(checkpoint.leads);
+    this.chart = [...checkpoint.chart];
+    if (this.config.missions.slice(0, index+1).some(m => m.id === 'DIAGNOSIS')) this.record('labs');
+    this.ecg.placed = new Set(checkpoint.leads);
     this.ecg.placements={...(checkpoint.leadPlacements??Object.fromEntries(checkpoint.leads.map(id=>[id,id])))};
     this.ecg.confirmed=checkpoint.ecgConfirmed??checkpoint.leads.length===this.ecg.targets.length;
     this.ecg.validated=new Set(checkpoint.ecgValidated??(this.ecg.confirmed?checkpoint.leads:[])); this.score.data = { ...checkpoint.score }; this.elapsed = checkpoint.elapsed;

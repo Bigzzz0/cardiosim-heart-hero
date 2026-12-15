@@ -1,6 +1,6 @@
 {
   "reviewDate": "2026-12-15",
-  "baseCommit": "c812658f724ac11f21d281890433542b43898f80",
+  "baseCommit": "20de3880751612ebea68e5413435175c23751ef3",
   "status": "pending-expert-review",
   "sourceHashNormalization": "utf8-lf",
   "sourceFiles": [
@@ -30,11 +30,11 @@
     },
     {
       "file": "src/game/cases/verticalSlice.ts",
-      "sha256": "127022c65775eae9d01ba6371e05a26c262f022f624eecc468dcfc90753eaf6a"
+      "sha256": "9de783369a6bf91e3995202dbf6ae8b15c5ee0401a081f79d9c82d74c1d62105"
     },
     {
       "file": "src/game/cases/case02.ts",
-      "sha256": "975f9935c354ac3ebed58c8225dc524069c782d1655daeea8ae5678c328a599e"
+      "sha256": "8039f393bc7b8a98a8fd29c2baeff85a21be4735a441d8e6f94251fd10418459"
     },
     {
       "file": "src/game/cases/medicationWorkbench.ts",
@@ -42,7 +42,7 @@
     },
     {
       "file": "src/game/core/CaseEngine.ts",
-      "sha256": "8d0fcbe0b753bb7ded12b0bb17f1e45db79c1beb883de1d9647d4e3d39c1d4c1"
+      "sha256": "02ff0d2f960e908a339087845d4ac7452bd6847769d72c4a07bb001d2c949552"
     },
     {
       "file": "src/components/stages/Stage11IORecord.tsx",
@@ -62,7 +62,7 @@
     },
     {
       "file": "src/game/types.ts",
-      "sha256": "f25e33ac6a2146743df0b433cee8c22e9645532347205045ec2855f22abfee43"
+      "sha256": "fe15217737247aa9fe92077cd9724b2ecb6f03fe365800d7d5b216153ea90058"
     },
     {
       "file": "src/game/core/validateCase.ts",
@@ -452,7 +452,14 @@
           "id": "lungs",
           "section": "Respiratory Assessment",
           "title": "Auscultation",
-          "text": "Bibasal fine crackles · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.4 mEq, Na⁺ 132 mEq/L, BUN 35 mg/dL, Creatinine 1.5 mg/dL",
+          "text": "Bibasal fine crackles · ศีรษะสูง 45°",
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
+        },
+        {
+          "id": "labs",
+          "section": "Laboratory",
+          "title": "ผลตรวจทางห้องปฏิบัติการ",
+          "text": "K⁺ 3.4 mEq, Na⁺ 132 mEq/L, BUN 35 mg/dL, Creatinine 1.5 mg/dL",
           "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
         },
         {
@@ -1500,7 +1507,14 @@
           "id": "lungs",
           "section": "Respiratory Assessment",
           "title": "Auscultation",
-          "text": "พบ fine crackles หอบและขาบวมทั้งสองข้าง · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.2 mEq, Na⁺ 133 mEq/L, BNP 850 pg/mL",
+          "text": "พบ fine crackles หอบและขาบวมทั้งสองข้าง · ศีรษะสูง 45°",
+          "source": "เคส 2 แถว 4–5 · รับเวรและประเมิน"
+        },
+        {
+          "id": "labs",
+          "section": "Laboratory",
+          "title": "ผลตรวจทางห้องปฏิบัติการ",
+          "text": "K⁺ 3.2 mEq, Na⁺ 133 mEq/L, BNP 850 pg/mL",
           "source": "เคส 2 แถว 4–5 · รับเวรและประเมิน"
         },
         {
@@ -2985,7 +2999,7 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "assessmentMode: 'record-only'",
-          "line": 97
+          "line": 98
         },
         {
           "file": "src/data/medicationStepsData.ts",
@@ -3082,12 +3096,12 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "EMERGENCY_TREATMENT",
-          "line": 141
+          "line": 142
         },
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "PATIENT_STABILIZED",
-          "line": 168
+          "line": 169
         }
       ],
       "referenceIds": [
@@ -3105,12 +3119,12 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "PATIENT_STABILIZED",
-          "line": 168
+          "line": 169
         },
         {
           "file": "src/game/cases/case02.ts",
           "anchor": "PATIENT_STABILIZED",
-          "line": 156
+          "line": 157
         }
       ],
       "referenceIds": []
@@ -3125,12 +3139,12 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "'balance-total'",
-          "line": 114
+          "line": 115
         },
         {
           "file": "src/game/cases/case02.ts",
           "anchor": "'balance-total'",
-          "line": 87
+          "line": 88
         }
       ],
       "referenceIds": []
@@ -3170,7 +3184,7 @@
         {
           "file": "src/game/cases/case02.ts",
           "anchor": "gradable: false",
-          "line": 131
+          "line": 132
         }
       ],
       "referenceIds": []

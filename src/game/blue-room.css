@@ -182,3 +182,17 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
   .storybook-game .mode-result .result-card { max-height: calc(100dvh - 116px); }
   .storybook-game .mode-result .result-actions { gap: 6px; }
 }
+
+.storybook-game .evidence-strip[open] .evidence-reading {
+  display:block;
+  max-height: 27dvh;
+  overflow-y:auto;
+  white-space:normal;
+  font-size:14px;
+  color:#234f6b;
+  line-height:1.5;
+}
+.storybook-game .evidence-reading p { margin:4px 0; }
+.storybook-game .evidence-strip summary { min-height:44px; align-content:center; }
+.pause-volume {display:flex;align-items:center;justify-content:center;gap:12px;color:#234f6b}
+.pause-volume input {height:44px;max-width:52%;accent-color:#368aca}

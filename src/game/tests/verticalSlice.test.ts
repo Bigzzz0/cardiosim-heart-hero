@@ -180,7 +180,8 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   const parsed = parseCheckpoint(serialized, verticalSlice);
   assert.equal(parsed?.mission,'CASE_SUMMARY');
   const resumed = new CaseEngine(verticalSlice); resumed.restore(parsed!);
-  assert.equal(resumed.chart.length,19);
+  assert.equal(resumed.chart.length,20);
+  assert.match(resumed.chart.find(f=>f.id==='labs')!.text,/BUN 35/);
   assert.equal(resumed.practiceAnswers.length,2);
   assert.match(resumed.practiceAnswers[1],/-1500/);
   assert.equal(resumed.ecg.placed.size,6);
@@ -262,6 +263,7 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   assert.equal(game.score.total,clinicalScore,'correct answers preserve all points');
   assert.equal(game.score.data.mistakeCount,0,'ungraded emergency choices do not count as mistakes');
   assert.ok(game.chart.some(entry=>entry.id==='history'));
+  assert.match(game.chart.find(f=>f.id==='labs')!.text,/BNP 850/);
   assert.equal(game.practiceAnswers.length,4);
   assert.ok(game.chart.some(entry=>entry.id==='ecg-read'));
 });
