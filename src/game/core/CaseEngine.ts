@@ -1,3 +1,4 @@
+import {stageStarts} from '../../course/stages';
 import type { ActivityConfig, ActivityStepProgress, ChartEntry, Checkpoint, Feedback, GameCase, InteractionEventData, InteractionPreview, Point } from '../types';
 import { EventBus } from './EventBus';
 import { MissionEngine } from './MissionEngine';
@@ -54,6 +55,7 @@ export class CaseEngine {
       this.score.data.review = [...new Set([...(this.score.data.review ?? []), this.mission.current.id])];
     }
     this.bus.emit({ type, detail, at: this.elapsed, ...(interaction ? { interaction } : {}) }); this.refresh(); }
+  private starts:Checkpoint[]=[];
   private enter() {
     this.tools.endDrag(); this.hints.reset(); this.feedback = { kind: 'info', text: this.mission.current.description };
     const effect = this.mission.current.onEnter;
@@ -64,6 +66,8 @@ export class CaseEngine {
     }
     if (this.mission.current.id === 'DIAGNOSIS') this.record('labs');
     if (this.mission.current.kind === 'summary') { this.score.data.completionTime = this.elapsed; }
+    const start=stageStarts.indexOf(this.mission.current.id);
+    if(start>=0 && this.starts.length===start) this.starts.push(structuredClone(this.checkpoint(false)));
     this.emit('MISSION_CHANGED', this.mission.current.id);
   }
   get canContinue() {
@@ -429,12 +433,13 @@ export class CaseEngine {
     this.uiElapsed += delta;
     if (this.uiElapsed > 80) { this.uiElapsed = 0; this.refresh(); }
   }
-  checkpoint(): Checkpoint {
-    return { version: this.config.version, caseId: this.config.id, mission: this.mission.current.id, completed: [...this.mission.completed], chart: this.chart, practiceAnswers: [...this.practiceAnswers], leads: [...this.ecg.placed], leadPlacements:{...this.ecg.placements},ecgConfirmed:this.ecg.confirmed,ecgValidated:[...this.ecg.validated], score: { ...this.score.data }, elapsed: this.elapsed, phaseElapsed: this.mission.phaseElapsed, emergencyElapsed: this.emergency.elapsed, vitals: { ...this.vitals.current }, decisions: this.mission.decisions, decisionConfirmed: this.mission.decisionConfirmed, responses: { ...this.responses }, activitySteps: [...this.activitySteps], activityPlacements: { ...this.activityPlacements }, activityStepProgress: Object.fromEntries(Object.entries(this.activityStepProgress).map(([id,value])=>[id,{...value,actions:{...value.actions}}])) };
+  checkpoint(includeStarts=true): Checkpoint {
+    return { ...(includeStarts&&this.starts.length?{stageStarts:[...this.starts]}:{}), version: this.config.version, caseId: this.config.id, mission: this.mission.current.id, completed: [...this.mission.completed], chart: this.chart, practiceAnswers: [...this.practiceAnswers], leads: [...this.ecg.placed], leadPlacements:{...this.ecg.placements},ecgConfirmed:this.ecg.confirmed,ecgValidated:[...this.ecg.validated], score: { ...this.score.data }, elapsed: this.elapsed, phaseElapsed: this.mission.phaseElapsed, emergencyElapsed: this.emergency.elapsed, vitals: { ...this.vitals.current }, decisions: this.mission.decisions, decisionConfirmed: this.mission.decisionConfirmed, responses: { ...this.responses }, activitySteps: [...this.activitySteps], activityPlacements: { ...this.activityPlacements }, activityStepProgress: Object.fromEntries(Object.entries(this.activityStepProgress).map(([id,value])=>[id,{...value,actions:{...value.actions}}])) };
   }
   restore(checkpoint: Checkpoint) {
     const index = this.config.missions.findIndex(mission => mission.id === checkpoint.mission);
     if (checkpoint.caseId !== this.config.id || checkpoint.version !== this.config.version || index < 0) throw new Error('Checkpoint does not match case');
+    this.starts=[...(checkpoint.stageStarts??[])];
     const activeDecision = this.config.missions[index]?.decision;
     const resetLegacyECG = checkpoint.restartNotice==='ecg-placement' || checkpoint.mission==='ECG_PLACEMENT' && checkpoint.leadPlacements===undefined;
     const resetIncompatibleDecision = Boolean(activeDecision?.slots?.length && checkpoint.decisions.some(value => !value.includes('::')));

@@ -25,7 +25,15 @@ export interface StudentProfile {
 
 type VitalSnapshot = Record<'hr' | 'bpSystolic' | 'bpDiastolic' | 'rr' | 'spo2', number | null>;
 
+export interface StageResult {
+  stage:number; mistakes:number; hints:number; attempts:number; score:number; durationMs:number;
+  practice:string[];
+}
 export interface GameResult {
+  stages?:StageResult[];
+  originalStages?:StageResult[];
+  starts?:import('../game/types').Checkpoint[];
+  retries?:(StageResult & {completedAt:string})[];
   medals?: string[];
   patientComparison?: { before: VitalSnapshot; after: VitalSnapshot };
   practiceAnswers?: string[];

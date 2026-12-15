@@ -1,3 +1,4 @@
+import {stageStarts} from '../../course/stages';
 import type { Checkpoint, GameCase, VitalSigns } from '../types';
 import { checkpointKey } from '../../types/courseProgress';
 import { readGameReturn, storageOwner } from '../../types/cardioGameBridge';
@@ -84,6 +85,17 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     if (active.activity?.steps?.length && data.activityStepProgress === undefined && !data.decisionConfirmed) resetCurrentStep = true;
     for (const entry of data.chart) if (!record(entry) || !config.findings.some(f => f.id === entry.id) || !nonnegative(entry.at) || !config.missions.some(m => m.id === entry.mission) || (entry.vitals !== undefined && !vitals(entry.vitals))) return null;
     // Replace saved text with trusted configuration text; storage only owns progress.
+    if(data.stageStarts!==undefined){
+      if(!Array.isArray(data.stageStarts)||data.stageStarts.length>7)return null;
+      const starts=[];
+      for(const [i,entry] of data.stageStarts.entries()){
+        if(!record(entry)||entry.stageStarts!==undefined||entry.mission!==stageStarts[i])return null;
+        const parsed=parseCheckpoint(JSON.stringify(entry),config);
+        if(!parsed)return null;
+        starts.push(parsed);
+      }
+      data.stageStarts=starts;
+    }
     const chart = data.chart.map(entry => ({ ...config.findings.find(f => f.id === entry.id)!, at: entry.at as number, mission: entry.mission as Checkpoint['mission'], ...(entry.vitals ? { vitals: entry.vitals as VitalSigns } : {}) }));
     const sourceVitals = { ...config.initialVitals };
     for (const mission of config.missions.slice(0, config.missions.indexOf(active) + 1)) Object.assign(sourceVitals, mission.onEnter?.vitals);

@@ -1,3 +1,4 @@
+import {stageResults} from '../../course/stages';
 import test from 'node:test';
 import { starsFor } from '../systems/ScoreSystem';
 import assert from 'node:assert/strict';
@@ -174,6 +175,11 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   assert.equal(game.vitals.current.rr,24);
   assert.equal(game.emergency.alarm,false);
   game.next(); assert.equal(game.mission.current.id, 'CASE_SUMMARY');
+  const breakdown=stageResults(game.checkpoint());
+  assert.equal(breakdown.stages?.length,7);
+  assert.equal(breakdown.stages?.reduce((n,s)=>n+s.mistakes,0),game.score.data.mistakeCount);
+  assert.equal(breakdown.stages?.reduce((n,s)=>n+s.hints,0),game.score.data.hintCount);
+  for(const entry of breakdown.starts!)assert.ok(parseCheckpoint(JSON.stringify(entry),game.config),entry.mission);
   assert.ok(game.score.data.completionTime);
 
   const serialized = JSON.stringify(game.checkpoint());
@@ -259,6 +265,11 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   game.chooseForSlot('monitor','monitor-patient');
   assert.equal(game.confirmDecision(),true); game.next(); game.update(6500); game.next();
   assert.equal(game.mission.current.id,'CASE_SUMMARY');
+  const breakdown=stageResults(game.checkpoint());
+  assert.equal(breakdown.stages?.length,7);
+  assert.equal(breakdown.stages?.reduce((n,s)=>n+s.mistakes,0),game.score.data.mistakeCount);
+  assert.equal(breakdown.stages?.reduce((n,s)=>n+s.hints,0),game.score.data.hintCount);
+  for(const entry of breakdown.starts!)assert.ok(parseCheckpoint(JSON.stringify(entry),game.config),entry.mission);
   assert.deepEqual(game.vitals.current,{hr:88,bpSystolic:118,bpDiastolic:72,rr:22,spo2:95});
   assert.equal(game.score.total,clinicalScore,'correct answers preserve all points');
   assert.equal(game.score.data.mistakeCount,0,'ungraded emergency choices do not count as mistakes');

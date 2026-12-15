@@ -1,3 +1,4 @@
+import {stageResults} from '../course/stages';
 import {storageOwner} from '../types/cardioGameBridge';
 import { skillMedals } from './rewards';
 import { average, readResults, saveResults, type Results } from '../types/courseProgress';
@@ -541,6 +542,7 @@ function App() {
   useEffect(() => {
     if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb) return;
     const result: GameResult = {
+      ...stageResults(app.checkpoint()),
       caseId: activeCase.scenarios[0]?.id ?? activeCase.id,
       medals: skillMedals(app.chart).filter(item => item.done).map(item => item.id),
       patientComparison: {before:{...activeCase.initialVitals}, after:{...app.vitals.current}},

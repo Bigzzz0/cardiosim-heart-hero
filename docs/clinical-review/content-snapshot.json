@@ -1,6 +1,6 @@
 {
   "reviewDate": "2026-12-15",
-  "baseCommit": "2d43256481f03997798d0efa8f8baf027b4f16e6",
+  "baseCommit": "b7ffb6ad771a667ce556b7338db5ee460a2156a0",
   "status": "pending-expert-review",
   "sourceHashNormalization": "utf8-lf",
   "sourceFiles": [
@@ -42,7 +42,7 @@
     },
     {
       "file": "src/game/core/CaseEngine.ts",
-      "sha256": "02ff0d2f960e908a339087845d4ac7452bd6847769d72c4a07bb001d2c949552"
+      "sha256": "03fb610926ffa6c81d5ef12946282a21ce2dbbbc4852b666ce25c0186ca1a8ba"
     },
     {
       "file": "src/components/stages/Stage11IORecord.tsx",
@@ -62,7 +62,7 @@
     },
     {
       "file": "src/game/types.ts",
-      "sha256": "fe15217737247aa9fe92077cd9724b2ecb6f03fe365800d7d5b216153ea90058"
+      "sha256": "bbefb774dfebb72588914a1ae5dc5f3a61227004c7abfe26471312e05e08571a"
     },
     {
       "file": "src/game/core/validateCase.ts",
