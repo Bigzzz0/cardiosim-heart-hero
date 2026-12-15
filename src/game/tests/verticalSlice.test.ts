@@ -185,7 +185,7 @@ test('Case 2 uses source-documented admission and assessment vitals while record
   assert.equal(getGameCase('case-02'), case02,'case ids must resolve to the configured case, not the first case with stale scenario metadata');
   validateCase(case02);
   const game = new CaseEngine(case02);
-  assert.deepEqual(game.vitals.current, { hr:148,bpSystolic:156,bpDiastolic:92,rr:28,spo2:90 });
+  assert.deepEqual(game.vitals.current, { hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90 });
   assert.equal(case02.monitorTraces, undefined);
   game.next(); game.selectTool('interview'); game.interact('head'); game.update(750);
   assert.match(game.chart[0]?.text ?? '', /ชายอายุ 68 ปี/);
@@ -277,7 +277,7 @@ test('old missing-data checkpoints reopen the source-documented activity without
 
 test('legacy blank Case 2 vitals migrate by phase and remain blank during the pulseless emergency', () => {
   for (const [mission, expected] of [
-    ['CASE_INTRO', {hr:148,bpSystolic:156,bpDiastolic:92,rr:28,spo2:90}],
+    ['CASE_INTRO', {hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90}],
     ['ASSESSMENT', {hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90}],
     ['EMERGENCY_TRANSITION', {hr:null,bpSystolic:null,bpDiastolic:null,rr:null,spo2:null}],
     ['ABC_ASSESSMENT', {hr:null,bpSystolic:null,bpDiastolic:null,rr:null,spo2:null}],
@@ -416,4 +416,16 @@ test('ECG placement is tentative, supports rearranging, grades only on Confirm a
  const migrated=parseCheckpoint(JSON.stringify(old),verticalSlice)!;
  assert.deepEqual(migrated.leads,[]);assert.deepEqual(migrated.leadPlacements,{});
  assert.deepEqual(migrated.chart,game.chart,'migration keeps discovered information');
+});
+
+test('interview answers persist per case and repeat questions do not cost points', () => {
+  for (const [config, other] of [[verticalSlice,'ask-2'], [case02,'ask-3']] as const) {
+    const game = new CaseEngine(config);
+    game.next(); game.selectTool('interview'); game.interact('head'); game.update(1000);
+    game.askPatient(other); game.askPatient(other); game.askPatient('ask-1');
+    assert.equal(game.score.total,97);
+    const saved = parseCheckpoint(JSON.stringify(game.checkpoint()), config)!;
+    assert.equal(saved.chart.filter(f => f.interview).length,2);
+    assert.match(saved.chart.find(f => f.id === 'ask-1')!.text, config === case02 ? /ใจสั่น/ : /2 วัน/);
+  }
 });

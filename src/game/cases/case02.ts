@@ -1,3 +1,4 @@
+import { interview2 } from './interviews';
 import type { GameCase } from '../types';
 import { verticalSlice } from './verticalSlice';
 import { registerSuppliedPatientHotspots, suppliedPatientPresentation } from '../suppliedPatientPresentation';
@@ -19,16 +20,16 @@ case02.assets.patientCritical = case02.assets.patient;
 case02.assets.patientSupport = { bed: ASSETS.patients.patientCase02Bed, pillow: ASSETS.patients.patientCase02Pillow };
 case02.presentation = suppliedPatientPresentation;
 case02.hotspots = registerSuppliedPatientHotspots(case02.hotspots);
-case02.initialVitals = { hr: 148, bpSystolic: 156, bpDiastolic: 92, rr: 28, spo2: 90 };
+case02.initialVitals = { hr: 144, bpSystolic: 148, bpDiastolic: 88, rr: 26, spo2: 90 };
 case02.initialPatient = { condition: 'unstable', breathing: 'labored', posture: 'semi_fowler', animation: 'dyspnea' };
 case02.monitorTraces = undefined;
 case02.scenarios = [{ id: 'case-02', title: case02.title, summary: 'CASE 02', enabled: true, status: case02.clinicalStatus }];
-case02.findings = case02.findings.filter(f => !f.interview);
+case02.findings = case02.findings.filter(f => !f.interview).concat(interview2);
 case02.findings.push({ id: 'cpr-started', section: 'Care Plan', title: 'เริ่มช่วยชีวิต', text: 'ผู้เล่นเริ่ม CPR หลังประเมินว่าคลำชีพจรไม่พบ ก่อนเข้าสู่กิจกรรมฝึก EKG', source: case02.sources[1] });
 case02.findings = case02.findings.map(finding => {
   switch (finding.id) {
     case 'history': return { ...finding, text: 'ผู้ป่วยชายอายุ 68 ปี เป็น Heart Failure มา 3 ปี และ Hypertension ประมาณ 10 ปี รับประทานยาประจำ มีใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล แรกรับรู้สึกตัวดี พูดเป็นประโยคสั้น ๆ ได้ ขาบวมสองข้าง pitting edema 2+ เอกสารระบุ EKG เป็น AF with RVR อัตราประมาณ 145 ครั้ง/นาที', source: case02.sources[3] };
-    case 'lungs': return { ...finding, text: 'ฟังหน้าอกพบ fine crackles ร่วมกับหายใจเหนื่อยหอบและขาบวมทั้งสองข้าง', source: case02.sources[3] };
+    case 'lungs': return { ...finding, text: 'พบ fine crackles หอบและขาบวมทั้งสองข้าง · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.2 mEq, Na⁺ 133 mEq/L, BNP 850 pg/mL', source: case02.sources[3] };
     case 'bp': return { ...finding, text: 'ช่วงประเมินผู้ป่วย BP 148/88 mmHg, HR 144 ครั้ง/นาที ตามหน้า 3', source: case02.sources[3] };
     case 'oxygen': return { ...finding, text: 'ช่วงประเมินผู้ป่วย SpO₂ 90% ขณะหายใจ Room air และ RR 26 ครั้ง/นาที ตามหน้า 3', source: case02.sources[3] };
     case 'airway': return { ...finding, text: 'บันทึกการประเมิน A · เรื่องย่อไม่มีผลตรวจทางเดินหายใจ', source: case02.sources[0] };
@@ -46,13 +47,13 @@ case02.findings = case02.findings.map(finding => {
 });
 
 case02.missions = case02.missions.map(mission => {
-  if (mission.id === 'CASE_INTRO') return { ...mission, title: 'รับช่วงต่อ\nดูแลผู้ป่วย', description: 'ชายอายุ 68 ปี มีประวัติ Heart Failure และ Hypertension ใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล เอกสารระบุ AF with RVR', hint: 'แรกรับ PR 148 ครั้ง/นาที, BP 156/92 mmHg, RR 28 ครั้ง/นาที, SpO₂ 90% Room air ตามหน้า 2', button: 'เริ่มดูแลผู้ป่วย' };
-  if (mission.id === 'PATIENT_INFORMATION') return { ...mission, title: 'ฟังผู้ป่วย\nและค้นข้อมูลตั้งต้น', description: 'ลากหรือแตะซักประวัติที่ศีรษะผู้ป่วยเพื่อเปิดข้อมูลประวัติใน Chart', hint: 'Heart Failure 3 ปี และ Hypertension ประมาณ 10 ปี มีใจสั่น เหนื่อยหอบ นอนราบไม่ได้และขาบวม' };
+  if (mission.id === 'CASE_INTRO') return { ...mission, title: 'รับช่วงต่อ\nดูแลผู้ป่วย', description: 'ชายอายุ 68 ปี มีประวัติ Heart Failure และ Hypertension ใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล เอกสารระบุ AF with RVR', hint: 'แรกรับ HR 144 ครั้ง/นาที, BP 148/88 mmHg, RR 26 ครั้ง/นาที, SpO₂ 90% Room air ตามหน้า 2', button: 'เริ่มดูแลผู้ป่วย' };
+  if (mission.id === 'PATIENT_INFORMATION') return { ...mission, title: 'ฟังอาการจากผู้ป่วย', description: 'ลากหรือแตะซักประวัติที่ศีรษะผู้ป่วยเพื่อเปิดข้อมูลประวัติใน Chart', hint: 'Heart Failure 3 ปี และ Hypertension ประมาณ 10 ปี มีใจสั่น เหนื่อยหอบ นอนราบไม่ได้และขาบวม' };
   if (mission.id === 'ASSESSMENT') return {
     ...mission, title: 'ประเมินผู้ป่วย\nจากข้อมูลที่มี',
     description: 'ตรวจหน้าอก ความดัน และ SpO₂ โดยใช้ข้อมูลช่วงประเมินผู้ป่วยตามเอกสารหน้า 3–4',
     hint: 'BP 148/88 mmHg, HR 144 ครั้ง/นาที, RR 26 ครั้ง/นาที, SpO₂ 90% Room air และ fine crackles',
-    dataStatus: 'demo-derived', gradable: false,
+    dataStatus: 'demo-derived', gradable: true,
     onEnter: { duration: 0, vitals: { hr: 144, bpSystolic: 148, bpDiastolic: 88, rr: 26, spo2: 90 } },
     objectives: mission.objectives?.map(objective => ({ ...objective, sound: undefined, feedback: objective.tool === 'stethoscope' ? 'ตรวจหน้าอกพบ fine crackles' : objective.tool === 'bp' ? 'บันทึก BP 148/88 mmHg แล้ว' : 'บันทึก SpO₂ 90% Room air แล้ว' })),
   };
