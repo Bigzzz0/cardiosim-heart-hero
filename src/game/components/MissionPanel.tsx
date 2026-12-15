@@ -183,8 +183,8 @@ export function MissionPanel({
       <span>{engine.feedback.text}</span>
     </div>}
     {mission.kind !== 'summary' && !(mission.kind === 'intro' && mission.id === 'CASE_INTRO') && <div className="mission-actions">
-      <button className="hint-button" onClick={onHint}><Lightbulb size={16}/> Hint</button>
-      <button className="chart-button" onClick={onOpenChart}><ClipboardList size={17}/> Patient chart <span>{engine.chart.length}</span></button>
+      <button className="hint-button" onClick={onHint} aria-label="คำใบ้ · Hint"><Lightbulb size={16}/> ใบ้</button>
+      <button className="chart-button" onClick={onOpenChart} aria-label={`แฟ้มผู้ป่วย · Patient chart ${engine.chart.length}`}><ClipboardList size={17}/> แฟ้ม <span>{engine.chart.length}</span></button>
     </div>}
     {mission.kind === 'intro' && mission.id === 'CASE_INTRO' && <>
       <VnNurseCoach
@@ -245,7 +245,7 @@ export function MissionPanel({
       : worksheet)}
     {mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && <button className="primary full-primary" onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel} <ChevronRight size={18}/></button>}
     {mission.id === 'ECG_INTERPRETATION' && <span className="clinical-pending"><ShieldAlert size={13}/> สื่อจำลองเพื่อการศึกษา</span>}
-    {mission.id === 'EMERGENCY_TREATMENT' && <span className="clinical-pending">⚑ แผนตอบสนองเพื่อแสดง visual demo · ยังไม่ใช่ protocol การรักษา</span>}
+    {mission.id === 'EMERGENCY_TREATMENT' && <span className="clinical-pending">⚑ สถานการณ์ฝึกจำลอง · ห้ามใช้เป็นแนวทางรักษา</span>}
     {emergency && <div className="response-timer"><Clock3 size={14}/> EMERGENCY RESPONSE <b>{emergencyElapsedLabel}</b></div>}
     <div className="aside-footer"><span>LEARN BY DOING</span><p>ค่าตัวอย่างจากเอกสารที่แนบ<br/>รอผู้เชี่ยวชาญตรวจเนื้อหาทางคลินิก</p></div>
   </aside>;

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { Playback } from './RhythmVideo';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { ASSETS } from '../../constants/assets';
 
 export interface AnimatedNurse2Props {
@@ -22,18 +23,20 @@ export function AnimatedNurse2({
   framing = 'full',
   className = '',
 }: AnimatedNurse2Props) {
+  const {paused} = useContext(Playback);
   const hostRef = useRef<HTMLDivElement>(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [blinking, setBlinking] = useState(false);
   const [mouthStep, setMouthStep] = useState(0);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (paused || typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     let rafId = 0;
     let targetX = 0;
     let targetY = 0;
+    let lastX = look.x, lastY = look.y;
     let currX = 0;
     let currY = 0;
 
@@ -53,7 +56,8 @@ export function AnimatedNurse2({
     const tick = () => {
       currX += (targetX - currX) * 0.12;
       currY += (targetY - currY) * 0.12;
-      if (Math.abs(currX - look.x) > 0.005 || Math.abs(currY - look.y) > 0.005) {
+      if (Math.abs(currX - lastX) > 0.005 || Math.abs(currY - lastY) > 0.005) {
+        lastX = currX; lastY = currY;
         setLook({ x: currX, y: currY });
       }
       rafId = window.requestAnimationFrame(tick);
@@ -65,10 +69,10 @@ export function AnimatedNurse2({
       window.removeEventListener('pointermove', handlePointerMove);
       window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [paused]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (paused || typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     let closeTimer = 0;
@@ -83,19 +87,20 @@ export function AnimatedNurse2({
         }, 125);
       }, waitMs);
     };
+    setBlinking(false);
     scheduleBlink();
     return () => {
       window.clearTimeout(loopTimer);
       window.clearTimeout(closeTimer);
     };
-  }, []);
+  }, [paused]);
 
   useEffect(() => {
     if (!speaking) {
       setMouthStep(0);
       return;
     }
-    if (typeof window === 'undefined') return;
+    if (paused || typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setMouthStep(1);
       return;
@@ -104,7 +109,7 @@ export function AnimatedNurse2({
       setMouthStep((prev) => (prev + 1) % MOUTH_SEQUENCE.length);
     }, 115);
     return () => window.clearInterval(intervalId);
-  }, [speaking]);
+  }, [speaking,paused]);
 
   const n2 = ASSETS.nurse2;
   const mouthIndex = speaking ? MOUTH_SEQUENCE[mouthStep] : 0;
