@@ -559,9 +559,9 @@ function App() {
   } as React.CSSProperties;
 
   const showNurse2Host = (mission.kind === 'intro' || mission.kind === 'interaction' || mission.id === 'PATIENT_STABILIZED') && !debug;
-  const nurse2Mood = emergency
+  const nurse2Mood = emergency || interactionToast?.success === false
     ? 'alert'
-    : app.patient.state.animation === 'recovering'
+    : interactionToast?.success || app.patient.state.animation === 'recovering'
       ? 'celebrate'
       : app.tools.dragging || Boolean(app.interaction.pending)
         ? 'focused'
@@ -629,7 +629,7 @@ function App() {
           </div>
         )}
         {nurse2HintText && <div className="nurse2-vn-bubble"><span>พยาบาลผู้ช่วย</span><p>{nurse2HintText}</p></div>}
-        <AnimatedNurse2 mood={nurse2Mood} pose={nurse2Pose} speaking={nurse2Speaking} />
+        <AnimatedNurse2 mood={nurse2Mood} pose={nurse2Pose} speaking={!app.paused && (mission.kind==='intro' || nurse2Speaking)} />
       </div>}</section>
       {mission.kind === 'placement' && <ECGMobileProcedure hintsVisible={app.hints.visible} targets={activeCase.ecg.targets} image={activeCase.ecg.layout.image} imageSrc={activeCase.assets.ecgChest} placements={app.ecg.placements} validated={app.ecg.validated} confirmed={app.ecg.confirmed} onRemove={id => app.removeLead(id)} placed={app.ecg.placed} selected={app.ecg.selected} feedback={app.feedback} canContinue={app.canContinue} onDragStart={startLeadDrag} onSelect={clickLead} onTarget={clickLeadTarget} onHint={() => app.hint()} onChart={() => setChartOpen(true)} onConfirm={mainAction} />}
       {mission.id === 'PATIENT_INFORMATION' && app.mission.completed.has('history') &&

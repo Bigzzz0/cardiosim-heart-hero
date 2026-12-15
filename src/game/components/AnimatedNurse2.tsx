@@ -110,9 +110,9 @@ export function AnimatedNurse2({
   const mouthIndex = speaking ? MOUTH_SEQUENCE[mouthStep] : 0;
   const irisOffsetX = (look.x * 4.5).toFixed(2);
   const irisOffsetY = (look.y * 3.0).toFixed(2);
-  const headRotate = (look.x * 2.2).toFixed(2);
+  const headRotate = (look.x * 2.2 + (mood === 'alert' ? -4 : mood === 'celebrate' ? 4 : mood === 'focused' ? -2 : 0)).toFixed(2);
   const headShiftX = (look.x * 2.4).toFixed(2);
-  const headShiftY = (look.y * 1.8).toFixed(2);
+  const headShiftY = (look.y * 1.8 + (mood === 'alert' ? 3 : mood === 'celebrate' ? -4 : 0)).toFixed(2);
   const browLift = mood === 'alert' ? -2.2 : mood === 'celebrate' ? -1.4 : 0;
 
   return (
