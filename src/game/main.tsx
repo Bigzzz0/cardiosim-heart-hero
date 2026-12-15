@@ -199,6 +199,13 @@ function App() {
           skipLeadClick.current = true;
           window.setTimeout(() => { skipLeadClick.current = false; }, 120);
           const element = document.elementFromPoint(event.clientX, event.clientY);
+          // The letter buttons are enlarged proxies for the same anatomical anchors.
+          const label = element?.closest<HTMLElement>('[data-mobile-ecg-target]')?.dataset.mobileEcgTarget;
+          const anchor = label && activeCase.ecg.targets.find(target => target.id === label);
+          if (anchor) {
+            app.placeLead(heldLead.id, { x: anchor.x, y: anchor.y });
+            return;
+          }
           const board = element?.closest<HTMLElement>('.ecg-mobile-map');
           const imageElement = board?.querySelector('img');
           const imageBounds = imageElement?.getBoundingClientRect();

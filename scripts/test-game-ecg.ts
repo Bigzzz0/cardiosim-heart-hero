@@ -19,12 +19,14 @@ try{
   await page.goto(`http://127.0.0.1:${port}/game.html`);await page.locator('.resume-banner button').first().click();
   await page.waitForFunction(()=>document.querySelector('main')?.getAttribute('data-mission')==='ECG_PLACEMENT');
   await page.waitForTimeout(250);
-  const drop=async(id:string,targetId:string)=>{
+  const drop=async(id:string,targetId:string,useLabel=false)=>{
    const targets=verticalSlice.ecg.targets;const index=targets.findIndex(t=>t.id===id);const target=targets.find(t=>t.id===targetId)!;
    if(width<760){
     const from=(await page.locator('.ecg-mobile-lead').filter({hasText:id}).boundingBox())!;
     const map=(await page.locator('.ecg-mobile-map>img').boundingBox())!;const image=verticalSlice.ecg.layout.image;
-    const end={x:map.x+(target.x-image.x)/image.width*map.width,y:map.y+(target.y-image.y)/image.height*map.height};
+    const label = useLabel ? await page.locator(`[data-mobile-ecg-target="${targetId}"]`).boundingBox() : null;
+    if (useLabel) assert(label, 'Missing touch label');
+    const end=label ? {x:label.x+label.width/2,y:label.y+label.height/2} : {x:map.x+(target.x-image.x)/image.width*map.width,y:map.y+(target.y-image.y)/image.height*map.height};
     const c=await page.context().newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:4,x:from.x+from.width/2,y:from.y+from.height/2}]});for(let i=1;i<=10;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:4,x:from.x+from.width/2+(end.x-from.x-from.width/2)*i/10,y:from.y+from.height/2+(end.y-from.y-from.height/2)*i/10}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();
    }else{
     const world=await page.locator('.room-stage').getAttribute('data-world-view');const view=JSON.parse(world!);const canvas=(await page.locator('.phaser-host canvas').boundingBox())!;
@@ -50,7 +52,7 @@ try{
   await page.reload();await page.locator('.resume-banner button').first().click();
   await page.waitForFunction(()=>document.querySelector('main')?.getAttribute('data-ecg-placed')==='6');
   await next.click();await page.locator(width<760?'.ecg-mobile-feedback.error':'.mission-panel .feedback.error').waitFor();
-  await page.waitForTimeout(300);await drop('V1','V1');await drop('V2','V2');await next.click();
+  await page.waitForTimeout(300);await drop('V1','V1',true);await drop('V2','V2');await next.click();
   await page.screenshot({path:`screenshots/bedside-ecg-confirmed-${width}x${height}.png`});
   await next.click();await page.waitForFunction(()=>document.querySelector('main')?.getAttribute('data-mission')==='ECG_INTERPRETATION');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);await page.close();
