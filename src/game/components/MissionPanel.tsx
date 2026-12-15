@@ -133,7 +133,9 @@ export function MissionPanel({
     <h2>{mission.title.split('\n').map((part, index) => <React.Fragment key={`${index}-${part}`}>{index > 0 && <br/>}{part}</React.Fragment>)}</h2>
     {presentation === 'field' && nextObjective && nextTool && nextHotspot && NextToolIcon && <div className="action-brief">
       <span className="action-tool-icon"><NextToolIcon size={17}/></span>
-      <span><small>ขั้นตอนถัดไป</small><b>{nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</b></span>
+      <span><small>ขั้นตอนถัดไป</small><b>{mission.id==='ABC_ASSESSMENT'?<span className="abc-path" aria-label="ประเมิน ABC">
+        {mission.objectives?.map((o,i)=><i key={o.id} className={engine.mission.completed.has(o.id)?'passed':o.id===nextObjective.id?'now':''}>{'ABC'[i]}</i>)}
+      </span>:nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</b></span>
     </div>}
     <div className="mission-compact">
       <p>{compactProgress}</p>

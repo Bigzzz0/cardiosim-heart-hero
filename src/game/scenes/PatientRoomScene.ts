@@ -538,7 +538,9 @@ export class PatientRoomScene extends Phaser.Scene {
     const sideDockedDecision = kind === 'decision' && window.innerWidth >= 1120;
     const centerX = center.x + (sideDockedDecision ? 165 : 0) + this.talkZoom * (portrait ? -25 : 120);
     let centerY = center.y + (!portrait && kind !== 'placement' ? 38 : 0);
-    const appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35) * (1 + this.talkZoom * (portrait ? .12 : .36));
+    const crisis = this.engine.mission.current.id==='EMERGENCY_TRANSITION' && !this.reduceMotion
+      ? Math.sin(Math.PI * Math.min(1,this.engine.mission.phaseElapsed/5000)) : 0;
+    const appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35) * (1 + this.talkZoom * (portrait ? .12 : .36) + crisis * .1);
     const root = this.game.canvas.closest('.storybook-game');
     if (root && kind === 'interaction') {
       const style = getComputedStyle(root);
@@ -860,7 +862,7 @@ export class PatientRoomScene extends Phaser.Scene {
     this.engine.update(delta);
     const talking = this.engine.mission.current.id==='PATIENT_INFORMATION' && this.engine.mission.completed.has('history');
     const zoom = talking && !this.reduceMotion ? Math.min(1,this.talkZoom + delta/420) : 0;
-    if (zoom !== this.talkZoom && !this.engine.paused) {
+    if ((zoom !== this.talkZoom || (this.engine.mission.current.id==='EMERGENCY_TRANSITION' && !this.reduceMotion)) && !this.engine.paused) {
       this.talkZoom=zoom;
       this.applyCameraFrame();
     }
