@@ -56,6 +56,11 @@ function capturePointer(event: React.PointerEvent<HTMLElement>) {
   try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Synthetic browser-test pointers are not active DOM pointers. */ }
 }
 
+function leadCurve(start: {x:number; y:number}, x:number, y:number) {
+  const bend = Math.min(start.y, y) + Math.abs(start.y - y) * .65 + 40;
+  return `M${start.x} ${start.y} C${start.x} ${bend},${x} ${bend},${x} ${y}`;
+}
+
 function App() {
   useGame();
   const host = useRef<HTMLDivElement>(null);
@@ -70,6 +75,7 @@ function App() {
   const capturedTarget = useRef<{ element: HTMLElement; pointerId: number } | null>(null);
   const toolGhostRef = useRef<HTMLDivElement | null>(null);
   const answerGhostRef = useRef<HTMLDivElement | null>(null);
+  const cable = useRef<SVGPathElement>(null);
   const leadGhostRef = useRef<HTMLDivElement | null>(null);
   const stationGhostRef = useRef<HTMLDivElement | null>(null);
   const audioManuallyToggled = useRef(false);
@@ -118,6 +124,7 @@ function App() {
       if (heldLead && heldLead.pointerId === event.pointerId) {
         if (Math.hypot(event.clientX - heldLead.x, event.clientY - heldLead.y) > 8) {
           if (leadGhostRef.current) {
+            cable.current?.setAttribute('d', leadCurve(heldLead, event.clientX, event.clientY));
             leadGhostRef.current.style.left = `${event.clientX}px`;
             leadGhostRef.current.style.top = `${event.clientY}px`;
           } else {
@@ -680,6 +687,9 @@ function App() {
         </label><div className="pause-actions"><button className="primary" onClick={() => setPaused(false)}><Play size={16} /> กลับไปเล่น</button><a className="pause-change-case" href="/?stage=SCENARIO_SELECT"><ArrowLeft size={15} /> เปลี่ยนเคส (กลับหน้าเลือกเคส)</a></div></section></div>}</main>
     <footer><span><span className="live-dot" /> ห้องจำลองพร้อมใช้งาน</span><span>PHASER 3 <i /> MOUSE & TOUCH <i /> {debug ? 'DEBUG ENABLED' : 'DEMO BUILD 0.1'}</span></footer>
     {toolGhost && <div ref={toolGhostRef} className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true">{toolGhost.sprite ? <img src={toolGhost.sprite} alt="" draggable={false} /> : <ToolCustomArt toolId={toolGhost.id} />}<span>{toolGhost.name}</span></div>}
+    {leadGhost && leadDrag.current && <svg className="lead-cable" aria-hidden="true">
+      <path ref={cable} d={leadCurve(leadDrag.current, leadGhost.x, leadGhost.y)} />
+    </svg>}
     {leadGhost && <div ref={leadGhostRef} className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div ref={answerGhostRef} className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div ref={stationGhostRef} className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}>{stationGhost.label}</div>}
     {chartOpen && (
       <PatientChartModal

@@ -18,7 +18,7 @@ export function RhythmVideo({ compact = false }: { compact?: boolean }) {
   const cls = compact ? 'monitor-trace bedside-trace' : 'rhythm-review';
   return failed === clip
     ? <img className={cls} src={url + '.jpg'} alt="ภาพนิ่งสำรองของคลื่น EKG" />
-    : <video key={clip} ref={ref} className={cls} muted playsInline loop
+    : <video key={clip} ref={ref} className={cls} muted playsInline loop controls={!compact}
         aria-label="คลื่น EKG จากสถานการณ์จำลอง" poster={url + '.jpg'} src={url + '.mp4'}
         onError={() => setFailed(clip)} />;
 }

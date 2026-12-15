@@ -151,3 +151,30 @@
  .storybook-game .abc-path i.now {animation:ward-stamp .3s}
 }
 @keyframes ward-alert {from{scale:.9;opacity:.2}}
+
+/* The diagram, tray and controls have separate rows, including while reassigning a lead. */
+.lead-cable {position:fixed;inset:0;width:100vw;height:100dvh;z-index:110;pointer-events:none;fill:none;stroke:#315e85;stroke-width:4;filter:drop-shadow(1px 2px 1px #23487555)}
+.storybook-game .ecg-console-display .rhythm-review {max-height:47dvh;width:100%;object-fit:contain}
+.ecg-attached-lead {animation:lead-click .27s ease-out}
+@keyframes lead-click {from{scale:1.5;opacity:.45}70%{scale:.9}}
+@media(max-width:760px){
+ .storybook-game .ecg-mobile-procedure {top:clamp(150px,100dvh - 546px,310px);height:auto;bottom:calc(8px + var(--game-safe-bottom));display:flex;flex-flow:column;gap:6px;padding:10px;max-width:470px;margin:auto;overflow:auto;background:linear-gradient(165deg,#fff,#eaf6ff)}
+ .storybook-game .ecg-mobile-procedure>* {flex:none}
+ .storybook-game .ecg-mobile-heading {gap:0}
+ .storybook-game .ecg-mobile-heading b span {color:#2277b2}
+ .storybook-game .ecg-mobile-map {max-width:clamp(208px,100dvh - 396px,314px)!important;height:auto;min-height:0;max-height:none;margin:auto!important}
+ .storybook-game .ecg-mobile-tray {grid-template-columns:repeat(6,minmax(44px,1fr))!important;gap:3px!important;padding:0 0 3px!important;border:0!important;width:100%;max-width:none;background:transparent!important}
+ .storybook-game .ecg-mobile-lead {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;line-height:1.1;padding:2px!important;position:relative}
+ .storybook-game .ecg-mobile-lead.selected {background:#cef0ff!important;border-color:#2086da!important;translate:0 -3px}
+ .storybook-game .ecg-mobile-lead.placed {background:#dcf3ff!important;color:#175a8f}
+ .storybook-game .ecg-mobile-lead img {display:block;position:static;width:24px;height:24px}
+ .storybook-game .ecg-mobile-lead small {display:none}
+ .lead-status {display:flex;gap:3px;align-items:stretch}
+ .lead-status .ecg-mobile-feedback {flex:1;min-width:0;height:44px;padding:4px 7px;font-size:13px;line-height:17px}
+ .lead-status .ecg-return-lead {min-height:44px;padding:2px 4px;font-size:12px}
+ .storybook-game .ecg-mobile-actions button {min-height:44px;padding:2px;font-size:13px}
+}
+
+@media(max-width:760px) and (max-height:785px){
+ .storybook-game main:has(.ecg-mobile-procedure) .monitor:not(.is-extended) {top:78px!important;left:50%!important;transform-origin:top center!important;transform:translateX(-50%) scale(.54)!important}
+}

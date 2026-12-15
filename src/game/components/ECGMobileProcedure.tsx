@@ -26,7 +26,7 @@ type ECGMobileProcedureProps = {
 export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
   const { targets, image, imageSrc, placed, placements, validated, confirmed, onRemove, selected, feedback, canContinue, hintsVisible, onDragStart, onSelect, onTarget, onHint, onChart, onConfirm } = props;
   return <div className={`ecg-mobile-procedure ${hintsVisible ? 'show-hints' : ''}`} aria-label="ECG lead placement mini-game">
-    <div className="ecg-mobile-heading"><div><span className="eyebrow">PROCEDURE · ECG</span><b>เชื่อมต่อ Leads <span>{placed.size}/6</span></b></div><small>ผังตำแหน่ง ECG · DEMO — ไม่ใช่ภาพผู้ป่วย</small></div>
+    <div className="ecg-mobile-heading"><div><span className="eyebrow">PROCEDURE · ECG</span><b>ติดสาย EKG <span>{placed.size}/6</span></b></div><small>ผังสาธิต · ลากสายหรือแตะสายแล้วเลือกจุด</small></div>
     <div className="ecg-mobile-map" style={{ aspectRatio: `${image.width} / ${image.height}` }}>
       <img src={imageSrc} alt="ผังแสดงตำแหน่ง ECG V1 ถึง V6 สำหรับสาธิต" draggable="false"/>
       <svg className="ecg-mobile-leaders" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
@@ -51,8 +51,9 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
       })}</div>
     </div>
     <div className="ecg-mobile-tray" aria-label="ถาด ECG leads">{targets.map(target=><button key={target.id} type="button" className={`ecg-mobile-lead ${selected===target.id?'selected':''} ${placed.has(target.id)?'placed':''}`} onPointerDown={event=>onDragStart(target.id,event)} onClick={()=>onSelect(target.id)} disabled={validated.has(target.id)} aria-pressed={selected===target.id} aria-label={`กดค้างแล้วลาก ${target.id} ไปยังตำแหน่งบนผัง`}>{target.art&&<img src={target.art.electrode} alt="" draggable="false"/>}<span>{validated.has(target.id)&&<Check size={12}/>} {target.id}</span><small>{validated.has(target.id)?'ผ่านแล้ว':placed.has(target.id)?'วางแล้ว':'หยิบ'}</small></button>)}</div>
+    <div className="lead-status">
     {selected&&placed.has(selected)&&!validated.has(selected)&&<button className="ecg-return-lead" type="button" onClick={()=>onRemove(selected)}>คืน {selected} เข้าถาด</button>}
-    <div className={`ecg-mobile-feedback ${feedback.kind}`} role="status" aria-live="polite">{feedback.text}</div>
-    <div className="ecg-mobile-actions"><button onClick={onHint}><Lightbulb size={17}/> Hint</button><button onClick={onChart}><ClipboardList size={17}/> Chart</button><button className="primary" onClick={onConfirm} disabled={!canContinue}>{confirmed?'บันทึก ECG':'ยืนยัน ECG'} <ChevronRight size={17}/></button></div>
+    <div className={`ecg-mobile-feedback ${feedback.kind}`} role="status" aria-live="polite">{feedback.text}</div></div>
+    <div className="ecg-mobile-actions"><button onClick={onHint}><Lightbulb size={17}/> ใบ้</button><button onClick={onChart}><ClipboardList size={17}/> แฟ้ม</button><button className="primary" onClick={onConfirm} disabled={!canContinue}>{confirmed?'บันทึก ECG':'ยืนยัน ECG'} <ChevronRight size={17}/></button></div>
   </div>;
 }
