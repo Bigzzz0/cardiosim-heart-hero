@@ -250,7 +250,7 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   game.chooseForSlot('monitor','monitor-patient');
   assert.equal(game.confirmDecision(),true); game.next(); game.update(6500); game.next();
   assert.equal(game.mission.current.id,'CASE_SUMMARY');
-  assert.equal(game.vitals.current.hr,168);
+  assert.deepEqual(game.vitals.current,{hr:88,bpSystolic:118,bpDiastolic:72,rr:22,spo2:95});
   assert.equal(game.score.total,clinicalScore,'ungraded Case 2 does not produce a clinical score');
   assert.equal(game.score.data.mistakeCount,0,'ungraded Case 2 answer choices are practice, not mistakes');
   assert.ok(game.chart.some(entry=>entry.id==='history'));

@@ -11,9 +11,9 @@ case02.version = 1;
 case02.title = 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ';
 case02.clinicalStatus = 'CASE 02 · รอบฝึก · อัปเดตการช่วยชีวิตตามคำตอบทีม';
 case02.gradable = false;
-case02.sources = ['Stage3ScenarioSelect.tsx · เรื่องย่อ Case 2', 'เนื้อหาSim.pdf · หน้า 23 และ 27–30 · คำยืนยันทีมผ่านแชต 18 พฤศจิกายน 2026', 'เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 14–17 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac'];
-case02.sources.push('เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 2–4 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac');
-case02.sources.push('เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 7–13 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac');
+case02.sources = ['สถานการณ์ที่ 2 ฉบับแก้ไข · แบบจำลองเพื่อการศึกษา',
+  'เคส 2 แถว 15–21 · ภาวะฉุกเฉินและผลลัพธ์', 'เคส 2 แถว 9–14 · ยาและสารน้ำ',
+  'เคส 2 แถว 4–5 · รับเวรและประเมิน', 'เคส 2 แถว 6–8 · วางแผน'];
 case02.assets.room = ASSETS.environments.patientRoom;
 case02.assets.patient = ASSETS.patients.patientCase02;
 case02.assets.patientCritical = case02.assets.patient;
@@ -40,7 +40,7 @@ case02.findings = case02.findings.map(finding => {
     case 'io': return { ...finding, text: 'I/O 24 ชั่วโมงตามเอกสารเคส 2: น้ำดื่ม 1,000 mL + IV 300 mL รวมเข้า 1,300 mL ปัสสาวะออก 600 mL ผลต่าง +700 mL (Positive fluid balance)', source: case02.sources[2] };
     case 'ecg': return { ...finding, text: 'ติด lead ครบในผังจำลอง', source: case02.sources[0] };
     case 'ecg-read': return { ...finding, text: 'คลื่นในช่วงฉุกเฉินของเคส 2 · Ventricular tachycardia', source: case02.sources[0] };
-    case 'emergency-treatment': return { ...finding, text: 'ทีมกำหนดให้เน้น CPR การเตรียม Defibrillator และการเรียกทีมฉุกเฉิน โดยติดตาม EKG และสัญญาณชีพ ยาที่ระบุในคำสั่งแพทย์เป็นข้อมูลประกอบของสถานการณ์', source: case02.sources[1] };
+    case 'emergency-treatment': return { ...finding, text: 'ทบทวนการตอบสนองในโจทย์สมมติว่าไม่พบชีพจร · แยกจากข้อมูล ABC ไม่คิดคะแนน', source: case02.sources[1] };
     default: return finding;
   }
 });
@@ -129,13 +129,13 @@ case02.missions = case02.missions.map(mission => {
   };
   if (mission.id === 'EMERGENCY_TREATMENT') return {
     ...mission, gradable: false, activity: undefined,
-    description: 'จัดการ์ดการพยาบาลลงกรอบ โดยเริ่ม CPR ทันทีเมื่อคลำชีพจรไม่ได้ เน้นการเตรียม Defibrillator และเรียกทีมฉุกเฉิน',
-    hint: 'ยาที่ระบุในคำสั่งแพทย์เป็นข้อมูลประกอบ ให้เน้นการช่วยชีวิตตามที่ทีมกำหนด',
+    description: 'โจทย์ฝึกแยกจากค่าบนจอ · สมมติว่าประเมินซ้ำแล้วไม่พบชีพจร จัดการ์ดการช่วยเหลือให้ครบ 4 ด้าน ข้อนี้ไม่คิดคะแนน',
+    hint: 'อ่านเงื่อนไขเรื่องชีพจรในโจทย์ฝึก แล้วจัดการ์ดแต่ละด้าน',
     decision: mission.decision ? {
       ...mission.decision, expected: [],
       rows: [
         { label: 'Doctor Order · ข้อมูลประกอบ', value: 'Amiodarone 150 mg + D5W 100 mL IV drip over 1 hr then Amiodarone 900 mg + D5W 500 mL IV drip in 24 hr' },
-        { label: 'จุดเน้นของสถานการณ์', value: 'เริ่ม CPR ทันทีเมื่อคลำชีพจรไม่ได้ เตรียม Defibrillator และเรียกทีมฉุกเฉิน' },
+        { label: 'จุดเน้นของสถานการณ์', value: 'โจทย์สมมติว่าไม่พบชีพจร · แยกจากค่ามอนิเตอร์ช่วง ABC' },
       ],
       slots: [
         { id: 'response', label: 'การช่วยชีวิตทันที', expected: '' },
@@ -150,11 +150,14 @@ case02.missions = case02.missions.map(mission => {
         { id: 'monitor-patient', label: 'ติดตาม EKG และสัญญาณชีพอย่างต่อเนื่อง', detail: 'ติดตามระหว่างการช่วยชีวิต' },
       ],
       explanation: 'จัดการ์ดการช่วยชีวิตให้ครบก่อนยืนยัน',
-      success: 'บันทึกการฝึกช่วยชีวิตตามคำตอบทีมแล้ว',
+      success: 'บันทึกตัวเลือกเพื่อทบทวนแล้ว · ไม่คิดคะแนนในฉากสมมตินี้',
     } : undefined,
   };
-  if (mission.id === 'PATIENT_STABILIZED') return { ...mission, description: 'เล่นภาพตอบสนองของ simulation เพื่อจบภารกิจ · ไม่มีการอ้างผลการรักษาหรือตัวเลข vital', onEnter: { alarm: false, duration: 0, patient: { condition: 'stable', breathing: 'normal', animation: 'recovering' } } };
-  if (mission.id === 'CASE_SUMMARY') return { ...mission, description: 'จบ Case 2 demo · สรุปเฉพาะข้อมูลจากเรื่องย่อและการกระทำที่ผู้เล่นทำ โดยไม่มีคะแนนความสามารถทางคลินิก' };
+  if (mission.id === 'PATIENT_STABILIZED') return {
+    ...mission, description: 'ผู้ป่วยรู้สึกตัวดีขึ้น ใจสั่นและแน่นหน้าอกลดลง พูดได้ดีขึ้น จังหวะกลับเป็น AF ตามฉากสรุป',
+    onEnter: { ...mission.onEnter, vitals: { hr:88, bpSystolic:118, bpDiastolic:72, rr:22, spo2:95 } },
+  };
+  if (mission.id === 'CASE_SUMMARY') return { ...mission, description: 'จบเคส 2 · ทบทวนการเปลี่ยนแปลงของอาการและผลตรวจ' };
   return mission;
 });
 
