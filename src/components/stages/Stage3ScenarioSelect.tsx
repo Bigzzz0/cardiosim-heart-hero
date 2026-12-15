@@ -60,7 +60,7 @@ const scenarios = [
     description:
       'ผู้ป่วยเหนื่อยหอบ นอนราบไม่ได้ น้ำหนักเพิ่มและขาบวม ฝึกประเมินและดูแลเมื่ออาการเปลี่ยนแปลง',
     skills: ['ตรวจร่างกาย', '12-Lead EKG', 'บริหารยา', 'บันทึก I/O'],
-    note: 'สถานการณ์สาธิต พร้อมระบบประเมินผลครบวงจร',
+    note: 'ฝึกประเมินภาวะน้ำเกินและติดตามการตอบสนอง',
     nurseTip:
       'เคสที่ 1 เหมาะกับการฝึกประเมินภาวะน้ำเกิน, ติดตั้ง 12-Lead EKG และคำนวณสมดุลสารน้ำ I/O ค่ะ!',
   },
@@ -71,7 +71,7 @@ const scenarios = [
     cardVariant: 'pink' as const,
     ctaVariant: 'pink' as const,
     status: 'ภารกิจ 2',
-    vitalsChip: 'AF w/ RVR 148 · ~7 นาที',
+    vitalsChip: 'AF w/ RVR 144 · ~7 นาที',
     avatar: ASSETS.patients.patientCase02,
     avatarMode: 'urgent' as const,
     title: 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ',
@@ -285,7 +285,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                           />
                           {scenario.id === 'case-02' ? (
                             <div className="scenario-monitor-nostrip">
-                              <span>ECG · NO STRIP</span>
+                              <span>ECG · VIDEO</span>
                               <i />
                             </div>
                           ) : (
@@ -347,7 +347,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                         onSelectScenario(scenario.id);
                       }}
                     >
-                      <span>เริ่มเล่นสถานการณ์ที่ {scenario.number}</span>
+                      <span>{caseProgress === 'in_progress' ? 'เล่นต่อ' : caseProgress === 'cleared' ? 'เล่นซ้ำ' : 'เริ่มเล่น'}สถานการณ์ที่ {scenario.number}</span>
                       <ArrowRight size={17} aria-hidden="true" />
                     </button>
                   </div>

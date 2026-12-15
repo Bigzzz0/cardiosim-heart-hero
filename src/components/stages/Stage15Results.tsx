@@ -24,7 +24,16 @@ function computeDynamicCompetencies(
 ): NCJMMCompetencyScore {
   const clamp = (val: number) => Math.max(45, Math.min(100, Math.round(val)));
   const testScorePct = postScore * 10;
-  const game = telemetry?.gameResult;
+  const first = telemetry?.caseResults?.['case-01'];
+  const second = telemetry?.caseResults?.['case-02'];
+  const game = first && second && first.demoScore != null && second.demoScore != null
+    ? {
+        demoScore: (first.demoScore + second.demoScore) / 2,
+        mistakes: (first.mistakes + second.mistakes) / 2,
+        hints: (first.hints + second.hints) / 2,
+        findingsCount: (first.findings.length + second.findings.length) / 2,
+      }
+    : telemetry?.gameResult && { ...telemetry.gameResult, findingsCount: telemetry.gameResult.findings.length };
 
   if (!game) {
     const errs =
@@ -44,7 +53,7 @@ function computeDynamicCompetencies(
   }
 
   const perfBase = game.demoScore ?? Math.max(60, 100 - game.mistakes * 6);
-  const findingBonus = Math.min(100, game.findings.length >= 8 ? 100 : 65 + game.findings.length * 4);
+  const findingBonus = Math.min(100, game.findingsCount >= 8 ? 100 : 65 + game.findingsCount * 4);
   const recognizeCues = clamp(findingBonus * 0.45 + perfBase * 0.55 - game.hints * 2);
   const analyzeCues = clamp(perfBase * 0.65 + testScorePct * 0.35 - game.mistakes * 2);
   const prioritizeHypotheses = clamp(perfBase - game.mistakes * 4);
