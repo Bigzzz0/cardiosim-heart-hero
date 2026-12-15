@@ -1,3 +1,4 @@
+import {storageOwner} from '../types/cardioGameBridge';
 import { skillMedals } from './rewards';
 import { average, readResults, saveResults, type Results } from '../types/courseProgress';
 import { ASSETS } from '../constants/assets';
@@ -86,7 +87,7 @@ function App() {
   const [unlocked, setUnlocked] = useState(false);
   const [results, setResults] = useState<Results>(() => {
     const bridge = launchedFromWeb && readGameReturn();
-    return bridge ? readResults(bridge.student.studentId,bridge.telemetry) : {};
+    return bridge ? readResults(storageOwner(bridge),bridge.telemetry) : {};
   });
   const [audio, setAudio] = useState(false);
   const [volume, setVolume] = useState(.22);
@@ -555,10 +556,10 @@ function App() {
     };
     const bridge = readGameReturn();
     if (!bridge) return;
-    const combined = {...readResults(bridge.student.studentId,bridge.telemetry), [result.caseId]:result};
+    const combined = {...readResults(storageOwner(bridge),bridge.telemetry), [result.caseId]:result};
     if (average(results) === null && average(combined) !== null) setUnlocked(true);
     setResults(combined);
-    saveResults(bridge.student.studentId,combined);
+    saveResults(storageOwner(bridge),combined);
     writeGameReturn({ ...bridge, telemetry: { ...bridge.telemetry, gameResult:result, caseResults:combined } });
     try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* In-memory summary remains available. */ }
   }, [mission.id]);

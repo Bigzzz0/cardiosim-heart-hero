@@ -31,3 +31,8 @@ export function writeGameReturn(value: CardioGameReturn): boolean {
     return false;
   }
 }
+
+export function storageOwner(bridge:CardioGameReturn){
+  const key=bridge.roundId?'round:'+bridge.roundId:bridge.student.studentId;
+  return bridge.retryStage?key+':retry:'+bridge.retryStage:key;
+}

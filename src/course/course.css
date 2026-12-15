@@ -1,0 +1,16 @@
+.course-shell,.course-loading{min-height:100dvh;font-family:Prompt,sans-serif;color:#18476d;background:radial-gradient(ellipse at 48% 10%,#fff 0,#ecfaff 45%,#d1eeff 85%);overflow-wrap:anywhere}
+.trail-bar,.trail-bar ol,.trail-bar li,.trail-bar button,.course-alert{display:flex;align-items:center;justify-content:center;gap:10px}
+.trail-bar{position:relative;z-index:8;min-height:70px;padding:9px clamp(10px,3vw,50px);background:#ffffffed;border-bottom:3px solid #b7def7;box-shadow:0 3px 15px #3887c01b}
+.trail-bar button,.course-alert button{border:2px solid white;min-width:44px;min-height:44px;border-radius:50%;color:#205e96;background:linear-gradient(#ecfbff,#bfe6ff);box-shadow:0 3px #81b9dc,0 0 0 1px #86c8ef}
+.trail-person{display:grid;max-width:20vw;font-size:14px;line-height:1.5}.trail-person strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.trail-person small{color:#44779c}.trail-bar ol{margin:auto;gap:clamp(8px,1.65vw,30px);position:relative;padding:0}
+.trail-bar ol:before{content:'';position:absolute;left:10px;right:10px;height:4px;background:#cce7fa}
+.trail-bar li{position:relative;gap:5px;background:#eff8ff;border:2px solid #d5eafa;border-radius:24px;min-width:36px;height:36px;color:#759bbe}
+.trail-bar li>svg:nth-child(2){position:absolute;right:-3px;bottom:-3px;background:white;border-radius:4px}
+.trail-bar .done{background:#4aade9;color:white}.trail-bar li span{display:none}
+.trail-bar .here{padding:0 14px;background:linear-gradient(#fc91c3,#ec579e);color:white;border:2px solid white;box-shadow:0 2px #cc4683,0 0 0 1px #f08fbb}
+.trail-bar .here span{display:inline;font-size:14px;font-weight:600}
+.trail-bar b{font-size:14px;white-space:nowrap}.course-alert{flex-wrap:wrap;background:#fff2d6;padding:12px}.course-alert button{border-radius:18px;padding:6px 15px}
+.course-shell button:focus-visible{outline:3px solid #175ba5;outline-offset:3px}
+@media(max-width:900px){.trail-bar li:not(.here),.trail-bar ol:before{display:none}.trail-person{max-width:30vw}.trail-bar{gap:6px;min-height:62px}.trail-bar .here{padding:0 8px}.trail-bar .here span{font-size:12px}.trail-bar b{font-size:12px}}
+@media(max-width:430px){.trail-person strong{font-size:12px}.trail-person small{font-size:10px}.trail-bar li>svg{display:none}.trail-person{max-width:24vw}}

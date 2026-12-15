@@ -1,9 +1,9 @@
 import type { Checkpoint, GameCase, VitalSigns } from '../types';
 import { checkpointKey } from '../../types/courseProgress';
-import { readGameReturn } from '../../types/cardioGameBridge';
+import { readGameReturn, storageOwner } from '../../types/cardioGameBridge';
 const key = (caseId: string) => checkpointKey(caseId,
   typeof location !== 'undefined' && new URLSearchParams(location.search).get('from') === 'web'
-    ? readGameReturn()?.student.studentId : undefined);
+    ? ((b)=>b?storageOwner(b):undefined)(readGameReturn()) : undefined);
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const nonnegative = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
