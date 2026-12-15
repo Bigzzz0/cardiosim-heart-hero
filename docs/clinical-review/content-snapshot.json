@@ -1,6 +1,6 @@
 {
   "reviewDate": "2026-12-15",
-  "baseCommit": "508fe8484b169004491d1cf7f13ce787a0eaff7c",
+  "baseCommit": "d032d69bdec2f1b08e6938ec61e5050a73abc39e",
   "status": "pending-expert-review",
   "sourceHashNormalization": "utf8-lf",
   "sourceFiles": [
@@ -86,11 +86,11 @@
     },
     {
       "file": "src/components/stages/Stage1PreTest.tsx",
-      "sha256": "228f6e6b33b15efed04575d75384c7e6d08e223d2ca9f06388803290c56dbf69"
+      "sha256": "42e9f1549a9b63ecd88025435575ac5d0c38789b633e85c1198c4a71650385b6"
     },
     {
       "file": "src/components/stages/Stage14PostTest.tsx",
-      "sha256": "ceb838bc0b8cd8a2d9b510ac106c8a259716b4625a394ef0db4aff71d935d7ca"
+      "sha256": "7c6905fca2b4c7dae18d1dd39c4fd1348653ef2b614ebf650e0d5900df5ab57e"
     }
   ],
   "originalCase1": {

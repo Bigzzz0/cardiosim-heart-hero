@@ -1,0 +1,70 @@
+import {useRef,type ReactNode} from 'react';
+import {ArrowLeft,ArrowRight,Check,ClipboardList,ZoomIn,X} from 'lucide-react';
+import {AnimatedNurse2} from '../game/components/AnimatedNurse2';
+import {clinicalAudio} from '../services/clinicalAudioEngine';
+import type {QuizQuestion,GameTelemetry} from '../types/game';
+import type {CourseSession,SessionPatch} from './session';
+import './cards.css';
+
+export interface FormProps{
+ round:CourseSession;
+ patch:(p:SessionPatch)=>void;
+ finish:(changes?:Partial<GameTelemetry>)=>void;
+}
+export function Guide({text,happy=false}:{text:string;happy?:boolean}){
+ return <aside className="guide">
+ <img className="guide-logo" src="/assets/ui/cardiosim-logo-hd.webp" alt="CardioSim"/>
+ <div className="guide-person"><AnimatedNurse2 framing="full" mood={happy?'celebrate':'calm'}/></div>
+ <div className="guide-talk"><b>พยาบาลพี่เลี้ยง</b><p>{text}</p></div>
+ </aside>;
+}
+export function Cards({round,patch,total,done,submit,title,label,children}:FormProps&{
+ total:number;done:(id:number)=>boolean;submit:()=>void;title:string;label:string;children:ReactNode;
+}){
+ const i=round.cursor;
+ const ids=Array.from({length:total},(_,idx)=>idx+1);
+ const count=ids.filter(done).length;
+ const go=(cursor:number)=>{clinicalAudio.playHeartBeep(680,.05);patch({cursor})};
+ return <div className="card-stage">
+  <Guide happy={count===total} text={count===total?'ครบทุกข้อแล้วค่ะ ตรวจคำตอบอีกครั้งก่อนส่งนะคะ':round.step==='pre'||round.step==='post'?'เลือกคำตอบที่เหมาะสมที่สุด แล้วแตะหมายเลขข้อเพื่อกลับมาทบทวนได้ค่ะ':'เลือกตามความรู้สึกจริงของคุณนะคะ คำตอบไม่มีผลต่อคะแนนเกมค่ะ'}/>
+  <section className="course-sheet">
+   <div className="card-title"><ClipboardList/><h1>{title}</h1><b>{count} / {total}</b></div>
+   <progress value={count} max={total} aria-label="จำนวนข้อที่ตอบแล้ว"/>
+   <nav className="card-index" aria-label="เลือกข้อ">{ids.map(n=><button key={n} onClick={()=>go(n-1)} aria-label={'ข้อ '+n+(done(n)?' ตอบแล้ว':' ยังไม่ตอบ')} aria-current={n===i+1?'step':undefined} className={done(n)?'answered':''}>{n}</button>)}</nav>
+   <div className="page-turn" key={i}>
+    <div className="card-label">{label}</div>{children}
+   </div>
+   <div className="card-nav"><button className="blue-course" disabled={i===0} onClick={()=>go(i-1)}><ArrowLeft size={18}/>ย้อนกลับ</button>
+   {count===total?<button className="primary-course" onClick={submit}>ยืนยันและส่ง <Check size={18}/></button>:
+    <button className="primary-course" onClick={()=>go(i===total-1?ids.find(n=>!done(n))!-1:i+1)}>{i===total-1?'ไปข้อที่ขาด':'ข้อถัดไป'}<ArrowRight size={18}/></button>}
+   </div>
+  </section>
+ </div>
+}
+export function Quiz({questions,...props}:FormProps&{questions:QuizQuestion[]}){
+ const {round,patch,finish}=props;
+ const pre=round.step==='pre';
+ const field=pre?'preTestAnswers':'postTestAnswers';
+ const answers=round.telemetry[field];
+ const q=questions[round.cursor];
+ const popup=useRef<HTMLDialogElement>(null);
+ const illustrated=!!q.options[0].image;
+ function submit(){
+  if(!questions.every(q=>answers[q.id]))return;
+  const score=questions.filter(q=>q.correctAnswer===answers[q.id]).length;
+  const prior=round.telemetry.preTestScore;
+  finish(pre?{preTestScore:score}:{postTestScore:score,learningGain:prior===10?undefined:(score-prior)/(10-prior)});
+ }
+ return <Cards {...props} title={pre?'แบบทดสอบก่อนเรียน':'แบบทดสอบหลังเรียน'} label={'ข้อที่ '+q.id} total={questions.length} done={id=>!!answers[id]} submit={submit}>
+  <h2>{q.question}</h2>
+  {q.image&&<button className="quiz-trace" onClick={()=>popup.current?.showModal()}><img src={q.image} alt="คลื่นไฟฟ้าหัวใจ"/><ZoomIn/></button>}
+  {illustrated&&<button className="blue-course" onClick={()=>popup.current?.showModal()}><ZoomIn size={18}/>ขยายภาพเพื่อเปรียบเทียบ</button>}
+  <div className={'quiz-options '+(illustrated?'has-art':'')}>{q.options.map(o=>
+   <button className="quiz-choice" key={o.key} aria-pressed={answers[q.id]===o.key} onClick={()=>{
+    clinicalAudio.playHeartBeep(740,.04);patch({telemetry:{[field]:{...answers,[q.id]:o.key}}});
+   }}><b>{o.key}</b>{o.image?<img src={o.image} alt={o.text}/>:<span>{o.text}</span>}{answers[q.id]===o.key&&<Check size={20}/>}</button>)}</div>
+  <dialog ref={popup} className="compare"><button className="blue-course" onClick={()=>popup.current?.close()}><X/>ปิดภาพ</button>
+   {q.image?<img src={q.image} alt="คลื่นไฟฟ้าหัวใจ"/>:<div>{q.options.map(o=><figure key={o.key}><figcaption>{o.key}</figcaption><img src={o.image} alt={o.text}/></figure>)}</div>}
+  </dialog>
+ </Cards>
+}

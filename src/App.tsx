@@ -87,8 +87,8 @@ export function App(){
    {status==='error'&&<div className="course-alert" role="alert">ยังบันทึกไม่ได้ ตรวจพื้นที่ว่างและสิทธิ์เบราว์เซอร์
     <button onClick={()=>void commit(round)}>ลองอีกครั้ง</button><button onClick={()=>backup(round)}>สำรองข้อมูล</button></div>}
    <main key={step} data-course={step}>
-   {step==='pre'&&<Stage1PreTest onComplete={(preTestScore,preTestAnswers)=>finish({preTestScore,preTestAnswers})}/>}
-   {step==='post'&&<Stage14PostTest onComplete={(postTestScore,postTestAnswers)=>finish({postTestScore,postTestAnswers})}/>}
+   {step==='pre'&&<Stage1PreTest round={round} patch={patch} finish={finish}/>}
+   {step==='post'&&<Stage14PostTest round={round} patch={patch} finish={finish}/>}
    {step==='lessons'&&<Stage2LearningHub onComplete={()=>finish()}/>}
    {step==='cases'&&<Stage3ScenarioSelect results={t.caseResults} studentId={runKey(round.id)} onSelectScenario={launch}/>}
    {!['pre','post','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
