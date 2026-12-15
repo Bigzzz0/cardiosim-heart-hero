@@ -76,13 +76,15 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   }
   assert.equal(game.chart.length, 4);
   game.next(); assert.equal(game.mission.current.id, 'DIAGNOSIS');
-  game.chooseForSlot('problem','other-problem'); game.chooseForSlot('support','unrelated-evidence');
-  assert.equal(game.confirmDecision(),false,'diagnosis feedback waits for Confirm and can be retried');
-  game.chooseForSlot('problem','breathing-problem'); game.chooseForSlot('support','respiratory-evidence');
-  assert.equal(game.confirmDecision(),true); game.next(); assert.equal(game.mission.current.id,'NURSING_INTERVENTION');
-  game.chooseForSlot('intervention-1','position-care'); game.chooseForSlot('intervention-2','skip-monitoring');
-  assert.equal(game.confirmDecision(),false);
-  game.chooseForSlot('intervention-2','monitor-care'); assert.equal(game.confirmDecision(),true); game.next();
+  for (const name of ['DIAGNOSIS','NURSING_INTERVENTION']) {
+    assert.equal(game.mission.current.id,name);
+    const slots = game.mission.current.decision!.slots!;
+    for (const slot of slots) game.chooseForSlot(slot.id,slot.expected);
+    game.chooseForSlot(slots[0].id,slots[1].expected);
+    assert.equal(game.confirmDecision(),false);
+    game.chooseForSlot(slots[0].id,slots[0].expected);
+    assert.equal(game.confirmDecision(),true); game.next();
+  }
   assert.equal(game.mission.current.id,'MEDICATION');
   const attemptsBeforeMedication = game.score.data.attempts;
   game.setResponse('drug','Furosemide (Lasix)'); game.setResponse('dose','10'); game.setResponse('route','IV slow push'); game.setResponse('side-effect','Hypotension'); game.setResponse('monitoring','BP, urine output, K⁺/Mg²⁺');
@@ -180,7 +182,7 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   assert.equal(resumed.score.data.mistakeCount,game.score.data.mistakeCount);
 });
 
-test('Case 2 uses source-documented admission and assessment vitals while recording choices without grading', () => {
+test('Case 2 uses source-documented admission and assessment vitals and scores matched evidence', () => {
   assert.equal(caseRegistry.find(item => item.scenarios[0]?.id === 'case-02'), case02);
   assert.equal(getGameCase('case-02'), case02,'case ids must resolve to the configured case, not the first case with stale scenario metadata');
   validateCase(case02);
@@ -201,9 +203,9 @@ test('Case 2 uses source-documented admission and assessment vitals while record
     game.chooseForSlot(`evidence-${rank+1}`,`evidence-${id}`);
   }
   const mistakesBefore = game.score.data.mistakeCount;
-  assert.equal(game.confirmDecision(), true, 'Case 2 choices are logged but not marked clinically right or wrong');
+  assert.equal(game.confirmDecision(), true, 'Case 2 evidence matches the corrected source');
   assert.equal(game.score.data.mistakeCount, mistakesBefore);
-  assert.match(game.feedback.text, /รอบฝึกบันทึกคำตอบ/);
+  assert.match(game.feedback.text, /ข้อมูลสนับสนุน/);
 });
 
 test('Case 2 completes sourced activities and CPR while clearing assessment vitals during the pulseless emergency', () => {

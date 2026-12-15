@@ -70,7 +70,7 @@ export class CaseEngine {
       if (current.activity?.kind === 'medication' || current.activity?.kind === 'text-response') return this.mission.decisionConfirmed || this.activityReady(current.activity);
       if (current.activity?.kind === 'fluid-balance') return this.mission.decisionConfirmed || (this.mission.decisions.length > 0 && this.activityReady(current.activity));
       if (current.activity?.kind === 'matching') return this.mission.decisionConfirmed || (this.activityReady(current.activity) && (current.decision?.slots ?? []).every(slot => this.mission.decisions.some(value => value.startsWith(`${slot.id}::`))));
-      if (current.gradable === false && current.decision?.slots?.length) return this.mission.decisionConfirmed || current.decision.slots.every(slot => this.mission.decisions.some(value => value.startsWith(`${slot.id}::`)));
+      if (current.decision?.slots?.length) return this.mission.decisionConfirmed || current.decision.slots.every(slot => this.mission.decisions.some(value => value.startsWith(`${slot.id}::`)));
       return this.mission.decisionConfirmed || this.mission.decisions.length > 0;
     }
     if (current.kind === 'transition') return !current.autoAfter && this.mission.phaseElapsed >= (current.minDuration ?? 0);
@@ -343,6 +343,7 @@ export class CaseEngine {
       this.emit('DECISION_RECORDED_UNSCORED', this.mission.current.id);
       return true;
     }
+    if (!this.canContinue) return false;
     const fieldsValid = Object.entries(activity?.expectedResponses ?? {}).every(([id, expected]) => {
       const field = activity?.fields?.find(item => item.id === id);
       const actual = (this.responses[id] ?? '').trim();
@@ -350,7 +351,9 @@ export class CaseEngine {
     });
     const valid = this.mission.validateDecision() && fieldsValid && this.activityPlacementsValid(activity); this.score.attempt(valid);
     const decision = this.mission.current.decision!;
-    this.feedback = { kind: valid ? 'success' : 'error', text: valid ? decision.success : decision.explanation };
+    const mismatch = decision.slots?.find(slot => !this.mission.decisions.includes(slot.id + '::' + slot.expected));
+    this.feedback = { kind: valid ? 'success' : 'error', text: valid ? decision.success :
+      (mismatch ? 'ลองแก้ช่อง “' + mismatch.label + '” · ' : '') + decision.explanation };
     this.mission.decisionConfirmed = valid;
     this.emit(valid ? 'DECISION_CORRECT' : 'WRONG_ACTION', this.feedback.text);
     return valid;

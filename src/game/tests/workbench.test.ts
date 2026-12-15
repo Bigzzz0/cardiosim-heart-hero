@@ -38,10 +38,10 @@ test('workbench save resumes reviewed objects; legacy and edited current steps r
 
 test('removing a decision card preserves score, supports reassignment and locks after Confirm',()=>{
  const game=new CaseEngine(verticalSlice);game.mission.jumpTo('DIAGNOSIS');
- game.chooseForSlot('problem','other-problem');const score={...game.score.data};
- assert.equal(game.removeDecisionSlot('problem'),true);
+ game.chooseForSlot('diagnosis-1','diagnosis-gas');const score={...game.score.data};
+ assert.equal(game.removeDecisionSlot('diagnosis-1'),true);
  assert.deepEqual(game.score.data,score);
- game.chooseForSlot('problem','breathing-problem');game.chooseForSlot('support','respiratory-evidence');
+ for (const slot of game.mission.current.decision!.slots!) game.chooseForSlot(slot.id,slot.expected);
  assert.equal(game.confirmDecision(),true);
- assert.equal(game.removeDecisionSlot('problem'),false);
+ assert.equal(game.removeDecisionSlot('diagnosis-1'),false);
 });

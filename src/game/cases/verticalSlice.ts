@@ -1,3 +1,4 @@
+import { carePlan } from './carePlan';
 import { interview1 } from './interviews';
 import type { GameCase } from '../types';
 import { medicationInteractions } from './medicationWorkbench';
@@ -83,25 +84,7 @@ export const verticalSlice: GameCase = {
       { id: 'bp', label: 'Blood pressure', tool: 'bp', target: 'arm', finding: 'bp', feedback: 'บันทึกความดันและสัญญาณชีพแล้ว' },
       { id: 'oxygen', label: 'Oxygen saturation', tool: 'spo2', target: 'finger', finding: 'oxygen', feedback: 'บันทึก SpO₂ แล้ว' },
     ] },
-    { id: 'DIAGNOSIS', kind: 'decision', phase: '03 · NURSING DIAGNOSIS', title: 'จัดวางปัญหาและ\nข้อมูลสนับสนุน', description: 'ลากตัวเลือกจากคลังคำตอบลงช่อง Nursing Problem และ Supporting Data แล้วกด Confirm', hint: 'ตัวเลือกและเฉลยเป็น demo key จากข้อมูลตัวอย่าง ยังรอผู้เชี่ยวชาญรับรอง', chartFinding: 'diagnosis', decision: {
-      options: [
-        { id: 'breathing-problem', label: 'ประเด็นด้านการหายใจ · ตัวอย่าง', detail: 'candidate answer · ต้องให้ผู้เชี่ยวชาญรับรอง', icon: 'assessment' },
-        { id: 'other-problem', label: 'ประเด็นด้านอื่น · ตัวอย่าง', detail: 'ตัวเลือกสำหรับทดสอบการลองใหม่', icon: 'assessment' },
-        { id: 'respiratory-evidence', label: 'ข้อมูลระบบหายใจที่ค้นพบ', detail: 'เชื่อมโยงกับผลประเมินใน Chart', icon: 'monitor' },
-        { id: 'unrelated-evidence', label: 'ข้อมูลที่ไม่เกี่ยวกับการประเมิน', detail: 'ตัวเลือกสำหรับทดสอบ feedback', icon: 'care' },
-      ], expected: ['breathing-problem', 'respiratory-evidence'], ordered: false, answerMode: 'drag-slot', presentation: 'bedside-clipboard',
-      slots: [{ id: 'problem', label: 'Nursing Problem', expected: 'breathing-problem' }, { id: 'support', label: 'Supporting Data', expected: 'respiratory-evidence' }],
-      explanation: '✕ ลองจับคู่ประเด็นกับข้อมูลที่ค้นพบใหม่ · demo key ยังไม่ผ่านการรับรอง', success: '✓ จับคู่ครบ · บันทึกเป็นผล demo ที่รอ clinical review',
-    } },
-    { id: 'NURSING_INTERVENTION', kind: 'decision', phase: '04 · NURSING CARE', title: 'เลือกการพยาบาล\nให้สัมพันธ์กับปัญหา', description: 'ใช้ nursing diagnosis จากขั้นก่อน แล้วลากการพยาบาลไปใส่ในช่องคำตอบ กด Confirm เพื่อตรวจ', hint: 'ตัวเลือกเป็น demo interaction เท่านั้น · แผนการพยาบาลรอผู้เชี่ยวชาญกำหนด', chartFinding: 'nursing-care', decision: {
-      options: [
-        { id: 'position-care', label: 'จัดท่าผู้ป่วยตามแผน', detail: 'เครื่องมือปรับเตียงตามที่ storyboard ระบุ', icon: 'position' },
-        { id: 'monitor-care', label: 'ติดตามผลประเมินซ้ำ', detail: 'ใช้ข้อมูล vital signs ที่ตรวจพบ', icon: 'monitor' },
-        { id: 'skip-monitoring', label: 'ไม่บันทึกการติดตาม', detail: 'ตัวเลือกสำหรับลองผิดและดูคำอธิบาย', icon: 'care' },
-      ], expected: ['position-care', 'monitor-care'], ordered: false, answerMode: 'drag-slot', presentation: 'bedside-clipboard',
-      slots: [{ id: 'intervention-1', label: 'การพยาบาล · 1', expected: 'position-care' }, { id: 'intervention-2', label: 'การพยาบาล · 2', expected: 'monitor-care' }],
-      explanation: '✕ เลือกการพยาบาลให้สัมพันธ์กับข้อมูลผู้ป่วยอีกครั้ง · key นี้เป็น demo เท่านั้น', success: '✓ บันทึกการพยาบาลตัวอย่างแล้ว · ยังไม่ใช่แผนทางคลินิก',
-    } },
+    ...carePlan(false),
     { id: 'MEDICATION', kind: 'decision', phase: '05 · MEDICATION', title: 'ตรวจคำสั่งยา\nและบันทึกการเตรียม', description: 'อ่าน Doctor Order ใน Case แล้วกรอกยา ขนาด วิธีให้ และสิ่งที่ต้องเฝ้าระวัง ก่อน Confirm', hint: 'ตรวจ order ที่แสดง แล้วเทียบกับข้อมูลยาในแบบฝึก', chartFinding: 'medication', gradable: true, activity: {
       kind: 'medication', presentation: 'medication-station', gradable: true, source: 'ehrCase1Data.ts + medicationStepsData.ts', eyebrow: 'MEDICATION PREP STATION · CASE 01 DEMO', title: 'สถานีเตรียมยา',
       steps: MEDICATION_PREPARATION_STEPS.map((step,index) => ({ id: step.id, label: medicationEquipment[index]?.label ?? `เตรียมยา · ขั้น ${step.stepNumber}`, detail: step.text.replace(/^\d+\.\s*/, ''), equipmentLabel: medicationEquipment[index]?.equipmentLabel ?? 'อุปกรณ์เตรียมยา', icon: medicationEquipment[index]?.icon ?? 'order', interaction: medicationInteractions[step.id] })),

@@ -1,3 +1,4 @@
+import { carePlan } from './carePlan';
 import { interview2 } from './interviews';
 import type { GameCase } from '../types';
 import { verticalSlice } from './verticalSlice';
@@ -57,56 +58,7 @@ case02.missions = case02.missions.map(mission => {
     onEnter: { duration: 0, vitals: { hr: 144, bpSystolic: 148, bpDiastolic: 88, rr: 26, spo2: 90 } },
     objectives: mission.objectives?.map(objective => ({ ...objective, sound: undefined, feedback: objective.tool === 'stethoscope' ? 'ตรวจหน้าอกพบ fine crackles' : objective.tool === 'bp' ? 'บันทึก BP 148/88 mmHg แล้ว' : 'บันทึก SpO₂ 90% Room air แล้ว' })),
   };
-  if (mission.id === 'DIAGNOSIS') return {
-    ...mission, dataStatus: 'demo-derived', gradable: false,
-    description: 'จัดลำดับข้อวินิจฉัย 4 ข้อ แล้วจับคู่ข้อมูลสนับสนุนของแต่ละลำดับให้ครบก่อนบันทึก',
-    hint: 'ใช้ข้อมูลหัวใจ การหายใจ สารน้ำ และ Electrolyte จากเอกสารเคส 2 หน้า 7–10',
-    decision: mission.decision ? {
-      ...mission.decision, expected: [],
-      options: [
-        { id: 'diagnosis-fluid', label: 'Excess Fluid Volume', detail: 'ข้อวินิจฉัยทางการพยาบาล' },
-        { id: 'diagnosis-electrolyte', label: 'Electrolyte Imbalance', detail: 'ข้อวินิจฉัยทางการพยาบาล' },
-        { id: 'diagnosis-output', label: 'Decreased Cardiac Output', detail: 'ข้อวินิจฉัยทางการพยาบาล' },
-        { id: 'diagnosis-gas', label: 'Impaired Gas Exchange', detail: 'ข้อวินิจฉัยทางการพยาบาล' },
-        { id: 'evidence-fluid', label: 'ขาบวม pitting edema 2+, fine crackles, orthopnea, pulmonary vascular congestion', detail: 'ข้อมูลให้เลือกจับคู่' },
-        { id: 'evidence-output', label: 'HR 145–148 ครั้ง/นาที ชีพจรไม่สม่ำเสมอ ECG พบ AF with RVR และใจสั่น', detail: 'ข้อมูลให้เลือกจับคู่' },
-        { id: 'evidence-abdominal', label: 'ปวดท้อง คลื่นไส้อาเจียน มีผื่นคันตามแขน', detail: 'ข้อมูลให้เลือกจับคู่' },
-        { id: 'evidence-gas', label: 'SpO₂ 90% หอบเหนื่อย ใช้กล้ามเนื้อช่วยหายใจ', detail: 'ข้อมูลให้เลือกจับคู่' },
-        { id: 'evidence-secretions', label: 'มีเสมหะมากขึ้น คัดจมูก ปวดศีรษะ', detail: 'ข้อมูลให้เลือกจับคู่' },
-        { id: 'evidence-electrolyte', label: 'หัวใจเต้นผิดจังหวะ K⁺ 3.2 mEq/L และ Na⁺ 133 mEq/L', detail: 'ข้อมูลให้เลือกจับคู่' },
-      ],
-      slots: [1,2,3,4].flatMap(rank => [
-        { id: `diagnosis-${rank}`, label: `ข้อวินิจฉัยลำดับ ${rank}`, expected: '' },
-        { id: `evidence-${rank}`, label: `ข้อมูลสนับสนุนลำดับ ${rank}`, expected: '' },
-      ]),
-      explanation: 'จัดข้อวินิจฉัยและข้อมูลสนับสนุนให้ครบทุกช่องก่อนบันทึก',
-      success: 'บันทึกข้อวินิจฉัยและข้อมูลสนับสนุนครบ 4 ลำดับแล้ว · รอบฝึกบันทึกคำตอบ',
-    } : undefined,
-  };
-  if (mission.id === 'NURSING_INTERVENTION') return {
-    ...mission, dataStatus: 'demo-derived', gradable: false,
-    description: 'ลากการพยาบาลไปจับคู่กับข้อวินิจฉัยที่กำหนดทั้ง 4 ข้อ แล้วบันทึกคำตอบ',
-    hint: 'ข้อวินิจฉัยในหน้านี้จัดไว้ตามเอกสารหน้า 11 ให้เลือกการพยาบาลที่สัมพันธ์กัน',
-    decision: mission.decision ? {
-      ...mission.decision, expected: [],
-      slots: [
-        { id: 'care-gas', label: 'Impaired Gas Exchange', expected: '' },
-        { id: 'care-output', label: 'Decreased Cardiac Output', expected: '' },
-        { id: 'care-fluid', label: 'Excess Fluid Volume', expected: '' },
-        { id: 'care-electrolyte', label: 'Electrolyte Imbalance', expected: '' },
-      ],
-      options: [
-        { id: 'care-labs', label: 'ติดตาม ECG ดูแลให้ได้รับยาหรือสารน้ำ ติดตามผล Lab', detail: 'เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย' },
-        { id: 'care-supine', label: 'ติดตาม ECG จัดท่านอนราบยกปลายเท้าสูง', detail: 'เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย' },
-        { id: 'care-oxygen', label: 'ให้ออกซิเจน จัดท่า Semi-Fowler 45 องศา ติดตาม SpO₂, RR และเสียงปอด', detail: 'เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย' },
-        { id: 'care-diuresis', label: 'ให้ยาขับปัสสาวะ บันทึก Intake และ Output', detail: 'เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย' },
-        { id: 'care-drinking', label: 'ส่งเสริมให้ผู้ป่วยดื่มน้ำ บันทึก Intake และ Output', detail: 'เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย' },
-        { id: 'care-monitoring', label: 'ติดตาม ECG และ cardiac monitor รายงานแพทย์เมื่อ HR สูงต่อเนื่องหรือมี hemodynamic instability', detail: 'เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย' },
-      ],
-      explanation: 'จับคู่การพยาบาลให้ครบทั้ง 4 ช่องก่อนบันทึก',
-      success: 'บันทึกการจับคู่การพยาบาลครบ 4 ข้อแล้ว · รอบฝึกบันทึกคำตอบ',
-    } : undefined,
-  };
+  if (mission.id === 'DIAGNOSIS' || mission.id === 'NURSING_INTERVENTION') return carePlan(true).find(item => item.id === mission.id)!;
   if (mission.id === 'MEDICATION') return {
     ...mission, dataStatus: 'demo-derived', gradable: false,
     description: 'อ่าน Doctor Order จากเอกสารเคส 2 แล้วเลือกผลข้างเคียงและการพยาบาลที่ต้องเฝ้าระวัง',
