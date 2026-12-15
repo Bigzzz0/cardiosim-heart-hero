@@ -1,3 +1,4 @@
+import { BedsideMotion, blinkAt } from '../bedsideMotion';
 import Phaser from 'phaser';
 import { ASSETS } from '../../constants/assets';
 import { clientToWorld, worldToClient, ROOM_UI_OCCLUDERS } from '../presentationCoordinates';
@@ -17,13 +18,15 @@ export class PatientRoomScene extends Phaser.Scene {
   private patientHeadGroup?: Phaser.GameObjects.Container;
   private patientHeadBase = { x: 0, y: 0 };
   private patientBlanketLayer?: Phaser.GameObjects.Image;
-  private patientIridesLayers: Phaser.GameObjects.Image[] = [];
+  private patientEyeLayers: Array<{img: Phaser.GameObjects.Image; baseScaleY: number}> = [];
   private patientEyelashLayers: Array<{ img: Phaser.GameObjects.Image; baseScaleY: number }> = [];
   private patientBrowLayers: Array<{ img: Phaser.GameObjects.Image; baseY: number }> = [];
   private patientMouthLayer?: { img: Phaser.GameObjects.Image; baseScaleY: number; baseY: number };
   private patientTintableParts: Phaser.GameObjects.Image[] = [];
+  private motion = new BedsideMotion();
   private nextBlinkAt = 2400;
-  private blinkUntil = 0;
+  private blinkStart = -1000;
+  private motionPaused = false;
   private talkZoom = 0;
   private replyAt = -5000;
   private toolGhost?: Phaser.GameObjects.Image;
@@ -169,7 +172,7 @@ export class PatientRoomScene extends Phaser.Scene {
     this.unsubscribeBus = this.engine.bus.subscribe(event => {
       this.showInteractionFeedback(event.interaction);
       if (event.type === 'QUESTION_ASKED' || (event.type === 'WRONG_ACTION' && event.detail.startsWith('ask-'))) {
-        this.replyAt = this.engine.elapsed;
+        this.replyAt = this.motion.time;
       }
       if(event.type==='TOOL_DRAG_STARTED')this.lastDraggedTool=event.detail;
       if(event.type==='TOOL_DRAG_ENDED'&&event.detail==='cancelled'&&this.lastDraggedTool&&this.toolGhost?.visible)this.returnTool(this.lastDraggedTool,{x:this.toolGhost.x,y:this.toolGhost.y});
@@ -180,7 +183,7 @@ export class PatientRoomScene extends Phaser.Scene {
     });
     const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.reduceMotion = motionPreference?.matches ?? false;
-    const onMotionPreferenceChange = () => { this.reduceMotion = motionPreference?.matches ?? false; };
+    const onMotionPreferenceChange = () => { this.reduceMotion = motionPreference?.matches ?? false; this.applyCameraFrame(); };
     motionPreference?.addEventListener?.('change', onMotionPreferenceChange);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribeBus?.(); this.unsubscribeBus = undefined;
@@ -264,7 +267,7 @@ export class PatientRoomScene extends Phaser.Scene {
    * so only the chest & forearms rise/expand gently on inhale while the bed, pillow, and head never rubber-squash together.
    */
   private buildSeparatedPatientRig() {
-    this.patientIridesLayers = [];
+    this.patientEyeLayers = [];
     this.patientEyelashLayers = [];
     this.patientBrowLayers = [];
     this.patientTintableParts = [];
@@ -342,11 +345,11 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     makeHeadPart('pb-ears', -50, -20, 31, 45, true);
     makeHeadPart('pb-face', -68, -104, 141, 159, true);
-    makeHeadPart('pb-eyewhite-r', -4, -22, 28, 13);
-    makeHeadPart('pb-eyewhite-l', 42, -29, 21, 14);
+    const whiteR = makeHeadPart('pb-eyewhite-r', -4, -22, 28, 13);
+    const whiteL = makeHeadPart('pb-eyewhite-l', 42, -29, 21, 14);
     const irisR = makeHeadPart('pb-irides-r', -2, -21, 26, 13);
     const irisL = makeHeadPart('pb-irides-l', 41, -29, 22, 16);
-    this.patientIridesLayers.push(irisR, irisL);
+    this.patientEyeLayers.push(...[whiteR,whiteL,irisR,irisL].map(img => ({img,baseScaleY:img.scaleY})));
     const lashR = makeHeadPart('pb-eyelash-r', -14, -31, 41, 24);
     const lashL = makeHeadPart('pb-eyelash-l', 44, -33, 22, 12);
     this.patientEyelashLayers.push({ img: lashR, baseScaleY: lashR.scaleY }, { img: lashL, baseScaleY: lashL.scaleY });
@@ -590,7 +593,7 @@ export class PatientRoomScene extends Phaser.Scene {
     this.activeInteraction = null;
     if (!interaction.point) return;
     const success = interaction.phase === 'completed';
-    if (success) this.patientResponseAt = this.time.now;
+    if (success) this.patientResponseAt = this.motion.time;
     const point = interaction.point;
     const color = success ? 0x4cb8eb : 0xf17d70;
     const ring = this.add.circle(point.x, point.y, 16, color, .12).setStrokeStyle(2.5, color, .82).setDepth(28);
@@ -858,12 +861,24 @@ export class PatientRoomScene extends Phaser.Scene {
     if (kind === 'placement' && window.innerWidth <= 760 && this.ecgBoard) this.clearECGBoard();
   }
 
-  update(time: number, delta: number) {
+  update(_clock: number, delta: number) {
     this.engine.update(delta);
-    const talking = this.engine.mission.current.id==='PATIENT_INFORMATION' && this.engine.mission.completed.has('history');
-    const zoom = talking && !this.reduceMotion ? Math.min(1,this.talkZoom + delta/420) : 0;
-    if ((zoom !== this.talkZoom || (this.engine.mission.current.id==='EMERGENCY_TRANSITION' && !this.reduceMotion)) && !this.engine.paused) {
-      this.talkZoom=zoom;
+    if (this.motionPaused !== this.engine.paused) {
+      this.motionPaused = this.engine.paused;
+      if (this.motionPaused) this.tweens.pauseAll();
+      else this.tweens.resumeAll();
+    }
+    if (this.motionPaused) return;
+    const current = this.engine.mission.current;
+    const talking = current.id === 'PATIENT_INFORMATION' && this.engine.mission.completed.has('history');
+    const breathingState = this.engine.patient.state.breathing;
+    const severity = breathingState === 'severe' ? 2.4 : breathingState === 'labored' ? 1.4 : .5;
+    if (!this.reduceMotion) this.motion.advance(delta, this.engine.vitals.current.rr, severity, talking);
+    const time = this.motion.time;
+    // Release the camera instantly if a tool is picked up during the pull-back.
+    const zoom = this.reduceMotion || (!talking && this.engine.tools.selected) ? 0 : this.motion.zoom;
+    if (zoom !== this.talkZoom || (current.id === 'EMERGENCY_TRANSITION' && !this.reduceMotion)) {
+      this.talkZoom = zoom;
       this.applyCameraFrame();
     }
     this.gameAudio.update(delta, this.engine.vitals.current.hr, this.engine.emergency.alarm);
@@ -915,21 +930,20 @@ export class PatientRoomScene extends Phaser.Scene {
     } else if (this.patientRigActive) {
       this.patientAnimation = patient.animation;
     }
-    const severity = patient.breathing === 'severe' ? 2.4 : patient.breathing === 'labored' ? 1.4 : .5;
+
     const skinTint = patient.condition === 'critical' ? 0xf2d4ce : patient.condition === 'unstable' ? 0xf7fafe : 0xffffff;
     const conditionTint = patient.condition === 'critical' ? 0xe4b5a8 : patient.condition === 'unstable' ? 0xdfe8f2 : 0xffffff;
-    const rr = this.engine.vitals.current.rr;
-    const breathPhase = this.reduceMotion ? 0 : this.engine.elapsed * (rr ?? 8) / 9550;
-    const replyAge = this.engine.elapsed - this.replyAt;
-    const speaking = !this.reduceMotion && this.engine.mission.current.id === 'PATIENT_INFORMATION' && replyAge < 1600;
-    const nod = speaking ? Math.sin(replyAge / 1600 * Math.PI * 2) : 0;
-    const breathing = this.engine.paused || this.reduceMotion ? 0 : Math.sin(breathPhase);
-    const responsePulse = this.engine.paused || this.reduceMotion ? 0 : Math.max(0, 1 - (time - this.patientResponseAt) / 360);
+    const replyAge = time - this.replyAt;
+    const speaking = !this.reduceMotion && current.id === 'PATIENT_INFORMATION' && replyAge < 1600;
+    const speechWeight = speaking ? Math.sin(replyAge / 1600 * Math.PI) : 0;
+    const nod = speechWeight * Math.sin(replyAge / 1600 * Math.PI * 3);
+    const breathing = this.reduceMotion ? 0 : this.motion.breath;
+    const responseAge = (time - this.patientResponseAt) / 480;
+    const responsePulse = this.reduceMotion || responseAge >= 1 ? 0 : Math.sin(Math.PI * responseAge) ** 2;
     if (this.patientRigActive) {
       for (const part of this.patientTintableParts) part.setTint(skinTint);
-      const smoothBreath = this.reduceMotion ? 0 : (Math.sin(breathPhase) + 0.22 * Math.sin(breathPhase * 2 - Math.PI / 2)) * 0.65;
-      const liftY = smoothBreath * 1.05 * severity;
-      const scaleDelta = (smoothBreath + 0.7) * 0.0045 * severity;
+      const liftY = breathing * 1.55;
+      const scaleDelta = breathing * .005;
       if (this.patientChestGroup) {
         this.patientChestGroup.setPosition(
           this.patientChestBase.x,
@@ -941,12 +955,12 @@ export class PatientRoomScene extends Phaser.Scene {
         );
       }
       if (this.patientHeadGroup) {
-        const tremor = patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 0.75 : 0;
+        const tremor = patient.animation === 'critical' && !this.reduceMotion ? Math.sin(time / 160) * .35 : 0;
         this.patientHeadGroup.setPosition(
           this.patientHeadBase.x + tremor,
           this.patientHeadBase.y - liftY * 0.35 + responsePulse * 1.4,
         );
-        this.patientHeadGroup.setRotation((smoothBreath * 0.0045 * severity) + responsePulse * 0.018 + nod * .029);
+        this.patientHeadGroup.setRotation(breathing * .005 + responsePulse * .018 + nod * .029);
       }
       const browLift = patient.condition === 'critical' ? -2.2 : patient.breathing !== 'normal' ? -0.9 : 0;
       const inCrisisExpression = patient.condition === 'critical' && patient.animation !== 'recovering';
@@ -958,22 +972,19 @@ export class PatientRoomScene extends Phaser.Scene {
         this.patientMouthLayer.img.setFlipY(inCrisisExpression);
         this.patientMouthLayer.img.setScale(
           this.patientMouthLayer.img.scaleX,
-          this.patientMouthLayer.baseScaleY * (speaking ? 1 + .24 * Math.sin(replyAge / 50) : inCrisisExpression ? 0.68 : 1),
+          this.patientMouthLayer.baseScaleY * (speaking ? 1 + speechWeight * (.32 * Math.sin(replyAge / 54) + .12 * Math.sin(replyAge / 30)) : inCrisisExpression ? .68 : 1),
         );
         this.patientMouthLayer.img.setY(this.patientMouthLayer.baseY + (inCrisisExpression ? 1.8 : 0));
       }
-      if (!this.engine.paused && !this.reduceMotion) {
-        if (time >= this.nextBlinkAt) {
-          this.blinkUntil = time + 125;
-          this.nextBlinkAt = time + (inCrisisExpression ? 1850 : 3200) + Math.random() * 1900;
-        }
-        const blinking = time < this.blinkUntil;
-        for (const iris of this.patientIridesLayers) iris.setVisible(!blinking);
-        for (const lash of this.patientEyelashLayers) lash.img.setScale(lash.img.scaleX, lash.baseScaleY * (blinking ? 0.24 : 1));
-      } else {
-        for (const iris of this.patientIridesLayers) iris.setVisible(true);
-        for (const lash of this.patientEyelashLayers) lash.img.setScale(lash.img.scaleX, lash.baseScaleY);
+      if (!this.reduceMotion && time >= this.nextBlinkAt) {
+        this.blinkStart = time;
+        this.nextBlinkAt = time + (inCrisisExpression ? 1850 : 3200) + Math.random() * 1900;
       }
+      const blink = this.reduceMotion ? 0 : blinkAt(time - this.blinkStart);
+      for (const eye of this.patientEyeLayers) {
+        eye.img.setScale(eye.img.scaleX, eye.baseScaleY * (1 - blink)).setAlpha(1 - blink ** 3);
+      }
+      for (const lash of this.patientEyelashLayers) lash.img.setScale(lash.img.scaleX, lash.baseScaleY * (1 - blink * .78));
     } else {
       this.patient?.setTint(conditionTint);
       this.patient?.setScale(this.patientBaseScale.x * (1 + breathing * .002 * severity), this.patientBaseScale.y * (1 + breathing * .006 * severity + responsePulse * .003));
@@ -985,7 +996,7 @@ export class PatientRoomScene extends Phaser.Scene {
     if (!this.reduceMotion && !this.engine.paused && (patient.breathing === 'labored' || patient.breathing === 'severe') && patient.animation !== 'recovering') {
       const patientFrame = this.engine.config.presentation?.patient;
       if (patientFrame) {
-        const waveCycle = (Math.sin(breathPhase) + 1) * 0.5;
+        const waveCycle = (breathing / 2 + 1) * .5;
         const waveColor = patient.breathing === 'severe' ? 0xe88f75 : 0x7bc2e8;
         const cx = patientFrame.x;
         const cy = patientFrame.y - 52;
