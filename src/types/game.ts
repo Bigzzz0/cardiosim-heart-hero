@@ -46,6 +46,7 @@ export interface QuizQuestion {
   question: string;
   options: {
     key: string;
+    image?: string;
     text: string;
   }[];
   correctAnswer: string;

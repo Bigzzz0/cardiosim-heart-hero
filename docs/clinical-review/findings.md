@@ -48,13 +48,13 @@ Present illness เขียนว่าใส่ท่อช่วยหาย�
 
 ## CLIN-05 · SVT/VT และข้อสอบจังหวะหัวใจต้องมีหลักฐานที่เพียงพอ
 
-Case 1 ใช้ป้าย SVT และคลื่นสร้างจากโค้ด ส่วนข้อสอบบางข้อสรุป VT จากคำบรรยาย QRS/อัตรา/จังหวะ ผู้เชี่ยวชาญต้องยืนยัน tracing ที่อนุญาตใช้ ลักษณะจำแนกจังหวะและ differential รวมถึงความกำกวมของโจทย์ ไม่วินิจฉัยจาก HR 148 เพียงค่าเดียวหรือถือว่าคลื่นสังเคราะห์เป็น ECG จริง ปรับห้องผู้ป่วยเคส 1 ให้ใช้ Sinus tachycardia 125 ครั้ง/นาทีในช่วงฉุกเฉินตามเนื้อหาSim.pdf หน้า 26 แล้ว คลื่นบน Monitor เป็นภาพประกอบ ช่วงสรุปผลใช้ NSR 92 ครั้ง/นาทีตามหน้า 30–31 เนื้อหาเว็บเดิมที่อ้าง case1Data.ts และข้อสอบยังอยู่ในขอบเขตที่ต้องตรวจแยก
+ตรวจข้อมูลเดิมของเคส 1 แยกจากข้อสอบ Final ข้อ 6 ทั้งสองชุด โปรดตรวจภาพคลื่น รายละเอียดสถานการณ์ และตัวเลือกการตอบสนองเทียบต้นฉบับ
 
 **ผู้ตรวจ:** ผู้เชี่ยวชาญ ECG/แพทย์และอาจารย์ผู้สร้างข้อสอบ · **สถานะ:** pending
 
 - [src/data/case1Data.ts:50](../../src/data/case1Data.ts#L50)
-- [src/data/preTestData.ts:114](../../src/data/preTestData.ts#L114)
-- [src/data/postTestData.ts:103](../../src/data/postTestData.ts#L103)
+- [src/data/preTestData.ts:147](../../src/data/preTestData.ts#L147)
+- [src/data/postTestData.ts:147](../../src/data/postTestData.ts#L147)
 
 **อ้างอิง:** REF-ACLS — ดู references.md
 
@@ -121,8 +121,8 @@ Case 1 ใช้ป้าย SVT และคลื่นสร้างจา�
 **ผู้ตรวจ:** ผู้เชี่ยวชาญ ECG และทีมเวชนิทัศน์ · **สถานะ:** pending
 
 - [src/game/suppliedECGArt.json:24](../../src/game/suppliedECGArt.json#L24)
-- [src/data/preTestData.ts:110](../../src/data/preTestData.ts#L110)
-- [src/data/postTestData.ts:91](../../src/data/postTestData.ts#L91)
+- [src/data/preTestData.ts:156](../../src/data/preTestData.ts#L156)
+- [src/data/postTestData.ts:161](../../src/data/postTestData.ts#L161)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 
@@ -133,6 +133,6 @@ Case 1 ใช้ป้าย SVT และคลื่นสร้างจา�
 **ผู้ตรวจ:** ผู้เชี่ยวชาญเนื้อหาและผู้เชี่ยวชาญการวัดผล · **สถานะ:** pending
 
 - [src/data/preTestData.ts:3](../../src/data/preTestData.ts#L3)
-- [src/data/postTestData.ts:4](../../src/data/postTestData.ts#L4)
+- [src/data/postTestData.ts:3](../../src/data/postTestData.ts#L3)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
