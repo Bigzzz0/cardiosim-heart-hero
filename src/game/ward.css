@@ -187,3 +187,19 @@
  .storybook-game .room-stage .recovery-celebration {top:150px;font-size:12px;padding:6px 12px}
  .storybook-game main[data-mission="PATIENT_STABILIZED"] .nurse2-stage-host .nurse2-vn-bubble {display:none}
 }
+
+/* Completion keeps the earned score and skill evidence separate. */
+@keyframes medal-rise {from{scale:.5;opacity:0;rotate:-10deg}65%{scale:1.16}to{scale:1;opacity:1}}
+.care-stars span {display:inline-block;animation:medal-rise .38s backwards}
+.care-stars {position:relative}
+.care-stars:before,.care-stars:after {content:"✦";position:absolute;top:0;font-size:15px;color:#ffc535;animation:medal-rise .5s .55s backwards}
+.care-stars:before {right:calc(50% + 53px)}
+.care-stars:after {left:calc(50% + 53px)}
+.storybook-game .result-card .result-pillar {display:flex;align-items:center;justify-content:flex-start;gap:7px;padding:5px 7px;line-height:1.25;text-align:left;color:#405e79}
+.result-pillar i {flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid #9cbacf;background:#f3faff;color:#5b819d}
+.storybook-game .result-card .result-pillar.is-done {background:linear-gradient(#fffcf3,#fff5d8);border-color:#eec680;color:#67410d}
+.result-pillar.is-done i {animation:medal-rise .4s .4s backwards;color:#764208;background:linear-gradient(140deg,#fffbe1,#ffcb45);border-color:#df9924;box-shadow:0 2px #b76c1b,inset 0 0 0 2px #fff5b5}
+.vital-comparison {width:100%;text-align:center;font-size:13px;color:#244a70;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.vital-comparison :is(th,td) {padding:5px 2px;border-bottom:1px solid #d3ebfa}
+.vital-comparison tr>:last-child {background:#eaf7ff;font-weight:700}
+.course-unlock {display:flex;justify-content:center;align-items:center;gap:6px;font-weight:bold;color:#754406;background:#fff0bc;border:2px solid #ffce58;border-radius:12px;padding:5px 8px;animation:medal-rise .45s .45s backwards}

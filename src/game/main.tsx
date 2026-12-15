@@ -1,3 +1,4 @@
+import { skillMedals } from './rewards';
 import { average, readResults, saveResults, type Results } from '../types/courseProgress';
 import { ASSETS } from '../constants/assets';
 import { EmergencyArt } from './components/EmergencyArt';
@@ -82,6 +83,7 @@ function App() {
   const activityProgressSaveTimer = useRef<number | null>(null);
   const [chartOpen, setChartOpen] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
   const [results, setResults] = useState<Results>(() => {
     const bridge = launchedFromWeb && readGameReturn();
     return bridge ? readResults(bridge.student.studentId,bridge.telemetry) : {};
@@ -279,6 +281,7 @@ function App() {
         setInteractionToast(null);
         setPatientSpeech(null);
         setSelectedActivityItemId(null);
+        if (event.detail === 'CASE_SUMMARY') sound.cue('reward');
         if (event.detail === 'PATIENT_STABILIZED') {
           setMonitorPing(true);
           if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer);
@@ -531,6 +534,8 @@ function App() {
     if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb) return;
     const result: GameResult = {
       caseId: activeCase.scenarios[0]?.id ?? activeCase.id,
+      medals: skillMedals(app.chart).filter(item => item.done).map(item => item.id),
+      patientComparison: {before:{...activeCase.initialVitals}, after:{...app.vitals.current}},
       completedAt: new Date().toISOString(),
       durationMs: app.score.data.completionTime ?? app.elapsed,
       attempts: app.score.data.attempts,
@@ -544,6 +549,7 @@ function App() {
     const bridge = readGameReturn();
     if (!bridge) return;
     const combined = {...readResults(bridge.student.studentId,bridge.telemetry), [result.caseId]:result};
+    if (average(results) === null && average(combined) !== null) setUnlocked(true);
     setResults(combined);
     saveResults(bridge.student.studentId,combined);
     writeGameReturn({ ...bridge, telemetry: { ...bridge.telemetry, gameResult:result, caseResults:combined } });
@@ -662,7 +668,7 @@ function App() {
         onHint={() => app.hint()}
         onOpenChart={() => setChartOpen(true)}
         onRestart={restart}
-        results={results}
+        unlocked={unlocked} results={results}
         onPostTest={launchedFromWeb ? returnToPostTest : undefined}
         onStartNormal={() => { unlockAudioOnStart(); app.next(); }}
         onStartEmergency={() => app.startEmergencyStage()}

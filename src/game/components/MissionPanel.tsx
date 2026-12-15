@@ -1,3 +1,4 @@
+import { reviewTips } from '../rewards';
 import React from 'react';
 import { Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -14,6 +15,7 @@ import type { BedPostureMode } from './AnimatedPatientBed';
 export type MissionPresentation = 'briefing' | 'field' | 'decision-board' | 'bedside-clipboard' | 'monitor-response' | 'medication-station' | 'io-board' | 'ecg-console' | 'worksheet' | 'procedure' | 'result';
 
 type MissionPanelProps = {
+  unlocked?: boolean;
   results?: import('../../types/courseProgress').Results;
   engine: CaseEngine;
   presentation: MissionPresentation;
@@ -54,7 +56,7 @@ type MissionPanelProps = {
 };
 
 export function MissionPanel({
-  engine, results, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
+  engine, unlocked, results, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
   primaryLabel, nextObjective, nextTool, nextHotspot, nextToolIcon: NextToolIcon, onToggle, onMainAction,
   onHint, onOpenChart, onRestart, onPostTest, onStartAnswerDrag, onClickAnswer,
   activitySteps, activityStepProgress, activityPlacements, selectedActivityItemId, onAcknowledgeMissing, onStartActivityStepDrag,
@@ -160,7 +162,7 @@ export function MissionPanel({
       <small className="support-copy">{engine.config.ecg.label}</small>
     </div>}
     {mission.kind === 'summary' && <MissionResultCard
-      results={results}
+      unlocked={unlocked} before={engine.config.initialVitals} results={results}
       gradable={engine.config.gradable}
       clinicalStatus={engine.config.clinicalStatus}
       vitals={engine.vitals.current}
@@ -170,7 +172,7 @@ export function MissionPanel({
       timeLabel={elapsedLabel}
       attempts={engine.score.data.attempts}
       practiceAnswers={engine.practiceAnswers}
-      review={engine.config.missions.filter(m => engine.score.data.review?.includes(m.id)).map(m => m.title.replace(/\n/g, ' '))}
+      review={engine.config.missions.filter(m => engine.score.data.review?.includes(m.id)).map(m => reviewTips[m.id] ?? m.title.replace(/\n/g, ' '))}
       mistakes={engine.score.data.mistakeCount}
       hints={engine.score.data.hintCount}
       onRestart={onRestart}

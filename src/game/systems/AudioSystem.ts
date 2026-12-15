@@ -1,5 +1,5 @@
 // Synthesized UI/ambience cues, deliberately not diagnostic recordings.
-export type AudioCue = 'tool-pickup' | 'tool-contact' | 'auscultation' | 'success' | 'error';
+export type AudioCue = 'tool-pickup' | 'tool-contact' | 'auscultation' | 'success' | 'error' | 'reward';
 export class AudioSystem {
   private context: AudioContext | null = null;
   private gain: GainNode | null = null;
@@ -70,6 +70,11 @@ export class AudioSystem {
   }
   cue(kind: AudioCue) {
     if (this.muted || this.suspended) return;
+    if (kind === 'reward') {
+      this.effect?.pause();
+      [523,659,784,1047].forEach((note,i) => this.tone(note,.14,i*.16));
+      return;
+    }
     if (kind !== 'auscultation' && kind !== 'tool-contact') {
       const file = kind === 'success' ? 'correct' : kind === 'error' ? 'retry' : 'click';
       this.effect?.pause();

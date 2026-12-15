@@ -23,7 +23,11 @@ export interface StudentProfile {
   institution?: string;
 }
 
+type VitalSnapshot = Record<'hr' | 'bpSystolic' | 'bpDiastolic' | 'rr' | 'spo2', number | null>;
+
 export interface GameResult {
+  medals?: string[];
+  patientComparison?: { before: VitalSnapshot; after: VitalSnapshot };
   practiceAnswers?: string[];
   caseId: string;
   completedAt: string;
