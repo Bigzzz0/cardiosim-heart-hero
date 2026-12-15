@@ -94,7 +94,8 @@ export function MedicalToolTray({ tools, selectedId, dragging, interactive, tuto
     <div className="toolbar-guide"><b>ถาดอุปกรณ์</b><span>กดค้างเพื่อหยิบ · ลากไปยังผู้ป่วย</span></div>
     {tutorial && <div className="tool-tutorial-tip" id="tool-drag-tutorial" role="status" aria-live="polite">
       <b>ภารกิจแรก · ลองลงมือ</b>
-      <span>กดค้าง “{tutorial.toolName}” แล้วลากไปที่ “{tutorial.targetName}”</span>
+      <span className="mouse-tip">กดค้าง “{tutorial.toolName}” แล้วลากไปหาผู้ป่วย</span>
+      <span className="touch-tip">แตะ “{tutorial.toolName}” เพื่อเริ่มพูดคุย</span>
       <small>บนจอสัมผัส แตะเครื่องมือแล้วแตะจุดตรวจได้</small>
     </div>}
     {tools.length > 0 && (

@@ -36,6 +36,7 @@ import './supplied-care.css';
 import './supplied-only.css';
 import './game-polish.css';
 import './game-skin.css';
+import './blue-room.css';
 
 const activeCase = getGameCase(new URLSearchParams(location.search).get('case'));
 const launchedFromWeb = new URLSearchParams(location.search).get('from') === 'web';
