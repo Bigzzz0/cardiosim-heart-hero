@@ -38,8 +38,8 @@ case02.findings = case02.findings.map(finding => {
     case 'nursing-care': return { ...finding, text: 'บันทึกการจับคู่การพยาบาลกับข้อวินิจฉัย 4 ข้อตามแบบฝึกเคส 2 หน้า 11–13', source: case02.sources[4] };
     case 'medication': return { ...finding, text: 'อ่าน Doctor Order ของเคส 2 และบันทึกคำตอบเรื่องผลข้างเคียงกับการเฝ้าระวังจากแบบฝึก Amiodarone', source: case02.sources[2] };
     case 'io': return { ...finding, text: 'I/O 24 ชั่วโมงตามเอกสารเคส 2: น้ำดื่ม 1,000 mL + IV 300 mL รวมเข้า 1,300 mL ปัสสาวะออก 600 mL ผลต่าง +700 mL (Positive fluid balance)', source: case02.sources[2] };
-    case 'ecg': return { ...finding, text: 'ติด lead ครบในผังเพื่อฝึกการลาก · เรื่องย่อไม่มีคลื่น ECG หรือผลอ่าน', source: case02.sources[0] };
-    case 'ecg-read': return { ...finding, text: 'บันทึกข้อความที่ผู้เล่นกรอก · Case 2 ไม่มี rhythm strip หรือ answer key', source: case02.sources[0] };
+    case 'ecg': return { ...finding, text: 'ติด lead ครบในผังจำลอง', source: case02.sources[0] };
+    case 'ecg-read': return { ...finding, text: 'คลื่นในช่วงฉุกเฉินของเคส 2 · Ventricular tachycardia', source: case02.sources[0] };
     case 'emergency-treatment': return { ...finding, text: 'ทีมกำหนดให้เน้น CPR การเตรียม Defibrillator และการเรียกทีมฉุกเฉิน โดยติดตาม EKG และสัญญาณชีพ ยาที่ระบุในคำสั่งแพทย์เป็นข้อมูลประกอบของสถานการณ์', source: case02.sources[1] };
     default: return finding;
   }
@@ -118,15 +118,14 @@ case02.missions = case02.missions.map(mission => {
     ][i]})),
   };
   if (mission.id === 'ECG_INTERPRETATION') return {
-    ...mission, dataStatus: 'missing', gradable: false,
-    description: 'บันทึกการอ่าน EKG ระหว่างการฝึก คลื่นไฟฟ้าหัวใจอาจยังปรากฏแม้คลำชีพจรไม่ได้',
-    hint: 'เมื่อคลำชีพจรไม่ได้ให้เริ่ม CPR ทันที ขั้นฝึก EKG นี้คงไว้ตามวัตถุประสงค์การเรียนรู้',
-    activity: mission.activity ? {
-      ...mission.activity, dataStatus: 'missing', source: case02.sources[0], gradable: false, expectedResponses: undefined,
-      eyebrow: 'ECG NOTES · CASE 02 PRACTICE', title: 'บันทึกข้อความฝึก',
-      notice: 'คลำชีพจรไม่พบ → เริ่ม CPR ทันที ทีมคงกิจกรรม EKG เพื่อฝึกการติดและบันทึกผล',
-      fields: (mission.activity.fields ?? []).map(field => ({ ...field, label: 'ข้อความฝึก', placeholder: 'บันทึกข้อความ · ไม่มีข้อมูลคลื่น ECG', type: 'text' as const, options: undefined })),
-    } : undefined,
+    ...mission, gradable: true, dataStatus: 'demo-derived',
+    activity: { ...mission.activity!, source: case02.sources[1], eyebrow: 'EKG · CASE 02',
+      notice: 'คลื่นจากเหตุการณ์ฉุกเฉินในแบบฝึก',
+      fields: [{ id:'rhythm-answer', label:'จังหวะที่บันทึกในเคส', type:'select', placeholder:'เลือกจังหวะ',
+        options:['Atrial fibrillation','Ventricular fibrillation','Ventricular tachycardia'] }],
+      expectedResponses:{'rhythm-answer':'Ventricular tachycardia'},
+      explanation:'ทบทวนอัตราและลักษณะคลื่นในคลิปอีกครั้ง', success:'ระบุจังหวะในคลิปเคส 2 ได้ถูกต้อง',
+    },
   };
   if (mission.id === 'EMERGENCY_TREATMENT') return {
     ...mission, gradable: false, activity: undefined,

@@ -1,3 +1,4 @@
+import { Playback, RhythmVideo } from './RhythmVideo';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Maximize2, Minimize2 } from 'lucide-react';
 import { MonitorHousing } from './MonitorHousing';
@@ -73,6 +74,7 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [extended, closeExtend]);
 
+  const { clip } = React.useContext(Playback);
   const statusText = emergency ? 'ALARM' : pulse ? 'UPDATED' : 'LIVE';
   const footerText = gradable
     ? (emergency ? '● ALARM ACTIVE · CHECK VITALS' : '● BEDSIDE TELEMETRY · SYNC')
@@ -95,7 +97,7 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
         <div className="monitor-screen">
           <div className="monitor-title"><Activity size={14}/> PATIENT MONITOR <span>{statusText}</span></div>
           <div className="wave-label">ECG · ภาพประกอบ</div>
-          {trace?<CanvasEKG rhythm={trace.rhythm} heartRate={trace.heartRate} height={60} enableAudioBeep={false} className="monitor-trace"/>:<div className="monitor-no-trace">ECG · รอภาพคลื่นจากทีม</div>}
+          {clip ? <RhythmVideo compact /> : trace?<CanvasEKG rhythm={trace.rhythm} heartRate={trace.heartRate} height={60} enableAudioBeep={false} className="monitor-trace"/>:<div className="monitor-no-trace">ECG · ดูค่าชีพจรบนจอ</div>}
           <div className="vital-large vital-hr"><span>HR <small>bpm</small></span><b>{formatVital(vitals.hr)}</b></div>
           <div className="vital-large vital-spo2 oxygen"><span>SpO₂ <small>%</small></span><b>{formatVital(vitals.spo2, '%')}</b></div>
           <div className="vital-small">

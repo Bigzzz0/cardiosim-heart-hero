@@ -129,10 +129,10 @@ export const verticalSlice: GameCase = {
       { id: 'c', label: 'C · Circulation', tool: 'hand', target: 'wrist', finding: 'circulation', feedback: 'C ประเมินการไหลเวียนแล้ว' },
     ] },
     { id: 'ECG_PLACEMENT', kind: 'placement', phase: '08 · ECG / CHEST LEADS', title: 'เชื่อมต่อ\nสัญญาณหัวใจ', description: 'ลาก V1–V6 จากถาดไปวางบนผังทรวงอกให้ครบ หรือเลือก lead แล้วแตะตำแหน่ง กด Confirm เมื่อติดครบ', hint: 'ขวาของผู้ป่วยอยู่ซ้ายของภาพ ใช้ปุ่ม Hint เพื่อแสดงชื่อและตำแหน่งของแต่ละ lead', button: 'Confirm · บันทึก ECG' },
-    { id: 'ECG_INTERPRETATION', kind: 'decision', phase: '09 · ECG REVIEW', title: 'อ่านผล ECG\nและบันทึกคำตอบ', description: 'อ่านจังหวะที่ระบุใน Case 1 demo แล้วกรอกคำตอบก่อน Confirm', hint: 'ใช้จังหวะที่เอกสารเคส 1 หน้า 26 ระบุ คลื่นบน Monitor เป็นภาพประกอบ', chartFinding: 'ecg-read', gradable: true, activity: {
+    { id: 'ECG_INTERPRETATION', kind: 'decision', phase: '09 · ECG REVIEW', title: 'อ่านผล ECG\nและบันทึกคำตอบ', description: 'ดูคลื่นจากช่วงฉุกเฉิน เลือกจังหวะแล้วตรวจคำตอบ', hint: 'ลองสังเกตความสม่ำเสมอและลักษณะของคลื่น', chartFinding: 'ecg-read', gradable: true, activity: {
       kind: 'text-response', presentation: 'ecg-console', gradable: true, source: suppliedCase, eyebrow: 'ECG REVIEW CONSOLE · CASE 01 DEMO', title: 'ทบทวนจังหวะจาก Monitor',
       notice: 'คลื่นเป็นภาพประกอบเดโม · คำตอบตรวจเทียบกับ Case 1 draft เท่านั้น',
-      rows: [{ label: 'Crisis event · ECG rhythm', value: 'Sinus tachycardia · 125 ครั้ง/นาที ตามเอกสารหน้า 26' }],
+      rows: [],
       fields: [{ id: 'rhythm-answer', label: 'จังหวะที่บันทึกใน Case', placeholder: 'เลือกคำตอบจากข้อมูลเดโม', type: 'select', options: ['Atrial fibrillation', 'Sinus tachycardia', 'Ventricular tachycardia'] }],
       expectedResponses: { 'rhythm-answer': 'Sinus tachycardia' },
       success: 'อ่านตรงกับคำตอบใน Case 1 demo · บันทึกลง Chart แล้ว',

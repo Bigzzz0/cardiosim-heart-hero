@@ -242,7 +242,7 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   game.next();
   for (const lead of case02.ecg.targets) assert.equal(game.placeLead(lead.id,lead),true);
   assert.equal(game.confirmECG(),true);
-  game.next(); game.setResponse('rhythm-answer','unavailable source'); assert.equal(game.confirmActivity(),true); game.next();
+  game.next(); game.setResponse('rhythm-answer','Ventricular tachycardia'); assert.equal(game.confirmActivity(),true); game.next();
   game.chooseForSlot('response',case02.missions.find(mission=>mission.id==='EMERGENCY_TREATMENT')?.decision?.options[0]?.id ?? '');
   assert.equal(game.confirmDecision(),false,'all emergency care slots must be filled before recording');
   game.chooseForSlot('equipment','defibrillator');

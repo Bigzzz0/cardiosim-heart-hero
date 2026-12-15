@@ -37,6 +37,7 @@ import './supplied-only.css';
 import './game-polish.css';
 import './game-skin.css';
 import './blue-room.css';
+import { Playback, type Clip } from './components/RhythmVideo';
 import { Interview } from './components/Interview';
 
 const activeCase = getGameCase(new URLSearchParams(location.search).get('case'));
@@ -381,6 +382,9 @@ function App() {
   const nextTool = nextObjective ? activeCase.tools.find(tool => tool.id === nextObjective.tool) : undefined;
   const nextHotspot = nextObjective ? activeCase.hotspots.find(hotspot => hotspot.id === nextObjective.target) : undefined;
   const emergency = app.emergency.alarm;
+  const second = activeCase.scenarios[0].id === 'case-02';
+  const clip: Clip | undefined = app.patient.state.condition === 'stable' ? (second ? 'af' : 'nsr')
+    : app.patient.state.condition === 'critical' ? (second ? 'vt' : 'st') : undefined;
   const monitorTrace = activeCase.monitorTraces?.[app.patient.state.condition];
   const availableToolIds = new Set(mission.kind === 'interaction'
     ? mission.objectives?.filter(objective => !app.mission.completed.has(objective.id)).map(objective => objective.tool) ?? []
@@ -584,7 +588,7 @@ function App() {
     ? activeCase.missions.find(item => item.id === savedCheckpoint.mission)?.phase ?? savedCheckpoint.mission.replace(/_/g, ' ')
     : '';
 
-  return <div className="app-shell storybook-game" style={skinStyle}>
+  return <Playback.Provider value={{clip,paused:paused || chartOpen}}><div className="app-shell storybook-game" style={skinStyle}>
     <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next); }} onTogglePause={() => setPaused(value => !value)} onFullscreen={() => void document.documentElement.requestFullscreen?.()} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
     {savedCheckpoint && <div className="resume-banner"><span>พบข้อมูลค้างไว้ · <b>{savedMissionPhase}</b></span><button type="button" onClick={resume}>เล่นต่อ</button><button type="button" className="start-fresh" onClick={restart}>เริ่มใหม่</button></div>}
@@ -651,6 +655,6 @@ function App() {
         onClose={() => setChartOpen(false)}
       />
     )}
-  </div>;
+  </div></Playback.Provider>;
 }
 createRoot(document.getElementById('root')!).render(<App />);

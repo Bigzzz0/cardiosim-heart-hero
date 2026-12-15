@@ -1611,7 +1611,7 @@
   },
   {
     "file": "/assets/bedside-media/af.jpg",
-    "sha256": "483a9c211b970ceff40b5ac4e86fbfe02496137e8c6581b679d91da6e98e3f62",
+    "sha256": "10755b5925e662f3e294db36609210953d88c993e094ef9bcb16ff092dc56877",
     "source": "เนื้อหาsimulation/bedside-media/af.mov",
     "sourceSha256": "c806108e9ec9ae34ac239a426cef7fd22da97714ee7eb0f2a323e6430bf18bfb",
     "provider": "medical-illustration"
@@ -1632,21 +1632,21 @@
   },
   {
     "file": "/assets/bedside-media/nsr.jpg",
-    "sha256": "573d48bede7c546ba205d6a7415891c6080fd1676dafc29e7b98e17d234ce3bf",
+    "sha256": "36f1ed66b468db4ba110fd8885d65c668806cc924299d8e5e6e105738a58d32e",
     "source": "เนื้อหาsimulation/bedside-media/nsr.mov",
     "sourceSha256": "b857e0cbacf4587dfdad10e83cc351c62eb2f98424863b29d0a4697190c1c3bb",
     "provider": "medical-illustration"
   },
   {
     "file": "/assets/bedside-media/st.jpg",
-    "sha256": "5be8b89f45a4d4c6b41fbce4b59b72dad236b64acbaecac70b9479460a80a5c6",
+    "sha256": "63e28e5033d17f7b3a09219ce35bf28ee50fa67e1361772a1f40257a07849fab",
     "source": "เนื้อหาsimulation/bedside-media/st.mov",
     "sourceSha256": "a47f07882469d6dba69386831ce83c1d09f57c285b12e4d4795e2ab954735d08",
     "provider": "medical-illustration"
   },
   {
     "file": "/assets/bedside-media/vt.jpg",
-    "sha256": "85004f5eadbdece772fc44520d94f5021c1b123e2d6c1c915c70095bfcc0f60f",
+    "sha256": "ca8beb27cbc48b074adcab3554aad5d2dab0d068a957844e9c87a983cd6b1fa6",
     "source": "เนื้อหาsimulation/bedside-media/vt.mov",
     "sourceSha256": "906f5f35470bc2e1290257f292ffd8dec8323d1ae0c50329473809d70ebf94d4",
     "provider": "medical-illustration"

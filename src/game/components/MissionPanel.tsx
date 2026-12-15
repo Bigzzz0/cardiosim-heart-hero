@@ -242,7 +242,7 @@ export function MissionPanel({
       ? <InRoomActivitySurface presentation={mission.activity.presentation} missionTitle={mission.title} instruction={mission.description}>{worksheet}</InRoomActivitySurface>
       : worksheet)}
     {mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && <button className="primary full-primary" onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel} <ChevronRight size={18}/></button>}
-    {mission.id === 'ECG_INTERPRETATION' && <span className="clinical-pending"><ShieldAlert size={13}/> รอ ECG ต้นฉบับและเฉลยจากผู้เชี่ยวชาญ</span>}
+    {mission.id === 'ECG_INTERPRETATION' && <span className="clinical-pending"><ShieldAlert size={13}/> สื่อจำลองเพื่อการศึกษา</span>}
     {mission.id === 'EMERGENCY_TREATMENT' && <span className="clinical-pending">⚑ แผนตอบสนองเพื่อแสดง visual demo · ยังไม่ใช่ protocol การรักษา</span>}
     {emergency && <div className="response-timer"><Clock3 size={14}/> EMERGENCY RESPONSE <b>{emergencyElapsedLabel}</b></div>}
     <div className="aside-footer"><span>LEARN BY DOING</span><p>ค่าตัวอย่างจากเอกสารที่แนบ<br/>รอผู้เชี่ยวชาญตรวจเนื้อหาทางคลินิก</p></div>
