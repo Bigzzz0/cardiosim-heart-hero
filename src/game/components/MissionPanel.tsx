@@ -180,7 +180,11 @@ export function MissionPanel({
     />}
     {showFeedback && !(preparing && engine.feedback.kind === 'success') && <div className={`feedback ${engine.feedback.kind}`} role="status" aria-live="polite">
       <span className="feedback-symbol">{engine.feedback.kind === 'success' ? <Check size={16}/> : engine.feedback.kind === 'error' ? <X size={16}/> : <Lightbulb size={16}/>}</span>
-      <span>{engine.feedback.text}</span>
+      {mission.id === 'PATIENT_STABILIZED' && engine.feedback.kind === 'info'
+        ? <span className="response-message"><b>พี่พยาบาล</b> {engine.config.scenarios[0].id === 'case-02'
+          ? 'ผู้ป่วยพูดคุยได้ดีขึ้นแล้วค่ะ'
+          : 'ผู้ป่วยหอบน้อยลงแล้วค่ะ'}</span>
+        : <span>{engine.feedback.text}</span>}
     </div>}
     {mission.kind !== 'summary' && !(mission.kind === 'intro' && mission.id === 'CASE_INTRO') && <div className="mission-actions">
       <button className="hint-button" onClick={onHint} aria-label="คำใบ้ · Hint"><Lightbulb size={16}/> ใบ้</button>
