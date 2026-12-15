@@ -170,6 +170,9 @@ export interface EHRRecord {
 }
 
 export interface GameTelemetry {
+  confidenceBefore?: Record<number,number>;
+  confidenceAfter?: Record<number,number>;
+  certificateDates?: string[];
   student: StudentProfile;
   preTestScore: number;
   preTestAnswers: Record<number, string>;
