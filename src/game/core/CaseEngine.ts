@@ -197,7 +197,10 @@ export class CaseEngine {
   }
   setResponse(id: string, value: string) {
     if (this.paused || this.mission.current.kind !== 'decision' || this.mission.decisionConfirmed) return;
-    if (!this.mission.current.activity?.fields?.some(field => field.id === id)) return;
+    const activity = this.mission.current.activity;
+    if (id === 'care') {
+      if (!activity?.careChoices || !/^[1-7]{0,4}$/.test(value) || new Set(value).size !== value.length) return;
+    } else if (!activity?.fields?.some(field => field.id === id)) return;
     this.responses = { ...this.responses, [id]: value }; this.refresh();
   }
   performActivityStepAction(stepId: string, objectId: string, targetId?: string) {
@@ -307,7 +310,7 @@ export class CaseEngine {
     const stepsReady = (activity.steps ?? []).every((step,index) => this.activitySteps[index] === step.id);
     const itemsReady = (activity.items ?? []).every(item => this.activityPlacements[item.id] !== undefined);
     const missingDataReady = !activity.allowMissingDataAcknowledgement || this.responses['missing-data-ack'] === 'recorded';
-    return fieldsReady && stepsReady && itemsReady && missingDataReady;
+    return (!activity.careKey || this.responses.care?.length === 4) && fieldsReady && stepsReady && itemsReady && missingDataReady;
   }
   private activityPlacementsValid(activity?: ActivityConfig) {
     return (activity?.items ?? []).every(item => this.activityPlacements[item.id] === item.zoneId);
@@ -349,7 +352,7 @@ export class CaseEngine {
       const actual = (this.responses[id] ?? '').trim();
       return field?.type === 'number' ? Number(actual) === Number(expected) : actual.toLocaleLowerCase() === expected.toLocaleLowerCase();
     });
-    const valid = this.mission.validateDecision() && fieldsValid && this.activityPlacementsValid(activity); this.score.attempt(valid);
+    const valid = (!activity?.careKey || activity.careKey === this.responses.care) && this.mission.validateDecision() && fieldsValid && this.activityPlacementsValid(activity); this.score.attempt(valid);
     const decision = this.mission.current.decision!;
     const mismatch = decision.slots?.find(slot => !this.mission.decisions.includes(slot.id + '::' + slot.expected));
     this.feedback = { kind: valid ? 'success' : 'error', text: valid ? decision.success :

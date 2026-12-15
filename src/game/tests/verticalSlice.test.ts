@@ -124,11 +124,11 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   assert.equal(game.mission.current.id,'MEDICATION'); assert.equal(game.mission.decisionConfirmed,true);
   assert.equal(game.score.data.attempts,attemptsBeforeMedication+11,'tool placement, withdrawal retries, preparation actions, and both confirmations are recorded');
   game.next(); assert.equal(game.mission.current.id,'IO_BALANCE');
-  game.setResponse('intake-total','150'); game.setResponse('output-total','350'); game.setResponse('balance-total','-200');
+  game.setResponse('intake-total','1100'); game.setResponse('output-total','3000'); game.setResponse('balance-total','-1900'); game.setResponse('care','1247');
   game.placeActivityItem('iv-intake','output'); game.placeActivityItem('oral-intake','intake'); game.placeActivityItem('urine-output','output'); game.choose('positive'); assert.equal(game.confirmDecision(),false,'I/O placement and totals are checked on Confirm');
   game.placeActivityItem('iv-intake','intake');
-  game.choose('negative'); game.setResponse('balance-total','200'); assert.equal(game.confirmDecision(),false);
-  game.setResponse('balance-total','-200'); assert.equal(game.confirmDecision(),true); game.next();
+  game.choose('negative'); game.setResponse('care','1234'); assert.equal(game.confirmDecision(),false);
+  game.setResponse('care','1247'); game.setResponse('balance-total','-1500'); assert.equal(game.confirmDecision(),true); game.next();
   assert.equal(game.mission.current.id,'EMERGENCY_TRANSITION');
   assert.equal(game.emergency.alarm, true);
   game.update(5000);
@@ -232,8 +232,9 @@ test('Case 2 completes sourced activities and CPR while clearing assessment vita
   game.placeActivityItem('iv-intake','intake');
   game.placeActivityItem('urine-output','output');
   game.choose('positive');
-  const beforeUnscoredAnswers = game.score.data.attempts;
-  assert.equal(game.confirmDecision(),true); assert.equal(game.score.data.attempts,beforeUnscoredAnswers); game.next();
+  game.setResponse('intake-total','1300'); game.setResponse('output-total','600'); game.setResponse('balance-total','700'); game.setResponse('care','1245');
+  const beforeIO = game.score.data.attempts;
+  assert.equal(game.confirmDecision(),true); assert.equal(game.score.data.attempts,beforeIO+1); game.next();
   game.update(5000);
   for (const target of ['head','chest','wrist']) { game.selectTool('hand'); game.interact(target); game.update(950); }
   assert.equal(game.canContinue,false,'Case 2 must record CPR before its retained teaching ECG step');

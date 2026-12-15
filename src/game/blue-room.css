@@ -86,3 +86,8 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
  .interview-reply{font-size:14px;padding:6px 9px}
 }
 @media(max-height:510px){.interview-sheet {max-height:75%;overflow:auto}.interview-choices{flex-shrink:0}}
+
+.storybook-game .io-care {grid-column:1/-1;display:grid;gap:6px;padding:10px;border:1px solid #89bad6;border-radius:15px;min-width:0}
+.io-care legend{font-size:15px;font-weight:700;color:#205576}
+.storybook-game .io-care button{font:inherit;font-size:14px;line-height:1.45;min-height:44px;height:auto;padding:8px 12px;text-align:left;color:#22435f;background:#f6fbff;border:1px solid #a4c6df;border-radius:12px;white-space:normal}
+.storybook-game .io-care button[aria-pressed=true]{background:#c7ebff;border-color:#1886c3}

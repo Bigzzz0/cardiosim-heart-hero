@@ -57,7 +57,7 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
   if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing}/>;
   const sumZoneMl = (zoneId: string) => (activity.items ?? []).reduce((total, item) => {
     if (placements[item.id] !== zoneId) return total;
-    const match = item.label.match(/(\d+)\s*mL/i);
+    const match = item.label.replace(/,/g,'').match(/(\d+)\s*mL/i);
     return total + (match ? Number(match[1]) : 0);
   }, 0);
   const placedIntakeMl = sumZoneMl('intake');
@@ -105,6 +105,18 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
       {decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>
         <Droplets size={16}/><b>{option.label}</b><small>{option.detail}</small>
       </button>)}</div>}
+      {activity.careChoices && <fieldset className="io-care">
+        <legend>เลือกการดูแลให้ครบ 4 ข้อ · {responses.care?.length ?? 0}/4</legend>
+        {activity.careChoices.map((label,index) => {
+          const key = String(index+1);
+          const selected = responses.care ?? '';
+          const active = selected.includes(key);
+          return <button key={key} type="button" aria-pressed={active} disabled={confirmed || (!active && selected.length===4)}
+            onClick={() => onSetResponse('care',active ? selected.replace(key,'') : (selected+key).split('').sort().join(''))}>
+            {active ? '✓ ' : ''}{label}
+          </button>;
+        })}
+      </fieldset>}
     </div>
   </section>;
 }

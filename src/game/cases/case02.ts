@@ -82,28 +82,29 @@ case02.missions = case02.missions.map(mission => {
     } : undefined,
   };
   if (mission.id === 'IO_BALANCE') return {
-    ...mission, dataStatus: 'demo-derived', gradable: false,
+    ...mission, dataStatus: 'demo-derived', gradable: true,
     description: 'จัดรายการสารน้ำเข้าและออกใน 24 ชั่วโมง แล้วเลือกว่าสมดุลเป็นบวกหรือลบ',
     hint: 'รวมน้ำดื่ม 1,000 mL กับ IV 300 mL แล้วเทียบกับปัสสาวะ 600 mL',
     activity: mission.activity ? {
-      ...mission.activity, dataStatus: 'demo-derived', source: case02.sources[2], gradable: false, expectedResponses: undefined,
+      ...mission.activity, dataStatus: 'demo-derived', source: case02.sources[2], gradable: true, eyebrow: 'CASE 02 · I/O', expectedResponses: { 'intake-total':'1300', 'output-total':'600', 'balance-total':'700' },
+      careChoices: ["บันทึก Intake และ Output อย่างเคร่งครัด", "ประเมินอาการบวม เสียงปอด และภาวะหอบเหนื่อย", "แนะนำให้ดื่มน้ำเพิ่มเมื่อรู้สึกกระหายน้ำ", "จำกัดน้ำตามแผนการรักษา", "ให้ยาขับปัสสาวะตามแผนการรักษา และติดตามปริมาณปัสสาวะ", "ให้สารน้ำทางหลอดเลือดดำเพิ่มเพื่อป้องกันภาวะขาดน้ำ", "จัดท่านอนราบและยกปลายเท้าสูง"], careKey: '1245',
       items: [
         { id: 'oral-intake', label: 'น้ำดื่ม · 1,000 mL', zoneId: 'intake' },
         { id: 'iv-intake', label: 'IV Fluid · 300 mL', zoneId: 'intake' },
         { id: 'urine-output', label: 'ปัสสาวะ · 600 mL', zoneId: 'output' },
       ],
-      fields: [], allowMissingDataAcknowledgement: false,
-      notice: 'ข้อมูล I/O 24 ชั่วโมงจากเอกสารสถานการณ์ที่ 2 หน้า 17 · รอบฝึกบันทึกคำตอบ',
+      fields: mission.activity.fields?.map(field => ({...field,assessmentMode:undefined})), allowMissingDataAcknowledgement: false,
+      notice: 'ข้อมูล I/O 24 ชั่วโมง · เคส 2',
       rows: [{ label: 'INTAKE', value: 'น้ำดื่ม 1,000 mL + IV 300 mL' }, { label: 'OUTPUT', value: 'ปัสสาวะ 600 mL' }],
       success: 'บันทึกคำตอบแล้ว · ตามเอกสาร สารน้ำเข้า 1,300 − ออก 600 = +700 mL เป็น Positive fluid balance',
     } : undefined,
     decision: mission.decision ? {
-      ...mission.decision, expected: [],
+      ...mission.decision, expected: ['positive'],
       options: [
         { id: 'positive', label: 'POSITIVE', detail: 'สารน้ำเข้ามากกว่าสารน้ำออก' },
         { id: 'negative', label: 'NEGATIVE', detail: 'สารน้ำออกมากกว่าสารน้ำเข้า' },
       ],
-      explanation: 'จัดรายการและเลือกแนวโน้มก่อนบันทึก',
+      explanation: 'ทบทวนยอดรวม สมดุล และตัวเลือกการดูแลทั้ง 4 ข้อ',
       success: 'บันทึกคำตอบแล้ว · ตามเอกสาร สารน้ำเข้า 1,300 − ออก 600 = +700 mL เป็น Positive fluid balance',
     } : undefined,
   };
