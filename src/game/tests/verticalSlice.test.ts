@@ -11,7 +11,7 @@ test('interaction preview is side-effect-free and reports the same target and ou
   const game = new CaseEngine(verticalSlice);
   game.next();
   game.selectTool('interview');
-  const feedbackBeforePreview = game.feedback;
+
   const attemptsBeforePreview = game.score.data.attempts;
   game.beginToolDrag('interview');
   game.endToolDrag(null);
@@ -19,6 +19,9 @@ test('interaction preview is side-effect-free and reports the same target and ou
   assert.equal(game.score.data.mistakeCount, 0, 'cancelling a drag outside the room is not a mistake');
   assert.equal(game.chart.length, 0, 'cancelling a drag does not reveal chart findings');
   game.selectTool('interview');
+  game.useAt({x:-100,y:-100});
+  assert.equal(game.score.data.attempts, attemptsBeforePreview);
+  const feedbackBeforePreview = game.feedback;
   const logsBeforePreview = game.bus.logs.length;
 
   const validPreview = game.previewAt({ x: 550, y: 280 });

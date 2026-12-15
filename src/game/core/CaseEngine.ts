@@ -132,7 +132,12 @@ export class CaseEngine {
   }
   interact(target: string, point?: Point) {
     if (this.paused || this.interaction.pending || this.mission.current.kind !== 'interaction') return;
-    const targetId = target === 'outside' ? null : target;
+    if (target === 'outside') {
+      this.feedback = { kind: 'info', text: 'ลองแตะจุดตรวจที่มีวงสีฟ้า' };
+      this.refresh();
+      return;
+    }
+    const targetId = target;
     const dropPoint = point ?? this.hotspots.definitions.find(item => item.id === targetId) ?? null;
     const previewPoint = dropPoint ?? { x: 0, y: 0 };
     const result = this.previewAt(previewPoint);

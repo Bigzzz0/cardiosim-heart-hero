@@ -55,3 +55,15 @@
  .storybook-game:has(.presentation-field) .game-hud .header-center {grid-template-columns:0 minmax(0,1fr) auto !important;padding-inline:14px !important}
  .storybook-game:has(.presentation-field) .hud-avatar-badge {visibility:hidden}
 }
+
+.storybook-game .drag-onboarding-path,
+.storybook-game .hotspot-control-layer:not([data-tool]) .tutorial-target .patient-marker { display:none !important }
+.storybook-game .hotspot-control-layer[data-tool=interview] .valid-marker .drop-zone-ring {
+  inset:-10% !important; background:transparent !important; border:3px dashed #298dcc !important; box-shadow:0 0 0 4px #fffd,0 0 0 9px #93d8ff95 !important;
+}
+.talk-target {position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:9px 15px;border:2px solid #569fc9;background:linear-gradient(white,#dbf2ff);border-radius:25px;color:#18527e;font-weight:700;white-space:nowrap;box-shadow:0 3px #60809680;pointer-events:auto}
+.storybook-game .toolbar button:active .tool-pad {transform:translateY(3px)}
+@media (prefers-reduced-motion:no-preference) {
+ .storybook-game .toolbar [aria-pressed=true] .tool-art {animation:lift-tool .22s ease-out both}
+ @keyframes lift-tool {50%{transform:translateY(-6px) rotate(-8deg)}100%{transform:translateY(-2px)}}
+}
