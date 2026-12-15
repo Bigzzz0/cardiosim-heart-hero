@@ -5,6 +5,7 @@ import type { Hotspot, MedicalTool, Point } from '../types';
 
 interface PositionedHotspot extends Hotspot { left: number; top: number; width: number; height: number }
 interface PatientHotspotLayerProps {
+  completedSpot?: string;
   visibleTargetIds: readonly string[];
   validTargetIds: readonly string[];
   hotspots: readonly Hotspot[];
@@ -17,7 +18,7 @@ interface PatientHotspotLayerProps {
   onActivate: (point: Point) => void;
 }
 
-export function PatientHotspotLayer({ hotspots, active, dragging, debug, tutorialTargetId, selectedTool, pendingProgress, onActivate, visibleTargetIds, validTargetIds }: PatientHotspotLayerProps) {
+export function PatientHotspotLayer({ completedSpot, hotspots, active, dragging, debug, tutorialTargetId, selectedTool, pendingProgress, onActivate, visibleTargetIds, validTargetIds }: PatientHotspotLayerProps) {
   const [positions, setPositions] = useState<PositionedHotspot[]>([]);
 
   useEffect(() => {
@@ -87,9 +88,13 @@ export function PatientHotspotLayer({ hotspots, active, dragging, debug, tutoria
   const roomBounds=document.querySelector('.room-stage')?.getBoundingClientRect();
   const guideStart=guideTool&&roomBounds?{x:guideTool.x+guideTool.width/2-roomBounds.x,y:guideTool.y-roomBounds.y}:null;
   const pendingSpot = pendingProgress ? positions.find(target => target.id === pendingProgress.targetId) : undefined;
+  const completed = positions.find(t=>t.id===completedSpot);
+  const action = pendingSpot && ({chest:'ฟังเสียงปอด',arm:'วัดความดัน',finger:'อ่านค่า SpO₂'} as Record<string,string>)[pendingSpot.id];
   const pendingPercent = pendingProgress ? Math.round(pendingProgress.progress * 100) : 0;
   return <div data-tool={selectedTool?.id} className={`hotspot-control-layer ${dragging ? 'is-dragging' : ''} ${dragging || selectedTool || debug || tutorialTargetId ? 'revealed' : ''}`} aria-label="จุดตรวจผู้ป่วย">
     {guideTarget&&guideStart&&!selectedTool&&!dragging&&<svg className="drag-onboarding-path" aria-hidden="true"><path id="onboarding-route" d={`M ${guideStart.x} ${guideStart.y} Q ${guideStart.x-60} ${guideTarget.top+80} ${guideTarget.left} ${guideTarget.top+35}`}/><circle r="7"><animateMotion dur="2.4s" repeatCount="2"><mpath href="#onboarding-route"/></animateMotion></circle></svg>}
+    {completed && !pendingSpot && <div key={completed.id} aria-hidden="true" className="ward-check"
+      style={{left:completed.left,top:completed.top}}>✓</div>}
     {positions.map(hotspot => <button
       key={hotspot.id}
       type="button"
@@ -110,7 +115,8 @@ export function PatientHotspotLayer({ hotspots, active, dragging, debug, tutoria
         aria-live="off"
       >
         <span className="pending-progress-dot" aria-hidden="true" />
-        <span>กำลังตรวจ {pendingPercent}%</span>
+        <span>{selectedTool?.id==='hand' ? 'ประเมิน ABC' : action ?? 'กำลังตรวจ'} {pendingPercent}%</span>
+        {pendingSpot.id==='finger' && <span aria-hidden="true" className="ox-light">●</span>}
         <span className="pending-progress-track" aria-hidden="true">
           <i style={{ width: `${pendingPercent}%` }} />
         </span>
