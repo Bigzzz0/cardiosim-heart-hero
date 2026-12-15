@@ -1,6 +1,7 @@
 import { EmergencyArt } from './EmergencyArt';
+import { PatientBadge } from './PatientBadge';
 import React from 'react';
-import { Activity, AlertTriangle, Bug, ClipboardCheck, Clock3, Expand, Flame, Heart, HeartPulse, Pause, Play, ShieldAlert, Star, Volume2, VolumeX } from 'lucide-react';
+import { Activity, AlertTriangle, Bug, ClipboardCheck, Clock3, Expand, Flame, Check, Pill, Stethoscope, HeartPulse, Pause, Play, Star, Volume2, VolumeX } from 'lucide-react';
 import type { MissionDefinition, PatientState } from '../types';
 
 type GameHudProps = {
@@ -54,7 +55,12 @@ export function GameHud(props: GameHudProps) {
     onFullscreen,
   } = props;
   const conditionMeta = CONDITION_BADGE[patientCondition];
-  const heartsRemaining = emergency || patientCondition === 'critical' ? 1 : mistakeCount >= 2 ? 2 : 3;
+  const milestones = [
+    {label:'ประเมิน', Icon:Stethoscope, end:'ASSESSMENT'},
+    {label:'วางแผน', Icon:ClipboardCheck, end:'NURSING_INTERVENTION'},
+    {label:'ยาและสารน้ำ', Icon:Pill, end:'IO_BALANCE'},
+    {label:'ฉุกเฉิน', Icon:HeartPulse, end:'EMERGENCY_TREATMENT'},
+  ];
 
   return <header className={`game-hud${emergency ? ' is-emergency' : ''}`}>
     <a className="brand" href="/game.html" aria-label={`CardioSim · ${caseId}`}>
@@ -66,7 +72,7 @@ export function GameHud(props: GameHudProps) {
     <div className="header-center">
       <div className="hud-avatar-badge" aria-hidden="true">
         <div className="hud-avatar-frame">
-          <ClipboardCheck size={20} strokeWidth={2.3} />
+          <PatientBadge second={caseId==='CASE-02'}/>
         </div>
         <span className="hud-avatar-heart"><HeartPulse size={10} /></span>
       </div>
@@ -100,19 +106,15 @@ export function GameHud(props: GameHudProps) {
         <EmergencyArt/><b>EMERGENCY</b>
       </span>}
       <div className="hud-status-group">
-        <span className={`mistake-chip hud-lives-pill ${mistakeCount > 0 ? 'has-mistakes' : ''}`} title="ความพร้อมและจำนวนครั้งที่ลองผิด">
-          <span className="hud-hearts" aria-hidden="true">
-            {[1, 2, 3].map((slot) => (
-              <Heart
-                key={slot}
-                size={13}
-                className={slot <= heartsRemaining ? 'is-full' : 'is-empty'}
-                fill={slot <= heartsRemaining ? 'currentColor' : 'none'}
-              />
-            ))}
-          </span>
-          <i className="lives-sep" aria-hidden="true" />
-          <ShieldAlert size={12}/><b>{mistakeCount}</b><small>พลาด</small>
+        <span className="ward-route" title={`พลาด ${mistakeCount} ครั้ง`}>
+          {milestones.map(({label,Icon,end},i)=>{
+            const at = missions.findIndex(m=>m.id===end);
+            const previous = i ? missions.findIndex(m=>m.id===milestones[i-1].end) : -1;
+            const state = missionIndex>at ? 'done' : missionIndex>previous ? 'active' : 'later';
+            return <span key={end} className={state} title={label} aria-label={label+(state==='done'?' ผ่านแล้ว':state==='active'?' กำลังทำ':' ยังไม่ถึง')}>
+              <Icon size={15} strokeWidth={2.4}/>{state==='done' && <Check size={11}/>}
+            </span>;
+          })}
         </span>
         <span className={`hud-condition-pill ${conditionMeta.className}`} title="สถานะสัญญาณชีพผู้ป่วย">
           {patientCondition === 'stable' ? <HeartPulse size={13}/> : <AlertTriangle size={13}/>}<span>{conditionMeta.label}</span>

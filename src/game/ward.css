@@ -1,0 +1,13 @@
+
+/* Final bedside game layer. Keep the supplied frames and paper textures. */
+.storybook-game {--ward-ink:#204e73;--ward-line:#75b9e5;--ward-soft:#e3f5ff;--ward-pink:#eb448a}
+.storybook-game .hud-avatar-frame .ward-portrait {width:100%!important;height:100%!important;display:block;max-width:none}
+.ward-route {display:flex;gap:5px;align-items:center;background:linear-gradient(#9dcbeb,#9dcbeb) center/90% 3px no-repeat}
+.ward-route>span {position:relative;display:grid;place-items:center;border-radius:50%;width:28px;height:28px;border:1.5px solid #a6cae2;background:#eef7fe;color:#7294aa}
+.ward-route .active {background:linear-gradient(#8edfff,#2f9bdf);color:white;border-color:#347eac;box-shadow:0 0 0 2px white,0 0 0 4px #c2eaff}
+.ward-route .done {color:#86551a;background:#ffecac;border-color:#e9b342}
+.ward-route .done svg+svg {position:absolute;bottom:-3px;right:-2px;color:white;background:#2877af;border-radius:50%}
+@media(max-width:1100px){.ward-route{display:none}}
+.storybook-game .hud-steps span.complete {background:linear-gradient(#8bdcff,#428fd6)!important}
+.storybook-game .hud-steps span.current {background:#f369a3!important}
+.storybook-game .hud-utilities button {min-width:44px;min-height:44px}
