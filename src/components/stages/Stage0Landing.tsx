@@ -18,7 +18,6 @@ import { StudentProfile } from '../../types/game';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { IllustratedButton } from '../ui/IllustratedButton';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
-import { CertificateModal } from '../common/CertificateModal';
 import { ASSETS } from '../../constants/assets';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import '../../illustrated-entry.css';
@@ -33,14 +32,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
   const [soundOpen, setSoundOpen] = useState(false);
   const lastNonZeroVolumeRef = useRef(Math.max(10, Math.round(clinicalAudio.getVolume() * 100) || 70));
   const soundControlRef = useRef<HTMLDivElement>(null);
-  const [showCertificateTest, setShowCertificateTest] = useState(() => {
-    try {
-      const p = new URLSearchParams(window.location.search);
-      return p.get('test') === 'certificate' || p.get('certificate') === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [studentId, setStudentId] = useState('');
   const [name, setName] = useState('');
   const [institution, setInstitution] = useState('');
@@ -701,19 +692,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
         </>
       )}
 
-      {/* Standalone Certificate Testing Modal (accessible via ?test=certificate) */}
-      <CertificateModal
-        isOpen={showCertificateTest}
-        onClose={() => setShowCertificateTest(false)}
-        student={{
-          studentId: studentId.trim() || '66010204',
-          name: name.trim() || 'พว. ณัฐชา พงษ์ไพศาล',
-          institution: institution.trim() || 'คณะพยาบาลศาสตร์ มหาวิทยาลัยขอนแก่น'
-        }}
-        preScore={4}
-        postScore={10}
-        gain={0.86}
-      />
     </section>
   );
 };

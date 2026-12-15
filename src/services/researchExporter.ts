@@ -39,14 +39,7 @@ export function exportTelemetryToCSV(telemetry: GameTelemetry) {
     'completed_timestamp'
   ];
 
-  const ncjmm = telemetry.ncjmmScores || {
-    recognizeCues: 95,
-    analyzeCues: 90,
-    prioritizeHypotheses: 85,
-    generateSolutions: 90,
-    takeAction: 95,
-    evaluateOutcomes: 90
-  };
+  const ncjmm = telemetry.ncjmmScores;
 
   const surveySummary = computeSurveySummary(telemetry.surveyScores);
   const surveyValues = ALL_SURVEY_ITEMS.map(
@@ -59,12 +52,12 @@ export function exportTelemetryToCSV(telemetry: GameTelemetry) {
     telemetry.preTestScore,
     telemetry.postTestScore,
     telemetry.learningGain,
-    ncjmm.recognizeCues,
-    ncjmm.analyzeCues,
-    ncjmm.prioritizeHypotheses,
-    ncjmm.generateSolutions,
-    ncjmm.takeAction,
-    ncjmm.evaluateOutcomes,
+    ncjmm?.recognizeCues,
+    ncjmm?.analyzeCues,
+    ncjmm?.prioritizeHypotheses,
+    ncjmm?.generateSolutions,
+    ncjmm?.takeAction,
+    ncjmm?.evaluateOutcomes,
     (telemetry.totalTimeSeconds / 60).toFixed(1),
     telemetry.discoveredHotspots.length,
     telemetry.prioritizationErrors,
@@ -94,14 +87,6 @@ export function exportTelemetryToJSON(telemetry: GameTelemetry) {
   const dataToExport = {
     ...telemetry,
     surveySummary: computeSurveySummary(telemetry.surveyScores),
-    ncjmmScores: telemetry.ncjmmScores || {
-      recognizeCues: 95,
-      analyzeCues: 90,
-      prioritizeHypotheses: 85,
-      generateSolutions: 90,
-      takeAction: 95,
-      evaluateOutcomes: 90
-    }
   };
 
   const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(dataToExport, null, 2));

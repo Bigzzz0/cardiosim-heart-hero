@@ -50,18 +50,6 @@ export const App: React.FC = () => {
   const [student, setStudent] = useState<StudentProfile>(() => {
     const gameReturn = readGameReturn();
     if (gameReturn?.student) return gameReturn.student;
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get('stage')) {
-        return {
-          studentId: '66010204',
-          name: 'พว. ณัฐชา พงษ์ไพศาล',
-          institution: 'คณะพยาบาลศาสตร์ มหาวิทยาลัยขอนแก่น'
-        };
-      }
-    } catch {
-      // ignore
-    }
     return {
       studentId: '',
       name: '',
@@ -78,32 +66,8 @@ export const App: React.FC = () => {
     const bridge = readGameReturn();
     const returned = bridge?.telemetry;
     const defaults: GameTelemetry = {
-    student: {
-      studentId: '66010204',
-      name: 'พว. ณัฐชา พงษ์ไพศาล',
-      institution: 'คณะพยาบาลศาสตร์ มหาวิทยาลัยขอนแก่น'
-    },
-    preTestScore: 4,
-    preTestAnswers: {},
-    postTestScore: 10,
-    postTestAnswers: {},
-    learningGain: 0.86,
-    discoveredHotspots: ['SOB', 'Crackles', 'PND', 'JVD'],
-    prioritizationErrors: 0,
-    medicationErrors: 0,
-    ioErrors: 0,
-    crisisResponseTimeSeconds: 42,
-    totalTimeSeconds: 1240,
-    surveyScores: {},
-    feedbackText: '',
-    ncjmmScores: {
-      recognizeCues: 95,
-      analyzeCues: 90,
-      prioritizeHypotheses: 85,
-      generateSolutions: 90,
-      takeAction: 95,
-      evaluateOutcomes: 90
-    }
+      student, preTestScore:0, postTestScore:0, preTestAnswers:{}, postTestAnswers:{},
+      totalTimeSeconds:0, discoveredHotspots:[], surveyScores:{}, feedbackText:''
     };
     return returned && bridge ? { ...defaults, ...returned, caseResults:readResults(bridge.student.studentId,returned) } : defaults;
   });

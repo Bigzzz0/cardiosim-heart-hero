@@ -14,11 +14,7 @@ interface CertificateModalProps {
   gain?: number;
 }
 
-const DEFAULT_STUDENT: StudentProfile = {
-  studentId: '66010204',
-  name: 'พว. ณัฐชา พงษ์ไพศาล',
-  institution: 'คณะพยาบาลศาสตร์ มหาวิทยาลัยขอนแก่น',
-};
+const DEFAULT_STUDENT: StudentProfile = {studentId:'', name:''};
 
 export const CertificateModal: React.FC<CertificateModalProps> = ({
   isOpen,

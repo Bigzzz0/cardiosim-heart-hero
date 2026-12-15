@@ -178,12 +178,12 @@ export interface GameTelemetry {
   preTestAnswers: Record<number, string>;
   postTestScore: number;
   postTestAnswers: Record<number, string>;
-  learningGain: number; // Hake's gain
+  learningGain?: number; // Hake's gain
   discoveredHotspots: string[];
-  prioritizationErrors: number;
-  medicationErrors: number;
-  ioErrors: number;
-  crisisResponseTimeSeconds: number;
+  prioritizationErrors?: number;
+  medicationErrors?: number;
+  ioErrors?: number;
+  crisisResponseTimeSeconds?: number;
   totalTimeSeconds: number;
   ncjmmScores?: NCJMMCompetencyScore;
   hintsUsedCount?: number;
