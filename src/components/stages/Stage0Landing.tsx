@@ -22,9 +22,12 @@ import { ASSETS } from '../../constants/assets';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import '../../illustrated-entry.css';
 
-interface Stage0LandingProps { onStartGame: (profile: StudentProfile) => void; }
+import {Resume} from '../../course/Resume';
+import type {CourseSession} from '../../course/session';
+import '../../course/entry.css';
+interface Stage0LandingProps { onResume?:(s:CourseSession)=>void; onStartGame: (profile: StudentProfile) => void; }
 
-export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => {
+export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResume }) => {
   const [showLogin, setShowLogin] = useState(false);
   const [startExcited, setStartExcited] = useState(false);
   const [isMuted, setIsMuted] = useState(() => clinicalAudio.getIsMuted());
@@ -398,6 +401,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
               onBlur={() => setStartExcited(false)}
             >
               <IllustratedButton artwork="start" onClick={openLogin}>เริ่มเกม START</IllustratedButton>
+              <Resume resume={onResume}/>
             </div>
           </div>
 
@@ -483,10 +487,10 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
                       <div className="login-duty-top">
                         <span className="login-roster-title">
                           <HeartPulse size={14} aria-hidden="true" />
-                          <span>NURSE DUTY PASS · WARD 01</span>
+                          <span>บัตรนักศึกษาพยาบาล</span>
                         </span>
                         <span className={`login-level-pill ${isFormReady ? 'is-ready' : ''}`} aria-hidden="true">
-                          {isFormReady ? 'RANK: ACTIVE ♥' : 'PASS BUILDER'}
+                          {isFormReady ? 'พร้อมแล้ว ♥' : 'WARD 01'}
                         </span>
                       </div>
                       <h1 ref={heading} tabIndex={-1}>เข้าสู่บทเรียน</h1>
@@ -499,7 +503,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => 
                           />
                         </div>
                         <span className="meter-label">
-                          {isFormReady ? '2/2 READY!' : `${completedRequired}/2 REQUIRED`}
+                          {isFormReady ? '2/2 พร้อมแล้ว' : `${completedRequired}/2 ช่องสำคัญ`}
                         </span>
                       </div>
                     </div>
