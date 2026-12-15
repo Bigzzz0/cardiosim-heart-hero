@@ -6,11 +6,12 @@ export interface AnimatedNurse2Props {
   mood?: 'calm' | 'focused' | 'alert' | 'celebrate';
   pose?: 'greet' | 'consult' | 'vitals' | 'careplan';
   speaking?: boolean;
+  line?: string;
   framing?: 'full' | 'bust' | 'portrait';
   className?: string;
 }
 
-const MOUTH_SEQUENCE = [0, 1, 3, 2, 1, 3, 0, 2] as const;
+const MOUTH_SEQUENCE = [0, 1, 3, 2, 1, 0, 1, 2, 1, 0, 0, 1, 3, 1, 2, 1, 0, 0] as const;
 
 /**
  * Interactive 2D skeletal SVG rig built from Rive `nurse_2/scene.rml` layer transforms.
@@ -20,6 +21,7 @@ export function AnimatedNurse2({
   mood = 'calm',
   pose = 'greet',
   speaking = false,
+  line,
   framing = 'full',
   className = '',
 }: AnimatedNurse2Props) {
@@ -37,8 +39,9 @@ export function AnimatedNurse2({
     let targetX = 0;
     let targetY = 0;
     let lastX = look.x, lastY = look.y;
-    let currX = 0;
-    let currY = 0;
+    let currX = lastX;
+    let currY = lastY;
+    let previous = 0;
 
     const handlePointerMove = (event: PointerEvent) => {
       const el = hostRef.current;
@@ -51,20 +54,24 @@ export function AnimatedNurse2({
       const dy = Math.max(-1, Math.min(1, (event.clientY - faceAnchorY) / 280));
       targetX = dx;
       targetY = dy;
+      if (!rafId) rafId = window.requestAnimationFrame(tick);
     };
 
-    const tick = () => {
-      currX += (targetX - currX) * 0.12;
-      currY += (targetY - currY) * 0.12;
+    const tick = (now: number) => {
+      const weight = 1 - Math.exp(-Math.min(40, previous ? now - previous : 16) / 115);
+      previous = now;
+      currX += (targetX - currX) * weight;
+      currY += (targetY - currY) * weight;
       if (Math.abs(currX - lastX) > 0.005 || Math.abs(currY - lastY) > 0.005) {
         lastX = currX; lastY = currY;
         setLook({ x: currX, y: currY });
       }
-      rafId = window.requestAnimationFrame(tick);
+      const moving = Math.abs(currX - targetX) + Math.abs(currY - targetY) > .005;
+      rafId = moving ? window.requestAnimationFrame(tick) : 0;
+      if (!moving) previous = 0;
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    rafId = window.requestAnimationFrame(tick);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.cancelAnimationFrame(rafId);
@@ -95,21 +102,24 @@ export function AnimatedNurse2({
     };
   }, [paused]);
 
+  // A new line starts a short phrase. A pause holds the current syllable.
+  const syllable = useRef(0);
   useEffect(() => {
-    if (!speaking) {
-      setMouthStep(0);
-      return;
-    }
-    if (paused || typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setMouthStep(1);
-      return;
-    }
-    const intervalId = window.setInterval(() => {
-      setMouthStep((prev) => (prev + 1) % MOUTH_SEQUENCE.length);
-    }, 115);
-    return () => window.clearInterval(intervalId);
-  }, [speaking,paused]);
+    syllable.current = 0;
+    setMouthStep(0);
+  }, [line,speaking]);
+  useEffect(() => {
+    if (!speaking || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const steps = line ? Math.min(40, Math.max(12, Math.ceil(line.length * .58))) : MOUTH_SEQUENCE.length;
+    if (syllable.current >= steps) return;
+    const interval = window.setInterval(() => {
+      if (++syllable.current >= steps) {
+        setMouthStep(0);
+        window.clearInterval(interval);
+      } else setMouthStep(syllable.current % MOUTH_SEQUENCE.length);
+    }, 105);
+    return () => window.clearInterval(interval);
+  }, [speaking,paused,line]);
 
   const n2 = ASSETS.nurse2;
   const mouthIndex = speaking ? MOUTH_SEQUENCE[mouthStep] : 0;
@@ -170,104 +180,107 @@ export function AnimatedNurse2({
           <g
             transform={`translate(${(272 + Number(headShiftX)).toFixed(2)}, ${(345 + Number(headShiftY)).toFixed(2)}) rotate(${headRotate})`}
           >
-            <g transform="translate(-272, -345)">
-              <g transform="translate(280, 155)">
-                <image href={n2.backHair} x={-119} y={-89} width={301} height={267} />
-              </g>
-              <image href={n2.earsR} x={183} y={219} width={43} height={69} />
-              <image href={n2.earsL} x={328} y={217} width={56} height={68} />
-              <image href={n2.face} x={177} y={124} width={171} height={233} />
+            <g className="nurse-gesture">
+              <g transform="translate(-272, -345)">
+                <g transform="translate(280, 155)">
+                  <image href={n2.backHair} x={-119} y={-89} width={301} height={267} />
+                </g>
+                <image href={n2.earsR} x={183} y={219} width={43} height={69} />
+                <image href={n2.earsL} x={328} y={217} width={56} height={68} />
+                <image href={n2.face} x={177} y={124} width={171} height={233} />
 
-              {/* Mouth Solo (4-state lip-sync) */}
-              <g transform="translate(244, 313)">
-                <image
-                  href={n2.mouthClosed}
-                  x={-28}
-                  y={-13}
-                  width={56}
-                  height={27}
-                  opacity={mouthIndex === 0 ? 1 : 0}
-                />
-                <image
-                  href={n2.mouthMid}
-                  x={-28}
-                  y={-13}
-                  width={56}
-                  height={27}
-                  opacity={mouthIndex === 1 ? 1 : 0}
-                />
-                <image
-                  href={n2.mouthO}
-                  x={-28}
-                  y={-13}
-                  width={56}
-                  height={27}
-                  opacity={mouthIndex === 2 ? 1 : 0}
-                />
-                <image
-                  href={n2.mouthOpen}
-                  x={-28}
-                  y={-13}
-                  width={56}
-                  height={27}
-                  opacity={mouthIndex === 3 ? 1 : 0}
-                />
-              </g>
+                {/* Mouth Solo (4-state lip-sync) */}
+                <g transform="translate(244, 313)">
+                  <image
+                    href={n2.mouthClosed}
+                    x={-28}
+                    y={-13}
+                    width={56}
+                    height={27}
+                    opacity={mouthIndex === 0 ? 1 : 0}
+                  />
+                  <image
+                    href={n2.mouthMid}
+                    x={-28}
+                    y={-13}
+                    width={56}
+                    height={27}
+                    opacity={mouthIndex === 1 ? 1 : 0}
+                  />
+                  <image
+                    href={n2.mouthO}
+                    x={-28}
+                    y={-13}
+                    width={56}
+                    height={27}
+                    opacity={mouthIndex === 2 ? 1 : 0}
+                  />
+                  <image
+                    href={n2.mouthOpen}
+                    x={-28}
+                    y={-13}
+                    width={56}
+                    height={27}
+                    opacity={mouthIndex === 3 ? 1 : 0}
+                  />
+                </g>
 
-              <image href={n2.nose} x={209} y={217} width={41} height={81} />
+                <image href={n2.nose} x={209} y={217} width={41} height={81} />
 
-              {/* Eyes (whites behind tracked irises behind eyelashes) */}
-              <g transform="translate(278, 236)">
-                <image href={n2.eyewhiteL} x={-28} y={-15} width={56} height={31} />
-              </g>
-              <g transform="translate(202, 234)">
-                <image href={n2.eyewhiteR} x={-17} y={-14} width={34} height={29} />
-              </g>
+                <g className={blinking ? 'nurse-gaze closing' : 'nurse-gaze'}>
+                <g transform="translate(278, 236)">
+                  <image href={n2.eyewhiteL} x={-28} y={-15} width={56} height={31} />
+                </g>
+                <g transform="translate(202, 234)">
+                  <image href={n2.eyewhiteR} x={-17} y={-14} width={34} height={29} />
+                </g>
 
-              <g
-                transform={`translate(${280 + Number(irisOffsetX)}, ${235 + Number(irisOffsetY)})`}
-                opacity={blinking ? 0 : 1}
-              >
-                <image href={n2.iridesL} x={-16} y={-14} width={33} height={27} />
-              </g>
-              <g
-                transform={`translate(${207 + Number(irisOffsetX)}, ${233 + Number(irisOffsetY)})`}
-                opacity={blinking ? 0 : 1}
-              >
-                <image href={n2.iridesR} x={-13} y={-12} width={26} height={24} />
-              </g>
+                <g
+                  transform={`translate(${280 + Number(irisOffsetX)}, ${235 + Number(irisOffsetY)})`}
+                  opacity={blinking ? 0 : 1}
+                >
+                  <image href={n2.iridesL} x={-16} y={-14} width={33} height={27} />
+                </g>
+                <g
+                  transform={`translate(${207 + Number(irisOffsetX)}, ${233 + Number(irisOffsetY)})`}
+                  opacity={blinking ? 0 : 1}
+                >
+                  <image href={n2.iridesR} x={-13} y={-12} width={26} height={24} />
+                </g>
 
-              <g transform="translate(196, 234)">
-                <image
-                  href={blinking ? n2.closedLashR : n2.eyelashR}
-                  x={-24}
-                  y={-24}
-                  width={48}
-                  height={41}
-                />
-              </g>
-              <g transform="translate(278, 236)">
-                <image
-                  href={blinking ? n2.closedLashL : n2.eyelashL}
-                  x={-37}
-                  y={-24}
-                  width={77}
-                  height={42}
-                />
-              </g>
+                </g>
+                <g transform="translate(196, 234)">
+                  <image
+                    href={blinking ? n2.closedLashR : n2.eyelashR}
+                    x={-24}
+                    y={-24}
+                    width={48}
+                    height={41}
+                  />
+                </g>
+                <g transform="translate(278, 236)">
+                  <image
+                    href={blinking ? n2.closedLashL : n2.eyelashL}
+                    x={-37}
+                    y={-24}
+                    width={77}
+                    height={42}
+                  />
+                </g>
 
-              {/* Eyebrows */}
-              <g transform={`translate(189, ${200 + browLift})`}>
-                <image href={n2.eyebrowR} x={-17} y={-7} width={34} height={14} />
-              </g>
-              <g transform={`translate(272, ${196 + browLift})`}>
-                <image href={n2.eyebrowL} x={-38} y={-7} width={76} height={15} />
-              </g>
+                {/* Eyebrows */}
+                <g transform={`translate(189, ${200 + browLift})`}>
+                  <image href={n2.eyebrowR} x={-17} y={-7} width={34} height={14} />
+                </g>
+                <g transform={`translate(272, ${196 + browLift})`}>
+                  <image href={n2.eyebrowL} x={-38} y={-7} width={76} height={15} />
+                </g>
 
-              {/* Cap sits behind front bangs */}
-              <image href={n2.headwear} x={155} y={35} width={298} height={178} />
-              <g transform="translate(265, 95)">
-                <image href={n2.frontHair} x={-116} y={-25} width={281} height={194} />
+                {/* Cap sits behind front bangs */}
+                <image href={n2.headwear} x={155} y={35} width={298} height={178} />
+                <g transform="translate(265, 95)">
+                  <image href={n2.frontHair} x={-116} y={-25} width={281} height={194} />
+                </g>
               </g>
             </g>
           </g>
