@@ -11,15 +11,37 @@ export class AudioSystem {
   private play(node: HTMLAudioElement) {
     void node.play().catch(() => { /* Muted or unsupported media must never block a mission. */ });
   }
+  private fade?: number;
+  private level = 1;
   scene(alarm: boolean, suspended: boolean) {
     this.suspended = suspended;
     const track = alarm ? 'emergency' : 'room';
-    if (track !== this.track) {
+    if (this.fade !== undefined) cancelAnimationFrame(this.fade);
+    const loadTrack = () => {
       this.music?.pause();
       this.music = new Audio('/assets/bedside-media/' + track + '.mp3');
       this.music.loop = true;
       this.track = track;
+    };
+    const recovering = !suspended && !this.muted && this.track === 'emergency' && !alarm && !this.music?.paused;
+    if (recovering) {
+      const start = performance.now();
+      const step = (now:number) => {
+        const progress = Math.min(1, Math.max(0, (now - start) / 1100));
+        if (progress >= .5 && this.track !== track) {
+          loadTrack();
+          this.music!.volume = 0;
+          this.play(this.music!);
+        }
+        this.level = Math.abs(1 - 2 * progress);
+        this.setVolume(this.volume);
+        if (progress < 1) this.fade = requestAnimationFrame(step);
+      };
+      this.fade = requestAnimationFrame(step);
+      return;
     }
+    this.level = 1;
+    if (track !== this.track) loadTrack();
     this.setVolume(this.volume);
     if (suspended || this.muted) {
       this.music?.pause();
@@ -35,7 +57,7 @@ export class AudioSystem {
     await this.context.resume(); this.muted = !this.muted; this.setVolume(this.volume);
   }
   setVolume(value: number) { this.volume = Math.max(0, Math.min(1, value)); if (this.gain) this.gain.gain.value = this.muted || this.suspended ? 0 : this.volume;
-    if (this.music) this.music.volume = this.volume * .42;
+    if (this.music) this.music.volume = this.volume * .42 * this.level;
     if (this.effect) this.effect.volume = this.volume;
   }
   private tone(frequency: number, duration: number, delay = 0) {
@@ -67,5 +89,5 @@ export class AudioSystem {
     if (hr !== null || alarm) this.tone(alarm ? 780 : 640, .07);
     if (alarm) this.tone(620, .10, .18);
   }
-  dispose() { this.music?.pause(); this.effect?.pause(); this.track = ''; void this.context?.close(); this.context = null; }
+  dispose() { if (this.fade !== undefined) cancelAnimationFrame(this.fade); this.music?.pause(); this.effect?.pause(); this.track = ''; void this.context?.close(); this.context = null; }
 }

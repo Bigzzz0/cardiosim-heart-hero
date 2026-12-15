@@ -178,3 +178,12 @@
 @media(max-width:760px) and (max-height:785px){
  .storybook-game main:has(.ecg-mobile-procedure) .monitor:not(.is-extended) {top:78px!important;left:50%!important;transform-origin:top center!important;transform:translateX(-50%) scale(.54)!important}
 }
+
+@keyframes ward-settle {from{box-shadow:inset 0 0 72px #fb586d7d}to{box-shadow:inset 0 0 50px #c8eaff55}}
+.storybook-game main[data-mission="PATIENT_STABILIZED"] .room-stage:after {content:"";position:absolute;inset:0;pointer-events:none;animation:ward-settle 1.6s both}
+.storybook-game .room-stage .recovery-celebration {height:auto;border:2px solid #7dbce4;border-radius:20px;background:#f6fcff;color:#214d73;box-shadow:0 4px #5186aa55;line-height:1.3;white-space:nowrap;width:max-content;max-width:94vw}
+.recovery-celebration strong {display:block;text-align:center;color:#1671b4;font-size:17px}
+@media(max-width:760px){
+ .storybook-game .room-stage .recovery-celebration {top:150px;font-size:12px;padding:6px 12px}
+ .storybook-game main[data-mission="PATIENT_STABILIZED"] .nurse2-stage-host .nurse2-vn-bubble {display:none}
+}

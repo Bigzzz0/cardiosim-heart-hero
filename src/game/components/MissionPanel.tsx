@@ -100,13 +100,7 @@ export function MissionPanel({
   /> : null;
 
   const showBedPreview = mission.id === 'EMERGENCY_TREATMENT' && engine.mission.decisionConfirmed && engine.mission.decisions.some(id=>id.endsWith('::position-high-fowler'));
-  const bedPosture: BedPostureMode | undefined = !showBedPreview
-    ? undefined
-    : showBedPreview
-      ? 'high_fowler'
-      : engine.mission.decisions.includes('position-care')
-        ? 'semi_fowler'
-        : 'low';
+  const bedPosture: BedPostureMode | undefined = showBedPreview ? 'high_fowler' : undefined;
   const bedBreathing = engine.patient.state.breathing;
 
   return <aside
