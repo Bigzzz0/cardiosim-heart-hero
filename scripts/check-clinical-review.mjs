@@ -22,8 +22,14 @@ for (const finding of snapshot.findings) {
   assert(finding.locations.length > 0);
   for (const location of finding.locations) assert(readFileSync(location.file, 'utf8').split('\n')[location.line - 1]?.includes(location.anchor), `Review location moved: ${finding.id}`);
 }
-assert.equal(snapshot.cases[1].gradable, false, 'Case 2 must retain its unscored status');
-assert.deepEqual(snapshot.cases[1].initialVitals, { hr:148,bpSystolic:156,bpDiastolic:92,rr:28,spo2:90 }, 'Case 2 admission vitals must match page 2 of the supplied scenario');
+assert(snapshot.cases.every(c => c.gradable));
+assert.equal(snapshot.cases[1].missions.find(m=>m.id==='EMERGENCY_TREATMENT').gradable,false);
+for(const [mission,field] of [['MEDICATION','side-effect'],['IO_BALANCE','balance-total']]){
+  const activity=snapshot.cases[0].missions.find(m=>m.id===mission).activity;
+  assert.equal(activity.fields.find(f=>f.id===field).assessmentMode,'record-only');
+  assert(!Object.hasOwn(activity.expectedResponses,field));
+}
+assert.deepEqual(snapshot.cases[1].initialVitals, { hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90 }, 'Case 2 admission vitals must match the revised scenario');
 const csv = readFileSync('docs/clinical-review/review-checklist.csv', 'utf8');
 assert(csv.startsWith('\ufeff'), 'Checklist must preserve Thai text in spreadsheet applications');
 assert.equal(csv.trim().split(/\r?\n/).length, 41, 'Expected header and 40 review rows');

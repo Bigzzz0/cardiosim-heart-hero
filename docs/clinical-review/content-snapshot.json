@@ -1,6 +1,6 @@
 {
-  "reviewDate": "2026-11-03",
-  "baseCommit": "eec615bcc943861056ffbd47f73f2a99bb8f314a",
+  "reviewDate": "2026-12-15",
+  "baseCommit": "2e0edd58bc60036e3e4cfbbc41760612ae2271f1",
   "status": "pending-expert-review",
   "sourceHashNormalization": "utf8-lf",
   "sourceFiles": [
@@ -30,11 +30,11 @@
     },
     {
       "file": "src/game/cases/verticalSlice.ts",
-      "sha256": "c0c81bf24c859aafe578d2ede81bbdcd2bd7388470d48d5b5e1ff2f60f17e6dd"
+      "sha256": "127022c65775eae9d01ba6371e05a26c262f022f624eecc468dcfc90753eaf6a"
     },
     {
       "file": "src/game/cases/case02.ts",
-      "sha256": "28481cbd2721628459089aa0ed3d26e02b07885cea125d87179592fbfa24a402"
+      "sha256": "975f9935c354ac3ebed58c8225dc524069c782d1655daeea8ae5678c328a599e"
     },
     {
       "file": "src/game/cases/medicationWorkbench.ts",
@@ -42,7 +42,7 @@
     },
     {
       "file": "src/game/core/CaseEngine.ts",
-      "sha256": "997432ad097741617ee6b8498dc86556d10ef62c282125b3c1252f0d98d2c78c"
+      "sha256": "8f24eb2346739f9926b7ff365a63e5e8b276d924fbfda46418df38936923bcbd"
     },
     {
       "file": "src/components/stages/Stage11IORecord.tsx",
@@ -53,8 +53,16 @@
       "sha256": "a047a4280376972215dc142467a64e2bf0be8599cfe89e60db7d6a57059c7eb5"
     },
     {
+      "file": "src/game/cases/carePlan.ts",
+      "sha256": "867e167bac9e8f0566caaf3745bbf73785fb8174504aaf2ab57adf722102742f"
+    },
+    {
+      "file": "src/game/cases/interviews.ts",
+      "sha256": "affa9437ea2ef328d361e43714ec735d52a5a95e29700d212b3c45db38a8ac1a"
+    },
+    {
       "file": "src/game/types.ts",
-      "sha256": "73b594d3b9e48f5691ffdd9f687d73383d78287feaea1dc1273aeb28fb1f0bcd"
+      "sha256": "d36954a125d8ac717b367739159aabf56be971d271cbf86efe3b21e8a168e7bf"
     },
     {
       "file": "src/game/core/validateCase.ts",
@@ -78,11 +86,11 @@
     },
     {
       "file": "src/components/stages/Stage1PreTest.tsx",
-      "sha256": "c406a071d194c262606bf22c13f9888f98040404e14e8fcf55f9b7e1d08032f4"
+      "sha256": "228f6e6b33b15efed04575d75384c7e6d08e223d2ca9f06388803290c56dbf69"
     },
     {
       "file": "src/components/stages/Stage14PostTest.tsx",
-      "sha256": "a4ac7f99bd425abafd2e5f4b90174ffc8cfe5bb120f71f47842e9e3128f3908a"
+      "sha256": "ceb838bc0b8cd8a2d9b510ac106c8a259716b4625a394ef0db4aff71d935d7ca"
     }
   ],
   "originalCase1": {
@@ -378,25 +386,81 @@
       },
       "findings": [
         {
+          "id": "ask-1",
+          "section": "History",
+          "title": "วันนี้มาด้วยอาการอะไรคะ และเริ่มมีอาการตั้งแต่เมื่อไหร่คะ",
+          "text": "ช่วง 2 วันที่ผ่านมาเหนื่อยมากขึ้นค่ะ หายใจหอบ เดินนิดเดียวก็เหนื่อย และวันนี้เหนื่อยมากจนต้องมาโรงพยาบาลค่ะ",
+          "source": "เคส 1 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
+          "id": "ask-2",
+          "section": "History",
+          "title": "ช่วงนี้มีอาการปวดฟันหรือเจ็บเหงือกบ้างไหมคะ",
+          "text": "ไม่มีค่ะ",
+          "source": "เคส 1 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "other"
+        },
+        {
+          "id": "ask-3",
+          "section": "History",
+          "title": "ช่วงนี้มีอาการเหนื่อย หายใจหอบ นอนราบไม่ได้ หรือตื่นกลางดึกเพราะหายใจไม่ออกไหมคะ",
+          "text": "มีค่ะ ช่วง 2 วันที่ผ่านมาเหนื่อยมากขึ้น นอนราบไม่ได้ ต้องหนุนหมอนประมาณ 3 ใบ แล้วก็ตื่นกลางดึกเพราะหายใจไม่ออกค่ะ",
+          "source": "เคส 1 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
+          "id": "ask-4",
+          "section": "History",
+          "title": "ช่วงนี้มีอาการคันตามผิวหนังหรือมีผื่นขึ้นบ้างไหมคะ",
+          "text": "ไม่มีค่ะ",
+          "source": "เคส 1 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "other"
+        },
+        {
+          "id": "ask-5",
+          "section": "History",
+          "title": "ช่วง 1 สัปดาห์ที่ผ่านมา น้ำหนักเพิ่มขึ้น ขาบวม หรือปัสสาวะน้อยลงกว่าปกติไหมคะ",
+          "text": "มีค่ะ น้ำหนักเพิ่มประมาณ 3 กิโลกรัม ขาทั้งสองข้างบวม และช่วงนี้ปัสสาวะออกน้อยลงกว่าปกติค่ะ",
+          "source": "เคส 1 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
+          "id": "ask-6",
+          "section": "History",
+          "title": "ช่วงนี้รับประทานอาหารเค็มหรือดื่มน้ำมากกว่าปกติไหมคะ",
+          "text": "ช่วงนี้รับประทานอาหารเค็มกว่าปกติค่ะ แล้วก็ดื่มน้ำมากขึ้น เพราะรู้สึกคอแห้งและกระหายน้ำค่ะ",
+          "source": "เคส 1 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
+          "id": "ask-7",
+          "section": "History",
+          "title": "รับประทานยาหัวใจ ยาความดัน และยาขับปัสสาวะตามที่แพทย์สั่งสม่ำเสมอไหมคะ มีลืมหรือหยุดยาเองบ้างไหมคะ",
+          "text": "ช่วงสัปดาห์ที่ผ่านมา ลืมรับประทานยาบางมื้อค่ะ แล้วก็มียาขับปัสสาวะที่ไม่ได้รับประทานสม่ำเสมอค่ะ",
+          "source": "เคส 1 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
           "id": "history",
           "section": "History",
           "title": "อาการที่ผู้ป่วยบอก",
           "text": "ผู้ป่วยหญิงอายุ 65 ปี มี Chronic Heart Failure และ Hypertension หนึ่งสัปดาห์ก่อนมาโรงพยาบาลน้ำหนักเพิ่ม 3 กก. ขาบวมและปัสสาวะลดลง สองวันก่อนมาโรงพยาบาลเหนื่อยมากขึ้น นอนราบไม่ได้ และตื่นกลางดึกจากหายใจหอบเหนื่อย ตรวจพบ pitting edema 2+, JVP โป่ง และ capillary refill time 3 วินาที",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
         },
         {
           "id": "lungs",
           "section": "Respiratory Assessment",
           "title": "Auscultation",
-          "text": "Bibasal fine crackles ตามข้อมูลประเมินเคส 1 หน้า 2–4",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "text": "Bibasal fine crackles · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.4 mEq, Na⁺ 132 mEq/L, BUN 35 mg/dL, Creatinine 1.5 mg/dL",
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
         },
         {
           "id": "bp",
           "section": "Vital Signs",
           "title": "วัดความดันโลหิต",
           "text": "บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac",
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา",
           "captureVitals": true
         },
         {
@@ -404,7 +468,7 @@
           "section": "Vital Signs",
           "title": "วัด SpO₂",
           "text": "บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac",
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา",
           "captureVitals": true
         },
         {
@@ -412,55 +476,55 @@
           "section": "Respiratory Assessment",
           "title": "A · Airway",
           "text": "ผู้ป่วยยังรู้สึกตัว พูดเป็นประโยคยาวไม่ได้ ไอมีเสมหะเป็นฟองสีชมพู ต้องประเมินความโล่งของทางเดินหายใจ",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
         },
         {
           "id": "breathing",
           "section": "Respiratory Assessment",
           "title": "B · Breathing",
           "text": "RR 34 ครั้ง/นาที, SpO₂ 82% ขณะ On O₂ Cannula 3 LPM ใช้กล้ามเนื้อช่วยหายใจ และมี fine crackles ทั้งสองข้าง",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
         },
         {
           "id": "circulation",
           "section": "Perfusion Assessment",
           "title": "C · Circulation",
           "text": "HR 125 ครั้ง/นาที และ BP 180/105 mmHg ในช่วงฉุกเฉิน",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
         },
         {
           "id": "diagnosis",
           "section": "Care Plan",
           "title": "Nursing Diagnosis · demo",
-          "text": "ตัวเลือกและเฉลยเป็นชุดทดสอบ interaction จากข้อมูลตัวอย่าง ยังไม่ใช่คำวินิจฉัยที่ผ่านการรับรอง",
+          "text": "จัดลำดับปัญหา 4 ด้านพร้อมข้อมูลสนับสนุนแล้ว",
           "source": "Case1 draft sources in src/data/case1Data.ts, ehrCase1Data.ts, medicationStepsData.ts, nursingDiagnosesData.ts, Stage11IORecord.tsx, Stage12CrisisEvent.tsx (demo only; clinician review pending)"
         },
         {
           "id": "nursing-care",
           "section": "Care Plan",
           "title": "Nursing Care · demo",
-          "text": "บันทึกการเลือกการพยาบาลตัวอย่างเพื่อทดสอบ flow; clinical key รอผู้เชี่ยวชาญตรวจ",
+          "text": "บันทึกการจับคู่การพยาบาลครบ 4 ข้อแล้ว",
           "source": "6 Panel Storyboard.pdf pp.3-7"
         },
         {
           "id": "medication",
           "section": "Medication",
           "title": "Medication worksheet · draft",
-          "text": "Storyboard ไม่ระบุ Doctor Order, ชื่อยา, ขนาดยา, ผลข้างเคียง หรือการติดตาม; แบบฟอร์มนี้ยังไม่ใช่คำสั่งรักษา",
+          "text": "ทบทวนคำสั่ง Furosemide ในสถานการณ์และบันทึกการเฝ้าระวังแล้ว",
           "source": "6 Panel Storyboard.pdf pp.3-7"
         },
         {
           "id": "io",
           "section": "Intake / Output",
           "title": "Fluid-balance decision · example",
-          "text": "Storyboard ระบุเฉลยตัวอย่าง NEGATIVE แต่ไม่แสดงตัวเลข intake/output จึงยังใช้คำนวณสมดุลจริงไม่ได้",
+          "text": "รายการ 24 ชม. เข้า 1,100 ออก 3,000 mL · สมดุลลบ ยอดสุทธิในคำอธิบายรอตรวจสอบ",
           "source": "6 Panel Storyboard.pdf pp.3-7"
         },
         {
           "id": "ecg",
           "section": "ECG",
           "title": "Chest leads V1–V6",
-          "text": "ติดครบทั้ง 6 ตำแหน่งในผังจำลอง คลื่นบน Monitor เป็นภาพประกอบ ยังไม่มีคลื่นและเฉลย ECG ที่รับรอง",
+          "text": "ติดครบทั้ง 6 ตำแหน่งในผังจำลอง เปิดคลื่นประกอบการเรียนรู้แล้ว",
           "source": "6 Panel Storyboard.pdf pp.3-7"
         },
         {
@@ -468,14 +532,14 @@
           "section": "ECG",
           "title": "ECG interpretation · draft",
           "text": "เอกสารเคส 1 หน้า 26 ระบุ Sinus tachycardia คลื่นบน Monitor เป็นภาพประกอบสำหรับสถานการณ์ฝึก",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
         },
         {
           "id": "emergency-treatment",
           "section": "Care Plan",
           "title": "การพยาบาลฉุกเฉิน",
           "text": "คำตอบตามเอกสารเคส 1 หน้า 27–29 ประกอบด้วยจัดท่า High Fowler’s ติดตาม EKG และสัญญาณชีพ เตรียม/เพิ่มระดับออกซิเจนตามอาการ และให้ Furosemide ตามแผนการรักษา",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
         }
       ],
       "missions": [
@@ -492,7 +556,7 @@
           "id": "PATIENT_INFORMATION",
           "kind": "interaction",
           "phase": "01 · PATIENT INFORMATION",
-          "title": "ฟังผู้ป่วย\nก่อนเริ่มประเมิน",
+          "title": "ฟังอาการจากผู้ป่วย",
           "description": "เลือกซักประวัติ แล้วแตะบริเวณศีรษะเพื่อรับข้อมูล ข้อมูลที่ค้นพบจะบันทึกลง Patient chart",
           "hint": "เลือก “ซักประวัติ” แล้วแตะศีรษะผู้ป่วย",
           "button": "เริ่มประเมิน",
@@ -547,110 +611,196 @@
           "id": "DIAGNOSIS",
           "kind": "decision",
           "phase": "03 · NURSING DIAGNOSIS",
-          "title": "จัดวางปัญหาและ\nข้อมูลสนับสนุน",
-          "description": "ลากตัวเลือกจากคลังคำตอบลงช่อง Nursing Problem และ Supporting Data แล้วกด Confirm",
-          "hint": "ตัวเลือกและเฉลยเป็น demo key จากข้อมูลตัวอย่าง ยังรอผู้เชี่ยวชาญรับรอง",
+          "title": "จัดลำดับปัญหาและจับคู่หลักฐาน",
+          "description": "ลากการ์ดลงช่อง หรือแตะการ์ดตามลำดับข้อวินิจฉัยและข้อมูลสนับสนุน ดูผลตรวจซ้ำได้ในแฟ้ม",
+          "hint": "ดูข้อมูลหัวใจ การหายใจ น้ำเกิน และเกลือแร่ในแฟ้มตามลำดับ",
           "chartFinding": "diagnosis",
           "decision": {
+            "presentation": "bedside-clipboard",
+            "answerMode": "drag-slot",
+            "ordered": false,
+            "slots": [
+              {
+                "id": "diagnosis-1",
+                "label": "ข้อวินิจฉัยลำดับ 1",
+                "expected": "diagnosis-output"
+              },
+              {
+                "id": "evidence-1",
+                "label": "ข้อมูลสนับสนุนลำดับ 1",
+                "expected": "evidence-output"
+              },
+              {
+                "id": "diagnosis-2",
+                "label": "ข้อวินิจฉัยลำดับ 2",
+                "expected": "diagnosis-gas"
+              },
+              {
+                "id": "evidence-2",
+                "label": "ข้อมูลสนับสนุนลำดับ 2",
+                "expected": "evidence-gas"
+              },
+              {
+                "id": "diagnosis-3",
+                "label": "ข้อวินิจฉัยลำดับ 3",
+                "expected": "diagnosis-fluid"
+              },
+              {
+                "id": "evidence-3",
+                "label": "ข้อมูลสนับสนุนลำดับ 3",
+                "expected": "evidence-fluid"
+              },
+              {
+                "id": "diagnosis-4",
+                "label": "ข้อวินิจฉัยลำดับ 4",
+                "expected": "diagnosis-electrolyte"
+              },
+              {
+                "id": "evidence-4",
+                "label": "ข้อมูลสนับสนุนลำดับ 4",
+                "expected": "evidence-electrolyte"
+              }
+            ],
             "options": [
               {
-                "id": "breathing-problem",
-                "label": "ประเด็นด้านการหายใจ · ตัวอย่าง",
-                "detail": "candidate answer · ต้องให้ผู้เชี่ยวชาญรับรอง",
-                "icon": "assessment"
+                "id": "diagnosis-fluid",
+                "label": "Excess Fluid Volume",
+                "detail": "ข้อวินิจฉัย"
               },
               {
-                "id": "other-problem",
-                "label": "ประเด็นด้านอื่น · ตัวอย่าง",
-                "detail": "ตัวเลือกสำหรับทดสอบการลองใหม่",
-                "icon": "assessment"
+                "id": "diagnosis-electrolyte",
+                "label": "Risk for Electrolyte Imbalance",
+                "detail": "ข้อวินิจฉัย"
               },
               {
-                "id": "respiratory-evidence",
-                "label": "ข้อมูลระบบหายใจที่ค้นพบ",
-                "detail": "เชื่อมโยงกับผลประเมินใน Chart",
-                "icon": "monitor"
+                "id": "diagnosis-output",
+                "label": "Decreased Cardiac Output",
+                "detail": "ข้อวินิจฉัย"
               },
               {
-                "id": "unrelated-evidence",
-                "label": "ข้อมูลที่ไม่เกี่ยวกับการประเมิน",
-                "detail": "ตัวเลือกสำหรับทดสอบ feedback",
-                "icon": "care"
+                "id": "diagnosis-gas",
+                "label": "Impaired Gas Exchange",
+                "detail": "ข้อวินิจฉัย"
+              },
+              {
+                "id": "evidence-fluid",
+                "label": "น้ำหนักขึ้น 3 กก. ขาบวม ปัสสาวะลดลงและมี fine crackles",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-output",
+                "label": "หัวใจล้มเหลวเรื้อรัง HR 108 และ capillary refill 3 วินาที",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-abdominal",
+                "label": "ปวดท้อง คลื่นไส้ มีผื่นคัน",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-gas",
+                "label": "หอบเหนื่อย SpO₂ 92% ขณะหายใจอากาศปกติ",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-secretions",
+                "label": "คัดจมูก ปวดศีรษะ มีเสมหะมากขึ้น",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-electrolyte",
+                "label": "K⁺ 3.4, Na⁺ 132, BUN 35 และ Creatinine 1.5",
+                "detail": "ข้อมูลสนับสนุน"
               }
             ],
             "expected": [
-              "breathing-problem",
-              "respiratory-evidence"
+              "diagnosis-output",
+              "evidence-output",
+              "diagnosis-gas",
+              "evidence-gas",
+              "diagnosis-fluid",
+              "evidence-fluid",
+              "diagnosis-electrolyte",
+              "evidence-electrolyte"
             ],
-            "ordered": false,
-            "answerMode": "drag-slot",
-            "presentation": "bedside-clipboard",
-            "slots": [
-              {
-                "id": "problem",
-                "label": "Nursing Problem",
-                "expected": "breathing-problem"
-              },
-              {
-                "id": "support",
-                "label": "Supporting Data",
-                "expected": "respiratory-evidence"
-              }
-            ],
-            "explanation": "✕ ลองจับคู่ประเด็นกับข้อมูลที่ค้นพบใหม่ · demo key ยังไม่ผ่านการรับรอง",
-            "success": "✓ จับคู่ครบ · บันทึกเป็นผล demo ที่รอ clinical review"
+            "explanation": "ทบทวนลำดับและหลักฐานในแฟ้ม แล้วแตะคำตอบที่ต้องการแก้",
+            "success": "จับคู่ข้อมูลสนับสนุนครบทั้ง 4 ปัญหาแล้ว"
           }
         },
         {
           "id": "NURSING_INTERVENTION",
           "kind": "decision",
           "phase": "04 · NURSING CARE",
-          "title": "เลือกการพยาบาล\nให้สัมพันธ์กับปัญหา",
-          "description": "ใช้ nursing diagnosis จากขั้นก่อน แล้วลากการพยาบาลไปใส่ในช่องคำตอบ กด Confirm เพื่อตรวจ",
-          "hint": "ตัวเลือกเป็น demo interaction เท่านั้น · แผนการพยาบาลรอผู้เชี่ยวชาญกำหนด",
+          "title": "วางแผนการพยาบาล",
+          "description": "จับคู่การดูแลกับข้อวินิจฉัยทั้ง 4 ข้อ",
+          "hint": "อ่านหัวข้อในแต่ละช่องก่อนเลือกการ์ด",
           "chartFinding": "nursing-care",
           "decision": {
-            "options": [
+            "presentation": "bedside-clipboard",
+            "answerMode": "drag-slot",
+            "ordered": false,
+            "slots": [
               {
-                "id": "position-care",
-                "label": "จัดท่าผู้ป่วยตามแผน",
-                "detail": "เครื่องมือปรับเตียงตามที่ storyboard ระบุ",
-                "icon": "position"
+                "id": "care-output",
+                "label": "Decreased Cardiac Output",
+                "expected": "care-monitoring"
               },
               {
-                "id": "monitor-care",
-                "label": "ติดตามผลประเมินซ้ำ",
-                "detail": "ใช้ข้อมูล vital signs ที่ตรวจพบ",
-                "icon": "monitor"
+                "id": "care-gas",
+                "label": "Impaired Gas Exchange",
+                "expected": "care-oxygen"
               },
               {
-                "id": "skip-monitoring",
-                "label": "ไม่บันทึกการติดตาม",
-                "detail": "ตัวเลือกสำหรับลองผิดและดูคำอธิบาย",
-                "icon": "care"
+                "id": "care-fluid",
+                "label": "Excess Fluid Volume",
+                "expected": "care-diuresis"
+              },
+              {
+                "id": "care-electrolyte",
+                "label": "Risk for Electrolyte Imbalance",
+                "expected": "care-labs"
               }
             ],
             "expected": [
-              "position-care",
-              "monitor-care"
+              "care-monitoring",
+              "care-oxygen",
+              "care-diuresis",
+              "care-labs"
             ],
-            "ordered": false,
-            "answerMode": "drag-slot",
-            "presentation": "bedside-clipboard",
-            "slots": [
+            "options": [
               {
-                "id": "intervention-1",
-                "label": "การพยาบาล · 1",
-                "expected": "position-care"
+                "id": "care-labs",
+                "label": "ติดตาม Electrolyte และประเมินการทำงานของไต",
+                "detail": "ผลตรวจ"
               },
               {
-                "id": "intervention-2",
-                "label": "การพยาบาล · 2",
-                "expected": "monitor-care"
+                "id": "care-supine",
+                "label": "จัดท่าศีรษะสูง 90° และประเมินอาการหอบ",
+                "detail": "การจัดท่า"
+              },
+              {
+                "id": "care-oxygen",
+                "label": "ออกซิเจนตามแผน จัดท่า Semi-Fowler ติดตาม SpO₂ และ RR",
+                "detail": "การหายใจ"
+              },
+              {
+                "id": "care-diuresis",
+                "label": "ดูแลยาขับปัสสาวะตามแผน บันทึก Intake และ Output",
+                "detail": "สมดุลสารน้ำ"
+              },
+              {
+                "id": "care-drinking",
+                "label": "ส่งเสริมให้ดื่มน้ำเพิ่มและบันทึก I/O",
+                "detail": "สมดุลสารน้ำ"
+              },
+              {
+                "id": "care-monitoring",
+                "label": "ติดตาม ECG, BP, HR, MAP และ capillary refill",
+                "detail": "ระบบไหลเวียน"
               }
             ],
-            "explanation": "✕ เลือกการพยาบาลให้สัมพันธ์กับข้อมูลผู้ป่วยอีกครั้ง · key นี้เป็น demo เท่านั้น",
-            "success": "✓ บันทึกการพยาบาลตัวอย่างแล้ว · ยังไม่ใช่แผนทางคลินิก"
+            "explanation": "ตรวจอีกครั้งว่ากิจกรรมตรงกับปัญหาในแต่ละช่องหรือยัง",
+            "success": "บันทึกแผนการพยาบาลครบ 4 ข้อแล้ว"
           }
         },
         {
@@ -664,6 +814,7 @@
           "gradable": true,
           "activity": {
             "kind": "medication",
+            "drugPhoto": "lasix",
             "presentation": "medication-station",
             "gradable": true,
             "source": "ehrCase1Data.ts + medicationStepsData.ts",
@@ -872,15 +1023,15 @@
                 }
               }
             ],
-            "notice": "ข้อมูลยาเป็นเนื้อหาเดโมจากเว็บเดิม รอผู้เชี่ยวชาญตรวจรับรอง",
+            "notice": "ภาพยาประกอบสถานการณ์ · ฝึกควบคุมอุปกรณ์โดยไม่คิดคะแนนปริมาตร",
             "rows": [
               {
                 "label": "Doctor Order",
-                "value": "Furosemide 40 mg IV slow push stat over 2 minutes"
+                "value": "Furosemide 40 mg IV stat"
               },
               {
-                "label": "แพ้ยา",
-                "value": "NKDA · ตาม EHR draft"
+                "label": "ติดตาม",
+                "value": "V/S และ SpO₂ ทุก 4 ชม. · Strict I/O และชั่งน้ำหนักทุกวัน"
               }
             ],
             "fields": [
@@ -898,7 +1049,7 @@
               {
                 "id": "dose",
                 "label": "ขนาดยาตาม order · mg",
-                "placeholder": "40",
+                "placeholder": "ระบุขนาดยา (mg)",
                 "type": "number"
               },
               {
@@ -907,7 +1058,7 @@
                 "placeholder": "เลือกวิธีให้",
                 "type": "select",
                 "options": [
-                  "IV slow push",
+                  "IV stat",
                   "IV drip",
                   "รับประทาน"
                 ]
@@ -931,7 +1082,7 @@
                 "placeholder": "เลือกการติดตาม",
                 "type": "select",
                 "options": [
-                  "BP, urine output, K⁺/Mg²⁺",
+                  "BP, urine output, K⁺",
                   "ติดตามเฉพาะอุณหภูมิ",
                   "ไม่ต้องติดตาม"
                 ]
@@ -940,8 +1091,8 @@
             "expectedResponses": {
               "drug": "Furosemide (Lasix)",
               "dose": "40",
-              "route": "IV slow push",
-              "monitoring": "BP, urine output, K⁺/Mg²⁺"
+              "route": "IV stat",
+              "monitoring": "BP, urine output, K⁺"
             },
             "success": "บันทึกแบบฝึกแล้ว · ช่องผลข้างเคียงเก็บคำตอบเพื่อทบทวนโดยยังไม่ตัดสินถูกผิด",
             "explanation": "ตรวจช่องยา ขนาด วิธีให้ และการติดตามกับข้อมูลเดโมอีกครั้ง"
@@ -953,11 +1104,21 @@
           "phase": "06 · INTAKE / OUTPUT",
           "title": "คำนวณสมดุล\nสารน้ำเข้าและออก",
           "description": "รวมสารน้ำเข้าและออกในเวรตัวอย่าง กรอกผลคำนวณ เลือกแนวโน้ม แล้ว Confirm",
-          "hint": "Intake: IV 100 mL + oral 50 mL · Output: urine 350 mL",
+          "hint": "Intake: IV 300 mL + oral 800 mL · Output: urine 3,000 mL",
           "chartFinding": "io",
           "gradable": true,
           "activity": {
             "kind": "fluid-balance",
+            "careChoices": [
+              "ประเมินอาการและอาการแสดงของภาวะHypotension",
+              "ประเมินอาการและอาการของภาวะHypokalemia เช่น กล้ามเนื้ออ่อนแรง หัวใจเต้นผิดจังหวะ",
+              "จัดท่านอนราบและยกปลายเท้าสูงเพื่อเพิ่มเลือดกลับเข้าสู่หัวใจ",
+              "บันทึกสารน้ำเข้า–ออก (I/O) และติดตามปริมาณปัสสาวะอย่างใกล้ชิด",
+              "ให้ Furosemide 80 mg IV อย่างต่อเนื่อง",
+              "ส่งเสริมให้ผู้ป่วยดื่มน้ำเพิ่มมากกว่า 2,000 mL/day เพื่อกระตุ้นการทำงานของไตและเพิ่มปริมาณปัสสาวะ",
+              "ติดตามค่า Electrolyte ได้แก่ K"
+            ],
+            "careKey": "1247",
             "presentation": "io-board",
             "gradable": true,
             "source": "Stage11IORecord.tsx",
@@ -967,19 +1128,19 @@
               {
                 "visual": "iv",
                 "id": "iv-intake",
-                "label": "IV · 100 mL",
+                "label": "IV · 300 mL",
                 "zoneId": "intake"
               },
               {
                 "visual": "drink",
                 "id": "oral-intake",
-                "label": "Oral · 50 mL",
+                "label": "Oral · 800 mL",
                 "zoneId": "intake"
               },
               {
                 "visual": "urine",
                 "id": "urine-output",
-                "label": "Urine · 350 mL",
+                "label": "Urine · 3,000 mL",
                 "zoneId": "output"
               }
             ],
@@ -993,48 +1154,48 @@
                 "label": "OUTPUT · สารน้ำออก"
               }
             ],
-            "notice": "ตัวเลขนี้เป็นแบบฝึกเดโมจากเว็บเดิม ไม่ใช่คำแนะนำการรักษา",
+            "notice": "บันทึก 24 ชั่วโมง · ช่องสุทธิใช้ฝึกคำนวณ ไม่คิดคะแนน",
             "rows": [
               {
                 "label": "IV intake",
-                "value": "100 mL"
+                "value": "300 mL"
               },
               {
                 "label": "Oral intake",
-                "value": "50 mL"
+                "value": "800 mL"
               },
               {
                 "label": "Urine output",
-                "value": "350 mL"
+                "value": "3,000 mL"
               }
             ],
             "fields": [
               {
                 "id": "intake-total",
                 "label": "สารน้ำเข้ารวม · mL",
-                "placeholder": "150",
+                "placeholder": "ระบุผลรวม Intake",
                 "type": "number"
               },
               {
                 "id": "output-total",
                 "label": "สารน้ำออกรวม · mL",
-                "placeholder": "350",
+                "placeholder": "ระบุผลรวม Output",
                 "type": "number"
               },
               {
                 "id": "balance-total",
                 "label": "สมดุลสุทธิ · mL",
-                "placeholder": "-200",
+                "assessmentMode": "record-only",
+                "placeholder": "คำนวณ Intake − Output",
                 "type": "number"
               }
             ],
             "expectedResponses": {
-              "intake-total": "150",
-              "output-total": "350",
-              "balance-total": "-200"
+              "intake-total": "1100",
+              "output-total": "3000"
             },
             "success": "คำนวณตรงกับข้อมูล I/O เดโม · บันทึกผลแล้ว",
-            "explanation": "รวม IV 100 mL กับ oral 50 mL แล้วหัก urine output 350 mL · ตรวจตัวเลขอีกครั้ง"
+            "explanation": "รวม IV 300 mL กับ oral 800 mL แล้วหัก urine output 3,000 mL · ตรวจตัวเลขอีกครั้ง"
           },
           "decision": {
             "options": [
@@ -1046,7 +1207,7 @@
               },
               {
                 "id": "negative",
-                "label": "NEGATIVE · −200 mL",
+                "label": "NEGATIVE",
                 "detail": "สารน้ำออกมากกว่าสารน้ำเข้า",
                 "icon": "assessment"
               }
@@ -1055,8 +1216,8 @@
               "negative"
             ],
             "ordered": false,
-            "explanation": "ตัวเลขหรือผลรวมยังไม่ตรงกับข้อมูล I/O เดโม · ตรวจคำตอบแล้วลองใหม่",
-            "success": "ผลคำนวณตรงกับข้อมูล I/O เดโม"
+            "explanation": "ตรวจยอดเข้า ออกและแนวโน้ม จากนั้นทบทวนตัวเลือกการดูแลทั้ง 4 ข้อ",
+            "success": "เข้า 1,100 − ออก 3,000 = −1,900 mL จากรายการ · ช่องสุทธิไม่คิดคะแนน"
           }
         },
         {
@@ -1135,24 +1296,19 @@
           "kind": "decision",
           "phase": "09 · ECG REVIEW",
           "title": "อ่านผล ECG\nและบันทึกคำตอบ",
-          "description": "อ่านจังหวะที่ระบุใน Case 1 demo แล้วกรอกคำตอบก่อน Confirm",
-          "hint": "ใช้จังหวะที่เอกสารเคส 1 หน้า 26 ระบุ คลื่นบน Monitor เป็นภาพประกอบ",
+          "description": "ดูคลื่นจากช่วงฉุกเฉิน เลือกจังหวะแล้วตรวจคำตอบ",
+          "hint": "ลองสังเกตความสม่ำเสมอและลักษณะของคลื่น",
           "chartFinding": "ecg-read",
           "gradable": true,
           "activity": {
             "kind": "text-response",
             "presentation": "ecg-console",
             "gradable": true,
-            "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac",
+            "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา",
             "eyebrow": "ECG REVIEW CONSOLE · CASE 01 DEMO",
             "title": "ทบทวนจังหวะจาก Monitor",
             "notice": "คลื่นเป็นภาพประกอบเดโม · คำตอบตรวจเทียบกับ Case 1 draft เท่านั้น",
-            "rows": [
-              {
-                "label": "Crisis event · ECG rhythm",
-                "value": "Sinus tachycardia · 125 ครั้ง/นาที ตามเอกสารหน้า 26"
-              }
-            ],
+            "rows": [],
             "fields": [
               {
                 "id": "rhythm-answer",
@@ -1187,7 +1343,7 @@
             "kind": "matching",
             "eyebrow": "Doctor Order",
             "title": "เลือกยาตามคำสั่งแพทย์",
-            "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · เคส 1 หน้า 2–4 และ 22–31 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac",
+            "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา",
             "gradable": true,
             "fields": [
               {
@@ -1289,13 +1445,13 @@
           "kind": "transition",
           "phase": "11 · PATIENT RESPONSE",
           "title": "ผู้ป่วยตอบสนอง\nต่อการดูแล",
-          "description": "สัญญาณชีพเปลี่ยนตามผลลัพธ์จำลองที่เอกสารเคส 1 หน้า 30–31 กำหนด",
+          "description": "ผู้ป่วยหายใจสม่ำเสมอขึ้น พูดได้ดีขึ้นและกระสับกระส่ายลดลง จังหวะกลับเป็นปกติตามฉากสรุป",
           "hint": "สังเกตการหายใจ สีหน้าและเสียงเตือน · ตัวเลขยังเป็นเนื้อหาเดโม",
           "minDuration": 6500,
           "button": "ดูผลภารกิจ",
           "onEnter": {
             "alarm": false,
-            "duration": 6000,
+            "duration": 1200,
             "vitals": {
               "bpSystolic": 150,
               "bpDiastolic": 90,
@@ -1323,13 +1479,13 @@
     {
       "id": "case-02-acute-decompensated-heart-failure",
       "title": "AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ",
-      "gradable": false,
-      "clinicalStatus": "CASE 02 · รอบฝึก · อัปเดตการช่วยชีวิตตามคำตอบทีม",
+      "gradable": true,
+      "clinicalStatus": "CASE 02 · เกมจำลองเพื่อการศึกษา · รอตรวจรับรอง",
       "initialVitals": {
-        "hr": 148,
-        "bpSystolic": 156,
-        "bpDiastolic": 92,
-        "rr": 28,
+        "hr": 144,
+        "bpSystolic": 148,
+        "bpDiastolic": 88,
+        "rr": 26,
         "spo2": 90
       },
       "findings": [
@@ -1338,21 +1494,21 @@
           "section": "History",
           "title": "อาการที่ผู้ป่วยบอก",
           "text": "ผู้ป่วยชายอายุ 68 ปี เป็น Heart Failure มา 3 ปี และ Hypertension ประมาณ 10 ปี รับประทานยาประจำ มีใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล แรกรับรู้สึกตัวดี พูดเป็นประโยคสั้น ๆ ได้ ขาบวมสองข้าง pitting edema 2+ เอกสารระบุ EKG เป็น AF with RVR อัตราประมาณ 145 ครั้ง/นาที",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 2–4 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "เคส 2 แถว 4–5 · รับเวรและประเมิน"
         },
         {
           "id": "lungs",
           "section": "Respiratory Assessment",
           "title": "Auscultation",
-          "text": "ฟังหน้าอกพบ fine crackles ร่วมกับหายใจเหนื่อยหอบและขาบวมทั้งสองข้าง",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 2–4 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "text": "พบ fine crackles หอบและขาบวมทั้งสองข้าง · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.2 mEq, Na⁺ 133 mEq/L, BNP 850 pg/mL",
+          "source": "เคส 2 แถว 4–5 · รับเวรและประเมิน"
         },
         {
           "id": "bp",
           "section": "Vital Signs",
           "title": "วัดความดันโลหิต",
           "text": "ช่วงประเมินผู้ป่วย BP 148/88 mmHg, HR 144 ครั้ง/นาที ตามหน้า 3",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 2–4 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac",
+          "source": "เคส 2 แถว 4–5 · รับเวรและประเมิน",
           "captureVitals": true
         },
         {
@@ -1360,85 +1516,134 @@
           "section": "Vital Signs",
           "title": "วัด SpO₂",
           "text": "ช่วงประเมินผู้ป่วย SpO₂ 90% ขณะหายใจ Room air และ RR 26 ครั้ง/นาที ตามหน้า 3",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 2–4 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac",
+          "source": "เคส 2 แถว 4–5 · รับเวรและประเมิน",
           "captureVitals": true
         },
         {
           "id": "airway",
           "section": "Respiratory Assessment",
           "title": "A · Airway",
-          "text": "บันทึกการประเมิน A · เรื่องย่อไม่มีผลตรวจทางเดินหายใจ",
-          "source": "Stage3ScenarioSelect.tsx · เรื่องย่อ Case 2"
+          "text": "ประเมินทางเดินหายใจในฉากฉุกเฉิน · ผู้ป่วยหอบเหนื่อยมากขึ้น",
+          "source": "เคส 2 แถว 15–21 · ภาวะฉุกเฉินและผลลัพธ์"
         },
         {
           "id": "breathing",
           "section": "Respiratory Assessment",
           "title": "B · Breathing",
-          "text": "บันทึกการประเมิน B · เรื่องย่อระบุเหนื่อยเมื่อออกแรงและนอนราบไม่ได้ โดยไม่มีค่า RR หรือ SpO₂",
-          "source": "Stage3ScenarioSelect.tsx · เรื่องย่อ Case 2"
+          "text": "RR 32 ครั้ง/นาที · SpO₂ 88% ขณะใช้ O₂ cannula 3 L/min",
+          "source": "เคส 2 แถว 15–21 · ภาวะฉุกเฉินและผลลัพธ์"
         },
         {
           "id": "circulation",
           "section": "Perfusion Assessment",
           "title": "C · Circulation",
-          "text": "คลำชีพจรไม่พบ → เริ่ม CPR ทันที พร้อมเรียกทีมฉุกเฉินและเตรียม Defibrillator",
-          "source": "เนื้อหาSim.pdf · หน้า 23 และ 27–30 · คำยืนยันทีมผ่านแชต 18 พฤศจิกายน 2026"
+          "text": "ชีพจรเร็ว HR 168 ครั้ง/นาที · BP 86/54 mmHg ตามช่วงประเมินในเอกสาร",
+          "source": "เคส 2 แถว 15–21 · ภาวะฉุกเฉินและผลลัพธ์"
         },
         {
           "id": "diagnosis",
           "section": "Care Plan",
           "title": "Nursing Diagnosis · demo",
           "text": "บันทึกการจัดลำดับข้อวินิจฉัย 4 ข้อและจับคู่ข้อมูลสนับสนุนตามแบบฝึกเคส 2 หน้า 7–10",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 7–13 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "เคส 2 แถว 6–8 · วางแผน"
         },
         {
           "id": "nursing-care",
           "section": "Care Plan",
           "title": "Nursing Care · demo",
           "text": "บันทึกการจับคู่การพยาบาลกับข้อวินิจฉัย 4 ข้อตามแบบฝึกเคส 2 หน้า 11–13",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 7–13 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "เคส 2 แถว 6–8 · วางแผน"
         },
         {
           "id": "medication",
           "section": "Medication",
           "title": "Medication worksheet · draft",
           "text": "อ่าน Doctor Order ของเคส 2 และบันทึกคำตอบเรื่องผลข้างเคียงกับการเฝ้าระวังจากแบบฝึก Amiodarone",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 14–17 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "เคส 2 แถว 9–14 · ยาและสารน้ำ"
         },
         {
           "id": "io",
           "section": "Intake / Output",
           "title": "Fluid-balance decision · example",
           "text": "I/O 24 ชั่วโมงตามเอกสารเคส 2: น้ำดื่ม 1,000 mL + IV 300 mL รวมเข้า 1,300 mL ปัสสาวะออก 600 mL ผลต่าง +700 mL (Positive fluid balance)",
-          "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 14–17 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac"
+          "source": "เคส 2 แถว 9–14 · ยาและสารน้ำ"
         },
         {
           "id": "ecg",
           "section": "ECG",
           "title": "Chest leads V1–V6",
-          "text": "ติด lead ครบในผังเพื่อฝึกการลาก · เรื่องย่อไม่มีคลื่น ECG หรือผลอ่าน",
-          "source": "Stage3ScenarioSelect.tsx · เรื่องย่อ Case 2"
+          "text": "ติด lead ครบในผังจำลอง",
+          "source": "สถานการณ์ที่ 2 ฉบับแก้ไข · แบบจำลองเพื่อการศึกษา"
         },
         {
           "id": "ecg-read",
           "section": "ECG",
           "title": "ECG interpretation · draft",
-          "text": "บันทึกข้อความที่ผู้เล่นกรอก · Case 2 ไม่มี rhythm strip หรือ answer key",
-          "source": "Stage3ScenarioSelect.tsx · เรื่องย่อ Case 2"
+          "text": "คลื่นในช่วงฉุกเฉินของเคส 2 · Ventricular tachycardia",
+          "source": "สถานการณ์ที่ 2 ฉบับแก้ไข · แบบจำลองเพื่อการศึกษา"
         },
         {
           "id": "emergency-treatment",
           "section": "Care Plan",
           "title": "การพยาบาลฉุกเฉิน",
-          "text": "ทีมกำหนดให้เน้น CPR การเตรียม Defibrillator และการเรียกทีมฉุกเฉิน โดยติดตาม EKG และสัญญาณชีพ ยาที่ระบุในคำสั่งแพทย์เป็นข้อมูลประกอบของสถานการณ์",
-          "source": "เนื้อหาSim.pdf · หน้า 23 และ 27–30 · คำยืนยันทีมผ่านแชต 18 พฤศจิกายน 2026"
+          "text": "ทบทวนการตอบสนองในโจทย์สมมติว่าไม่พบชีพจร · แยกจากข้อมูล ABC ไม่คิดคะแนน",
+          "source": "เคส 2 แถว 15–21 · ภาวะฉุกเฉินและผลลัพธ์"
         },
         {
-          "id": "cpr-started",
-          "section": "Care Plan",
-          "title": "เริ่มช่วยชีวิต",
-          "text": "ผู้เล่นเริ่ม CPR หลังประเมินว่าคลำชีพจรไม่พบ ก่อนเข้าสู่กิจกรรมฝึก EKG",
-          "source": "เนื้อหาSim.pdf · หน้า 23 และ 27–30 · คำยืนยันทีมผ่านแชต 18 พฤศจิกายน 2026"
+          "id": "ask-1",
+          "section": "History",
+          "title": "วันนี้มาด้วยอาการอะไรคะ และเริ่มมีอาการตั้งแต่เมื่อไหร่คะ",
+          "text": "มีใจสั่นและเหนื่อยหอบครับ เริ่มมีอาการตั้งแต่เมื่อวานแล้ว วันนี้เหนื่อยมากขึ้นเลยมาหาหมอ",
+          "source": "เคส 2 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
+          "id": "ask-2",
+          "section": "History",
+          "title": "ในช่วง 1 วันที่ผ่านมา มีอาการเหนื่อยหอบหรือนอนราบไม่ได้ไหมค่ะ",
+          "text": "มีครับ นอนราบแล้วหายใจลำบาก ต้องยกหัวสูงถึงจะหายใจสะดวกครับ",
+          "source": "เคส 2 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
+          "id": "ask-3",
+          "section": "History",
+          "title": "ช่วงนี้มีปวดท้องหรือคลื่นไส้อาเจียนไหม",
+          "text": "ไม่มีครับ",
+          "source": "เคส 2 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "other"
+        },
+        {
+          "id": "ask-4",
+          "section": "History",
+          "title": "ช่วง 1 สัปดาห์ที่ผ่านมา น้ำหนักเพิ่มขึ้น ขาบวม หรือปัสสาวะน้อยลงกว่าปกติไหมคะ",
+          "text": "มีครับ ขาและข้อเท้าทั้งสองข้างบวมมากขึ้นครับ",
+          "source": "เคส 2 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
+          "id": "ask-5",
+          "section": "History",
+          "title": "ช่วงนี้มีน้ำมูก เจ็บคอ หรือไอมีเสมหะไหม",
+          "text": "ไม่มีครับ",
+          "source": "เคส 2 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "other"
+        },
+        {
+          "id": "ask-6",
+          "section": "History",
+          "title": "รับประทานยาหัวใจและยาความดันตามแพทย์สั่งสม่ำเสมอไหมครับ",
+          "text": "บางครั้งมีลืมบ้างครับ",
+          "source": "เคส 2 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
+        },
+        {
+          "id": "ask-7",
+          "section": "History",
+          "title": "มีอาการแน่นหน้าอก เจ็บหน้าอก หรือหน้ามืดร่วมด้วยไหมครับ",
+          "text": "มีแน่นหน้าอกเล็กน้อยครับ แต่ไม่มีเจ็บหน้าอกร้าวหรือหมดสติครับ",
+          "source": "เคส 2 ฉบับแก้ไข · ตารางสถานการณ์ แถว 5",
+          "interview": "relevant"
         }
       ],
       "missions": [
@@ -1448,14 +1653,14 @@
           "phase": "เริ่มต้นการดูแล",
           "title": "รับช่วงต่อ\nดูแลผู้ป่วย",
           "description": "ชายอายุ 68 ปี มีประวัติ Heart Failure และ Hypertension ใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล เอกสารระบุ AF with RVR",
-          "hint": "แรกรับ PR 148 ครั้ง/นาที, BP 156/92 mmHg, RR 28 ครั้ง/นาที, SpO₂ 90% Room air ตามหน้า 2",
+          "hint": "แรกรับ HR 144 ครั้ง/นาที, BP 148/88 mmHg, RR 26 ครั้ง/นาที, SpO₂ 90% Room air ตามหน้า 2",
           "button": "เริ่มดูแลผู้ป่วย"
         },
         {
           "id": "PATIENT_INFORMATION",
           "kind": "interaction",
           "phase": "01 · PATIENT INFORMATION",
-          "title": "ฟังผู้ป่วย\nและค้นข้อมูลตั้งต้น",
+          "title": "ฟังอาการจากผู้ป่วย",
           "description": "ลากหรือแตะซักประวัติที่ศีรษะผู้ป่วยเพื่อเปิดข้อมูลประวัติใน Chart",
           "hint": "Heart Failure 3 ปี และ Hypertension ประมาณ 10 ปี มีใจสั่น เหนื่อยหอบ นอนราบไม่ได้และขาบวม",
           "button": "เริ่มประเมิน",
@@ -1505,7 +1710,7 @@
             }
           ],
           "dataStatus": "demo-derived",
-          "gradable": false,
+          "gradable": true,
           "onEnter": {
             "duration": 0,
             "vitals": {
@@ -1521,187 +1726,197 @@
           "id": "DIAGNOSIS",
           "kind": "decision",
           "phase": "03 · NURSING DIAGNOSIS",
-          "title": "จัดวางปัญหาและ\nข้อมูลสนับสนุน",
-          "description": "จัดลำดับข้อวินิจฉัย 4 ข้อ แล้วจับคู่ข้อมูลสนับสนุนของแต่ละลำดับให้ครบก่อนบันทึก",
-          "hint": "ใช้ข้อมูลหัวใจ การหายใจ สารน้ำ และ Electrolyte จากเอกสารเคส 2 หน้า 7–10",
+          "title": "จัดลำดับปัญหาและจับคู่หลักฐาน",
+          "description": "ลากการ์ดลงช่อง หรือแตะการ์ดตามลำดับข้อวินิจฉัยและข้อมูลสนับสนุน ดูผลตรวจซ้ำได้ในแฟ้ม",
+          "hint": "ดูข้อมูลหัวใจ การหายใจ น้ำเกิน และเกลือแร่ในแฟ้มตามลำดับ",
           "chartFinding": "diagnosis",
           "decision": {
-            "options": [
-              {
-                "id": "diagnosis-fluid",
-                "label": "Excess Fluid Volume",
-                "detail": "ข้อวินิจฉัยทางการพยาบาล"
-              },
-              {
-                "id": "diagnosis-electrolyte",
-                "label": "Electrolyte Imbalance",
-                "detail": "ข้อวินิจฉัยทางการพยาบาล"
-              },
-              {
-                "id": "diagnosis-output",
-                "label": "Decreased Cardiac Output",
-                "detail": "ข้อวินิจฉัยทางการพยาบาล"
-              },
-              {
-                "id": "diagnosis-gas",
-                "label": "Impaired Gas Exchange",
-                "detail": "ข้อวินิจฉัยทางการพยาบาล"
-              },
-              {
-                "id": "evidence-fluid",
-                "label": "ขาบวม pitting edema 2+, fine crackles, orthopnea, pulmonary vascular congestion",
-                "detail": "ข้อมูลให้เลือกจับคู่"
-              },
-              {
-                "id": "evidence-output",
-                "label": "HR 145–148 ครั้ง/นาที ชีพจรไม่สม่ำเสมอ ECG พบ AF with RVR และใจสั่น",
-                "detail": "ข้อมูลให้เลือกจับคู่"
-              },
-              {
-                "id": "evidence-abdominal",
-                "label": "ปวดท้อง คลื่นไส้อาเจียน มีผื่นคันตามแขน",
-                "detail": "ข้อมูลให้เลือกจับคู่"
-              },
-              {
-                "id": "evidence-gas",
-                "label": "SpO₂ 90% หอบเหนื่อย ใช้กล้ามเนื้อช่วยหายใจ",
-                "detail": "ข้อมูลให้เลือกจับคู่"
-              },
-              {
-                "id": "evidence-secretions",
-                "label": "มีเสมหะมากขึ้น คัดจมูก ปวดศีรษะ",
-                "detail": "ข้อมูลให้เลือกจับคู่"
-              },
-              {
-                "id": "evidence-electrolyte",
-                "label": "หัวใจเต้นผิดจังหวะ K⁺ 3.2 mEq/L และ Na⁺ 133 mEq/L",
-                "detail": "ข้อมูลให้เลือกจับคู่"
-              }
-            ],
-            "expected": [],
-            "ordered": false,
-            "answerMode": "drag-slot",
             "presentation": "bedside-clipboard",
+            "answerMode": "drag-slot",
+            "ordered": false,
             "slots": [
               {
                 "id": "diagnosis-1",
                 "label": "ข้อวินิจฉัยลำดับ 1",
-                "expected": ""
+                "expected": "diagnosis-output"
               },
               {
                 "id": "evidence-1",
                 "label": "ข้อมูลสนับสนุนลำดับ 1",
-                "expected": ""
+                "expected": "evidence-output"
               },
               {
                 "id": "diagnosis-2",
                 "label": "ข้อวินิจฉัยลำดับ 2",
-                "expected": ""
+                "expected": "diagnosis-gas"
               },
               {
                 "id": "evidence-2",
                 "label": "ข้อมูลสนับสนุนลำดับ 2",
-                "expected": ""
+                "expected": "evidence-gas"
               },
               {
                 "id": "diagnosis-3",
                 "label": "ข้อวินิจฉัยลำดับ 3",
-                "expected": ""
+                "expected": "diagnosis-fluid"
               },
               {
                 "id": "evidence-3",
                 "label": "ข้อมูลสนับสนุนลำดับ 3",
-                "expected": ""
+                "expected": "evidence-fluid"
               },
               {
                 "id": "diagnosis-4",
                 "label": "ข้อวินิจฉัยลำดับ 4",
-                "expected": ""
+                "expected": "diagnosis-electrolyte"
               },
               {
                 "id": "evidence-4",
                 "label": "ข้อมูลสนับสนุนลำดับ 4",
-                "expected": ""
+                "expected": "evidence-electrolyte"
               }
             ],
-            "explanation": "จัดข้อวินิจฉัยและข้อมูลสนับสนุนให้ครบทุกช่องก่อนบันทึก",
-            "success": "บันทึกข้อวินิจฉัยและข้อมูลสนับสนุนครบ 4 ลำดับแล้ว · รอบฝึกบันทึกคำตอบ"
-          },
-          "dataStatus": "demo-derived",
-          "gradable": false
+            "options": [
+              {
+                "id": "diagnosis-fluid",
+                "label": "Excess Fluid Volume",
+                "detail": "ข้อวินิจฉัย"
+              },
+              {
+                "id": "diagnosis-electrolyte",
+                "label": "Electrolyte Imbalance",
+                "detail": "ข้อวินิจฉัย"
+              },
+              {
+                "id": "diagnosis-output",
+                "label": "Decreased Cardiac Output",
+                "detail": "ข้อวินิจฉัย"
+              },
+              {
+                "id": "diagnosis-gas",
+                "label": "Impaired Gas Exchange",
+                "detail": "ข้อวินิจฉัย"
+              },
+              {
+                "id": "evidence-fluid",
+                "label": "ขาบวมกดบุ๋ม 2+ มี fine crackles นอนราบไม่ได้",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-output",
+                "label": "ชีพจรไม่สม่ำเสมอ ECG พบ AF with RVR และใจสั่น",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-abdominal",
+                "label": "ปวดท้อง คลื่นไส้ มีผื่นคัน",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-gas",
+                "label": "SpO₂ 90% หอบเหนื่อย ใช้กล้ามเนื้อช่วยหายใจ",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-secretions",
+                "label": "คัดจมูก ปวดศีรษะ มีเสมหะมากขึ้น",
+                "detail": "ข้อมูลสนับสนุน"
+              },
+              {
+                "id": "evidence-electrolyte",
+                "label": "หัวใจเต้นผิดจังหวะ K⁺ 3.2 และ Na⁺ 133 mEq/L",
+                "detail": "ข้อมูลสนับสนุน"
+              }
+            ],
+            "expected": [
+              "diagnosis-output",
+              "evidence-output",
+              "diagnosis-gas",
+              "evidence-gas",
+              "diagnosis-fluid",
+              "evidence-fluid",
+              "diagnosis-electrolyte",
+              "evidence-electrolyte"
+            ],
+            "explanation": "ทบทวนลำดับและหลักฐานในแฟ้ม แล้วแตะคำตอบที่ต้องการแก้",
+            "success": "จับคู่ข้อมูลสนับสนุนครบทั้ง 4 ปัญหาแล้ว"
+          }
         },
         {
           "id": "NURSING_INTERVENTION",
           "kind": "decision",
           "phase": "04 · NURSING CARE",
-          "title": "เลือกการพยาบาล\nให้สัมพันธ์กับปัญหา",
-          "description": "ลากการพยาบาลไปจับคู่กับข้อวินิจฉัยที่กำหนดทั้ง 4 ข้อ แล้วบันทึกคำตอบ",
-          "hint": "ข้อวินิจฉัยในหน้านี้จัดไว้ตามเอกสารหน้า 11 ให้เลือกการพยาบาลที่สัมพันธ์กัน",
+          "title": "วางแผนการพยาบาล",
+          "description": "จับคู่การดูแลกับข้อวินิจฉัยทั้ง 4 ข้อ",
+          "hint": "อ่านหัวข้อในแต่ละช่องก่อนเลือกการ์ด",
           "chartFinding": "nursing-care",
           "decision": {
-            "options": [
-              {
-                "id": "care-labs",
-                "label": "ติดตาม ECG ดูแลให้ได้รับยาหรือสารน้ำ ติดตามผล Lab",
-                "detail": "เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย"
-              },
-              {
-                "id": "care-supine",
-                "label": "ติดตาม ECG จัดท่านอนราบยกปลายเท้าสูง",
-                "detail": "เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย"
-              },
-              {
-                "id": "care-oxygen",
-                "label": "ให้ออกซิเจน จัดท่า Semi-Fowler 45 องศา ติดตาม SpO₂, RR และเสียงปอด",
-                "detail": "เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย"
-              },
-              {
-                "id": "care-diuresis",
-                "label": "ให้ยาขับปัสสาวะ บันทึก Intake และ Output",
-                "detail": "เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย"
-              },
-              {
-                "id": "care-drinking",
-                "label": "ส่งเสริมให้ผู้ป่วยดื่มน้ำ บันทึก Intake และ Output",
-                "detail": "เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย"
-              },
-              {
-                "id": "care-monitoring",
-                "label": "ติดตาม ECG และ cardiac monitor รายงานแพทย์เมื่อ HR สูงต่อเนื่องหรือมี hemodynamic instability",
-                "detail": "เลือกการพยาบาลให้สัมพันธ์กับข้อวินิจฉัย"
-              }
-            ],
-            "expected": [],
-            "ordered": false,
-            "answerMode": "drag-slot",
             "presentation": "bedside-clipboard",
+            "answerMode": "drag-slot",
+            "ordered": false,
             "slots": [
               {
                 "id": "care-gas",
                 "label": "Impaired Gas Exchange",
-                "expected": ""
+                "expected": "care-oxygen"
               },
               {
                 "id": "care-output",
                 "label": "Decreased Cardiac Output",
-                "expected": ""
+                "expected": "care-monitoring"
               },
               {
                 "id": "care-fluid",
                 "label": "Excess Fluid Volume",
-                "expected": ""
+                "expected": "care-diuresis"
               },
               {
                 "id": "care-electrolyte",
                 "label": "Electrolyte Imbalance",
-                "expected": ""
+                "expected": "care-labs"
               }
             ],
-            "explanation": "จับคู่การพยาบาลให้ครบทั้ง 4 ช่องก่อนบันทึก",
-            "success": "บันทึกการจับคู่การพยาบาลครบ 4 ข้อแล้ว · รอบฝึกบันทึกคำตอบ"
-          },
-          "dataStatus": "demo-derived",
-          "gradable": false
+            "expected": [
+              "care-oxygen",
+              "care-monitoring",
+              "care-diuresis",
+              "care-labs"
+            ],
+            "options": [
+              {
+                "id": "care-labs",
+                "label": "ติดตาม ECG การให้สารน้ำ และผล Lab",
+                "detail": "ผลตรวจ"
+              },
+              {
+                "id": "care-supine",
+                "label": "ติดตาม ECG จัดท่านอนราบยกปลายเท้าสูง",
+                "detail": "การจัดท่า"
+              },
+              {
+                "id": "care-oxygen",
+                "label": "ออกซิเจนตามแผน จัดท่า Semi-Fowler ติดตาม SpO₂ และ RR",
+                "detail": "การหายใจ"
+              },
+              {
+                "id": "care-diuresis",
+                "label": "ดูแลยาขับปัสสาวะตามแผน บันทึก Intake และ Output",
+                "detail": "สมดุลสารน้ำ"
+              },
+              {
+                "id": "care-drinking",
+                "label": "ส่งเสริมให้ดื่มน้ำเพิ่มและบันทึก I/O",
+                "detail": "สมดุลสารน้ำ"
+              },
+              {
+                "id": "care-monitoring",
+                "label": "ติดตาม ECG และรายงานเมื่อ HR สูงต่อเนื่อง",
+                "detail": "ระบบไหลเวียน"
+              }
+            ],
+            "explanation": "ตรวจอีกครั้งว่ากิจกรรมตรงกับปัญหาในแต่ละช่องหรือยัง",
+            "success": "บันทึกแผนการพยาบาลครบ 4 ข้อแล้ว"
+          }
         },
         {
           "id": "MEDICATION",
@@ -1711,16 +1926,17 @@
           "description": "อ่าน Doctor Order จากเอกสารเคส 2 แล้วเลือกผลข้างเคียงและการพยาบาลที่ต้องเฝ้าระวัง",
           "hint": "เปิดใบคำสั่งแพทย์และเลือกคำตอบทั้งสองช่องก่อนบันทึก",
           "chartFinding": "medication",
-          "gradable": false,
+          "gradable": true,
           "activity": {
             "kind": "medication",
+            "drugPhoto": "amiodarone",
             "presentation": "medication-station",
-            "gradable": false,
-            "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 14–17 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac",
-            "eyebrow": "MEDICATION PREP STATION · CASE 01 DEMO",
+            "gradable": true,
+            "source": "เคส 2 แถว 9–14 · ยาและสารน้ำ",
+            "eyebrow": "CASE 02 · MEDICATION",
             "title": "ทบทวนความปลอดภัยของยา",
             "steps": [],
-            "notice": "คำสั่งจากเอกสารสถานการณ์ที่ 2 หน้า 14–16 · รอบฝึกบันทึกคำตอบ",
+            "notice": "เคส 2 · ทบทวนคำสั่งยาจากสถานการณ์จำลอง",
             "rows": [
               {
                 "label": "O₂",
@@ -1728,11 +1944,11 @@
               },
               {
                 "label": "Doctor Order",
-                "value": "Amiodarone 150 mg + D5W 100 mL IV drip over 1 hr then Amiodarone 900 mg + D5W 500 mL IV drip in 24 hr"
+                "value": "Amiodarone 150 mg + D5W 100 mL IV drip over 1 hr"
               },
               {
                 "label": "การติดตาม",
-                "value": "Monitor V/S และ SpO₂ ทุก 2 ชั่วโมง · Strict I/O · Electrolyte TMR"
+                "value": "Monitor ECG และ V/S · Strict I/O"
               }
             ],
             "fields": [
@@ -1741,7 +1957,6 @@
                 "label": "ผลข้างเคียงที่ต้องเฝ้าระวัง",
                 "placeholder": "เลือกคำตอบ",
                 "type": "select",
-                "assessmentMode": "record-only",
                 "options": [
                   "หัวใจเต้นช้าและความดันโลหิตตก",
                   "หัวใจเต้นเร็วและความดันโลหิตตก",
@@ -1754,7 +1969,6 @@
                 "label": "การพยาบาลที่ต้องเฝ้าระวัง",
                 "placeholder": "เลือกคำตอบ",
                 "type": "select",
-                "assessmentMode": "record-only",
                 "options": [
                   "Monitor EKG และเฝ้าระวัง Phlebitis",
                   "ประเมิน bowel sound",
@@ -1763,8 +1977,12 @@
                 ]
               }
             ],
+            "expectedResponses": {
+              "side-effect": "หัวใจเต้นช้าและความดันโลหิตตก",
+              "monitoring": "Monitor EKG และเฝ้าระวัง Phlebitis"
+            },
             "success": "บันทึกคำตอบรอบฝึกเรื่องความปลอดภัยของยาแล้ว",
-            "explanation": "ตรวจช่องยา ขนาด วิธีให้ และการติดตามกับข้อมูลเดโมอีกครั้ง",
+            "explanation": "ทบทวนผลต่อชีพจร ความดันและการเฝ้าระวังบริเวณให้ยาอีกครั้ง",
             "dataStatus": "demo-derived",
             "allowMissingDataAcknowledgement": false
           },
@@ -1778,13 +1996,23 @@
           "description": "จัดรายการสารน้ำเข้าและออกใน 24 ชั่วโมง แล้วเลือกว่าสมดุลเป็นบวกหรือลบ",
           "hint": "รวมน้ำดื่ม 1,000 mL กับ IV 300 mL แล้วเทียบกับปัสสาวะ 600 mL",
           "chartFinding": "io",
-          "gradable": false,
+          "gradable": true,
           "activity": {
             "kind": "fluid-balance",
+            "careChoices": [
+              "บันทึก Intake และ Output อย่างเคร่งครัด",
+              "ประเมินอาการบวม เสียงปอด และภาวะหอบเหนื่อย",
+              "แนะนำให้ดื่มน้ำเพิ่มเมื่อรู้สึกกระหายน้ำ",
+              "จำกัดน้ำตามแผนการรักษา",
+              "ให้ยาขับปัสสาวะตามแผนการรักษา และติดตามปริมาณปัสสาวะ",
+              "ให้สารน้ำทางหลอดเลือดดำเพิ่มเพื่อป้องกันภาวะขาดน้ำ",
+              "จัดท่านอนราบและยกปลายเท้าสูง"
+            ],
+            "careKey": "1245",
             "presentation": "io-board",
-            "gradable": false,
-            "source": "เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 14–17 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac",
-            "eyebrow": "BEDSIDE I/O BOARD · CASE 01 DEMO",
+            "gradable": true,
+            "source": "เคส 2 แถว 9–14 · ยาและสารน้ำ",
+            "eyebrow": "CASE 02 · I/O",
             "title": "บันทึกสารน้ำข้างเตียง",
             "items": [
               {
@@ -1813,7 +2041,7 @@
                 "label": "OUTPUT · สารน้ำออก"
               }
             ],
-            "notice": "ข้อมูล I/O 24 ชั่วโมงจากเอกสารสถานการณ์ที่ 2 หน้า 17 · รอบฝึกบันทึกคำตอบ",
+            "notice": "ข้อมูล I/O 24 ชั่วโมง · เคส 2",
             "rows": [
               {
                 "label": "INTAKE",
@@ -1824,9 +2052,33 @@
                 "value": "ปัสสาวะ 600 mL"
               }
             ],
-            "fields": [],
+            "fields": [
+              {
+                "id": "intake-total",
+                "label": "สารน้ำเข้ารวม · mL",
+                "placeholder": "ระบุผลรวม Intake",
+                "type": "number"
+              },
+              {
+                "id": "output-total",
+                "label": "สารน้ำออกรวม · mL",
+                "placeholder": "ระบุผลรวม Output",
+                "type": "number"
+              },
+              {
+                "id": "balance-total",
+                "label": "สมดุลสุทธิ · mL",
+                "placeholder": "คำนวณ Intake − Output",
+                "type": "number"
+              }
+            ],
+            "expectedResponses": {
+              "intake-total": "1300",
+              "output-total": "600",
+              "balance-total": "700"
+            },
             "success": "บันทึกคำตอบแล้ว · ตามเอกสาร สารน้ำเข้า 1,300 − ออก 600 = +700 mL เป็น Positive fluid balance",
-            "explanation": "รวม IV 100 mL กับ oral 50 mL แล้วหัก urine output 350 mL · ตรวจตัวเลขอีกครั้ง",
+            "explanation": "รวม IV 300 mL กับ oral 800 mL แล้วหัก urine output 3,000 mL · ตรวจตัวเลขอีกครั้ง",
             "dataStatus": "demo-derived",
             "allowMissingDataAcknowledgement": false
           },
@@ -1843,9 +2095,11 @@
                 "detail": "สารน้ำออกมากกว่าสารน้ำเข้า"
               }
             ],
-            "expected": [],
+            "expected": [
+              "positive"
+            ],
             "ordered": false,
-            "explanation": "จัดรายการและเลือกแนวโน้มก่อนบันทึก",
+            "explanation": "ทบทวนยอดรวม สมดุล และตัวเลือกการดูแลทั้ง 4 ข้อ",
             "success": "บันทึกคำตอบแล้ว · ตามเอกสาร สารน้ำเข้า 1,300 − ออก 600 = +700 mL เป็น Positive fluid balance"
           },
           "dataStatus": "demo-derived"
@@ -1855,19 +2109,19 @@
           "kind": "transition",
           "phase": "EMERGENCY",
           "title": "อาการผู้ป่วย\nกำลังเปลี่ยนไป",
-          "description": "ผู้ป่วยเข้าสู่ช่วงฉุกเฉิน ประเมินผู้ป่วยและคลำชีพจร หากคลำชีพจรไม่ได้ให้เริ่ม CPR ทันที",
-          "hint": "คลื่นบน Monitor อาจยังปรากฏแม้คลำชีพจรไม่ได้ ให้ยึดผลประเมินผู้ป่วย",
+          "description": "ผู้ป่วยแน่นหน้าอก หอบมากขึ้นและเริ่มซึม สังเกตการเปลี่ยนแปลงที่มอนิเตอร์",
+          "hint": "ใช้ข้อมูลช่วงฉุกเฉินประเมิน ABC",
           "autoAfter": 5000,
           "onEnter": {
             "emergency": true,
             "alarm": true,
-            "duration": 0,
+            "duration": 5000,
             "vitals": {
-              "hr": null,
-              "bpSystolic": null,
-              "bpDiastolic": null,
-              "rr": null,
-              "spo2": null
+              "hr": 168,
+              "bpSystolic": 86,
+              "bpDiastolic": 54,
+              "rr": 32,
+              "spo2": 88
             },
             "patient": {
               "condition": "critical",
@@ -1882,8 +2136,8 @@
           "ordered": true,
           "phase": "07 · EMERGENCY / ABC",
           "title": "ประเมิน ABC\nอย่างเป็นลำดับ",
-          "description": "ประเมิน A → B → C เมื่อคลำชีพจรไม่พบให้เริ่ม CPR ทันที พร้อมเรียกทีมฉุกเฉินและเตรียม Defibrillator",
-          "hint": "ทีมคงขั้นฝึกติด EKG เพื่อวัตถุประสงค์การเรียนรู้ การช่วยชีวิตต้องเริ่มทันทีเมื่อคลำชีพจรไม่ได้",
+          "description": "ประเมิน ABC ตามลำดับและตรวจการเปลี่ยนแปลงในแฟ้ม",
+          "hint": "A → ศีรษะ · B → ทรวงอก · C → ข้อมือ เลือกเครื่องมือประเมิน ABC",
           "button": "เตรียมติด ECG",
           "objectives": [
             {
@@ -1892,7 +2146,7 @@
               "tool": "hand",
               "target": "head",
               "finding": "airway",
-              "feedback": "A ประเมินทางเดินหายใจแล้ว"
+              "feedback": "A · บันทึกข้อมูลทางเดินหายใจแล้ว"
             },
             {
               "id": "b",
@@ -1900,7 +2154,7 @@
               "tool": "hand",
               "target": "chest",
               "finding": "breathing",
-              "feedback": "B ประเมินการหายใจแล้ว"
+              "feedback": "B · RR 32 ครั้ง/นาที และ SpO₂ 88%"
             },
             {
               "id": "c",
@@ -1908,15 +2162,7 @@
               "tool": "hand",
               "target": "wrist",
               "finding": "circulation",
-              "feedback": "คลำชีพจรไม่พบ → เริ่ม CPR ทันที เรียกทีมฉุกเฉินและเตรียม Defibrillator"
-            },
-            {
-              "id": "case2-start-cpr",
-              "label": "เริ่ม CPR ทันทีเมื่อคลำชีพจรไม่พบ",
-              "tool": "cpr",
-              "target": "chest",
-              "finding": "cpr-started",
-              "feedback": "บันทึกการเริ่ม CPR แล้ว กิจกรรมถัดไปเป็นขั้นฝึกติด EKG ตามวัตถุประสงค์การเรียนรู้"
+              "feedback": "C · HR 168 ครั้ง/นาที และ BP 86/54 mmHg"
             }
           ]
         },
@@ -1925,8 +2171,8 @@
           "kind": "placement",
           "phase": "08 · ECG / CHEST LEADS",
           "title": "เชื่อมต่อ\nสัญญาณหัวใจ",
-          "description": "ฝึกติด EKG ตามวัตถุประสงค์การเรียนรู้ ระหว่างสถานการณ์ที่ต้องเริ่ม CPR แล้วเมื่อคลำชีพจรไม่ได้",
-          "hint": "ขั้น EKG นี้เป็นกิจกรรมฝึกที่ทีมกำหนด ให้เริ่ม CPR ทันทีเมื่อคลำชีพจรไม่ได้",
+          "description": "ลาก V1–V6 จากถาดไปวางบนผังทรวงอกให้ครบ หรือเลือก lead แล้วแตะตำแหน่ง กด Confirm เมื่อติดครบ",
+          "hint": "ขวาของผู้ป่วยอยู่ซ้ายของภาพ ใช้ปุ่ม Hint เพื่อแสดงชื่อและตำแหน่งของแต่ละ lead",
           "button": "Confirm · บันทึก ECG"
         },
         {
@@ -1934,45 +2180,47 @@
           "kind": "decision",
           "phase": "09 · ECG REVIEW",
           "title": "อ่านผล ECG\nและบันทึกคำตอบ",
-          "description": "บันทึกการอ่าน EKG ระหว่างการฝึก คลื่นไฟฟ้าหัวใจอาจยังปรากฏแม้คลำชีพจรไม่ได้",
-          "hint": "เมื่อคลำชีพจรไม่ได้ให้เริ่ม CPR ทันที ขั้นฝึก EKG นี้คงไว้ตามวัตถุประสงค์การเรียนรู้",
+          "description": "ดูคลื่นจากช่วงฉุกเฉิน เลือกจังหวะแล้วตรวจคำตอบ",
+          "hint": "ลองสังเกตความสม่ำเสมอและลักษณะของคลื่น",
           "chartFinding": "ecg-read",
-          "gradable": false,
+          "gradable": true,
           "activity": {
             "kind": "text-response",
             "presentation": "ecg-console",
-            "gradable": false,
-            "source": "Stage3ScenarioSelect.tsx · เรื่องย่อ Case 2",
-            "eyebrow": "ECG NOTES · CASE 02 PRACTICE",
-            "title": "บันทึกข้อความฝึก",
-            "notice": "คลำชีพจรไม่พบ → เริ่ม CPR ทันที ทีมคงกิจกรรม EKG เพื่อฝึกการติดและบันทึกผล",
-            "rows": [
-              {
-                "label": "Crisis event · ECG rhythm",
-                "value": "Sinus tachycardia · 125 ครั้ง/นาที ตามเอกสารหน้า 26"
-              }
-            ],
+            "gradable": true,
+            "source": "เคส 2 แถว 15–21 · ภาวะฉุกเฉินและผลลัพธ์",
+            "eyebrow": "EKG · CASE 02",
+            "title": "ทบทวนจังหวะจาก Monitor",
+            "notice": "คลื่นจากเหตุการณ์ฉุกเฉินในแบบฝึก",
+            "rows": [],
             "fields": [
               {
                 "id": "rhythm-answer",
-                "label": "ข้อความฝึก",
-                "placeholder": "บันทึกข้อความ · ไม่มีข้อมูลคลื่น ECG",
-                "type": "text"
+                "label": "จังหวะที่บันทึกในเคส",
+                "type": "select",
+                "placeholder": "เลือกจังหวะ",
+                "options": [
+                  "Atrial fibrillation",
+                  "Ventricular fibrillation",
+                  "Ventricular tachycardia"
+                ]
               }
             ],
-            "success": "อ่านตรงกับคำตอบใน Case 1 demo · บันทึกลง Chart แล้ว",
-            "explanation": "ลองตรวจ rhythm ที่ระบุใน Case 1 demo อีกครั้ง",
-            "dataStatus": "missing"
+            "expectedResponses": {
+              "rhythm-answer": "Ventricular tachycardia"
+            },
+            "success": "ระบุจังหวะในคลิปเคส 2 ได้ถูกต้อง",
+            "explanation": "ทบทวนอัตราและลักษณะคลื่นในคลิปอีกครั้ง"
           },
-          "dataStatus": "missing"
+          "dataStatus": "demo-derived"
         },
         {
           "id": "EMERGENCY_TREATMENT",
           "kind": "decision",
           "phase": "10 · EMERGENCY TREATMENT",
           "title": "เลือกการตอบสนอง\nแล้วดูผลที่ผู้ป่วย",
-          "description": "จัดการ์ดการพยาบาลลงกรอบ โดยเริ่ม CPR ทันทีเมื่อคลำชีพจรไม่ได้ เน้นการเตรียม Defibrillator และเรียกทีมฉุกเฉิน",
-          "hint": "ยาที่ระบุในคำสั่งแพทย์เป็นข้อมูลประกอบ ให้เน้นการช่วยชีวิตตามที่ทีมกำหนด",
+          "description": "โจทย์ฝึกแยกจากค่าบนจอ · สมมติว่าประเมินซ้ำแล้วไม่พบชีพจร จัดการ์ดการช่วยเหลือให้ครบ 4 ด้าน ข้อนี้ไม่คิดคะแนน",
+          "hint": "อ่านเงื่อนไขเรื่องชีพจรในโจทย์ฝึก แล้วจัดการ์ดแต่ละด้าน",
           "button": "Confirm · ตรวจคำตอบ",
           "chartFinding": "emergency-treatment",
           "gradable": false,
@@ -1984,7 +2232,7 @@
               },
               {
                 "label": "จุดเน้นของสถานการณ์",
-                "value": "เริ่ม CPR ทันทีเมื่อคลำชีพจรไม่ได้ เตรียม Defibrillator และเรียกทีมฉุกเฉิน"
+                "value": "โจทย์สมมติว่าไม่พบชีพจร · แยกจากค่ามอนิเตอร์ช่วง ABC"
               }
             ],
             "options": [
@@ -2036,7 +2284,7 @@
               }
             ],
             "explanation": "จัดการ์ดการช่วยชีวิตให้ครบก่อนยืนยัน",
-            "success": "บันทึกการฝึกช่วยชีวิตตามคำตอบทีมแล้ว"
+            "success": "บันทึกตัวเลือกเพื่อทบทวนแล้ว · ไม่คิดคะแนนในฉากสมมตินี้"
           }
         },
         {
@@ -2044,13 +2292,20 @@
           "kind": "transition",
           "phase": "11 · PATIENT RESPONSE",
           "title": "ผู้ป่วยตอบสนอง\nต่อการดูแล",
-          "description": "เล่นภาพตอบสนองของ simulation เพื่อจบภารกิจ · ไม่มีการอ้างผลการรักษาหรือตัวเลข vital",
+          "description": "ผู้ป่วยรู้สึกตัวดีขึ้น ใจสั่นและแน่นหน้าอกลดลง พูดได้ดีขึ้น จังหวะกลับเป็น AF ตามฉากสรุป",
           "hint": "สังเกตการหายใจ สีหน้าและเสียงเตือน · ตัวเลขยังเป็นเนื้อหาเดโม",
           "minDuration": 6500,
           "button": "ดูผลภารกิจ",
           "onEnter": {
             "alarm": false,
-            "duration": 0,
+            "duration": 1200,
+            "vitals": {
+              "hr": 88,
+              "bpSystolic": 118,
+              "bpDiastolic": 72,
+              "rr": 22,
+              "spo2": 95
+            },
             "patient": {
               "condition": "stable",
               "breathing": "normal",
@@ -2063,7 +2318,7 @@
           "kind": "summary",
           "phase": "12 · MISSION RESULT",
           "title": "ดูแลครบ\nจบภารกิจจำลอง",
-          "description": "จบ Case 2 demo · สรุปเฉพาะข้อมูลจากเรื่องย่อและการกระทำที่ผู้เล่นทำ โดยไม่มีคะแนนความสามารถทางคลินิก",
+          "description": "จบเคส 2 · ทบทวนการเปลี่ยนแปลงของอาการและผลตรวจ",
           "hint": "ทบทวน Chart หรือเริ่มใหม่ได้"
         }
       ]
@@ -2722,7 +2977,7 @@
     },
     {
       "id": "CLIN-02",
-      "title": "ช่องผลข้างเคียงรับเพียง Hypotension",
+      "title": "เกณฑ์ผลข้างเคียงของ Lasix",
       "status": "pending",
       "question": "เดิม expectedResponses รับเพียง Hypotension ขณะที่ตัวเลือกและข้อมูลยามีหลายข้อ ปรับส่วนซอฟต์แวร์เป็น record-only แล้ว: ต้องเลือกคำตอบเพื่อบันทึก แต่ไม่ตัดสินถูกผิดในช่องนี้ และไม่ถือว่าตัวเลือกทุกข้อได้รับการรับรอง ผู้เชี่ยวชาญยังต้องกำหนดคำตอบที่ยอมรับได้/รูปแบบเลือกหลายข้อ รวมทั้งแยกผลรักษาจากผลไม่พึงประสงค์ ก่อนเปิดการให้คะแนนช่องนี้",
       "reviewerRole": "เภสัชกรและอาจารย์พยาบาล",
@@ -2730,7 +2985,7 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "assessmentMode: 'record-only'",
-          "line": 112
+          "line": 97
         },
         {
           "file": "src/data/medicationStepsData.ts",
@@ -2827,12 +3082,12 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "EMERGENCY_TREATMENT",
-          "line": 155
+          "line": 141
         },
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "PATIENT_STABILIZED",
-          "line": 182
+          "line": 168
         }
       ],
       "referenceIds": [
@@ -2849,78 +3104,73 @@
       "locations": [
         {
           "file": "src/game/cases/verticalSlice.ts",
-          "anchor": "duration: 6000",
-          "line": 182
+          "anchor": "PATIENT_STABILIZED",
+          "line": 168
         },
         {
-          "file": "src/game/cases/verticalSlice.ts",
-          "anchor": "bpSystolic: 150",
-          "line": 182
+          "file": "src/game/cases/case02.ts",
+          "anchor": "PATIENT_STABILIZED",
+          "line": 156
         }
       ],
       "referenceIds": []
     },
     {
       "id": "CLIN-08",
-      "title": "I/O คำนวณตรงกัน แต่การตีความต้องแยกออกมา",
+      "title": "เคส 1 ยอดสุทธิในเอกสารขัดกับรายการสารน้ำ",
       "status": "pending",
-      "question": "เลขในเกมและหน้าเดิมตรงกัน: (100+50)-350 = -200 mL ตรวจคณิตศาสตร์ได้ แต่การสรุปว่าตอบสนองต่อยาได้ดีจาก balance ติดลบเพียงอย่างเดียวต้องให้ผู้ตรวจพิจารณาเวลา น้ำหนัก สัญญาณชีพ และข้อมูลร่วมอื่น ไม่ถือว่าการคำนวณถูกเป็นการรับรองการตีความทางคลินิก",
+      "question": "รายการรับเข้า 1,100 และขับออก 3,000 mL คำนวณได้ −1,900 mL แต่เฉลยระบุ −1,500 mL โปรดยืนยันยอดสุทธิและรายการต้นทาง ช่องยอดสุทธิบันทึกเพื่อฝึกและไม่คิดคะแนน",
       "reviewerRole": "อาจารย์พยาบาลเจ้าของเคส",
       "locations": [
         {
           "file": "src/game/cases/verticalSlice.ts",
-          "anchor": "'balance-total': '-200'",
-          "line": 130
+          "anchor": "'balance-total'",
+          "line": 114
         },
         {
-          "file": "src/components/stages/Stage11IORecord.tsx",
-          "anchor": "const correctBalance = -200",
-          "line": 22
-        },
-        {
-          "file": "src/data/postTestData.ts",
-          "anchor": "5. ในการบันทึกชาร์ต",
-          "line": 55
+          "file": "src/game/cases/case02.ts",
+          "anchor": "'balance-total'",
+          "line": 87
         }
       ],
       "referenceIds": []
     },
     {
       "id": "CLIN-09",
-      "title": "คำวินิจฉัย/แผนการพยาบาลยังเป็น demo keys",
+      "title": "ตรวจลำดับปัญหาและการจับคู่หลักฐานทั้งสองเคส",
       "status": "pending",
-      "question": "การ์ด diagnosis และ intervention เป็นข้อความกว้างและ key สำหรับทดสอบ interaction ยังไม่มี rubric ที่ผู้เชี่ยวชาญลงนาม โปรดให้ข้อความจริง หลักฐานสนับสนุน คำตอบที่ยอมรับได้/เทียบเท่า และน้ำหนักคะแนน ก่อนใช้คะแนนเป็นผลการเรียนรู้ทางคลินิก",
+      "question": "โปรดตรวจการจัดลำดับข้อวินิจฉัย หลักฐานประกอบ และคำตอบอื่นที่สมเหตุผล โดยเฉพาะลำดับกิจกรรมที่แตกต่างกันในสองเคส",
       "reviewerRole": "อาจารย์พยาบาลและผู้เชี่ยวชาญการวัดผล",
       "locations": [
         {
-          "file": "src/game/cases/verticalSlice.ts",
-          "anchor": "candidate answer",
-          "line": 86
+          "file": "src/game/cases/carePlan.ts",
+          "anchor": "const slots",
+          "line": 18
         },
         {
-          "file": "src/game/cases/verticalSlice.ts",
-          "anchor": "key นี้เป็น demo เท่านั้น",
-          "line": 101
+          "file": "src/game/cases/carePlan.ts",
+          "anchor": "const careSlots",
+          "line": 29
         }
       ],
       "referenceIds": []
     },
     {
       "id": "CLIN-10",
-      "title": "Case 2 ยังขาดข้อมูลสำหรับเฉลยและการให้คะแนน",
+      "title": "เคส 2 สถานะชีพจรและการตัดสินใจฉุกเฉิน",
       "status": "pending",
-      "question": "คำยืนยันทีมผ่านแชตวันที่ 18 พฤศจิกายน 2026 ให้คงลำดับประเมินผู้ป่วย → EKG → จัดการพยาบาลเพื่อวัตถุประสงค์การเรียนรู้ และให้เริ่ม CPR ทันทีเมื่อคลำชีพจรไม่ได้ เกมเพิ่มการบันทึกเริ่ม CPR ก่อนขั้นฝึก EKG และการ์ดข้อความ CPR, เตรียม Defibrillator/Emergency Trolley, เรียกทีมฉุกเฉิน และติดตาม EKG/สัญญาณชีพ โดยบันทึกการจัดวางเพื่อฝึก ยาตามคำสั่งแพทย์เป็นข้อมูลประกอบ ยังรอยืนยันว่าต้องเลือกยาเป็นกิจกรรมหรือไม่ คะแนนส่วนเลือกยา 20 คะแนน ลำดับ/คะแนนการ์ด และเกณฑ์ใบประกาศ รายละเอียดอื่นของ Case 2 ยังอยู่ระหว่างนำเข้าจากเนื้อหาSim.pdf ฉบับ 32 หน้า วันที่ 20 พฤศจิกายน 2026 นำเข้า Doctor Order และคำถามผลข้างเคียง/การเฝ้าระวังจากหน้า 14–16 พร้อม I/O 24 ชั่วโมงจากหน้า 17 (น้ำดื่ม 1,000 + IV 300 − ปัสสาวะ 600 = +700 mL) เป็นแบบฝึกบันทึกคำตอบ เกณฑ์คะแนนและกิจกรรมอื่นยังรอทีมยืนยัน นำเข้าข้อมูลแรกรับและผลตรวจจากหน้า 2–4 แล้ว โดยหน้า 2 ใช้ PR 148, BP 156/92, RR 28, SpO2 90% RA และช่วงประเมินหน้า 3 ใช้ HR 144, BP 148/88, RR 26, SpO2 90% RA ปรับชื่อเคสเป็น AF with RVR ผู้ป่วยชาย 68 ปี ภาพคลื่น ECG ยังรอจากทีม ช่วงไม่มีชีพจรแสดงค่าว่างเพื่อไม่คงค่าสัญญาณชีพจากช่วงประเมิน นำเข้าการ์ดข้อวินิจฉัย 4 ข้อและข้อมูลสนับสนุนพร้อมตัวเลือกหลอกจากหน้า 7–10 และกิจกรรมจับคู่การพยาบาล 4 ข้อกับตัวเลือก 6 ข้อจากหน้า 11–13 เป็นแบบฝึกบันทึกคำตอบ รองรับเซฟกิจกรรมเดิมแบบสองช่อง",
+      "question": "โปรดยืนยันช่วงเปลี่ยนจากหัวใจเต้นเร็วเป็นสถานการณ์ไม่มีชีพจรและเกณฑ์ให้คะแนน เกมแยกโจทย์ไม่มีชีพจรเพื่อฝึกโดยไม่ตัดคะแนน โปรดยืนยันสัญญาณชีพแรกรับและหลังการช่วยเหลือด้วย",
       "reviewerRole": "เจ้าของเคส Case 2",
       "locations": [
         {
           "file": "src/game/cases/case02.ts",
           "anchor": "case02.initialVitals",
-          "line": 22
+          "line": 23
         },
         {
           "file": "src/game/cases/case02.ts",
-          "anchor": "case02.gradable = false",
-          "line": 11
+          "anchor": "gradable: false",
+          "line": 131
         }
       ],
       "referenceIds": []

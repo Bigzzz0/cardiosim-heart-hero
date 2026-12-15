@@ -13,13 +13,13 @@ Doctor Order ระบุ 40 mg และขั้นเตรียมเดิ
 
 **อ้างอิง:** REF-DRUG — ดู references.md
 
-## CLIN-02 · ช่องผลข้างเคียงรับเพียง Hypotension
+## CLIN-02 · เกณฑ์ผลข้างเคียงของ Lasix
 
 เดิม expectedResponses รับเพียง Hypotension ขณะที่ตัวเลือกและข้อมูลยามีหลายข้อ ปรับส่วนซอฟต์แวร์เป็น record-only แล้ว: ต้องเลือกคำตอบเพื่อบันทึก แต่ไม่ตัดสินถูกผิดในช่องนี้ และไม่ถือว่าตัวเลือกทุกข้อได้รับการรับรอง ผู้เชี่ยวชาญยังต้องกำหนดคำตอบที่ยอมรับได้/รูปแบบเลือกหลายข้อ รวมทั้งแยกผลรักษาจากผลไม่พึงประสงค์ ก่อนเปิดการให้คะแนนช่องนี้
 
 **ผู้ตรวจ:** เภสัชกรและอาจารย์พยาบาล · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:112](../../src/game/cases/verticalSlice.ts#L112)
+- [src/game/cases/verticalSlice.ts:97](../../src/game/cases/verticalSlice.ts#L97)
 - [src/data/medicationStepsData.ts:9](../../src/data/medicationStepsData.ts#L9)
 
 **อ้างอิง:** REF-DRUG — ดู references.md
@@ -65,8 +65,8 @@ Case 1 ใช้ป้าย SVT และคลื่นสร้างจา�
 **ผู้ตรวจ:** แพทย์/ผู้สอนกู้ชีพและอาจารย์พยาบาล · **สถานะ:** pending
 
 - [src/components/stages/Stage12CrisisEvent.tsx:37](../../src/components/stages/Stage12CrisisEvent.tsx#L37)
-- [src/game/cases/verticalSlice.ts:155](../../src/game/cases/verticalSlice.ts#L155)
-- [src/game/cases/verticalSlice.ts:182](../../src/game/cases/verticalSlice.ts#L182)
+- [src/game/cases/verticalSlice.ts:141](../../src/game/cases/verticalSlice.ts#L141)
+- [src/game/cases/verticalSlice.ts:168](../../src/game/cases/verticalSlice.ts#L168)
 
 **อ้างอิง:** REF-ACLS, REF-HF — ดู references.md
 
@@ -76,42 +76,41 @@ Case 1 ใช้ป้าย SVT และคลื่นสร้างจา�
 
 **ผู้ตรวจ:** เจ้าของเคสและผู้เชี่ยวชาญการจำลองสถานการณ์ · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:182](../../src/game/cases/verticalSlice.ts#L182)
-- [src/game/cases/verticalSlice.ts:182](../../src/game/cases/verticalSlice.ts#L182)
+- [src/game/cases/verticalSlice.ts:168](../../src/game/cases/verticalSlice.ts#L168)
+- [src/game/cases/case02.ts:156](../../src/game/cases/case02.ts#L156)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 
-## CLIN-08 · I/O คำนวณตรงกัน แต่การตีความต้องแยกออกมา
+## CLIN-08 · เคส 1 ยอดสุทธิในเอกสารขัดกับรายการสารน้ำ
 
-เลขในเกมและหน้าเดิมตรงกัน: (100+50)-350 = -200 mL ตรวจคณิตศาสตร์ได้ แต่การสรุปว่าตอบสนองต่อยาได้ดีจาก balance ติดลบเพียงอย่างเดียวต้องให้ผู้ตรวจพิจารณาเวลา น้ำหนัก สัญญาณชีพ และข้อมูลร่วมอื่น ไม่ถือว่าการคำนวณถูกเป็นการรับรองการตีความทางคลินิก
+รายการรับเข้า 1,100 และขับออก 3,000 mL คำนวณได้ −1,900 mL แต่เฉลยระบุ −1,500 mL โปรดยืนยันยอดสุทธิและรายการต้นทาง ช่องยอดสุทธิบันทึกเพื่อฝึกและไม่คิดคะแนน
 
 **ผู้ตรวจ:** อาจารย์พยาบาลเจ้าของเคส · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:130](../../src/game/cases/verticalSlice.ts#L130)
-- [src/components/stages/Stage11IORecord.tsx:22](../../src/components/stages/Stage11IORecord.tsx#L22)
-- [src/data/postTestData.ts:55](../../src/data/postTestData.ts#L55)
+- [src/game/cases/verticalSlice.ts:114](../../src/game/cases/verticalSlice.ts#L114)
+- [src/game/cases/case02.ts:87](../../src/game/cases/case02.ts#L87)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 
-## CLIN-09 · คำวินิจฉัย/แผนการพยาบาลยังเป็น demo keys
+## CLIN-09 · ตรวจลำดับปัญหาและการจับคู่หลักฐานทั้งสองเคส
 
-การ์ด diagnosis และ intervention เป็นข้อความกว้างและ key สำหรับทดสอบ interaction ยังไม่มี rubric ที่ผู้เชี่ยวชาญลงนาม โปรดให้ข้อความจริง หลักฐานสนับสนุน คำตอบที่ยอมรับได้/เทียบเท่า และน้ำหนักคะแนน ก่อนใช้คะแนนเป็นผลการเรียนรู้ทางคลินิก
+โปรดตรวจการจัดลำดับข้อวินิจฉัย หลักฐานประกอบ และคำตอบอื่นที่สมเหตุผล โดยเฉพาะลำดับกิจกรรมที่แตกต่างกันในสองเคส
 
 **ผู้ตรวจ:** อาจารย์พยาบาลและผู้เชี่ยวชาญการวัดผล · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:86](../../src/game/cases/verticalSlice.ts#L86)
-- [src/game/cases/verticalSlice.ts:101](../../src/game/cases/verticalSlice.ts#L101)
+- [src/game/cases/carePlan.ts:18](../../src/game/cases/carePlan.ts#L18)
+- [src/game/cases/carePlan.ts:29](../../src/game/cases/carePlan.ts#L29)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 
-## CLIN-10 · Case 2 ยังขาดข้อมูลสำหรับเฉลยและการให้คะแนน
+## CLIN-10 · เคส 2 สถานะชีพจรและการตัดสินใจฉุกเฉิน
 
-คำยืนยันทีมผ่านแชตวันที่ 18 พฤศจิกายน 2026 ให้คงลำดับประเมินผู้ป่วย → EKG → จัดการพยาบาลเพื่อวัตถุประสงค์การเรียนรู้ และให้เริ่ม CPR ทันทีเมื่อคลำชีพจรไม่ได้ เกมเพิ่มการบันทึกเริ่ม CPR ก่อนขั้นฝึก EKG และการ์ดข้อความ CPR, เตรียม Defibrillator/Emergency Trolley, เรียกทีมฉุกเฉิน และติดตาม EKG/สัญญาณชีพ โดยบันทึกการจัดวางเพื่อฝึก ยาตามคำสั่งแพทย์เป็นข้อมูลประกอบ ยังรอยืนยันว่าต้องเลือกยาเป็นกิจกรรมหรือไม่ คะแนนส่วนเลือกยา 20 คะแนน ลำดับ/คะแนนการ์ด และเกณฑ์ใบประกาศ รายละเอียดอื่นของ Case 2 ยังอยู่ระหว่างนำเข้าจากเนื้อหาSim.pdf ฉบับ 32 หน้า วันที่ 20 พฤศจิกายน 2026 นำเข้า Doctor Order และคำถามผลข้างเคียง/การเฝ้าระวังจากหน้า 14–16 พร้อม I/O 24 ชั่วโมงจากหน้า 17 (น้ำดื่ม 1,000 + IV 300 − ปัสสาวะ 600 = +700 mL) เป็นแบบฝึกบันทึกคำตอบ เกณฑ์คะแนนและกิจกรรมอื่นยังรอทีมยืนยัน นำเข้าข้อมูลแรกรับและผลตรวจจากหน้า 2–4 แล้ว โดยหน้า 2 ใช้ PR 148, BP 156/92, RR 28, SpO2 90% RA และช่วงประเมินหน้า 3 ใช้ HR 144, BP 148/88, RR 26, SpO2 90% RA ปรับชื่อเคสเป็น AF with RVR ผู้ป่วยชาย 68 ปี ภาพคลื่น ECG ยังรอจากทีม ช่วงไม่มีชีพจรแสดงค่าว่างเพื่อไม่คงค่าสัญญาณชีพจากช่วงประเมิน นำเข้าการ์ดข้อวินิจฉัย 4 ข้อและข้อมูลสนับสนุนพร้อมตัวเลือกหลอกจากหน้า 7–10 และกิจกรรมจับคู่การพยาบาล 4 ข้อกับตัวเลือก 6 ข้อจากหน้า 11–13 เป็นแบบฝึกบันทึกคำตอบ รองรับเซฟกิจกรรมเดิมแบบสองช่อง
+โปรดยืนยันช่วงเปลี่ยนจากหัวใจเต้นเร็วเป็นสถานการณ์ไม่มีชีพจรและเกณฑ์ให้คะแนน เกมแยกโจทย์ไม่มีชีพจรเพื่อฝึกโดยไม่ตัดคะแนน โปรดยืนยันสัญญาณชีพแรกรับและหลังการช่วยเหลือด้วย
 
 **ผู้ตรวจ:** เจ้าของเคส Case 2 · **สถานะ:** pending
 
-- [src/game/cases/case02.ts:22](../../src/game/cases/case02.ts#L22)
-- [src/game/cases/case02.ts:11](../../src/game/cases/case02.ts#L11)
+- [src/game/cases/case02.ts:23](../../src/game/cases/case02.ts#L23)
+- [src/game/cases/case02.ts:131](../../src/game/cases/case02.ts#L131)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 
