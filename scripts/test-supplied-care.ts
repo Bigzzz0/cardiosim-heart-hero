@@ -98,10 +98,10 @@ try {
       assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0', 'Pending field must not reject a listed practice response');
       assert.match(await page.locator('.feedback.success').innerText(), /ยังไม่ตัดสินถูกผิด/);
       await launch(case02, 'MEDICATION');
-      const safety = page.locator('.activity-card select');
+      const safety = page.locator('.safety-round');
       assert.equal(await safety.count(),2);
-      await safety.nth(0).selectOption({label:'หัวใจเต้นช้าและความดันโลหิตตก'});
-      await safety.nth(1).selectOption({label:'Monitor EKG และเฝ้าระวัง Phlebitis'});
+      await safety.nth(0).getByText('หัวใจเต้นช้าและความดันโลหิตตก',{exact:true}).click();
+      await safety.nth(1).getByText('Monitor EKG และเฝ้าระวัง Phlebitis',{exact:true}).click();
       await page.getByRole('button',{name:'บันทึกการเตรียมยา',exact:true}).click();
       assert.equal(await page.locator('main').getAttribute('data-decision-confirmed'),'true');
       await capture('amiodarone');

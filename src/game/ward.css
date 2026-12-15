@@ -103,3 +103,23 @@
 }
 @keyframes ward-raise {from{transform:rotate(0deg)}to{transform:rotate(35deg)}}
 @keyframes ward-pulse {from{stroke-dashoffset:70}to{stroke-dashoffset:0}}
+
+.storybook-game .medication-station-card .order-document-body {background:repeating-linear-gradient(#fffefa,#fffefa 27px,#dcebf6 28px)!important;padding:10px;border-radius:12px;box-shadow:0 2px 4px #16476629}
+.storybook-game .med-pack {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;cursor:zoom-in;color:#27517c;background:#fff;border:1px solid #add5f1;border-radius:12px;padding:4px;min-height:64px}
+.storybook-game .med-pack img.order-photo {width:45%!important;height:92px!important;object-fit:contain}
+.storybook-game .med-pack span {padding:5px 9px;background:#def2ff;border-radius:12px;font-weight:700}
+.storybook-game .med-pack[aria-expanded=true]{cursor:zoom-out;flex-direction:column}
+.storybook-game .med-pack[aria-expanded=true] img.order-photo {width:100%!important;height:min(42dvh,360px)!important}
+.safety-round {margin:10px 0 0;display:grid;gap:6px;border:0;min-width:0;padding:0 2px}
+.safety-round legend {font-weight:bold;color:#224e73;margin-bottom:6px}
+.storybook-game .safety-round button {display:grid;grid-template-columns:34px 1fr 23px;gap:7px;align-items:center;text-align:left;min-height:50px;border:1.5px solid #8ebddb;border-radius:13px;box-shadow:0 3px #9fbfd5;color:#214669;font:inherit;font-size:14px;padding:7px;background:linear-gradient(white,#edf7ff)}
+.safety-round button b {border-radius:50%;background:#deecf9;text-align:center}
+.storybook-game .safety-round button[aria-pressed=true] {background:#daefff;border-color:#2783cb;box-shadow:inset 0 0 0 2px white,0 2px #488bc5}
+.safety-round button[aria-pressed=true] b{color:white;background:#237ab6}
+.storybook-game .medication-equipment-tray {background:linear-gradient(#d4ecfc,#f0faff)!important;box-shadow:inset 0 2px 4px #5e9ac547,0 4px #89b1cd!important;border-radius:18px!important}
+.storybook-game .medication-overview {min-height:44px}
+.storybook-game .med-quest-node.is-current {background:linear-gradient(#75cfff,#277db7)!important;color:white!important;border-color:#2d6fa3!important}
+@media(prefers-reduced-motion:no-preference) {
+ .med-quest-node.is-done,.safety-round button[aria-pressed=true] b {animation:ward-stamp .32s ease-out}
+ .medication-equipment-tray [data-workbench-object].reviewed {animation:ward-drop .3s}
+}

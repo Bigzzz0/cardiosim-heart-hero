@@ -2,6 +2,7 @@ import { ASSETS } from '../../constants/assets';
 import { DocumentArt } from '../../components/ui/DocumentArt';
 import { ObjectWorkbench } from './ObjectWorkbench';
 import { AnimatedClinicProp, type ClinicPropKind } from './AnimatedClinicProp';
+import { CareArt } from './CareArt';
 import React, { useState } from 'react';
 import { suppliedArt } from '../presentationAssets';
 import { Activity, BadgeCheck, ClipboardList, FileText, Hand, IdCard, Pill, ShieldCheck, Syringe } from 'lucide-react';
@@ -46,6 +47,7 @@ const stepIcons: Record<ActivityEquipmentIcon, LucideIcon> = {
 };
 
 export function MedicationStation({ activity, readings, onStepAction, decision, decisions, responses, completedSteps, stepProgress, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartStepDrag, onStartSyringeToolDrag, onCompleteStep, onPlaceSyringeTool, onSetSyringeAmount }: MedicationStationProps) {
+  const [zoom, setZoom] = useState(false);
   const [overview, setOverview] = useState(false);
   if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing} />;
   const nextStep = activity.steps?.[completedSteps.length];
@@ -81,10 +83,13 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
       <AnimatedClinicProp kind={medPropKind} className="med-prop-spotlight" />
     </div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
-    <details key={totalSteps > 0 ? (nextStep ? 'order-active' : 'order-done') : 'order-static'} className="medication-order-card supplied-order-document" open={totalSteps > 0 ? autoOpenOrder && Boolean(nextStep) : autoOpenOrder}><summary><DocumentArt kind="order" /><span>{totalSteps > 0 && !nextStep ? 'เปิด/ย่อ Doctor Order · ข้อมูลเดโม' : autoOpenOrder ? 'Doctor Order · ข้อมูลเดโม' : 'เปิด Doctor Order · ข้อมูลเดโม'}</span></summary>
+    <details key={totalSteps > 0 ? (nextStep ? 'order-active' : 'order-done') : 'order-static'} className="medication-order-card supplied-order-document" open={totalSteps > 0 ? autoOpenOrder && Boolean(nextStep) : autoOpenOrder}><summary><DocumentArt kind="order" /><span>{totalSteps > 0 && !nextStep ? 'เปิด/ย่อ ใบคำสั่งยา · สถานการณ์จำลอง' : autoOpenOrder ? 'ใบคำสั่งยา · สถานการณ์จำลอง' : 'เปิด ใบคำสั่งยา · สถานการณ์จำลอง'}</span></summary>
       <div className="order-document-body">
-        {activity.drugPhoto && <img className="order-photo" src={'/assets/bedside-media/' + activity.drugPhoto + '.jpg'} alt={'ภาพบรรจุภัณฑ์ ' + activity.drugPhoto} style={{display:'block',width:120,height:100,objectFit:'contain',margin:'4px auto',borderRadius:12}} />}
-        <div className="order-card-head"><FileText size={17} /><b>Doctor Order · ข้อมูลเดโม</b><span>VERIFY</span></div>
+        {activity.drugPhoto && <button type="button" className="med-pack" aria-expanded={zoom} onClick={()=>setZoom(!zoom)}>
+          <img className="order-photo" src={'/assets/bedside-media/' + activity.drugPhoto + '.jpg'} alt={'ภาพบรรจุภัณฑ์ ' + activity.drugPhoto}/>
+          <span>{zoom ? '− ย่อภาพ' : '＋ ขยายฉลาก'}</span>
+        </button>}
+        <div className="order-card-head"><FileText size={17} /><b>ใบคำสั่งยา · สถานการณ์จำลอง</b><span>VERIFY</span></div>
         {activity.rows?.map(row => <div className="activity-rows" key={row.label}><div><span>{row.label}</span><b>{row.value}</b></div></div>)}
       </div>
     </details>
@@ -128,7 +133,16 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
       </div>
     </div>}
     {!nextStep && <div className="station-check-fields"><div className="station-subhead"><Syringe size={16} /> {activity.steps?.length ? 'ตรวจข้อมูลการเตรียมก่อนบันทึก' : 'บันทึกคำตอบเรื่องความปลอดภัยของยา'}</div>
-      <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse} />
+      {activity.drugPhoto==='amiodarone' ? activity.fields?.map((field,i)=>
+        <fieldset key={field.id} className="safety-round" disabled={confirmed}>
+          <legend>{i+1}. {field.label}</legend>
+          {field.options?.map((option,j)=><button type="button" key={option}
+            aria-pressed={responses[field.id]===option} onClick={()=>onSetResponse(field.id,option)}>
+            <CareArt id={['output','monitoring','injection','safe'][(i+j)%4]}/>
+            <span>{option}</span><b aria-hidden="true">{responses[field.id]===option?'✓':'กขคงจ'[j]}</b>
+          </button>)}
+        </fieldset>
+      ) : <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse} />}
     </div>
     }
     {activity.kind === 'fluid-balance' && decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>

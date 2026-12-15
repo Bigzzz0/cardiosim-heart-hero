@@ -53,14 +53,18 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   }
   await case2Page.setViewportSize({width:1440,height:900});
   await case2Page.locator('main[data-mission="MEDICATION"]').waitFor();
-  if(await case2Page.locator('.activity-card select').count()!==2||await case2Page.locator('.activity-equipment-token').count())throw new Error('Case 2 medication safety should use two response fields and its own order');
+  if(await case2Page.locator('.safety-round').count()!==2||await case2Page.locator('.activity-equipment-token').count())throw new Error('Case 2 medication safety should use two response fields and its own order');
   await case2Page.locator('.medication-order-card summary').click();
   await case2Page.getByText('Amiodarone 150 mg + D5W 100 mL IV drip over 1 hr',{exact:true}).waitFor();
+  const pack=case2Page.locator('.med-pack');
+  await pack.click();
+  await case2Page.locator('.med-pack[aria-expanded=true] img').waitFor();
+  await pack.click();
   await case2Page.screenshot({path:'screenshots/game-02-medication.png'});
   const medicationSave=case2Page.getByRole('button',{name:'บันทึกการเตรียมยา',exact:true});
   if(!await medicationSave.isDisabled())throw new Error('Both safety responses must be supplied before saving');
-  await case2Page.locator('.activity-card select').nth(0).selectOption({label:'หัวใจเต้นช้าและความดันโลหิตตก'});
-  await case2Page.locator('.activity-card select').nth(1).selectOption({label:'Monitor EKG และเฝ้าระวัง Phlebitis'});
+  await case2Page.locator('.safety-round').nth(0).getByText('หัวใจเต้นช้าและความดันโลหิตตก',{exact:true}).click();
+  await case2Page.locator('.safety-round').nth(1).getByText('Monitor EKG และเฝ้าระวัง Phlebitis',{exact:true}).click();
   await medicationSave.click();
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
   await case2Page.locator('.activity-surface-instruction b').getByText('คำนวณสมดุล สารน้ำเข้าและออก').waitFor();
