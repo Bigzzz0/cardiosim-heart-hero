@@ -11,7 +11,6 @@ case02.version = 1;
 case02.title = 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ';
 case02.clinicalStatus = 'CASE 02 · รอบฝึก · อัปเดตการช่วยชีวิตตามคำตอบทีม';
 case02.gradable = false;
-case02.tools.push({ id: 'cpr', name: 'เริ่ม CPR', icon: 'hand', allowedTargets: ['chest'], duration: 800 });
 case02.sources = ['Stage3ScenarioSelect.tsx · เรื่องย่อ Case 2', 'เนื้อหาSim.pdf · หน้า 23 และ 27–30 · คำยืนยันทีมผ่านแชต 18 พฤศจิกายน 2026', 'เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 14–17 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac'];
 case02.sources.push('เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 2–4 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac');
 case02.sources.push('เนื้อหาSim.pdf · ฉบับ 32 หน้า · หน้า 7–13 · SHA256 c0c6e960c54d50104cd1de548354e7e7b38332ffc076a0978bd408c973951aac');
@@ -26,16 +25,15 @@ case02.initialPatient = { condition: 'unstable', breathing: 'labored', posture: 
 case02.monitorTraces = undefined;
 case02.scenarios = [{ id: 'case-02', title: case02.title, summary: 'CASE 02', enabled: true, status: case02.clinicalStatus }];
 case02.findings = case02.findings.filter(f => !f.interview).concat(interview2);
-case02.findings.push({ id: 'cpr-started', section: 'Care Plan', title: 'เริ่มช่วยชีวิต', text: 'ผู้เล่นเริ่ม CPR หลังประเมินว่าคลำชีพจรไม่พบ ก่อนเข้าสู่กิจกรรมฝึก EKG', source: case02.sources[1] });
 case02.findings = case02.findings.map(finding => {
   switch (finding.id) {
     case 'history': return { ...finding, text: 'ผู้ป่วยชายอายุ 68 ปี เป็น Heart Failure มา 3 ปี และ Hypertension ประมาณ 10 ปี รับประทานยาประจำ มีใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล แรกรับรู้สึกตัวดี พูดเป็นประโยคสั้น ๆ ได้ ขาบวมสองข้าง pitting edema 2+ เอกสารระบุ EKG เป็น AF with RVR อัตราประมาณ 145 ครั้ง/นาที', source: case02.sources[3] };
     case 'lungs': return { ...finding, text: 'พบ fine crackles หอบและขาบวมทั้งสองข้าง · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.2 mEq, Na⁺ 133 mEq/L, BNP 850 pg/mL', source: case02.sources[3] };
     case 'bp': return { ...finding, text: 'ช่วงประเมินผู้ป่วย BP 148/88 mmHg, HR 144 ครั้ง/นาที ตามหน้า 3', source: case02.sources[3] };
     case 'oxygen': return { ...finding, text: 'ช่วงประเมินผู้ป่วย SpO₂ 90% ขณะหายใจ Room air และ RR 26 ครั้ง/นาที ตามหน้า 3', source: case02.sources[3] };
-    case 'airway': return { ...finding, text: 'บันทึกการประเมิน A · เรื่องย่อไม่มีผลตรวจทางเดินหายใจ', source: case02.sources[0] };
-    case 'breathing': return { ...finding, text: 'บันทึกการประเมิน B · เรื่องย่อระบุเหนื่อยเมื่อออกแรงและนอนราบไม่ได้ โดยไม่มีค่า RR หรือ SpO₂', source: case02.sources[0] };
-    case 'circulation': return { ...finding, text: 'คลำชีพจรไม่พบ → เริ่ม CPR ทันที พร้อมเรียกทีมฉุกเฉินและเตรียม Defibrillator', source: case02.sources[1] };
+    case 'airway': return { ...finding, text: 'ประเมินทางเดินหายใจในฉากฉุกเฉิน · ผู้ป่วยหอบเหนื่อยมากขึ้น', source: case02.sources[1] };
+    case 'breathing': return { ...finding, text: 'RR 32 ครั้ง/นาที · SpO₂ 88% ขณะใช้ O₂ cannula 3 L/min', source: case02.sources[1] };
+    case 'circulation': return { ...finding, text: 'ชีพจรเร็ว HR 168 ครั้ง/นาที · BP 86/54 mmHg ตามช่วงประเมินในเอกสาร', source: case02.sources[1] };
     case 'diagnosis': return { ...finding, text: 'บันทึกการจัดลำดับข้อวินิจฉัย 4 ข้อและจับคู่ข้อมูลสนับสนุนตามแบบฝึกเคส 2 หน้า 7–10', source: case02.sources[4] };
     case 'nursing-care': return { ...finding, text: 'บันทึกการจับคู่การพยาบาลกับข้อวินิจฉัย 4 ข้อตามแบบฝึกเคส 2 หน้า 11–13', source: case02.sources[4] };
     case 'medication': return { ...finding, text: 'อ่าน Doctor Order ของเคส 2 และบันทึกคำตอบเรื่องผลข้างเคียงกับการเฝ้าระวังจากแบบฝึก Amiodarone', source: case02.sources[2] };
@@ -108,20 +106,16 @@ case02.missions = case02.missions.map(mission => {
       success: 'บันทึกคำตอบแล้ว · ตามเอกสาร สารน้ำเข้า 1,300 − ออก 600 = +700 mL เป็น Positive fluid balance',
     } : undefined,
   };
-  if (mission.id === 'EMERGENCY_TRANSITION') return { ...mission, description: 'ผู้ป่วยเข้าสู่ช่วงฉุกเฉิน ประเมินผู้ป่วยและคลำชีพจร หากคลำชีพจรไม่ได้ให้เริ่ม CPR ทันที', hint: 'คลื่นบน Monitor อาจยังปรากฏแม้คลำชีพจรไม่ได้ ให้ยึดผลประเมินผู้ป่วย', onEnter: { emergency: true, alarm: true, duration: 0, vitals: { hr: null, bpSystolic: null, bpDiastolic: null, rr: null, spo2: null }, patient: { condition: 'critical', breathing: 'severe', animation: 'critical' } } };
-  if (mission.id === 'ABC_ASSESSMENT') return {
-    ...mission,
-    description: 'ประเมิน A → B → C เมื่อคลำชีพจรไม่พบให้เริ่ม CPR ทันที พร้อมเรียกทีมฉุกเฉินและเตรียม Defibrillator',
-    hint: 'ทีมคงขั้นฝึกติด EKG เพื่อวัตถุประสงค์การเรียนรู้ การช่วยชีวิตต้องเริ่มทันทีเมื่อคลำชีพจรไม่ได้',
-    objectives: [
-      ...(mission.objectives ?? []).map(objective => objective.finding === 'circulation' ? { ...objective, feedback: 'คลำชีพจรไม่พบ → เริ่ม CPR ทันที เรียกทีมฉุกเฉินและเตรียม Defibrillator' } : objective),
-      { id: 'case2-start-cpr', label: 'เริ่ม CPR ทันทีเมื่อคลำชีพจรไม่พบ', tool: 'cpr', target: 'chest', finding: 'cpr-started', feedback: 'บันทึกการเริ่ม CPR แล้ว กิจกรรมถัดไปเป็นขั้นฝึกติด EKG ตามวัตถุประสงค์การเรียนรู้' },
-    ],
+  if (mission.id === 'EMERGENCY_TRANSITION') return {
+    ...mission, description: 'ผู้ป่วยแน่นหน้าอก หอบมากขึ้นและเริ่มซึม สังเกตการเปลี่ยนแปลงที่มอนิเตอร์',
+    hint: 'ใช้ข้อมูลช่วงฉุกเฉินประเมิน ABC',
+    onEnter: { ...mission.onEnter, vitals: { hr: 168, bpSystolic: 86, bpDiastolic: 54, rr: 32, spo2: 88 } },
   };
-  if (mission.id === 'ECG_PLACEMENT') return {
-    ...mission,
-    description: 'ฝึกติด EKG ตามวัตถุประสงค์การเรียนรู้ ระหว่างสถานการณ์ที่ต้องเริ่ม CPR แล้วเมื่อคลำชีพจรไม่ได้',
-    hint: 'ขั้น EKG นี้เป็นกิจกรรมฝึกที่ทีมกำหนด ให้เริ่ม CPR ทันทีเมื่อคลำชีพจรไม่ได้',
+  if (mission.id === 'ABC_ASSESSMENT') return {
+    ...mission, description: 'ประเมิน ABC ตามลำดับและตรวจการเปลี่ยนแปลงในแฟ้ม',
+    objectives: mission.objectives?.map((o,i)=>({...o,feedback:[
+      'A · บันทึกข้อมูลทางเดินหายใจแล้ว','B · RR 32 ครั้ง/นาที และ SpO₂ 88%','C · HR 168 ครั้ง/นาที และ BP 86/54 mmHg',
+    ][i]})),
   };
   if (mission.id === 'ECG_INTERPRETATION') return {
     ...mission, dataStatus: 'missing', gradable: false,

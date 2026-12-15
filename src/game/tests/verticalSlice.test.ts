@@ -208,7 +208,7 @@ test('Case 2 uses source-documented admission and assessment vitals and scores m
   assert.match(game.feedback.text, /ข้อมูลสนับสนุน/);
 });
 
-test('Case 2 completes sourced activities and CPR while clearing assessment vitals during the pulseless emergency', () => {
+test('Case 2 completes sourced activities with scenario-specific emergency vitals', () => {
   const game = new CaseEngine(case02);
   const clinicalScore = game.score.total;
   game.next(); game.selectTool('interview'); game.interact('head'); game.update(750); game.next();
@@ -237,9 +237,8 @@ test('Case 2 completes sourced activities and CPR while clearing assessment vita
   assert.equal(game.confirmDecision(),true); assert.equal(game.score.data.attempts,beforeIO+1); game.next();
   game.update(5000);
   for (const target of ['head','chest','wrist']) { game.selectTool('hand'); game.interact(target); game.update(950); }
-  assert.equal(game.canContinue,false,'Case 2 must record CPR before its retained teaching ECG step');
-  game.selectTool('cpr'); game.interact('chest'); game.update(950);
-  assert(game.chart.some(entry=>entry.id==='cpr-started'));
+  assert.equal(game.canContinue,true);
+  assert.deepEqual(game.vitals.current,{hr:168,bpSystolic:86,bpDiastolic:54,rr:32,spo2:88});
   game.next();
   for (const lead of case02.ecg.targets) assert.equal(game.placeLead(lead.id,lead),true);
   assert.equal(game.confirmECG(),true);
@@ -251,7 +250,7 @@ test('Case 2 completes sourced activities and CPR while clearing assessment vita
   game.chooseForSlot('monitor','monitor-patient');
   assert.equal(game.confirmDecision(),true); game.next(); game.update(6500); game.next();
   assert.equal(game.mission.current.id,'CASE_SUMMARY');
-  assert.deepEqual(Object.values(game.vitals.current),[null,null,null,null,null]);
+  assert.equal(game.vitals.current.hr,168);
   assert.equal(game.score.total,clinicalScore,'ungraded Case 2 does not produce a clinical score');
   assert.equal(game.score.data.mistakeCount,0,'ungraded Case 2 answer choices are practice, not mistakes');
   assert.ok(game.chart.some(entry=>entry.id==='history'));
@@ -278,12 +277,12 @@ test('old missing-data checkpoints reopen the source-documented activity without
   }
 });
 
-test('legacy blank Case 2 vitals migrate by phase and remain blank during the pulseless emergency', () => {
+test('legacy blank Case 2 vitals migrate by phase and recover the supplied emergency values', () => {
   for (const [mission, expected] of [
     ['CASE_INTRO', {hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90}],
     ['ASSESSMENT', {hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90}],
-    ['EMERGENCY_TRANSITION', {hr:null,bpSystolic:null,bpDiastolic:null,rr:null,spo2:null}],
-    ['ABC_ASSESSMENT', {hr:null,bpSystolic:null,bpDiastolic:null,rr:null,spo2:null}],
+    ['EMERGENCY_TRANSITION', {hr:168,bpSystolic:86,bpDiastolic:54,rr:32,spo2:88}],
+    ['ABC_ASSESSMENT', {hr:168,bpSystolic:86,bpDiastolic:54,rr:32,spo2:88}],
   ] as const) {
     const game = new CaseEngine(case02);
     game.mission.jumpTo(mission);
