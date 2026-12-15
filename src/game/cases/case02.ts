@@ -23,6 +23,7 @@ case02.initialVitals = { hr: 148, bpSystolic: 156, bpDiastolic: 92, rr: 28, spo2
 case02.initialPatient = { condition: 'unstable', breathing: 'labored', posture: 'semi_fowler', animation: 'dyspnea' };
 case02.monitorTraces = undefined;
 case02.scenarios = [{ id: 'case-02', title: case02.title, summary: 'CASE 02', enabled: true, status: case02.clinicalStatus }];
+case02.findings = case02.findings.filter(f => !f.interview);
 case02.findings.push({ id: 'cpr-started', section: 'Care Plan', title: 'เริ่มช่วยชีวิต', text: 'ผู้เล่นเริ่ม CPR หลังประเมินว่าคลำชีพจรไม่พบ ก่อนเข้าสู่กิจกรรมฝึก EKG', source: case02.sources[1] });
 case02.findings = case02.findings.map(finding => {
   switch (finding.id) {

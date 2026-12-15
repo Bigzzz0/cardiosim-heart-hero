@@ -1,3 +1,4 @@
+import { interview1 } from './interviews';
 import type { GameCase } from '../types';
 import { medicationInteractions } from './medicationWorkbench';
 import { MEDICATION_PREPARATION_STEPS } from '../../data/medicationStepsData';
@@ -51,8 +52,9 @@ export const verticalSlice: GameCase = {
     { id: 'hand', name: 'ประเมิน ABC', icon: 'hand', sprite: ASSETS.handover.examMagnifier, visual:{heldSize:{x:70,y:70},heldOffset:{x:15,y:-15},contactSize:{x:65,y:65},contactOffset:{x:0,y:0},contactAngle:0,contactAnchor:{x:.5,y:.45},contactEffect:'inspect'}, allowedTargets: ['head', 'chest', 'wrist'], duration: 750 },
   ],
   findings: [
+    ...interview1,
     { id: 'history', section: 'History', title: 'อาการที่ผู้ป่วยบอก', text: 'ผู้ป่วยหญิงอายุ 65 ปี มี Chronic Heart Failure และ Hypertension หนึ่งสัปดาห์ก่อนมาโรงพยาบาลน้ำหนักเพิ่ม 3 กก. ขาบวมและปัสสาวะลดลง สองวันก่อนมาโรงพยาบาลเหนื่อยมากขึ้น นอนราบไม่ได้ และตื่นกลางดึกจากหายใจหอบเหนื่อย ตรวจพบ pitting edema 2+, JVP โป่ง และ capillary refill time 3 วินาที', source: suppliedCase },
-    { id: 'lungs', section: 'Respiratory Assessment', title: 'Auscultation', text: 'Bibasal fine crackles ตามข้อมูลประเมินเคส 1 หน้า 2–4', source: suppliedCase },
+    { id: 'lungs', section: 'Respiratory Assessment', title: 'Auscultation', text: 'Bibasal fine crackles · ศีรษะสูง 45° · ผลตรวจ K⁺ 3.4 mEq, Na⁺ 132 mEq/L, BUN 35 mg/dL, Creatinine 1.5 mg/dL', source: suppliedCase },
     { id: 'bp', section: 'Vital Signs', title: 'วัดความดันโลหิต', text: 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ', source: suppliedCase, captureVitals: true },
     { id: 'oxygen', section: 'Vital Signs', title: 'วัด SpO₂', text: 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ', source: suppliedCase, captureVitals: true },
     { id: 'airway', section: 'Respiratory Assessment', title: 'A · Airway', text: 'ผู้ป่วยยังรู้สึกตัว พูดเป็นประโยคยาวไม่ได้ ไอมีเสมหะเป็นฟองสีชมพู ต้องประเมินความโล่งของทางเดินหายใจ', source: suppliedCase },
@@ -73,7 +75,7 @@ export const verticalSlice: GameCase = {
   },
   missions: [
     { id: 'CASE_INTRO', kind: 'intro', phase: 'เริ่มต้นการดูแล', title: 'รับช่วงต่อ\nการดูแลผู้ป่วย', description: 'หญิงอายุ 65 ปี มี Chronic Heart Failure และ Hypertension เหนื่อยหอบ นอนราบไม่ได้ น้ำหนักเพิ่มและขาบวม', hint: 'ข้อมูลแรกรับ HR 108, BP 165/95 mmHg, RR 24 และ SpO₂ 92% Room air ตามเอกสารหน้า 2', button: 'เริ่มดูแลผู้ป่วย' },
-    { id: 'PATIENT_INFORMATION', kind: 'interaction', phase: '01 · PATIENT INFORMATION', title: 'ฟังผู้ป่วย\nก่อนเริ่มประเมิน', description: 'เลือกซักประวัติ แล้วแตะบริเวณศีรษะเพื่อรับข้อมูล ข้อมูลที่ค้นพบจะบันทึกลง Patient chart', hint: 'เลือก “ซักประวัติ” แล้วแตะศีรษะผู้ป่วย', button: 'เริ่มประเมิน', objectives: [
+    { id: 'PATIENT_INFORMATION', kind: 'interaction', phase: '01 · PATIENT INFORMATION', title: 'ฟังอาการจากผู้ป่วย', description: 'เลือกซักประวัติ แล้วแตะบริเวณศีรษะเพื่อรับข้อมูล ข้อมูลที่ค้นพบจะบันทึกลง Patient chart', hint: 'เลือก “ซักประวัติ” แล้วแตะศีรษะผู้ป่วย', button: 'เริ่มประเมิน', objectives: [
       { id: 'history', label: 'รับข้อมูลจากผู้ป่วย', tool: 'interview', target: 'head', finding: 'history', feedback: 'บันทึกประวัติเหนื่อยหอบ นอนราบไม่ได้ และภาวะน้ำเกินแล้ว' },
     ] },
     { id: 'ASSESSMENT', kind: 'interaction', phase: '02 · PATIENT ASSESSMENT', title: 'ค้นหาข้อมูล\nจากการตรวจ', description: 'ตรวจการหายใจ ความดัน และออกซิเจนด้วยเครื่องมือใน Toolbar เลือกแล้วแตะ หรือลากไปยังผู้ป่วย', hint: 'Stethoscope → ทรวงอก · BP cuff → ต้นแขน · SpO₂ → ปลายนิ้ว', button: 'บันทึกการประเมิน', objectives: [

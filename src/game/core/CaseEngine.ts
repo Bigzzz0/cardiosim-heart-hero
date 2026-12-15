@@ -155,6 +155,15 @@ export class CaseEngine {
     this.tools.selected = null;
     this.feedback = { kind: 'info', text: 'กำลังประเมิน…' }; this.emit('INTERACTION_STARTED', result.objective.sound ?? 'success', interaction);
   }
+  askPatient(id: string) {
+    const question = this.config.findings.find(f => f.id === id && f.interview);
+    if (!question || this.paused || this.mission.current.id !== 'PATIENT_INFORMATION' ||
+        !this.mission.completed.has('history') || this.chart.some(entry => entry.id === id)) return;
+    this.record(id);
+    const relevant = question.interview === 'relevant';
+    this.score.attempt(relevant);
+    this.emit(relevant ? 'QUESTION_ASKED' : 'WRONG_ACTION', id);
+  }
   private record(id: string) {
     if (this.chart.some(entry => entry.id === id)) return;
     const finding = this.config.findings.find(item => item.id === id);

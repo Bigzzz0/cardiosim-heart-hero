@@ -28,7 +28,7 @@ export interface RoomPresentation {
 }
 export interface MedicalTool { id: string; name: string; icon: 'interview' | 'stethoscope' | 'bp' | 'spo2' | 'hand'; sprite?: string; visual?: ToolVisual; allowedTargets: string[]; duration: number }
 export type ChartSection = 'History' | 'Vital Signs' | 'Respiratory Assessment' | 'Perfusion Assessment' | 'Care Plan' | 'Medication' | 'Intake / Output' | 'ECG';
-export interface Finding { id: string; section: ChartSection; title: string; text: string; source: string; captureVitals?: boolean }
+export interface Finding { interview?: 'relevant' | 'other'; id: string; section: ChartSection; title: string; text: string; source: string; captureVitals?: boolean }
 export interface ChartEntry extends Finding { at: number; mission: MissionState; vitals?: VitalSigns }
 export interface Objective { id: string; label: string; tool: string; target: string; finding: string; feedback: string; sound?: 'auscultation' | 'success' }
 export interface MissionEffect { patient?: Partial<PatientState>; vitals?: Partial<VitalSigns>; duration?: number; alarm?: boolean; emergency?: boolean }
