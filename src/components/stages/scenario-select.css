@@ -1038,3 +1038,9 @@
     padding: 8px 14px;
   }
 }
+.case-trail{display:flex;align-items:center;gap:12px;color:#226a9f;font-size:14px;white-space:nowrap}
+.case-trail span{display:grid;place-items:center;width:34px;height:34px;background:#e2f5ff;border:2px solid white;box-shadow:0 0 0 2px #72beed,0 3px #5ba6d5;border-radius:50%;font-weight:800;position:relative}
+.case-trail span+span:before{content:'';width:10px;height:4px;background:#72beed;position:absolute;left:-14px}
+.case-trail span.cleared{background:linear-gradient(#ffe18d,#ffbd41);color:#674003}
+.scenario-stage .scenario-progress-badge.is-cleared{background:#fff1c9;color:#78501d;border-color:#edbe61}
+@media(max-width:650px){.scenario-brief-card{flex-wrap:wrap}.case-trail{margin:6px auto}}

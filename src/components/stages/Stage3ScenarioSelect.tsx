@@ -1,3 +1,4 @@
+import {starsFor} from '../../game/systems/ScoreSystem';
 import { checkpointKey, type Results } from '../../types/courseProgress';
 import React, { useMemo, useState } from 'react';
 import {
@@ -186,12 +187,16 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
               <h1 id="scenario-heading">เลือกเคสผู้ป่วย</h1>
               <p>เลือกสถานการณ์จำลองที่ต้องการฝึกปฏิบัติการพยาบาลหัวใจ</p>
             </div>
-            <span className="scenario-brief-pill">2 MISSIONS READY</span>
+            <div className="case-trail" aria-label="แผนที่ภารกิจ">
+              {(['case-01','case-02'] as const).map((id,i)=><span key={id} className={results?.[id]?'cleared':''}>{results?.[id]?'✓':i+1}</span>)}
+              <b>{Object.keys(results??{}).length}/2 เคส</b>
+            </div>
           </header>
 
           <div className="scenario-cards-grid">
             {scenarios.map(scenario => {
               const caseProgress = progressMap[scenario.id as 'case-01' | 'case-02'];
+              const score=results?.[scenario.id as keyof Results]?.demoScore;
               return (
                 <article
                   key={scenario.id}
@@ -210,7 +215,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                       {caseProgress === 'cleared' && (
                         <span className="scenario-progress-badge is-cleared font-mono">
                           <Award size={11} aria-hidden="true" />
-                          <span>★ จบแล้ว {results?.[scenario.id as keyof Results]?.demoScore ?? ''}</span>
+                          <span>{score==null?'จบแล้ว':'★'.repeat(starsFor(score))+' '+score+'/100'}</span>
                         </span>
                       )}
                       {caseProgress === 'in_progress' && (
