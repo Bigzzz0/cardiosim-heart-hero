@@ -1,9 +1,11 @@
+import { Playback } from './RhythmVideo';
 import { PatientBadge } from './PatientBadge';
 import { NotebookPen } from 'lucide-react';
 import React, { useState } from 'react';
 import type { CaseEngine } from '../core/CaseEngine';
 
 export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: () => void }) {
+  const {paused} = React.useContext(Playback);
   const questions = engine.config.findings.filter(f => f.interview);
   const asked = engine.chart.filter(f => f.interview);
   // Chromium may suppress the first click after a drag. Accept a short touch
@@ -30,7 +32,7 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   const count = asked.filter(q => q.interview === 'relevant').length;
   const total = questions.filter(q => q.interview === 'relevant').length;
   if (!questions.length) return null;
-  return <section {...gestures} className="interview-sheet" aria-label="ซักประวัติผู้ป่วย">
+  return <section {...gestures} className="interview-sheet" style={paused ? {visibility:'hidden'} : undefined} aria-hidden={paused} aria-label="ซักประวัติผู้ป่วย">
     <header><b>ซักประวัติ</b><strong>ประเด็นสำคัญ {count} / {total}</strong></header>
     <Reply key={current?.id ?? 'welcome'} second={engine.config.id.includes('case-02')}
       text={current?.text} relevant={current?.interview === 'relevant'}/>
@@ -46,14 +48,15 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
 }
 
 function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:boolean}) {
+  const {paused} = React.useContext(Playback);
   const [count,setCount]=useState(0);
   const full=text ?? 'เลือกคำถามเพื่อเริ่มคุยกับผู้ป่วย';
   const typing=!!text && count<full.length && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   React.useEffect(()=>{
-    if(!typing)return;
+    if(!typing || paused)return;
     const timer=window.setInterval(()=>setCount(n=>n+2),32);
     return ()=>window.clearInterval(timer);
-  },[typing]);
+  },[typing,paused]);
   return <div className="vn-patient">
     <div className="speaker"><PatientBadge second={second}/>{second?'ผู้ป่วยชาย · 68 ปี':'ผู้ป่วยหญิง · 65 ปี'}</div>
     <button type="button" className="interview-reply" onClick={()=>setCount(full.length)}

@@ -649,7 +649,7 @@ function App() {
       </div>}</section>
       {mission.kind === 'placement' && <ECGMobileProcedure hintsVisible={app.hints.visible} targets={activeCase.ecg.targets} image={activeCase.ecg.layout.image} imageSrc={activeCase.assets.ecgChest} placements={app.ecg.placements} validated={app.ecg.validated} confirmed={app.ecg.confirmed} onRemove={id => app.removeLead(id)} placed={app.ecg.placed} selected={app.ecg.selected} feedback={app.feedback} canContinue={app.canContinue} onDragStart={startLeadDrag} onSelect={clickLead} onTarget={clickLeadTarget} onHint={() => app.hint()} onChart={() => setChartOpen(true)} onConfirm={mainAction} />}
       {mission.id === 'PATIENT_INFORMATION' && app.mission.completed.has('history') &&
-        !paused && !chartOpen && <Interview engine={app} onFinish={mainAction} />}
+        <Interview engine={app} onFinish={mainAction} />}
       <MissionPanel
         engine={app}
         presentation={presentation}

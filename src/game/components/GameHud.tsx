@@ -76,7 +76,7 @@ export function GameHud(props: GameHudProps) {
         </div>
         <span className="hud-avatar-heart"><HeartPulse size={10} /></span>
       </div>
-      <h1 className="hud-objective">{missions[missionIndex]?.title.replace(/\n/g, " ")}</h1>
+      <h1 key={`title-${missionIndex}`} className="hud-objective">{missions[missionIndex]?.title.replace(/\n/g, " ")}</h1>
       <span className="live-dot"/>
       <span className="hud-case">PATIENT CARE</span>
       <i/>
@@ -130,7 +130,7 @@ export function GameHud(props: GameHudProps) {
         )}
         {gradable && streak >= 2 && (
           <span className="hud-streak-pill" title="ทำถูกต่อเนื่อง">
-            <Flame size={13}/><b>x{streak}</b>
+            <Flame size={13}/><b key={streak}>x{streak}</b>
           </span>
         )}
       </div>
