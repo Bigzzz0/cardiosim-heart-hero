@@ -99,10 +99,10 @@ export function MissionPanel({
     onPlaceItem={onPlaceActivityItem}
   /> : null;
 
-  const showBedPreview = mission.id === 'NURSING_INTERVENTION' || mission.id === 'EMERGENCY_TREATMENT' || mission.id === 'PATIENT_STABILIZED';
+  const showBedPreview = mission.id === 'EMERGENCY_TREATMENT' && engine.mission.decisionConfirmed && engine.mission.decisions.some(id=>id.endsWith('::position-high-fowler'));
   const bedPosture: BedPostureMode | undefined = !showBedPreview
     ? undefined
-    : engine.mission.decisions.includes('position-high-fowler') || mission.id === 'PATIENT_STABILIZED'
+    : showBedPreview
       ? 'high_fowler'
       : engine.mission.decisions.includes('position-care')
         ? 'semi_fowler'

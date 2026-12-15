@@ -93,3 +93,13 @@
  .storybook-game .answer-card:hover:not(:disabled) {translate:0 -2px}
 }
 @keyframes ward-stamp {from{scale:1.14;opacity:.35;rotate:-3deg}}
+
+.care-outcome {color:var(--ward-ink);padding:6px}
+.care-outcome>svg {display:block;width:min(100%,310px);margin:0 auto}
+.care-outcome>p {background:#e9f6ff;display:flex;align-items:center;gap:12px;padding:8px;margin:5px 0;border-radius:14px;font-size:15px}
+@media(prefers-reduced-motion:no-preference){
+ .care-raise {transform-origin:119px 76px;animation:ward-raise 1.2s ease-in-out both}
+ .care-wave {stroke-dasharray:70;animation:ward-pulse 1.6s infinite}
+}
+@keyframes ward-raise {from{transform:rotate(0deg)}to{transform:rotate(35deg)}}
+@keyframes ward-pulse {from{stroke-dashoffset:70}to{stroke-dashoffset:0}}

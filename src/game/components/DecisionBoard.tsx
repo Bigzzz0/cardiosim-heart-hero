@@ -1,3 +1,4 @@
+import { VnNurseCoach } from './VnNurseCoach';
 import { CareArt } from './CareArt';
 import React,{useState} from 'react';
 import { Check, X } from 'lucide-react';
@@ -42,6 +43,31 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
     })}</div>;
   }
 
+  if (confirmed && decision.slots.some(slot=>slot.id==='care-output')) {
+    return <section className="care-outcome">
+      <VnNurseCoach tone="success" excited message="จัดท่า Semi-Fowler ตามแผนแล้วค่ะ มาทบทวนสิ่งที่ต้องติดตามกันนะคะ" />
+      <svg viewBox="0 0 280 114" role="img" aria-label="จำลองการยกหัวเตียงและติดตามสัญญาณชีพ">
+        <g stroke="#365773" strokeWidth="3" strokeLinejoin="round">
+          <path d="M69 104H214M106 86V103M176 86V103" fill="none"/>
+          <rect x="38" y="82" width="199" height="8" rx="4" fill="#76bced"/>
+          <rect x="119" y="68" width="115" height="14" rx="6" fill="white"/>
+          <path d="M119 69V52Q140 45 161 52T223 59L227 69Z" fill="#a0cafa"/>
+          <g className="care-raise" transform="rotate(35 119 76)">
+            <rect x="31" y="68" width="93" height="14" rx="6" fill="white"/>
+            <circle cx="55" cy="54" r="13" fill="#ffe0cc"/>
+            <path d="M68 68Q69 44 90 48L127 53V68Z" fill="#c0e8f4"/>
+          </g>
+          <rect x="189" y="5" width="55" height="35" rx="7" fill="#224363"/>
+          <path stroke="#79deff" fill="none" className="care-wave" d="M195 23H205L210 15L215 31L220 17L225 23H237"/>
+          <path d="M217 40V54" stroke="#638caf"/>
+        </g>
+      </svg>
+      {decision.slots.map(slot=>{
+        const answer=decision.options.find(o=>o.id===slot.expected);
+        return answer && <p key={slot.id}><CareArt id={answer.id}/>{answer.label}</p>;
+      })}
+    </section>;
+  }
   const textOnly = decision.presentation === 'monitor-response';
   const multiSlots = decision.slots.length >= 6;
   return <div className={`matching-board ${decision.rows?.length || activity?.fields?.length ? 'has-order' : ''} ${multiSlots ? 'has-multi-slots' : ''}`}>
