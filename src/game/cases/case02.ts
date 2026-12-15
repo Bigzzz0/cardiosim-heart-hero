@@ -9,8 +9,8 @@ const case02 = structuredClone(verticalSlice) satisfies GameCase;
 case02.id = 'case-02-acute-decompensated-heart-failure';
 case02.version = 1;
 case02.title = 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ';
-case02.clinicalStatus = 'CASE 02 · รอบฝึก · อัปเดตการช่วยชีวิตตามคำตอบทีม';
-case02.gradable = false;
+case02.clinicalStatus = 'CASE 02 · เกมจำลองเพื่อการศึกษา · รอตรวจรับรอง';
+case02.gradable = true;
 case02.sources = ['สถานการณ์ที่ 2 ฉบับแก้ไข · แบบจำลองเพื่อการศึกษา',
   'เคส 2 แถว 15–21 · ภาวะฉุกเฉินและผลลัพธ์', 'เคส 2 แถว 9–14 · ยาและสารน้ำ',
   'เคส 2 แถว 4–5 · รับเวรและประเมิน', 'เคส 2 แถว 6–8 · วางแผน'];

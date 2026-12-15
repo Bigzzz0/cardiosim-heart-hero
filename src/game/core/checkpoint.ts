@@ -16,6 +16,7 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     if (!['elapsed','phaseElapsed','emergencyElapsed'].every(field => nonnegative(data[field])) || !['mistakeCount','hintCount','attempts'].every(field => nonnegative((data.score as Record<string, unknown>)[field]))) return null;
     if (data.score.completionTime !== null && !nonnegative(data.score.completionTime)) return null;
     if (typeof data.decisionConfirmed !== 'boolean') return null;
+    if (data.score.review !== undefined && (!strings(data.score.review) || data.score.review.some(id => !config.missions.some(m => m.id === id)))) return null;
     const objectives = config.missions.flatMap(m => (m.objectives ?? []).map(o => o.id));
     if (data.completed.some(id => !objectives.includes(id)) || data.leads.some(id => !config.ecg.targets.some(target => target.id === id))) return null;
     if(new Set(data.leads).size!==data.leads.length)return null;
@@ -75,7 +76,7 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     const chart = data.chart.map(entry => ({ ...config.findings.find(f => f.id === entry.id)!, at: entry.at as number, mission: entry.mission as Checkpoint['mission'], ...(entry.vitals ? { vitals: entry.vitals as VitalSigns } : {}) }));
     const sourceVitals = { ...config.initialVitals };
     for (const mission of config.missions.slice(0, config.missions.indexOf(active) + 1)) Object.assign(sourceVitals, mission.onEnter?.vitals);
-    const savedVitals = legacyCase1Content || (!config.gradable && Object.values(data.vitals).every(value => value === null)) ? sourceVitals : data.vitals;
+    const savedVitals = legacyCase1Content || (Object.values(data.vitals).every(value => value === null)) ? sourceVitals : data.vitals;
     const resetLegacyRhythm = legacyCase1Content && active.id === 'ECG_INTERPRETATION';
     return { ...data, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as Checkpoint;
   } catch { return null; }

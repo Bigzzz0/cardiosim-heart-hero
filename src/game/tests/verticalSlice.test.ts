@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { starsFor } from '../systems/ScoreSystem';
 import assert from 'node:assert/strict';
 import { CaseEngine } from '../core/CaseEngine';
 import { parseCheckpoint } from '../core/checkpoint';
@@ -251,8 +252,8 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   assert.equal(game.confirmDecision(),true); game.next(); game.update(6500); game.next();
   assert.equal(game.mission.current.id,'CASE_SUMMARY');
   assert.deepEqual(game.vitals.current,{hr:88,bpSystolic:118,bpDiastolic:72,rr:22,spo2:95});
-  assert.equal(game.score.total,clinicalScore,'ungraded Case 2 does not produce a clinical score');
-  assert.equal(game.score.data.mistakeCount,0,'ungraded Case 2 answer choices are practice, not mistakes');
+  assert.equal(game.score.total,clinicalScore,'correct answers preserve all points');
+  assert.equal(game.score.data.mistakeCount,0,'ungraded emergency choices do not count as mistakes');
   assert.ok(game.chart.some(entry=>entry.id==='history'));
   assert.ok(game.chart.some(entry=>entry.id==='ecg-read'));
 });
@@ -430,4 +431,12 @@ test('interview answers persist per case and repeat questions do not cost points
     assert.equal(saved.chart.filter(f => f.interview).length,2);
     assert.match(saved.chart.find(f => f.id === 'ask-1')!.text, config === case02 ? /ใจสั่น/ : /2 วัน/);
   }
+});
+
+test('reward thresholds and unscored hints', () => {
+  assert.deepEqual([0,74,75,89,90,100].map(starsFor), [1,1,2,2,3,3]);
+  const game = new CaseEngine(case02);
+  game.mission.jumpTo('EMERGENCY_TREATMENT'); game.hint(); assert.equal(game.score.total,100);
+  const assessed = new CaseEngine(case02);
+  assessed.next(); assessed.hint(); assessed.hint(); assert.equal(assessed.score.total,98);
 });

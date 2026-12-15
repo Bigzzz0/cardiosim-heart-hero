@@ -48,7 +48,11 @@ export class CaseEngine {
   subscribe = (callback: () => void) => { this.subscribers.add(callback); return () => { this.subscribers.delete(callback); }; };
   snapshot = () => this.version;
   refresh() { this.version++; for (const notify of this.subscribers) notify(); }
-  private emit(type: string, detail: string, interaction?: InteractionEventData) { this.bus.emit({ type, detail, at: this.elapsed, ...(interaction ? { interaction } : {}) }); this.refresh(); }
+  private emit(type: string, detail: string, interaction?: InteractionEventData) {
+    if (type === 'WRONG_ACTION' || type === 'HINT_REVEALED') {
+      this.score.data.review = [...new Set([...(this.score.data.review ?? []), this.mission.current.id])];
+    }
+    this.bus.emit({ type, detail, at: this.elapsed, ...(interaction ? { interaction } : {}) }); this.refresh(); }
   private enter() {
     this.tools.endDrag(); this.hints.reset(); this.feedback = { kind: 'info', text: this.mission.current.description };
     const effect = this.mission.current.onEnter;
@@ -143,7 +147,7 @@ export class CaseEngine {
     const result = this.previewAt(previewPoint);
     if (!this.tools.selected) { this.feedback = { kind: 'info', text: result.reason ?? 'เลือกเครื่องมือจาก Toolbar ก่อนเริ่มตรวจ' }; this.refresh(); return; }
     if (result.outcome !== 'valid' || !result.objective) {
-      if (result.outcome !== 'duplicate') this.score.attempt(false);
+      if (result.outcome !== 'duplicate' && this.mission.current.gradable !== false) this.score.attempt(false);
       this.feedback = { kind: result.outcome === 'duplicate' ? 'info' : 'error', text: result.reason ?? 'ตรวจรายการนี้ไม่ได้ในภารกิจปัจจุบัน' };
       const interaction: InteractionEventData = { toolId: this.tools.selected, targetId: targetId ?? result.targetId, point: dropPoint ? { ...dropPoint } : null, phase: 'rejected', reason: result.reason ?? this.feedback.text };
       this.emit(result.outcome === 'duplicate' ? 'ALREADY_RECORDED' : 'WRONG_ACTION', target, interaction); return;
@@ -383,7 +387,11 @@ export class CaseEngine {
 
   hint() {
     if (this.paused) return;
-    if (!this.hints.visible) this.score.hint();
+    const current = this.mission.current;
+    if (!this.hints.visible && current.gradable !== false && current.activity?.gradable !== false &&
+        !['summary','intro','transition'].includes(current.kind) && !this.mission.decisionConfirmed &&
+        !(current.kind === 'interaction' && this.mission.interactionComplete()) &&
+        !(current.kind === 'placement' && this.ecg.confirmed)) this.score.hint();
     this.feedback = { kind: 'info', text: this.hints.reveal(this.mission.current) }; this.emit('HINT_REVEALED', this.mission.current.id);
   }
   update(delta: number) {

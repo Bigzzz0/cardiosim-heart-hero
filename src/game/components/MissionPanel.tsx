@@ -171,6 +171,7 @@ export function MissionPanel({
       score={engine.score.total}
       timeLabel={elapsedLabel}
       attempts={engine.score.data.attempts}
+      review={engine.config.missions.filter(m => engine.score.data.review?.includes(m.id)).map(m => m.title.replace(/\n/g, ' '))}
       mistakes={engine.score.data.mistakeCount}
       hints={engine.score.data.hintCount}
       onRestart={onRestart}

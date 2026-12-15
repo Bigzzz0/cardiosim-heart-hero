@@ -114,7 +114,7 @@ export interface GameCase {
   scenarios: { id: string; title: string; summary: string; enabled: boolean; status: string }[];
 }
 export interface Feedback { kind: 'info' | 'success' | 'error'; text: string }
-export interface ScoreData { mistakeCount: number; hintCount: number; attempts: number; completionTime: number | null }
+export interface ScoreData { review?: MissionState[]; mistakeCount: number; hintCount: number; attempts: number; completionTime: number | null }
 export interface InteractionEventData {
   toolId: string | null;
   targetId: string | null;
