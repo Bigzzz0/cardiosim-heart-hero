@@ -13,7 +13,7 @@ try{
  const base='http://127.0.0.1:'+port;
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'/game.html');
+ await page.goto(base+'/game.html', {waitUntil:'domcontentloaded', timeout:60000});
  for(const order of [['case-01','case-02'],['case-02','case-01']]){
   const student={studentId:'course-'+order[0],name:'Course QA'};
   await page.evaluate(student=>sessionStorage.setItem('cardiosim.game.return.v1',JSON.stringify({
@@ -40,6 +40,10 @@ try{
    assert.equal(Object.keys(current.caseResults).length,Math.min(index+1,2));
    assert.equal(current.gameResult.caseId,id);
    assert.equal(current.caseResults[id].demoScore,100-index*3);
+   assert.deepEqual(current.caseResults[id].patientComparison.before,config.initialVitals);
+   assert.deepEqual(current.caseResults[id].patientComparison.after,config.missions.find(m=>m.id==='PATIENT_STABILIZED').onEnter.vitals);
+   assert.ok(Array.isArray(current.caseResults[id].medals));
+   assert.equal(await page.locator('.course-unlock').count(),Number(index===1));
    if(index>0){
     assert.equal(current.caseResults[order[1]].demoScore,97);
     assert((await results.innerText()).includes(index===1?'98.5':'95.5'));
