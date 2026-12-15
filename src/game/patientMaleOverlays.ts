@@ -1,182 +1,65 @@
 import type Phaser from 'phaser';
 
-export const MALE_HAIR_BOX = { dx: -74, dy: -108, width: 156, height: 132 } as const;
-export const MALE_FACIAL_BOX = { dx: -20, dy: -56, width: 94, height: 92 } as const;
+// Both renderers use the same paths in neck-pivot coordinates. Keep the temple
+// behind the sideburn and leave the ear, animated eyes and mouth uncovered.
+export const MALE_HAIR_BOX = { dx: -83, dy: -124, width: 168, height: 151 } as const;
+export const MALE_FACIAL_BOX = { dx: -20, dy: -61, width: 94, height: 100 } as const;
 
-export const MALE_HAIR_SVG_BODY = `
-  <defs>
-    <linearGradient id="maleHairBase" x1="-30" y1="-108" x2="40" y2="10" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#c3ccd6"/>
-      <stop offset="50%" stop-color="#e3e9f0"/>
-      <stop offset="100%" stop-color="#98a4b2"/>
-    </linearGradient>
-    <linearGradient id="maleHairShade" x1="-70" y1="-80" x2="-15" y2="10" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7c8897"/>
-      <stop offset="100%" stop-color="#abb6c3"/>
-    </linearGradient>
-  </defs>
-  <path d="M-49,16 C-62,6 -71,-14 -70,-41 C-69,-76 -42,-104 4,-105 C42,-106 67,-86 73,-58 C75,-46 73,-36 69,-31 C65,-41 58,-51 49,-57 C36,-65 18,-68 2,-64 C-9,-61 -17,-51 -24,-37 C-30,-25 -34,-12 -39,-4 C-42,2 -45,10 -49,16 Z" fill="url(#maleHairBase)" stroke="#3c4b52" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M-47,-20 C-39,-24 -31,-14 -34,-2 C-36,7 -43,10 -49,5 Z" fill="#a8b4c2" stroke="#3c4b52" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M-67,-39 C-65,-69 -43,-94 -5,-98 C-26,-84 -42,-58 -48,-28 C-52,-12 -52,2 -48,12 C-58,3 -67,-14 -67,-39 Z" fill="url(#maleHairShade)" opacity="0.68"/>
-  <path d="M-26,-88 C-4,-91 25,-86 46,-72 C57,-65 64,-54 67,-41" fill="none" stroke="#64707d" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M-12,-76 C6,-78 26,-73 41,-62 M4,-64 C16,-60 28,-52 36,-42 M26,-62 C38,-56 48,-48 54,-38" fill="none" stroke="#535f6b" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M-44,-48 C-34,-62 -20,-75 -2,-83" fill="none" stroke="#6e7a87" stroke-width="1.4" stroke-linecap="round"/>
-`;
+type Mark = { d:string; fill?:string; stroke?:string; width?:number; opacity?:number };
+type Bounds = { dx:number; dy:number; width:number; height:number };
 
-export const MALE_FACIAL_SVG_BODY = `
-  <path d="M-10,-33 C-1,-39 14,-40 25,-36 C16,-33 3,-32 -9,-29 Z" fill="#5e6974" opacity="0.92"/>
-  <path d="M40,-40 C48,-44 58,-44 65,-39 C58,-37 49,-37 41,-36 Z" fill="#5e6974" opacity="0.92"/>
-  <path d="M18,-1 C14,5 13,10 15,15" fill="none" stroke="#a87c68" stroke-width="1.3" stroke-linecap="round" opacity="0.6"/>
-  <path d="M27,26 C34,30 43,30 49,26" fill="none" stroke="#a87c68" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
-  <path d="M24,10 C31,5 40,5 47,6 C53,6 57,9 58,12 C52,13 46,12 41,10 C35,12 29,12 24,10 Z" fill="#8f9aa7" stroke="#5b6672" stroke-width="0.9" stroke-linejoin="round"/>
-  <path d="M27,9 L30,7 M33,9 L35,6 M39,8 L41,6 M45,8 L46,6 M51,9 L51,7" stroke="#dce2e8" stroke-width="1" stroke-linecap="round"/>
-`;
+const hair: Mark[] = [
+  // Short, swept-back silver hair with a recessed hairline.
+  {
+    d: 'M-48 15 Q-58 10 -63 -3 L-63 2 Q-74 -15 -73 -33 L-77 -28 Q-78 -53 -67 -68 L-73 -65 Q-65 -82 -48 -91 L-54 -91 Q-40 -104 -19 -105 Q-8 -112 11 -110 L6 -114 Q25 -115 41 -105 Q60 -101 68 -87 L73 -87 L71 -82 Q80 -68 73 -52 L69 -44 Q68 -57 60 -67 Q52 -78 37 -78 Q20 -76 9 -78 Q-8 -78 -20 -60 Q-27 -51 -28 -36 L-25 -39 Q-24 -25 -28 -15 L-29 -3 L-34 -3 Q-35 -13 -41 -13 Q-49 -14 -48 -3 Q-48 8 -44 14 Z',
+    fill:'#c8cbd0',stroke:'#424852',width:1.85,
+  },
+  { d:'M-71 -48 Q-64 -67 -46 -76 Q-53 -63 -50 -52 Q-43 -72 -28 -77 Q-41 -59 -37 -47 Q-29 -63 -13 -72 Q-33 -50 -30 -30 L-26 -35 L-31 -8 Q-34 -21 -45 -20 Q-58 -18 -52 5 Q-64 -12 -60 -31 L-66 -24 Q-66 -42 -56 -54 L-70 -42Z',fill:'#89929e',opacity:.82 },
+  { d:'M-68 -67 Q-48 -94 -20 -95 L-35 -88 Q-17 -91 1 -98 Q-12 -91 -17 -83 Q-35 -84 -48 -72 L-42 -80 Q-57 -78 -68 -67Z',fill:'#e9eaec' },
+  { d:'M-44 -94 Q-25 -103 -10 -101 Q7 -112 26 -106 L14 -105 Q38 -104 49 -96 L42 -97 Q65 -92 70 -77 Q56 -89 39 -89 L44 -86 Q21 -85 6 -90 Q-9 -95 -23 -95 L-15 -98 Q-29 -98 -44 -94Z',fill:'#f4f4f3' },
+  { d:'M-22 -71 Q-8 -88 8 -86 C25 -83 43 -88 56 -80 Q45 -84 36 -82 Q24 -80 9 -81 Q-7 -83 -22 -71Z M63 -82 Q73 -74 72 -58 Q70 -69 63 -75Z',fill:'#818a96' },
+  { d:'M-63 -13 Q-70 -30 -61 -43 M-57 -24 Q-56 -40 -46 -50 M-43 -27 Q-47 -37 -42 -51 M-37 -24 L-34 -36 M-52 -57 Q-45 -76 -25 -82 M-61 -69 Q-50 -82 -36 -85 M-24 -99 Q-6 -107 15 -101 M-17 -91 Q-2 -100 23 -95 M33 -98 Q55 -98 64 -86 M19 -86 Q39 -88 52 -85 M53 -82 Q66 -77 70 -64',stroke:'#646d78',width:1.25,opacity:.85 },
+  { d:'M-68 -37 Q-63 -52 -52 -60 M-54 -31 Q-53 -46 -44 -57 M-45 -60 Q-36 -76 -22 -78 M-36 -49 Q-30 -64 -21 -68 M-7 -89 Q7 -94 25 -90 M48 -92 Q58 -90 65 -82',stroke:'#fafafa',width:2.1,opacity:.86 },
+];
 
-/**
- * Draws Case 2 senior male short hair & facial features synchronously into Phaser
- * canvas textures without adding unreviewed binary files under public/.
- */
-export function registerMalePatientTextures(scene: Phaser.Scene): void {
-  if (!scene.textures.exists('pb-male-hair')) {
-    const hairTex = scene.textures.createCanvas('pb-male-hair', 312, 264);
-    if (hairTex) {
-      const ctx = hairTex.getContext();
-      ctx.save();
-      ctx.scale(2, 2);
-      ctx.translate(74, 108);
+const facial: Mark[] = [
+  { d:'M-2 -51 Q9 -56 25 -53 M13 -59 Q24 -57 38 -60 M41 -55 Q52 -58 58 -55 M-12 -14 L-17 -15 M-10 -11 L-15 -8 M2 -6 Q12 -4 20 -10 M46 -12 Q55 -10 62 -16 M21 0 Q14 5 14 15 M57 2 Q62 5 62 11 M29 28 Q39 31 47 27',stroke:'#ab8171',width:1.05,opacity:.6 },
+  // Feathered brows, following the angle of the original eyelids.
+  { d:'M-11 -30 Q-6 -39 8 -40 Q17 -41 25 -37 L22 -34 L23 -33 Q12 -35 3 -33 L5 -35 Q-4 -34 -11 -30 Z M40 -39 L43 -43 Q58 -49 66 -40 Q58 -43 51 -40 L53 -42 L42 -37Z',fill:'#646366',stroke:'#524c4c',width:.6 },
+  { d:'M-5 -34 L4 -37 M5 -36 L13 -38 M13 -36 L19 -36 M45 -41 L51 -43 M53 -43 L59 -43',stroke:'#aaa9a9',width:1.05 },
+  // The two halves of the moustache sit between the nose and the speaking lip.
+  { d:'M42 7 Q47 4 52 6 Q58 7 61 15 L56 13 L57 15 Q49 14 42 10 Q38 13 30 14 L31 12 Q26 15 20 15 Q25 7 32 6 Q38 5 42 7 Z',fill:'#9e9fa2',stroke:'#625b58',width:1.05 },
+  { d:'M25 13 L30 9 M30 12 L34 8 M35 11 L38 8 M46 8 L49 11 M50 8 L54 12 M54 9 L58 13',stroke:'#e1dfdc',width:1.2 },
+];
 
-      const grad = ctx.createLinearGradient(-30, -108, 40, 10);
-      grad.addColorStop(0, '#c3ccd6');
-      grad.addColorStop(0.5, '#e3e9f0');
-      grad.addColorStop(1, '#98a4b2');
+function svgBody(marks:Mark[]) {
+  return marks.map(({d,fill='none',stroke='none',width=1,opacity=1}) =>
+    `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" stroke-linejoin="round" stroke-linecap="round"/>`
+  ).join('');
+}
 
-      ctx.beginPath();
-      ctx.moveTo(-49, 16);
-      ctx.bezierCurveTo(-62, 6, -71, -14, -70, -41);
-      ctx.bezierCurveTo(-69, -76, -42, -104, 4, -105);
-      ctx.bezierCurveTo(42, -106, 67, -86, 73, -58);
-      ctx.bezierCurveTo(75, -46, 73, -36, 69, -31);
-      ctx.bezierCurveTo(65, -41, 58, -51, 49, -57);
-      ctx.bezierCurveTo(36, -65, 18, -68, 2, -64);
-      ctx.bezierCurveTo(-9, -61, -17, -51, -24, -37);
-      ctx.bezierCurveTo(-30, -25, -34, -12, -39, -4);
-      ctx.bezierCurveTo(-42, 2, -45, 10, -49, 16);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = '#3c4b52';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
+export const MALE_HAIR_SVG_BODY = svgBody(hair);
+export const MALE_FACIAL_SVG_BODY = svgBody(facial);
 
-      // Sideburn beside ear
-      ctx.beginPath();
-      ctx.moveTo(-47, -20);
-      ctx.bezierCurveTo(-39, -24, -31, -14, -34, -2);
-      ctx.bezierCurveTo(-36, 7, -43, 10, -49, 5);
-      ctx.closePath();
-      ctx.fillStyle = '#a8b4c2';
-      ctx.fill();
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = '#3c4b52';
-      ctx.stroke();
-
-      // Crown shadow
-      const shade = ctx.createLinearGradient(-70, -80, -15, 10);
-      shade.addColorStop(0, 'rgba(124, 136, 151, 0.68)');
-      shade.addColorStop(1, 'rgba(171, 182, 195, 0.68)');
-      ctx.beginPath();
-      ctx.moveTo(-67, -39);
-      ctx.bezierCurveTo(-65, -69, -43, -94, -5, -98);
-      ctx.bezierCurveTo(-26, -84, -42, -58, -48, -28);
-      ctx.bezierCurveTo(-52, -12, -52, 2, -48, 12);
-      ctx.bezierCurveTo(-58, 3, -67, -14, -67, -39);
-      ctx.closePath();
-      ctx.fillStyle = shade;
-      ctx.fill();
-
-      // Strand ink lines
-      ctx.strokeStyle = '#5a6673';
-      ctx.lineCap = 'round';
-      ctx.lineWidth = 1.7;
-      ctx.beginPath();
-      ctx.moveTo(-26, -88);
-      ctx.bezierCurveTo(-4, -91, 25, -86, 46, -72);
-      ctx.bezierCurveTo(57, -65, 64, -54, 67, -41);
-      ctx.moveTo(-12, -76);
-      ctx.bezierCurveTo(6, -78, 26, -73, 41, -62);
-      ctx.moveTo(4, -64);
-      ctx.bezierCurveTo(16, -60, 28, -52, 36, -42);
-      ctx.moveTo(26, -62);
-      ctx.bezierCurveTo(38, -56, 48, -48, 54, -38);
-      ctx.stroke();
-
-      ctx.restore();
-      hairTex.refresh();
+export function registerMalePatientTextures(scene: Phaser.Scene) {
+  function draw(key:string, box:Bounds, marks:Mark[]) {
+    if (scene.textures.exists(key)) return;
+    const texture = scene.textures.createCanvas(key, box.width * 2, box.height * 2);
+    if (!texture) return;
+    const ctx = texture.getContext();
+    ctx.save();
+    ctx.scale(2,2);
+    ctx.translate(-box.dx,-box.dy);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const {d,fill,stroke,width=1,opacity=1} of marks) {
+      const path = new Path2D(d);
+      ctx.globalAlpha = opacity;
+      if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(path); }
     }
+    ctx.restore();
+    texture.refresh();
   }
-
-  if (!scene.textures.exists('pb-male-facial')) {
-    const faceTex = scene.textures.createCanvas('pb-male-facial', 188, 184);
-    if (faceTex) {
-      const ctx = faceTex.getContext();
-      ctx.save();
-      ctx.scale(2, 2);
-      ctx.translate(20, 56);
-
-      // Male brows
-      ctx.fillStyle = 'rgba(94, 105, 116, 0.92)';
-      ctx.beginPath();
-      ctx.moveTo(-10, -33);
-      ctx.bezierCurveTo(-1, -39, 14, -40, 25, -36);
-      ctx.bezierCurveTo(16, -33, 3, -32, -9, -29);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(40, -40);
-      ctx.bezierCurveTo(48, -44, 58, -44, 65, -39);
-      ctx.bezierCurveTo(58, -37, 49, -37, 41, -36);
-      ctx.closePath();
-      ctx.fill();
-
-      // Nasolabial / chin lines
-      ctx.strokeStyle = 'rgba(168, 124, 104, 0.58)';
-      ctx.lineWidth = 1.3;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(18, -1);
-      ctx.bezierCurveTo(14, 5, 13, 10, 15, 15);
-      ctx.moveTo(27, 26);
-      ctx.bezierCurveTo(34, 30, 43, 30, 49, 26);
-      ctx.stroke();
-
-      // Senior mustache
-      ctx.beginPath();
-      ctx.moveTo(24, 10);
-      ctx.bezierCurveTo(31, 5, 40, 5, 47, 6);
-      ctx.bezierCurveTo(53, 6, 57, 9, 58, 12);
-      ctx.bezierCurveTo(52, 13, 46, 12, 41, 10);
-      ctx.bezierCurveTo(35, 12, 29, 12, 24, 10);
-      ctx.closePath();
-      ctx.fillStyle = '#8f9aa7';
-      ctx.fill();
-      ctx.lineWidth = 0.9;
-      ctx.strokeStyle = '#5b6672';
-      ctx.stroke();
-
-      ctx.strokeStyle = '#dce2e8';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(27, 9); ctx.lineTo(30, 7);
-      ctx.moveTo(33, 9); ctx.lineTo(35, 6);
-      ctx.moveTo(39, 8); ctx.lineTo(41, 6);
-      ctx.moveTo(45, 8); ctx.lineTo(46, 6);
-      ctx.moveTo(51, 9); ctx.lineTo(51, 7);
-      ctx.stroke();
-
-      ctx.restore();
-      faceTex.refresh();
-    }
-  }
+  draw('pb-male-hair', MALE_HAIR_BOX, hair);
+  draw('pb-male-facial', MALE_FACIAL_BOX, facial);
 }
