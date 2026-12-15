@@ -1608,5 +1608,117 @@
     "source": "art/branding/cardiosim-icon.webp",
     "sourceSha256": "900e315709f2e35c0ec07df1cf48be4fbc9864e034a2220eb07035cfd8f440f6",
     "provider": "user-supplied-branding"
+  },
+  {
+    "file": "/assets/bedside-media/af.jpg",
+    "sha256": "483a9c211b970ceff40b5ac4e86fbfe02496137e8c6581b679d91da6e98e3f62",
+    "source": "เนื้อหาsimulation/bedside-media/af.mov",
+    "sourceSha256": "c806108e9ec9ae34ac239a426cef7fd22da97714ee7eb0f2a323e6430bf18bfb",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/bedside-media/amiodarone.jpg",
+    "sha256": "1078cb691a28fd15a0dc65a794bbe3ffcdcb5a5d8ff4b8397742725325ddf6e8",
+    "source": "เนื้อหาsimulation/bedside-media/amiodarone.jpg",
+    "sourceSha256": "1078cb691a28fd15a0dc65a794bbe3ffcdcb5a5d8ff4b8397742725325ddf6e8",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/bedside-media/lasix.jpg",
+    "sha256": "8c05201c836400592ec542a82b217a7dada259826240367501816d178d24caec",
+    "source": "เนื้อหาsimulation/bedside-media/lasix.jpg",
+    "sourceSha256": "8c05201c836400592ec542a82b217a7dada259826240367501816d178d24caec",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/bedside-media/nsr.jpg",
+    "sha256": "573d48bede7c546ba205d6a7415891c6080fd1676dafc29e7b98e17d234ce3bf",
+    "source": "เนื้อหาsimulation/bedside-media/nsr.mov",
+    "sourceSha256": "b857e0cbacf4587dfdad10e83cc351c62eb2f98424863b29d0a4697190c1c3bb",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/bedside-media/st.jpg",
+    "sha256": "5be8b89f45a4d4c6b41fbce4b59b72dad236b64acbaecac70b9479460a80a5c6",
+    "source": "เนื้อหาsimulation/bedside-media/st.mov",
+    "sourceSha256": "a47f07882469d6dba69386831ce83c1d09f57c285b12e4d4795e2ab954735d08",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/bedside-media/vt.jpg",
+    "sha256": "85004f5eadbdece772fc44520d94f5021c1b123e2d6c1c915c70095bfcc0f60f",
+    "source": "เนื้อหาsimulation/bedside-media/vt.mov",
+    "sourceSha256": "906f5f35470bc2e1290257f292ffd8dec8323d1ae0c50329473809d70ebf94d4",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/audio/fancy-pop.mp3",
+    "sha256": "4b66caf7e5746d9c08cf27f9998140d5bb1bf27dcf29ad22cfd9770151a8a0ea",
+    "source": "public/assets/audio/fancy-pop.mp3",
+    "sourceSha256": "4b66caf7e5746d9c08cf27f9998140d5bb1bf27dcf29ad22cfd9770151a8a0ea",
+    "provider": "existing-audio"
+  },
+  {
+    "file": "/assets/bedside-media/click.mp3",
+    "sha256": "264e2aedc8c7db0336e2e22e53c3af88f2c042aaf061bdd64872a39ff4036105",
+    "source": "public/assets/bedside-media/click.mp3",
+    "sourceSha256": "264e2aedc8c7db0336e2e22e53c3af88f2c042aaf061bdd64872a39ff4036105",
+    "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/bedside-media/correct.mp3",
+    "sha256": "a106868fd8a145542ed741b1a784a9324c3b6bcbadbef1cb5680f6ac0dad0097",
+    "source": "public/assets/bedside-media/correct.mp3",
+    "sourceSha256": "a106868fd8a145542ed741b1a784a9324c3b6bcbadbef1cb5680f6ac0dad0097",
+    "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/bedside-media/emergency.mp3",
+    "sha256": "f58123ca710ebfccb48b6bc7c5db08f7c849322c40b02c6fcad12aed1babc736",
+    "source": "public/assets/bedside-media/emergency.mp3",
+    "sourceSha256": "f58123ca710ebfccb48b6bc7c5db08f7c849322c40b02c6fcad12aed1babc736",
+    "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/bedside-media/retry.mp3",
+    "sha256": "8907d8cbbdb239527f8a6fdf95c92cf3e04c91362583b0cd87b4539667fb6f41",
+    "source": "public/assets/bedside-media/retry.mp3",
+    "sourceSha256": "8907d8cbbdb239527f8a6fdf95c92cf3e04c91362583b0cd87b4539667fb6f41",
+    "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/bedside-media/room.mp3",
+    "sha256": "4dc6ccafe56967aa8bf81f5b9e9540c903fabea2b1328ced32cb3ac024f741e1",
+    "source": "public/assets/bedside-media/room.mp3",
+    "sourceSha256": "4dc6ccafe56967aa8bf81f5b9e9540c903fabea2b1328ced32cb3ac024f741e1",
+    "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/bedside-media/af.mp4",
+    "sha256": "038d57f00a912fdc5ddea7e59435caf4e74a2519d8340ee141755a555b2a0904",
+    "source": "เนื้อหาsimulation/bedside-media/af.mov",
+    "sourceSha256": "c806108e9ec9ae34ac239a426cef7fd22da97714ee7eb0f2a323e6430bf18bfb",
+    "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/bedside-media/nsr.mp4",
+    "sha256": "ba3af168d287c85ef53d1eb0e9b24fd45f143742ed01e7793b7f2b14409a2f39",
+    "source": "เนื้อหาsimulation/bedside-media/nsr.mov",
+    "sourceSha256": "b857e0cbacf4587dfdad10e83cc351c62eb2f98424863b29d0a4697190c1c3bb",
+    "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/bedside-media/st.mp4",
+    "sha256": "fee43430e4afa5dbb153d8b9e3de147fbf2fe4bc4e851557a63643c6eb0e50b9",
+    "source": "เนื้อหาsimulation/bedside-media/st.mov",
+    "sourceSha256": "a47f07882469d6dba69386831ce83c1d09f57c285b12e4d4795e2ab954735d08",
+    "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/bedside-media/vt.mp4",
+    "sha256": "925d596dbe71340164bfe7e468dc5801f870ad57b167945a54ec49c8c42eb03b",
+    "source": "เนื้อหาsimulation/bedside-media/vt.mov",
+    "sourceSha256": "906f5f35470bc2e1290257f292ffd8dec8323d1ae0c50329473809d70ebf94d4",
+    "provider": "supplied-media"
   }
 ]

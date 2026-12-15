@@ -10,6 +10,9 @@ RAW = ROOT / 'art/medical-illustration/raw'
 def source_for(path):
     name = path.name
     relative = path.relative_to(ROOT / 'public').as_posix()
+    if relative.startswith('assets/bedside-media/'):
+        original = path.stem + '.mov' if path.stem in {'af', 'nsr', 'st', 'vt'} else name
+        return ROOT / 'เนื้อหาsimulation/bedside-media' / original, 'medical-illustration'
     if relative == 'favicon.ico' or relative.startswith('icons/'):
         return ROOT / 'art/branding/cardiosim-icon.webp', 'user-supplied-branding'
     if relative.startswith('assets/clinical-handover/'):
@@ -42,15 +45,27 @@ def source_for(path):
 
 
 def main():
-    records = []
+    import sys
+    media_only = '--bedside-media' in sys.argv
+    existing = json.loads((ROOT / 'docs/supplied-runtime-assets.json').read_text(encoding='utf-8')) if media_only else []
+    records = [item for item in existing if not item['file'].startswith('/assets/bedside-media/')]
     hashes = {}
-    for path in sorted((ROOT / 'public').rglob('*')):
+    directory = ROOT / 'public/assets/bedside-media' if media_only else ROOT / 'public'
+    for path in sorted(directory.rglob('*')):
         if path.suffix.lower() not in {'.webp', '.png', '.jpg', '.jpeg', '.svg', '.ico'}:
             continue
         source, provider = source_for(path)
         if source not in hashes:
             hashes[source] = hashlib.sha256(source.read_bytes()).hexdigest()
         records.append({'file': '/' + path.relative_to(ROOT / 'public').as_posix(), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'source': source.relative_to(ROOT).as_posix(), 'sourceSha256': hashes[source], 'provider': provider})
+    if media_only:
+        for asset in [ROOT / 'public/assets/audio/fancy-pop.mp3', *sorted(directory.glob('*.mp3')), *sorted(directory.glob('*.mp4'))]:
+            url = '/' + asset.relative_to(ROOT / 'public').as_posix()
+            records = [r for r in records if r['file'] != url]
+            source = ROOT / 'เนื้อหาsimulation/bedside-media' / (asset.stem + '.mov') if asset.suffix == '.mp4' else asset
+            records.append(dict(file=url, sha256=hashlib.sha256(asset.read_bytes()).hexdigest(),
+                                source=source.relative_to(ROOT).as_posix(), sourceSha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                                provider='existing-audio' if asset.name == 'fancy-pop.mp3' else 'supplied-media'))
     (ROOT / 'docs/supplied-runtime-assets.json').write_text(json.dumps(records, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Recorded {len(records)} public images; no generated or third-party pack assets')
 
