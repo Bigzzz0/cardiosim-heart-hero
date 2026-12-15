@@ -76,10 +76,10 @@
 .interview-sheet header {display:flex;justify-content:space-between;font-size:16px}
 .interview-reply {padding:10px;background:#e6f6ff;border-radius:14px;font-size:15px}
 .interview-reply small {display:block;font-weight:700;color:#166495}
-.interview-choices {display:grid;gap:7px;overflow-y:auto;overscroll-behavior:contain;padding:3px}
+.interview-choices {display:grid;grid-auto-rows:max-content;gap:7px;overflow-y:auto;overscroll-behavior:contain;padding:3px}
 .interview-choices button {background:linear-gradient(white,#eaf7ff);border:1px solid #78acd0;box-shadow:0 2px #85aabe;color:#214866;text-align:left;font:inherit;font-size:14px;line-height:1.45;min-height:46px;border-radius:15px;padding:8px 12px;touch-action:pan-y}
 .interview-choices button[aria-pressed=true] {background:#d7edfa;box-shadow:none;border-color:#629abd}
-.interview-sheet .primary{min-height:46px;flex-shrink:0}
+.interview-sheet .primary{min-height:46px;flex-shrink:0;touch-action:manipulation}
 main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patient-speech) {display:none !important}
 @media(max-width:850px){
  .interview-sheet {left:3%;width:94%;bottom:2%;max-height:55%;gap:6px;padding:16px}
@@ -98,3 +98,72 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
 .care-stars {color:#ffbb30;text-shadow:0 2px #ab6913;letter-spacing:6px;text-align:center;font:700 32px/1.15 Arial}
 .review-list {background:#e7f5ff;color:#1e5279;padding:10px;border-radius:14px;font-size:14px}
 @media(prefers-reduced-motion:no-preference){.care-stars{animation:lift-tool .45s ease-out}}
+
+/* Keep actions reachable even with every review topic and the full two-case summary. */
+.storybook-game .mission-panel.mode-result {
+  top: 50% !important;
+  max-height: calc(100dvh - 24px) !important;
+  padding: 12px 16px !important;
+}
+.storybook-game .mode-result .result-card {
+  max-height: calc(100dvh - 56px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 5px;
+}
+.storybook-game .mode-result .result-actions {
+  position: sticky;
+  bottom: 0;
+  background: #fffef9;
+  padding: 8px 0;
+  z-index: 2;
+}
+.storybook-game .mode-result .result-actions button { min-height: 44px; }
+.storybook-game .mode-result .review-list { margin: 2px 0; overflow-wrap: anywhere; }
+
+@media(max-width: 360px) and (max-height: 700px) {
+  .storybook-game .mission-panel.mode-field.mission-collapsed {
+    padding-block: 4px !important;
+    bottom: 124px !important;
+  }
+}
+
+
+@media (max-width:760px) {
+  .storybook-game .surface-content .matching-board:not(.has-order) {
+    grid-template-areas: "heading heading" "slots options" "help help" !important;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+    gap: 6px !important;
+  }
+  .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-slots,.answer-options) {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    grid-auto-rows: max-content;
+    max-height: clamp(158px, calc(63dvh - 246px), 360px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 3px 4px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #78bce5 #e8f7ff;
+    background: #e8f6ff;
+    border-radius: 14px;
+  }
+  .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-slot,.answer-card) {
+    min-width: 0;
+    height:auto !important;
+    min-height: 60px !important;
+    overflow-wrap: anywhere;
+    touch-action: pan-y !important;
+    padding: 7px !important;
+  }
+  .storybook-game .surface-content .matching-board:not(.has-order) .answer-card { display: block !important }
+  .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-card,.answer-slot) b {
+    display: block !important;
+    white-space:normal !important;
+    max-height:none !important;
+    -webkit-line-clamp:unset !important;
+    font-size:14px !important;
+    line-height:1.4;
+  }
+  .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-card,.answer-slot) :is(svg,.drag-grip,.answer-prop-badge) {display:none !important}
+}
