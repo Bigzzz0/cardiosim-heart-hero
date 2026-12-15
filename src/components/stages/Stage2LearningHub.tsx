@@ -22,7 +22,11 @@ import { ASSETS } from '../../constants/assets';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import './learning-hub.css';
 
+import {Lesson} from '../../course/Lesson';
 interface Stage2LearningHubProps {
+  selected?:number;
+  reviewedLessons?:number[];
+  onChange?:(p:{reviewed?:number[];selectedLesson?:number})=>void;
   onComplete: () => void;
 }
 
@@ -53,9 +57,9 @@ const renderTopicIcon = (iconKey: string) => {
 };
 
 /** Gamified Ward Briefing & Clinical Skill Deck preserving readable summaries (no simulated video). */
-export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete }) => {
-  const [selectedId, setSelectedId] = useState(LEARNING_VIDEOS[0].id);
-  const [reviewedIds, setReviewedIds] = useState<number[]>([]);
+export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete,selected,reviewedLessons,onChange }) => {
+  const [selectedId, setSelectedId] = useState(selected??LEARNING_VIDEOS[0].id);
+  const [reviewedIds, setReviewedIds] = useState<number[]>(reviewedLessons??[]);
 
   const selectedIndex = LEARNING_VIDEOS.findIndex(topic => topic.id === selectedId);
   const activeTopic = LEARNING_VIDEOS[selectedIndex];
@@ -76,7 +80,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   });
 
   const selectTopic = (id: number) => {
-    setSelectedId(id);
+    setSelectedId(id);onChange?.({selectedLesson:id});
     clinicalAudio.playHeartBeep(800, 0.05);
     if (window.innerWidth <= 760) {
       window.requestAnimationFrame(() => {
@@ -89,9 +93,8 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
 
   const toggleReviewed = () => {
     const adding = !reviewedIds.includes(selectedId);
-    setReviewedIds(ids =>
-      ids.includes(selectedId) ? ids.filter(id => id !== selectedId) : [...ids, selectedId]
-    );
+    const updated=adding?[...reviewedIds,selectedId]:reviewedIds.filter(id=>id!==selectedId);
+    setReviewedIds(updated);onChange?.({reviewed:updated});
     if (adding) {
       clinicalAudio.playSuccessChime();
     } else {
@@ -206,10 +209,6 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                         <small className={`knowledge-topic-status ${isDone ? 'is-done' : ''}`}>
                           {isDone ? '✓ ทบทวนแล้ว' : 'ยังไม่ได้บันทึกการทบทวน'}
                         </small>
-                        <span className="knowledge-topic-dur" aria-hidden="true">
-                          <Clock size={10} />
-                          <span>{topic.duration}</span>
-                        </span>
                       </span>
                     </span>
                   </button>
@@ -230,7 +229,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                   </div>
                   <span className="knowledge-duration-pill">
                     {renderTopicIcon(activeTopic.iconKey)}
-                    <span>เวลาทบทวน ~{activeTopic.duration}</span>
+                    <span>สำรวจบทเรียน</span>
                   </span>
                 </div>
 
@@ -246,6 +245,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                   <p>{activeTopic.description}</p>
                 </section>
 
+                <Lesson key={selectedId} id={selectedId}/>
                 <section className="hub-skills-section" aria-label="ประเด็นทบทวน">
                   <h4>
                     <Sparkles size={17} aria-hidden="true" />
@@ -263,7 +263,6 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                   </ul>
                 </section>
 
-                <p className="knowledge-source-note">สรุปจากบทเรียนเดิม · วิดีโอประกอบยังไม่พร้อมให้รับชม</p>
 
                 <button
                   className="knowledge-review-button"

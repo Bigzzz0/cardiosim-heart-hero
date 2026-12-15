@@ -90,7 +90,7 @@ export function App(){
    <main key={step} data-course={step}>
    {step==='pre'&&<Stage1PreTest round={round} patch={patch} finish={finish}/>}
    {step==='post'&&<Stage14PostTest round={round} patch={patch} finish={finish}/>}
-   {step==='lessons'&&<Stage2LearningHub onComplete={()=>finish()}/>}
+   {step==='lessons'&&<Stage2LearningHub selected={round.selectedLesson} reviewedLessons={round.reviewed} onChange={patch} onComplete={()=>finish()}/>}
    {step==='cases'&&<Stage3ScenarioSelect results={t.caseResults} studentId={runKey(round.id)} onSelectScenario={launch}/>}
    {(step==='before'||step==='after')&&<Confidence round={round} patch={patch} finish={finish}/>}
    {!['pre','post','before','after','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
