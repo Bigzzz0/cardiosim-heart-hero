@@ -68,3 +68,28 @@
 .storybook-game main.presentation-field:has(.interview-sheet) .toolbar {display:none!important}
 .storybook-game .interview-sheet>header {height:auto!important;min-height:0!important;padding:0 0 5px!important;border-bottom:1px solid #b9dff7!important}
 .storybook-game .vn-patient {background-color:#fffefa}
+
+.care-art {flex:none;display:inline-grid;place-items:center;width:32px;height:32px;color:#287bb0;border:1px solid #a1cef1;background:linear-gradient(150deg,white,#d5eeff);box-shadow:0 2px #86bada;border-radius:11px;vertical-align:middle}
+.care-art svg {width:21px;height:21px}
+.art-output,.art-gas,.art-diuresis {color:#b34370;background:linear-gradient(150deg,#fff,#ffdce8);border-color:#f9c1d3;box-shadow:0 2px #dd9eb5}
+.art-electrolyte,.art-labs,.art-safe {color:#7657b0;background:#eee5ff;border-color:#d9c0f7;box-shadow:0 2px #bca4df}
+.storybook-game .surface-content .matching-board:not(.has-order) .answer-card {border-radius:15px!important;box-shadow:0 3px #a3c9e0!important;background:linear-gradient(155deg,#fff 22%,#eff9ff)!important;border:1.5px solid #80bbe1!important}
+.storybook-game .surface-content .matching-board:not(.has-order) .answer-card.assigned {background:#e3f1fb!important;box-shadow:inset 0 1px 4px #4984ae38!important}
+.storybook-game .surface-content .matching-board .answer-slot.filled {background:#e7f5ff!important;border-color:#519cce!important}
+.storybook-game .surface-content .matching-board .answer-slot[aria-pressed=true] {outline:3px solid #f2bd53!important;outline-offset:-3px}
+.storybook-game .surface-content .matching-board .answer-slot.locked {background:#fff4ce!important;border-color:#e2b559!important;opacity:1!important}
+.answer-slot .care-art {width:23px;height:23px;margin-right:4px;border-radius:8px}
+.answer-slot .care-art svg {width:16px;height:16px}
+.storybook-game .answer-ghost {rotate:-6deg;box-shadow:0 9px 18px #22507535!important}
+.file-stamp {color:#835019;border:2px solid #dfac4b;background:#fff5ce;padding:1px 7px;border-radius:8px;rotate:-4deg;font-size:12px}
+@media(max-width:760px){
+ .storybook-game .surface-content .matching-board:not(.has-order) .answer-card .care-art svg {display:block!important;width:16px;height:16px}
+ .answer-card .care-art {width:23px;height:23px;float:left;margin:0 5px 3px 0;border-radius:7px}
+ .storybook-game .answer-slot .care-art,.storybook-game .answer-card .drag-grip {display:none}
+ .storybook-game .surface-content .matching-board .answer-card .answer-card-copy {display:contents!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .answer-slot.filled b,.file-stamp {animation:ward-stamp .26s cubic-bezier(.2,1.45,.35,1)}
+ .storybook-game .answer-card:hover:not(:disabled) {translate:0 -2px}
+}
+@keyframes ward-stamp {from{scale:1.14;opacity:.35;rotate:-3deg}}
