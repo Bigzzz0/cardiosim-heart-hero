@@ -1,3 +1,11 @@
+async function interviewPatient(page){
+  const touch = await page.evaluate(()=>navigator.maxTouchPoints>0);
+  for(const n of [1,3,5,6,7]){
+    const button=page.locator('[data-question=ask-'+n+']');
+    if(touch)await button.tap();else await button.click();
+    await page.locator('[data-question=ask-'+n+'][aria-pressed=true]').waitFor();
+  }
+}
 import {runCase2Flow} from './case2-browser-flow.mjs';
 import {performWorkbenchStep} from './workbench-browser-helpers.mjs';
 import { chromium } from 'playwright';
@@ -5,7 +13,7 @@ import { spawn } from 'node:child_process';
 
 const port = 4179;
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(port),'--strictPort'], { stdio:'ignore' });
-const browser = await chromium.launch({headless:true,...(process.env.CARDIOSIM_BROWSER_CHANNEL?{channel:process.env.CARDIOSIM_BROWSER_CHANNEL}:{})});
+const browser = await chromium.launch({args:['--disable-webgl'],headless:true,...(process.env.CARDIOSIM_BROWSER_CHANNEL?{channel:process.env.CARDIOSIM_BROWSER_CHANNEL}:{})});
 const touchDragGesture = async (page, from, to, id=41) => {
   const cdp=await page.context().newCDPSession(page);
   try {
@@ -54,18 +62,18 @@ try {
   if(!await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed')))throw new Error('Mission panel did not collapse');
   await page.getByRole('button',{name:'แสดงภารกิจ'}).click();
   if(await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed')))throw new Error('Mission panel did not expand');
+  await page.screenshot({path:'screenshots/game-handover.png'});
   await page.getByRole('button',{name:'เริ่มดูแลผู้ป่วย'}).click();
   if(await page.locator('.mission-beat').count()!==0)throw new Error('Mission changes should not place a temporary banner over the room');
   const phaseBadge=page.locator('.game-hud .hud-phase');
   if(!(await phaseBadge.innerText()).includes('PATIENT INFORMATION')||!await phaseBadge.evaluate(element=>element.classList.contains('phase-enter')))throw new Error('The game HUD should animate and announce the configured current phase');
   if(!await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed')))throw new Error('Field assessment should start with the compact mission tracker');
   if(await page.locator('.comms-eyebrow').isVisible()||await page.locator('.mission-panel.mode-field .mission-step').isVisible())throw new Error('Field prompt must omit duplicate labels and step counters');
-  if(!await page.locator('.mission-compact').isVisible()||!await page.locator('.action-brief').isVisible()||!await page.locator('.objective-pips').isVisible()||await page.locator('.compact-primary').isVisible())throw new Error('Compact mission tracker must show the next tool, patient target, and progress without a disabled advance button');
-  if(await page.locator('.objective-pips').getAttribute('aria-valuenow')!=='0')throw new Error('Objective progress should expose the current completion count');
-  if(!await page.locator('.action-brief').getByText('ซักประวัติ').isVisible()||!await page.locator('.action-brief').getByText('ศีรษะ / ทางเดินหายใจ').isVisible())throw new Error('Patient information objective should name its configured tool and patient hotspot');
-  await page.locator('.tool-tutorial-tip').getByText(/กดค้าง.*ลากไป/).waitFor();
+  if(await missionPanel.isVisible())throw Error('Do not duplicate the tutorial');
+  await page.locator('.tool-tutorial-tip').waitFor();
   if(!await page.locator('[data-patient-hotspot="head"]').evaluate(element=>element.classList.contains('tutorial-target')))throw new Error('The first real patient hotspot should be highlighted as the in-play drag tutorial');
-  for(const [width,height,name] of [[1440,900,'screenshots/game-field-1440x900.png'],[1280,720,'screenshots/game-field-1280x720.png'],[1024,768,'screenshots/game-field-1024x768.png'],[390,844,'screenshots/game-field-390x844.png']]){
+  for(const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1280,720],[1366,768],[1440,900]]){
+    const name='screenshots/game-field-'+width+'x'+height+'.png';
     await page.setViewportSize({width,height});await page.waitForFunction(()=>Math.abs(document.querySelector('.app-shell').getBoundingClientRect().height-innerHeight)<1);await page.waitForTimeout(120);
     const fieldLayout=await page.evaluate(()=>{const room=document.querySelector('.room-stage')?.getBoundingClientRect();const toolbar=document.querySelector('.toolbar')?.getBoundingClientRect();const controls=[...document.querySelectorAll('.toolbar button')].map(element=>{const rect=element.getBoundingClientRect();return{width:rect.width,height:rect.height,visible:rect.width>0&&rect.height>0};});return{width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,room:room?.toJSON(),toolbar:toolbar?.toJSON(),controls};});
     if(fieldLayout.scrollWidth>width||!fieldLayout.room||!fieldLayout.toolbar||fieldLayout.toolbar.left<0||fieldLayout.toolbar.right>width||fieldLayout.toolbar.bottom>height||fieldLayout.controls.some(control=>!control.visible||control.width<44||control.height<44))throw new Error(`Patient-room controls are clipped or below touch size at ${width}x${height}: ${JSON.stringify(fieldLayout)}`);
@@ -194,17 +202,13 @@ try {
   await page.waitForFunction(()=>document.body.classList.contains('dragging')&&getComputedStyle(document.querySelector('.mission-panel')).visibility==='hidden');
   await page.mouse.move(interviewTarget.x,interviewTarget.y,{steps:8});await page.mouse.up();
   await page.waitForFunction(()=>!document.body.classList.contains('dragging'));
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.mission-panel')).visibility!=='hidden');
-  await page.locator('.interaction-toast.success').waitFor();
-  const interactionToastLayout=await page.locator('.interaction-toast').evaluate(element=>{const rect=element.getBoundingClientRect();const stage=document.querySelector('.room-stage')?.getBoundingClientRect();const canvas=document.querySelector('.phaser-host canvas')?.getBoundingClientRect();const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');const target=stage&&canvas&&view?{x:canvas.left+(550-view.x)/view.width*canvas.width,y:canvas.top+(280-view.y)/view.height*canvas.height}:null;return{rect:rect.toJSON(),font:parseFloat(getComputedStyle(element).fontSize),stage:stage?.toJSON(),target};});
-  if(interactionToastLayout.font<14||interactionToastLayout.rect.left<interactionToastLayout.stage.left||interactionToastLayout.rect.right>interactionToastLayout.stage.right||!interactionToastLayout.target||interactionToastLayout.rect.bottom>=interactionToastLayout.target.y||Math.abs((interactionToastLayout.rect.left+interactionToastLayout.rect.right)/2-interactionToastLayout.target.x)>170)throw new Error(`Interaction feedback should appear beside the patient action: ${JSON.stringify(interactionToastLayout)}`);
-  await page.waitForTimeout(900); console.log('after drag',await page.locator('.phase-label').innerText(),await page.locator('.feedback').innerText());
-  await page.getByRole('heading',{name:'ฟังผู้ป่วย ก่อนเริ่มประเมิน',level:1}).waitFor();
+  await page.locator('.interview-sheet').waitFor();
   await page.getByRole('button',{name:'พักเกม'}).click();
   await page.getByText('SIMULATION PAUSED').waitFor();
   await page.getByRole('button',{name:'กลับไปเล่น'}).click();
-  await page.waitForTimeout(800);
-  if(!await page.locator('.objective.done').count()){ await page.screenshot({path:'screenshots/game-drag-debug.png',fullPage:true}); throw new Error(`Dragged interview did not complete; phase=${await page.locator('.mission-step').innerText()}; feedback=${await page.locator('.feedback').innerText()}; canvas=${JSON.stringify(await canvas.boundingBox())}`); }
+  await interviewPatient(page);
+  await page.screenshot({path:'screenshots/game-interview.png'});
+  await page.locator('.interview-sheet .primary').click();
   await page.getByRole('button',{name:'แสดงภารกิจ'}).click();
   await page.getByRole('button',{name:/Patient chart/}).click();
   const chartClose=page.getByRole('button',{name:'ปิด Chart'});
@@ -220,7 +224,7 @@ try {
   await page.locator('.unknown').first().waitFor();
   await page.locator('.chart-entry').getByText(/ผู้ป่วยหญิงอายุ 65 ปี/).waitFor();
   await chartClose.click();
-  await page.getByRole('button',{name:'เริ่มประเมิน'}).click();
+  await page.getByRole('button',{name:'ย่อภารกิจ'}).click();
   await drag(tool('Stethoscope'),{x:550,y:280});
   await page.locator('.interaction-toast.error').waitFor();
   if(await page.locator('.mission-panel .feedback.error').isVisible())throw new Error('Immediate interaction feedback should not repeat in the mission tracker');
@@ -240,22 +244,28 @@ try {
   await drag(tool('SpO₂'),{x:526,y:575}); await page.waitForTimeout(1000);
   await page.screenshot({path:'screenshots/game-assessment.png',fullPage:true});
   await page.getByRole('button',{name:'บันทึกการประเมิน'}).click();
-  await page.locator('.surface-instruction b').getByText('จัดวางปัญหาและ ข้อมูลสนับสนุน').waitFor();
+  await page.locator('[data-answer-slot=diagnosis-1]').waitFor();
   if(!await missionPanel.evaluate(element=>element.classList.contains('mode-bedside-clipboard'))||await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed'))||!await page.locator('[data-room-surface="bedside-clipboard"]').isVisible())throw new Error('Diagnosis and nursing answers should open on the in-room bedside clipboard');
   const decisionBoardLayout=await page.locator('.matching-board').evaluate(element=>({columns:getComputedStyle(element).gridTemplateColumns.split(' ').length,box:element.getBoundingClientRect().toJSON()}));
   if(decisionBoardLayout.columns<2||decisionBoardLayout.box.width<500)throw new Error('Decision answers should use a readable two-column board');
   const answerFont=await page.locator('.answer-card b').first().evaluate(element=>parseFloat(getComputedStyle(element).fontSize));
   if(answerFont<14)throw new Error(`Decision answer text is too small: ${answerFont}px`);
-  await dragCardTo('ประเด็นด้านอื่น','problem'); await dragCardTo('ข้อมูลที่ไม่เกี่ยวกับการประเมิน','support');
+  await page.locator('.evidence-strip summary').click();
+  await page.locator('.evidence-reading').getByText(/BUN 35/).waitFor();
+  await page.screenshot({path:'screenshots/game-labs.png'});
+  await page.locator('.evidence-strip summary').click();
+  const answer=id=>page.locator('[data-answer-option="'+id+'"]').click();
+  await dragCardTo('Decreased Cardiac Output','diagnosis-1');
+  for(const id of ['evidence-abdominal','diagnosis-gas','evidence-gas','diagnosis-fluid','evidence-fluid','diagnosis-electrolyte','evidence-electrolyte'])await answer(id);
   await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click();
   await page.locator('.feedback.error').waitFor();
-  await dragCardTo('ประเด็นด้านการหายใจ','problem'); await dragCardTo('ข้อมูลระบบหายใจที่ค้นพบ','support');
+  await page.locator('[data-answer-slot=evidence-1]').click();await answer('evidence-output');
   await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click(); await page.locator('.feedback.success').waitFor();
   await page.getByRole('button',{name:'ต่อไป'}).click();
-  await page.locator('.surface-instruction b').getByText('เลือกการพยาบาล ให้สัมพันธ์กับปัญหา').waitFor();
-  await dragCardTo('จัดท่าผู้ป่วยตามแผน','intervention-1'); await dragCardTo('ไม่บันทึกการติดตาม','intervention-2');
+  await page.screenshot({path:'screenshots/game-care-plan.png'});
+  for(const id of ['care-monitoring','care-drinking','care-diuresis','care-labs'])await answer(id);
   await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click(); await page.locator('.feedback.error').waitFor();
-  await dragCardTo('ติดตามผลประเมินซ้ำ','intervention-2');
+  await page.locator('[data-answer-slot=care-gas]').click();await answer('care-oxygen');
   await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click(); await page.locator('.feedback.success').waitFor();
   await page.getByRole('button',{name:'ต่อไป'}).click();
   await page.locator('main[data-mission="MEDICATION"]').waitFor();await page.locator('[data-workbench-step="step_order_check"]').waitFor();
@@ -276,10 +286,10 @@ try {
   const medicationNumbers=page.locator('.activity-card input[type="number"]');
   await medicationSelects.nth(0).selectOption({label:'Furosemide (Lasix)'});
   await medicationNumbers.nth(0).fill('10');
-  await medicationSelects.nth(1).selectOption({label:'IV slow push'});
+  await medicationSelects.nth(1).selectOption({label:'IV stat'});
   await page.locator('.field-review-note').getByText(/ยังไม่ตัดสินถูกผิด/).waitFor();
   await medicationSelects.nth(2).selectOption({label:'Hypokalemia'});
-  await medicationSelects.nth(3).selectOption({label:'BP, urine output, K⁺/Mg²⁺'});
+  await medicationSelects.nth(3).selectOption({label:'BP, urine output, K⁺'});
   await page.getByRole('button',{name:'บันทึกการเตรียมยา'}).click();
   await page.locator('.feedback.error').waitFor();
   await medicationNumbers.nth(0).fill('40');
@@ -289,17 +299,19 @@ try {
   await page.locator('.activity-surface-instruction b').getByText('คำนวณสมดุล สารน้ำเข้าและออก').waitFor();
   await checkActivityResponsive('io-board');
   const ioNumbers=page.locator('.activity-card input[type="number"]');
-  await ioNumbers.nth(0).fill('150'); await ioNumbers.nth(1).fill('350'); await ioNumbers.nth(2).fill('200');
+  await ioNumbers.nth(0).fill('1100');await ioNumbers.nth(1).fill('3000');await ioNumbers.nth(2).fill('200');
+  for(const i of [1,2,4,7])await page.locator('.io-care button').nth(i-1).click();
   await dragIoItemToZone('iv-intake','output'); await dragIoItemToZone('oral-intake','intake'); await dragIoItemToZone('urine-output','output');
   await page.getByRole('button',{name:/POSITIVE/}).click(); await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click();
   await page.locator('.feedback.error').waitFor();
   await dragIoItemToZone('iv-intake','intake');
-  await ioNumbers.nth(2).fill('-200');
+  await ioNumbers.nth(2).fill('-1900');
   await page.getByRole('button',{name:/NEGATIVE/}).click(); await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click();
   await page.locator('.feedback.success').waitFor(); await page.emulateMedia({reducedMotion:'reduce'}); await page.getByRole('button',{name:'ต่อไป'}).click();
   await page.getByRole('heading',{name:'อาการผู้ป่วย กำลังเปลี่ยนไป',level:1}).waitFor();
   const alarmMotion=await page.locator('.emergency-room').evaluate(element=>({reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,duration:parseFloat(getComputedStyle(element,'::after').animationDuration)}));
   if(!alarmMotion.reduced||alarmMotion.duration>0.001)throw new Error('Emergency visual motion should honor prefers-reduced-motion');
+  await page.screenshot({path:'screenshots/game-alarm.png'});
   await page.waitForTimeout(5300);
   await page.getByRole('heading',{name:'ประเมิน ABC อย่างเป็นลำดับ',level:1}).waitFor();
   if(!await page.locator('.game-hud.is-emergency .hud-emergency').isVisible())throw new Error('Emergency should visibly change the game HUD and identify the urgent state');
@@ -338,7 +350,15 @@ try {
   await page.getByRole('button',{name:'Confirm · บันทึก ECG'}).click();
   await page.locator('.activity-surface-instruction b').getByText('อ่านผล ECG และบันทึกคำตอบ').waitFor();
   const rhythmSelect=page.locator('.ecg-review-console select');
-  if(!await page.locator('.ecg-readout').getByText(/Sinus tachycardia/).isVisible())throw new Error('ECG console should show the rhythm sourced from Case 1 configuration');
+  const trace=page.locator('video.rhythm-review');
+  await trace.waitFor();
+  await page.waitForFunction(()=>document.querySelector('video.rhythm-review')?.currentTime>0);
+  if(!await trace.evaluate(v=>v.loop&&v.muted&&v.videoWidth>0))throw Error('Expected a looping silent EKG clip');
+  await page.getByRole('button',{name:'พักเกม'}).click();
+  await page.waitForFunction(()=>document.querySelector('video.rhythm-review')?.paused);
+  await page.getByRole('button',{name:'กลับไปเล่น'}).click();
+  await page.waitForFunction(()=>document.querySelector('video.rhythm-review')?.paused===false);
+  await page.screenshot({path:'screenshots/game-rhythm-review.png'});
   await rhythmSelect.selectOption({label:'Atrial fibrillation'});
   await page.getByRole('button',{name:'บันทึกการอ่าน ECG'}).click(); await page.locator('.feedback.error').waitFor();
   await rhythmSelect.selectOption({label:'Sinus tachycardia'});
@@ -349,6 +369,7 @@ try {
   await emergencyBoard.getByText('จัดการ์ดข้อความลงกรอบ').waitFor();
   if(await emergencyBoard.locator('.answer-card svg, .answer-card .drag-grip').count())throw new Error('Emergency answer cards should display text without icons');
   await emergencyBoard.getByText('Furosemide 40 mg IV stat',{exact:true}).waitFor();
+  await page.screenshot({path:'screenshots/game-urgent-care.png'});
   await dragCardTo('เพิ่มสารน้ำ IV อย่างรวดเร็ว','response');
   await dragCardTo('Monitor EKG และ Vital signs อย่างต่อเนื่อง','monitoring');
   await dragCardTo('เตรียม/เพิ่มระดับการให้ออกซิเจนตามอาการ','oxygen');
@@ -364,6 +385,7 @@ try {
   await page.getByRole('heading',{name:'ผู้ป่วยตอบสนอง ต่อการดูแล',level:1}).waitFor();
   if(!await page.locator('.room-stage.recovery-room').isVisible()||await page.locator('.room-stage.emergency-room').count())throw new Error('Patient recovery should shift the room out of emergency mode and acknowledge stabilization in-scene');
   await page.waitForTimeout(6600);
+  await page.screenshot({path:'screenshots/game-recovery.png'});
   await page.getByRole('button',{name:'ดูผลภารกิจ'}).click();
   await page.getByRole('heading',{name:'ดูแลครบ จบภารกิจจำลอง',level:1}).waitFor();
   for(const [width,height] of [[1440,900],[1280,720],[1024,768],[390,844]]){
@@ -383,34 +405,26 @@ try {
   const overflow=await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
   if(overflow)throw new Error('Mobile layout has horizontal overflow');
   await mobile.getByRole('button',{name:'เริ่มดูแลผู้ป่วย'}).tap();
-  await mobile.getByRole('heading',{name:'ฟังผู้ป่วย ก่อนเริ่มประเมิน',level:1}).waitFor();
+  await mobile.locator('.tool-tutorial-tip').waitFor();
   const mobileCanvas=await mobile.locator('.phaser-host canvas').boundingBox();
   const mobileTool=await mobile.locator('.toolbar button').filter({hasText:'ซักประวัติ'}).boundingBox();
   if(!mobileCanvas||!mobileTool)throw new Error('Mobile drag bounds unavailable');
   const mobileInterviewTarget=await mobile.evaluate(()=>{const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(550-view.x)/view.width*bounds.width,y:bounds.top+(280-view.y)/view.height*bounds.height};});
-  const mobileInterviewFeedback=mobile.evaluate(()=>new Promise((resolve,reject)=>{
-    const capture=()=>{
-      const element=document.querySelector('.interaction-toast.success');
-      if(!element)return;
-      const rect=element.getBoundingClientRect();const monitor=document.querySelector('.monitor')?.getBoundingClientRect();
-      observer.disconnect();window.clearTimeout(timer);
-      resolve({rect:rect.toJSON(),font:parseFloat(getComputedStyle(element).fontSize),monitor:monitor?.toJSON()});
-    };
-    const observer=new MutationObserver(capture);const timer=window.setTimeout(()=>{observer.disconnect();reject(new Error('Touch interaction did not produce success feedback'))},8000);
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true});capture();
-  }));
+
   await touchDragGesture(mobile,{x:mobileTool.x+mobileTool.width/2,y:mobileTool.y+mobileTool.height/2},mobileInterviewTarget,11);
-  await mobile.locator('.objective-pips[aria-valuenow="1"]').waitFor();
-  const mobileToast=await mobileInterviewFeedback;
-  if(mobileToast.font<13||mobileToast.rect.left<(mobileToast.monitor?.right??0))throw new Error(`Mobile interaction feedback should be readable and clear the monitor: ${JSON.stringify(mobileToast)}`);
+  await interviewPatient(mobile);
   const touchDrag=async(source,target)=>{
+    if(target.slot){
+      await source.scrollIntoViewIfNeeded();
+      await mobile.locator('[data-answer-slot='+target.slot+']').scrollIntoViewIfNeeded();
+    }
     const start=await source.boundingBox();if(!start)throw Error('Touch drag source unavailable');
     const currentCanvas=await mobile.locator('.phaser-host canvas').boundingBox();if(!currentCanvas)throw Error('Touch canvas bounds unavailable');
     const from={x:start.x+start.width/2,y:start.y+start.height/2};
     const to=target.canvas?await mobile.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Phaser world view unavailable for touch');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x:target.x,y:target.y}):await (async()=>{const box=await mobile.locator(`[data-answer-slot="${target.slot}"]`).boundingBox();if(!box)throw Error('Touch answer slot unavailable');return{x:box.x+box.width/2,y:box.y+box.height/2};})();
     await touchDragGesture(mobile,from,to,22);
   };
-  await mobile.getByRole('button',{name:'เริ่มประเมิน'}).click();
+  await mobile.locator('.interview-sheet .primary').tap();
   const mobileStethoscope=mobile.locator('.toolbar button').filter({hasText:'Stethoscope'});
   await mobileStethoscope.tap();
   if(await mobileStethoscope.getAttribute('aria-pressed')!=='true')throw new Error('A touch tap should select the medical tool without a drag');
@@ -438,10 +452,10 @@ try {
     }
   }
   await mobile.getByRole('button',{name:'บันทึกการประเมิน'}).click();
-  await mobile.locator('.surface-instruction b').getByText('จัดวางปัญหาและ ข้อมูลสนับสนุน').waitFor();
-  if(await mobile.locator('.matching-board').evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length)!==1)throw new Error('Touch answer board should collapse to one column on a phone');
-  await touchDrag(mobile.locator('.answer-card').filter({hasText:'ประเด็นด้านอื่น'}),{slot:'problem'});
-  await touchDrag(mobile.locator('.answer-card').filter({hasText:'ข้อมูลที่ไม่เกี่ยวกับการประเมิน'}),{slot:'support'});
+  await mobile.locator('[data-answer-slot=diagnosis-1]').waitFor();
+  if(await mobile.locator('.matching-board').evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length)!==2)throw new Error('Touch answer board needs adjacent scrollable columns');
+  await touchDrag(mobile.locator('[data-answer-option=diagnosis-output]'),{slot:'diagnosis-1'});
+  await touchDrag(mobile.locator('[data-answer-option=evidence-output]'),{slot:'evidence-1'});
   if(await mobile.locator('.answer-slot.filled').count()!==2)throw new Error('Touch drag did not place answers into slots');
   if(errors.length)throw new Error(`Mobile browser errors:\n${errors.join('\n')}`);
 
@@ -497,5 +511,5 @@ try {
   if(errors.length)throw new Error(`Mobile ECG browser errors:\n${errors.join('\n')}`);
 
   await runCase2Flow(browser,`http://127.0.0.1:${port}`,errors);
-  console.log('Browser flow passed: desktop drag/drop and retry, chart privacy, Case 1 demo worksheets and treatment, emergency and ABC, six ECG leads, mobile touch and ECG layouts, and complete Case 2 through typed POSTTEST return.');
+  console.log('Browser flow passed: desktop drag/drop and retry, chart privacy, Case 1 demo worksheets and treatment, emergency and ABC, six ECG leads, mobile touch and ECG layouts, and complete Case 2 through return to case selection.');
 } finally { await browser.close(); server.kill(); }

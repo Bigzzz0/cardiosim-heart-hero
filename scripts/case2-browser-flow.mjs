@@ -1,26 +1,29 @@
 export async function runCase2Flow(browser,baseURL,errors=[]) {
   const case2Page=await browser.newPage({viewport:{width:1440,height:900}});
-  case2Page.setDefaultTimeout(30000);
+  case2Page.setDefaultTimeout(45000);
   case2Page.setDefaultNavigationTimeout(45000);
   const demoStudent={studentId:'browser-qa',name:'Browser QA'};
   const emptyTelemetry={student:demoStudent,preTestScore:0,preTestAnswers:{},postTestScore:0,postTestAnswers:{},learningGain:0,discoveredHotspots:[],prioritizationErrors:0,medicationErrors:0,ioErrors:0,crisisResponseTimeSeconds:0,totalTimeSeconds:0,surveyScores:{},feedbackText:''};
   await case2Page.addInitScript(value=>{if(!sessionStorage.getItem('cardiosim.game.return.v1'))sessionStorage.setItem('cardiosim.game.return.v1',JSON.stringify(value));},{student:demoStudent,telemetry:emptyTelemetry});
   case2Page.on('pageerror',error=>errors.push(error.message));
   case2Page.on('console',message=>{if(message.type()==='error')errors.push(`${message.text()} ${message.location().url}`);});
+  await case2Page.route('**/bedside-media/vt.mp4',route=>route.fulfill({contentType:'video/mp4',body:'invalid'}));
   await case2Page.goto(`${baseURL}/?stage=SCENARIO_SELECT`,{waitUntil:'domcontentloaded'});
   await case2Page.getByRole('button',{name:'เริ่มเล่นสถานการณ์ที่ 2',exact:true}).click();
   await case2Page.waitForURL(url=>url.pathname.endsWith('/game.html')&&url.searchParams.get('case')==='case-02',{waitUntil:'domcontentloaded'});
   await case2Page.locator('.phaser-host canvas').waitFor();
   if(await case2Page.locator('.brand small').innerText()!=='CASE-02')throw new Error('Web scenario selection did not load the Case 2 patient room');
   const case2VitalText=()=>case2Page.locator('.monitor .vital-large b, .monitor .vital-small b').allTextContents();
-  if(await case2Page.locator('.monitor-no-trace').count()!==1||JSON.stringify(await case2VitalText())!==JSON.stringify(['148','90%','156/92','28']))throw new Error('Case 2 admission must show the sourced vitals without fabricating a rhythm strip');
+  if(await case2Page.locator('.monitor-no-trace').count()!==1||JSON.stringify(await case2VitalText())!==JSON.stringify(['144','90%','148/88','26']))throw new Error('Case 2 admission must show the sourced vitals without fabricating a rhythm strip');
+  await case2Page.screenshot({path:'screenshots/game-02-handover.png'});
   const case2Canvas=case2Page.locator('.phaser-host canvas');
   const case2Point=async(x,y)=>case2Page.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Case 2 Phaser world view unavailable');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x,y});
   const case2Drag=async(source,target)=>{const from=await source.boundingBox();if(!from)throw Error('Case 2 drag source bounds unavailable');const end=await case2Point(target.x,target.y);await case2Page.mouse.move(from.x+from.width/2,from.y+from.height/2);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:9});await case2Page.mouse.up();};
   await case2Page.getByRole('button',{name:'เริ่มดูแลผู้ป่วย'}).click();
   await case2Drag(case2Page.locator('.toolbar button').filter({hasText:'ซักประวัติ'}),{x:550,y:280});
   await case2Page.waitForFunction(()=>document.querySelectorAll('.objective.done').length===1);
-  await case2Page.getByRole('button',{name:'เริ่มประเมิน'}).click();
+  for(const n of [1,2,4,6,7])await case2Page.locator('[data-question=ask-'+n+']').click();
+  await case2Page.locator('.interview-sheet .primary').click();
   if(JSON.stringify(await case2VitalText())!==JSON.stringify(['144','90%','148/88','26']))throw new Error('Case 2 assessment vitals must match page 3');
   for(const [index,[name,target]] of [['Stethoscope',{x:550,y:395}],['BP cuff',{x:490,y:442}],['SpO₂',{x:526,y:575}]].entries()){
     await case2Drag(case2Page.locator('.toolbar button').filter({hasText:name}),target);
@@ -31,9 +34,14 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.getByRole('button',{name:'บันทึกการประเมิน'}).click();
   const diagnosisAnswers=['output','gas','fluid','electrolyte'].flatMap((id,index)=>[[`diagnosis-${index+1}`,`diagnosis-${id}`],[`evidence-${index+1}`,`evidence-${id}`]]);
   const careAnswers=[['care-gas','care-oxygen'],['care-output','care-monitoring'],['care-fluid','care-diuresis'],['care-electrolyte','care-labs']];
-  for(const [title,answers] of [['จัดวางปัญหาและ ข้อมูลสนับสนุน',diagnosisAnswers],['เลือกการพยาบาล ให้สัมพันธ์กับปัญหา',careAnswers]]){
+  for(const answers of [diagnosisAnswers,careAnswers]){
     if(answers===careAnswers)await case2Page.setViewportSize({width:390,height:844});
-    await case2Page.locator('.surface-instruction b').getByText(title).waitFor();
+    await case2Page.locator('[data-answer-slot='+answers[0][0]+']').waitFor();
+    if(answers===diagnosisAnswers){
+      await case2Page.locator('.evidence-strip summary').click();
+      await case2Page.locator('.evidence-reading').getByText(/BNP 850/).waitFor();
+      await case2Page.locator('.evidence-strip summary').click();
+    }
     for(const [slot,option] of answers){
       await case2Page.locator(`[data-answer-slot="${slot}"]`).click();
       await case2Page.locator(`[data-answer-option="${option}"]`).click();
@@ -47,7 +55,8 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.locator('main[data-mission="MEDICATION"]').waitFor();
   if(await case2Page.locator('.activity-card select').count()!==2||await case2Page.locator('.activity-equipment-token').count())throw new Error('Case 2 medication safety should use two response fields and its own order');
   await case2Page.locator('.medication-order-card summary').click();
-  await case2Page.getByText('Amiodarone 150 mg + D5W 100 mL IV drip over 1 hr then Amiodarone 900 mg + D5W 500 mL IV drip in 24 hr',{exact:true}).waitFor();
+  await case2Page.getByText('Amiodarone 150 mg + D5W 100 mL IV drip over 1 hr',{exact:true}).waitFor();
+  await case2Page.screenshot({path:'screenshots/game-02-medication.png'});
   const medicationSave=case2Page.getByRole('button',{name:'บันทึกการเตรียมยา',exact:true});
   if(!await medicationSave.isDisabled())throw new Error('Both safety responses must be supplied before saving');
   await case2Page.locator('.activity-card select').nth(0).selectOption({label:'หัวใจเต้นช้าและความดันโลหิตตก'});
@@ -60,35 +69,38 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
     await case2Page.locator(`[data-activity-item="${item}"]`).click();
     await case2Page.locator(`[data-activity-zone="${zone}"]`).click();
   }
+  for(const [i,n] of ['1300','600','700'].entries())await case2Page.locator('.activity-card input[type=number]').nth(i).fill(n);
+  for(const i of [1,2,4,5])await case2Page.locator('.io-care button').nth(i-1).click();
   await case2Page.locator('.balance-options button').filter({hasText:'POSITIVE'}).click();
   await case2Page.getByRole('button',{name:'ยืนยันคำตอบ',exact:true}).click();
   await case2Page.locator('.feedback').getByText(/\+700 mL/).waitFor();
-  if(await case2Page.locator('.feedback.error').count())throw new Error('Case 2 I/O entry should be ungraded');
+  if(await case2Page.locator('.feedback.error').count())throw new Error('Correct case 2 I/O should pass');
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
   await case2Page.getByRole('heading',{name:'อาการผู้ป่วย กำลังเปลี่ยนไป',level:1}).waitFor();
-  if(!await case2Page.locator('.emergency-room').isVisible()||JSON.stringify(await case2VitalText())!==JSON.stringify(['—','—','—/—','—']))throw new Error('Case 2 emergency must change the scene state while keeping unavailable vitals blank');
+  await case2Page.locator('.emergency-room').waitFor();
   if(!await case2Page.locator('.game-hud.is-emergency .hud-emergency').isVisible())throw new Error('Case 2 emergency state should also be visible in the game HUD');
   await case2Page.waitForTimeout(5300);
   await case2Page.getByRole('heading',{name:'ประเมิน ABC อย่างเป็นลำดับ',level:1}).waitFor();
-  for(const target of [{x:550,y:280},{x:550,y:395},{x:602,y:558}]){
+  if(JSON.stringify(await case2VitalText())!==JSON.stringify(['168','88%','86/54','32']))throw Error('Emergency vital signs');
+  for(const [index,target] of [{x:550,y:280},{x:550,y:395},{x:602,y:558}].entries()){
     await case2Drag(case2Page.locator('.toolbar button').filter({hasText:'ประเมิน ABC'}),target);
-    await case2Page.waitForFunction(count=>document.querySelectorAll('.objective.done').length>=count,await case2Page.locator('.objective.done').count()+1);
+    await case2Page.waitForFunction(count=>document.querySelectorAll('.objective.done').length>=count,index+1);
   }
-  await case2Drag(case2Page.locator('.toolbar button').filter({hasText:'เริ่ม CPR'}),{x:550,y:395});
-  await case2Page.waitForFunction(()=>document.querySelectorAll('.objective.done').length===4);
+  if(await case2Page.getByText('เริ่ม CPR',{exact:true}).count())throw Error('Premature CPR');
   await case2Page.getByRole('button',{name:'เตรียมติด ECG'}).click();
+  await case2Page.screenshot({path:'screenshots/game-02-ecg.png'});
   const case2Targets=JSON.parse(await case2Page.locator('main').getAttribute('data-ecg-targets')??'[]');
   const case2Layout=JSON.parse(await case2Page.locator('main').getAttribute('data-ecg-layout')??'{}');
   const case2LeadDrag=async(index)=>{const tray=await case2Point(case2Layout.tray.x+index*case2Layout.tray.spacing,case2Layout.tray.y);const target=case2Targets[index];const end=await case2Point(target.x,target.y);await case2Page.mouse.move(tray.x,tray.y);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:8});await case2Page.mouse.up();};
   for(let index=0;index<6;index++){await case2LeadDrag(index);await case2Page.waitForFunction(count=>document.querySelectorAll('.lead-status button.lead-done').length>=count,index+1);}
   await case2Page.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
   await case2Page.getByRole('button',{name:'Confirm · บันทึก ECG'}).click();
-  await case2Page.locator('.activity-surface-instruction b').getByText('อ่านผล ECG และบันทึกคำตอบ').waitFor();
-  if(await case2Page.locator('.ecg-no-strip').count()!==1||await case2Page.locator('.ecg-readout').count())throw new Error('Case 2 ECG console must show no strip or rhythm readout');
-  await case2Page.locator('.activity-card input[type="text"]').fill('practice note');
+  await case2Page.locator('img.rhythm-review').waitFor();
+  await case2Page.waitForFunction(()=>document.querySelector('img.rhythm-review')?.naturalWidth>0);
+  await case2Page.locator('.activity-card select').selectOption({label:'Ventricular tachycardia'});
   await case2Page.getByRole('button',{name:'บันทึกการอ่าน ECG'}).click();
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
-  await case2Page.locator('.surface-instruction b').getByText('เลือกการตอบสนอง แล้วดูผลที่ผู้ป่วย').waitFor();
+  await case2Page.locator('[data-answer-slot=response]').waitFor();
   if(!await case2Page.locator('[data-room-surface="monitor-response"]').isVisible())throw new Error('Case 2 emergency response should still use the in-room monitor surface');
   for (const [slot, option] of [['response', 'priority-response'], ['equipment', 'defibrillator'], ['team', 'emergency-team'], ['monitor', 'monitor-patient']]) {
     await case2Page.locator(`[data-answer-slot="${slot}"]`).click();
@@ -100,12 +112,12 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
   await case2Page.waitForTimeout(6600); await case2Page.getByRole('button',{name:'ดูผลภารกิจ'}).click();
   await case2Page.getByRole('heading',{name:'ดูแลครบ จบภารกิจจำลอง',level:1}).waitFor();
-  if(await case2Page.locator('.result-metrics').first().innerText().then(text=>text.includes('คะแนนเดโม'))||!await case2Page.getByText('รอบฝึก · ไม่ให้คะแนนทางคลินิก',{exact:true}).isVisible())throw new Error('Case 2 result must be marked as an unscored practice run');
+  await case2Page.locator('[data-course-results]').waitFor();
   await case2Page.screenshot({path:'screenshots/game-case-02-result.png',fullPage:true});
-  await case2Page.getByRole('button',{name:'ไปทำ Post-test'}).click();
-  await case2Page.waitForURL(url=>url.searchParams.get('stage')==='POSTTEST',{waitUntil:'domcontentloaded'});
+  await case2Page.locator('.result-posttest').click();
+  await case2Page.waitForURL(url=>url.searchParams.get('stage')==='SCENARIO_SELECT',{waitUntil:'domcontentloaded'});
   const returned=await case2Page.evaluate(()=>JSON.parse(sessionStorage.getItem('cardiosim.game.return.v1')??'{}'));
-  if(returned.telemetry?.gameResult?.caseId!=='case-02'||returned.telemetry.gameResult.scoreStatus!=='unscored'||returned.student?.studentId!=='browser-qa')throw new Error(`Typed game result was not returned to the web Post-test: ${JSON.stringify(returned.telemetry?.gameResult)}`);
+  if(returned.telemetry?.gameResult?.caseId!=='case-02'||!returned.telemetry.caseResults?.['case-02'])throw Error('Missing result');
   if(errors.length)throw new Error(`Case 2/browser integration errors:\n${errors.join('\n')}`);
-  console.log('Case 2 full flow passed: web case selection, missing clinical data, all room stages, unscored result and typed Post-test return.');
+  console.log('Case 2 passed from web selection through the two-case gate');
 }

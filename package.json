@@ -23,6 +23,8 @@
     "test:game:objects": "tsx scripts/test-game-objects.mjs",
     "test:game:polish": "tsx scripts/test-game-polish.ts",
     "test:game:resume": "tsx scripts/test-game-resume.mjs",
+    "test:game:media": "node scripts/test-game-media.mjs",
+    "test:game:course": "tsx scripts/test-game-course.mjs",
     "test:game:case2": "node scripts/test-game-case2.mjs"
   },
   "dependencies": {

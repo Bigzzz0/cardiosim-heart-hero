@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 const port=4180;const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'ignore'});
 for(let i=0;i<40;i++){try{if((await fetch(`http://127.0.0.1:${port}/game.html`)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({args:['--disable-webgl'],headless:true});
 try{
  for(const [width,height] of [[1440,900],[1280,720],[1024,768],[390,844]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<760});const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -19,7 +19,8 @@ try{
   const token=await page.locator('.toolbar button').filter({hasText:'ซักประวัติ'}).boundingBox();const from={x:token.x+token.width/2,y:token.y+token.height/2},to=await point('head');
   if(width<760){const cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,...from}]});for(let i=1;i<=12;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x:from.x+(to.x-from.x)*i/12,y:from.y+(to.y-from.y)*i/12}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:12});await page.mouse.up();}
   await page.waitForFunction(()=>document.querySelector('.objective-pips')?.getAttribute('aria-valuenow')==='1');
-  await page.locator('.mission-panel .primary:visible').first().click();await page.waitForFunction(()=>document.querySelector('main').dataset.mission==='ASSESSMENT');await page.waitForTimeout(250);
+  for(const n of [1,3,5,6,7])await page.locator('[data-question=ask-'+n+']').click();
+  await page.locator('.interview-sheet .primary').click();await page.waitForFunction(()=>document.querySelector('main').dataset.mission==='ASSESSMENT');await page.waitForTimeout(250);
   const trayTop=(await page.locator('.toolbar').boundingBox()).y;const finger=await page.locator('[data-patient-hotspot="finger"]').boundingBox();assert(finger&&finger.y+finger.height<trayTop,'finger target clears tray');
   await page.screenshot({path:`screenshots/storybook-assessment-${width}x${height}.png`});
   const attempts=await page.locator('main').getAttribute('data-attempts');const mistakes=await page.locator('main').getAttribute('data-mistakes');

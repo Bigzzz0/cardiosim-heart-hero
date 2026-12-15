@@ -18,7 +18,7 @@ try {
     if (!ready) await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert(ready);
-  browser = await chromium.launch({ headless: true, channel: process.env.CARDIOSIM_BROWSER_CHANNEL || 'msedge' });
+  browser = await chromium.launch({ headless: true, args:['--disable-webgl'], channel: process.env.CARDIOSIM_BROWSER_CHANNEL });
   await mkdir('screenshots/supplied-care', { recursive: true });
   for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 760, reducedMotion: 'reduce' });
@@ -44,25 +44,40 @@ try {
     };
     try {
       for (const stage of ['PRETEST', 'POSTTEST']) {
+        if(stage==='POSTTEST'){
+          await page.evaluate(()=>{
+            const student={studentId:'quiz-qa',name:'Quiz QA'};
+            const caseResults=Object.fromEntries(['case-01','case-02'].map(caseId=>[caseId,{
+              caseId,completedAt:new Date().toISOString(),durationMs:30000,attempts:24,mistakes:0,hints:0,
+              demoScore:100,scoreStatus:'demo',findings:[],clinicalStatus:'simulation'
+            }]));
+            sessionStorage.setItem('cardiosim.game.return.v1',JSON.stringify({student,telemetry:{
+              student,caseResults,preTestAnswers:{},postTestAnswers:{},preTestScore:0,postTestScore:0,discoveredHotspots:[]
+            }}));
+          });
+        }
         await page.goto(`${base}/?stage=${stage}`);
-        await page.locator('.supplied-quiz .quiz-paper').waitFor();
-        const option = page.getByRole('button', { name: /^ก / });
+        const quiz = page.locator(stage==='PRETEST'?'.pretest-stage':'.supplied-quiz');
+        await quiz.waitFor();
+        const option = quiz.locator(stage==='PRETEST'?'.pretest-choice':'.quiz-paper button[aria-pressed]').first();
         await option.focus();
         await page.keyboard.press('Enter');
         assert.equal(await option.getAttribute('aria-pressed'), 'true');
         await page.getByRole('button', { name: 'ข้อถัดไป' }).click();
         await page.getByRole('button', { name: 'ข้อก่อนหน้า' }).click();
-        assert.equal(await page.getByRole('button', { name: /^ก / }).getAttribute('aria-pressed'), 'true', 'Answers lost when navigating');
+        assert.equal(await option.getAttribute('aria-pressed'), 'true', 'Answers lost when navigating');
         await capture(stage);
         for (let i = 0; i < 10; i++) {
-          await page.getByRole('button', { name: /^ก / }).click();
+          await option.click();
           if (i < 9) await page.getByRole('button', { name: 'ข้อถัดไป' }).click();
         }
-        await page.locator('.supplied-quiz button').filter({ hasText: /ส่งแบบทดสอบ/ }).click();
-        await page.locator('.supplied-quiz').waitFor({ state: 'detached' });
+        await quiz.locator('button').filter({ hasText: /ส่งแบบทดสอบ/ }).click();
+        await option.waitFor({ state: 'detached' });
       }
       await launch(verticalSlice, 'MEDICATION');
-      await page.locator('.supplied-order-document>summary').click();
+      if(!await page.locator('.supplied-order-document').evaluate(node=>node.hasAttribute('open'))){
+        await page.locator('.supplied-order-document>summary').click();
+      }
       await page.locator('.order-document-body').waitFor();
       assert.match(await page.locator('.order-document-body').innerText(), /Furosemide/i);
       await capture('order');
@@ -73,8 +88,8 @@ try {
       const medicationSelects = page.locator('.activity-card select');
       await medicationSelects.nth(0).selectOption({ label: 'Furosemide (Lasix)' });
       await page.locator('.activity-card input[type="number"]').fill('40');
-      await medicationSelects.nth(1).selectOption({ label: 'IV slow push' });
-      await medicationSelects.nth(3).selectOption({ label: 'BP, urine output, K⁺/Mg²⁺' });
+      await medicationSelects.nth(1).selectOption({ label: 'IV stat' });
+      await medicationSelects.nth(3).selectOption({ label: 'BP, urine output, K⁺' });
       assert(await page.getByRole('button', { name: 'บันทึกการเตรียมยา', exact: true }).isDisabled(), 'Record-only response still requires an explicit selection');
       await medicationSelects.nth(2).selectOption({ label: 'Hypokalemia' });
       await capture('pending-side-effect');
@@ -83,11 +98,13 @@ try {
       assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0', 'Pending field must not reject a listed practice response');
       assert.match(await page.locator('.feedback.success').innerText(), /ยังไม่ตัดสินถูกผิด/);
       await launch(case02, 'MEDICATION');
-      assert.equal(await page.locator('.supplied-order-document,input,select').count(), 0, 'Case 2 invented medication fields');
-      await page.getByRole('button', { name: 'บันทึกว่าไม่มีข้อมูลใน Case' }).click();
-      await page.getByRole('button', { name: 'บันทึกข้อมูลที่ขาด' }).click();
-      assert.equal(await page.locator('main').getAttribute('data-decision-confirmed'), 'true');
-      await capture('missing-order');
+      const safety = page.locator('.activity-card select');
+      assert.equal(await safety.count(),2);
+      await safety.nth(0).selectOption({label:'หัวใจเต้นช้าและความดันโลหิตตก'});
+      await safety.nth(1).selectOption({label:'Monitor EKG และเฝ้าระวัง Phlebitis'});
+      await page.getByRole('button',{name:'บันทึกการเตรียมยา',exact:true}).click();
+      assert.equal(await page.locator('main').getAttribute('data-decision-confirmed'),'true');
+      await capture('amiodarone');
       await launch(case02, 'EMERGENCY_TRANSITION');
       await page.locator('.room-alert .supplied-emergency-art').waitFor();
       await capture('emergency');
@@ -96,7 +113,7 @@ try {
         await page.waitForTimeout(5500);
         assert.equal(await page.locator('main').getAttribute('data-mission'), 'EMERGENCY_TRANSITION', 'Pause must freeze transition');
       }
-      await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
+      await page.getByRole('button', { name: 'กลับไปเล่น', exact: true }).click();
       await page.locator('main[data-mission="ABC_ASSESSMENT"]').waitFor();
       assert.equal(await page.locator('.room-alert').count(), 0);
       assert(await page.locator('.hud-emergency').isVisible());
@@ -109,7 +126,7 @@ try {
       }
       await capture('ABC');
       assert.deepEqual(errors, []);
-      console.log(`PASS ${width}px: both quizzes, answer persistence/submission, readable order/inspection, missing order, emergency pause/transition and unobstructed ABC`);
+      console.log(`PASS ${width}px: both quizzes, answer persistence/submission, readable order/inspection, Amiodarone order, emergency pause/transition and unobstructed ABC`);
     } catch (error) {
       await capture('failure');
       throw error;

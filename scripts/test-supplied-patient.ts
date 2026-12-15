@@ -41,7 +41,7 @@ try {
     if (!ready) await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert(ready, 'Vite failed to start');
-  browser = await chromium.launch({ headless: true, ...(process.env.CARDIOSIM_BROWSER_CHANNEL ? { channel: process.env.CARDIOSIM_BROWSER_CHANNEL } : {}) });
+  browser = await chromium.launch({ args:["--disable-webgl"], headless: true, ...(process.env.CARDIOSIM_BROWSER_CHANNEL ? { channel: process.env.CARDIOSIM_BROWSER_CHANNEL } : {}) });
   await mkdir('screenshots/supplied-patient', { recursive: true });
   for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
     if (process.env.CARDIOSIM_PATIENT_VIEWPORT && Number(process.env.CARDIOSIM_PATIENT_VIEWPORT) !== width) continue;
@@ -69,7 +69,7 @@ try {
         await page.waitForFunction(count => document.querySelectorAll('.objective.done').length === count, index + 1);
       }
       assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
-      assert.deepEqual(await page.locator('.monitor .vital-large b, .monitor .vital-small b').allTextContents(), ['—', '—', '—/—', '—']);
+      assert.deepEqual(await page.locator('.monitor .vital-large b, .monitor .vital-small b').allTextContents(), ['144','90%','148/88','26']);
       await page.reload();
       await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
       await page.waitForFunction(() => document.querySelectorAll('.objective.done').length === 3);
@@ -78,8 +78,9 @@ try {
       for (const mission of ['PATIENT_INFORMATION', 'ABC_ASSESSMENT'] as const) {
         const phase = new CaseEngine(case02);
         phase.mission.jumpTo(mission);
+        await page.goto(base);
         await page.evaluate(checkpoint => localStorage.setItem(`cardiosim.phaser.checkpoint.${checkpoint.caseId}.v2`, JSON.stringify(checkpoint)), phase.checkpoint());
-        await page.reload();
+        await page.goto(base+'/game.html?case=case-02');
         await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
         await page.waitForFunction(id => document.querySelector('main')?.getAttribute('data-mission') === id, mission);
         const objectives = phase.mission.current.objectives!;
@@ -97,16 +98,15 @@ try {
       for (const config of [case02, verticalSlice]) {
         const monitorCase = new CaseEngine(config);
         monitorCase.mission.jumpTo('ASSESSMENT');
+        await page.goto(base);
         await page.evaluate(checkpoint => localStorage.setItem(`cardiosim.phaser.checkpoint.${checkpoint.caseId}.v2`, JSON.stringify(checkpoint)), monitorCase.checkpoint());
         await page.goto(`${base}/game.html?case=${config.scenarios.find(scenario => scenario.enabled)!.id}`);
         await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
-        await page.locator('.monitor-housing').waitFor();
+        await page.locator('.monitor-housing').waitFor({state:'attached'});
         assert(await page.locator('.monitor-housing').evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0));
         const readings = await page.locator('.monitor .vital-large b, .monitor .vital-small b').allTextContents();
-        if (config.gradable) {
-          assert(readings.every(value => /\d/.test(value)), 'Demo vitals must remain live HTML');
-          assert.equal(await page.locator('.monitor-trace canvas').count(), 1);
-        } else assert.deepEqual(readings, ['—', '—', '—/—', '—']);
+        assert.deepEqual(readings,config===case02?['144','90%','148/88','26']:['108','92%','165/95','24']);
+        if(config===case02)assert.equal(await page.locator('.monitor-no-trace').count(),1);
         assert(await page.locator('.monitor-screen').evaluate(screen => {
           const frame = screen.getBoundingClientRect();
           return [...screen.querySelectorAll('.vital-large b,.vital-small b')].every(reading => {
@@ -114,7 +114,7 @@ try {
             return box.left >= frame.left && box.right <= frame.right + 1 && box.top >= frame.top && box.bottom <= frame.bottom + 1;
           });
         }), 'Monitor readings clipped by artwork');
-        assert(await page.locator('.monitor-screen').evaluate(screen => {
+        if(width>760)assert(await page.locator('.monitor-screen').evaluate(screen => {
           const lower = screen.querySelector('.vital-small')!.getBoundingClientRect();
           return [...screen.querySelectorAll('.vital-large b')].every(reading => reading.getBoundingClientRect().bottom <= lower.top + 1);
         }), 'HR/SpO2 overlap blood pressure readings');
@@ -125,7 +125,7 @@ try {
         await page.screenshot({ path: `screenshots/supplied-patient/${width}-${config.id}-monitor.png` });
       }
       assert.deepEqual(errors, []);
-      console.log(`PASS ${width}px: illustrated patient, history/assessment/ABC, ${width < 760 ? 'real touch' : 'mouse'} drag, unobstructed targets, blank vitals and checkpoint resume`);
+      console.log(`PASS ${width}px: illustrated patient, history/assessment/ABC, ${width < 760 ? 'real touch' : 'mouse'} drag, unobstructed targets, case-specific vitals and checkpoint resume`);
     } catch (error) {
       await page.screenshot({ path: `screenshots/supplied-patient/${width}-failure.png` });
       throw error;

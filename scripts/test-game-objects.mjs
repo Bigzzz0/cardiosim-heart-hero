@@ -6,7 +6,7 @@ import {verticalSlice} from '../src/game/cases/verticalSlice.ts';
 import {performWorkbenchStep} from './workbench-browser-helpers.mjs';
 const port=4185;
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'ignore'});
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({args:['--disable-webgl'],headless:true});
 try{
  for(let i=0;i<40;i++){try{if((await fetch(`http://127.0.0.1:${port}`)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  for(const [width,height] of [[1440,900],[1280,720],[1024,768],[390,844]]){
