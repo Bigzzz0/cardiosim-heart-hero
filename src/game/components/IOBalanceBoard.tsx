@@ -54,13 +54,14 @@ interface IOBalanceBoardProps {
 
 export function IOBalanceBoard({ activity, decision, decisions, placements, selectedItemId, responses, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartItemDrag, onSelectItem, onPlaceItem }: IOBalanceBoardProps) {
   if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing}/>;
-  const sumZoneMl = (zoneId: string) => (activity.items ?? []).reduce((total, item) => {
-    if (placements[item.id] !== zoneId) return total;
+  const sumZoneMl = (zoneId?: string) => (activity.items ?? []).reduce((total, item) => {
+    if (zoneId && placements[item.id] !== zoneId) return total;
     const match = item.label.replace(/,/g,'').match(/(\d+)\s*mL/i);
     return total + (match ? Number(match[1]) : 0);
   }, 0);
   const intake = sumZoneMl('intake'), output = sumZoneMl('output');
-  const capacity = Math.max(1,intake+output);
+  // Keep a fixed scale while sorting. Adding to one glass must not drain the other.
+  const capacity = Math.max(1,sumZoneMl());
   const net = intake-output;
   return <section className="activity-card io-balance-board">
     <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
@@ -82,12 +83,12 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
           <i style={{height:((zone.id==='intake'?intake:output)/capacity)*100+'%'}}/>
         </span>
         <span className="io-zone-heading"><b>{zone.label}</b><MoveRight size={15}/></span>
-        {zoneItems.length ? <span className="io-zone-items">{zoneItems.map(item => <i key={item.id}>{item.label}</i>)}</span> : <small>วางรายการที่นี่</small>}
+        {zoneItems.length ? <span className="io-zone-items">{zoneItems.map(item => <i key={item.id} className="placed-slip">{item.label}</i>)}</span> : <small>วางรายการที่นี่</small>}
       </button>;
     })}</div>
     {confirmed && <section className="fluid-check" role="status">
       <b>เทียบปริมาณจากรายการที่จัด</b>
-      <div className="fluid-share" aria-hidden="true"><i style={{width:intake/capacity*100+'%'}}/></div>
+      <div className="fluid-share" aria-hidden="true"><i style={{width:intake/Math.max(1,intake+output)*100+'%'}}/></div>
       <p>เข้า {intake.toLocaleString('en-US')} − ออก {output.toLocaleString('en-US')} = {net>0?'+':''}{net.toLocaleString('en-US')} mL</p>
       {activity.fields?.some(f=>f.id==='balance-total' && f.assessmentMode==='record-only') &&
        <small>ยอดที่คำนวณจากรายการต่างจากเฉลยในเอกสาร ช่องยอดสุทธิจึงใช้ฝึกเท่านั้น</small>}

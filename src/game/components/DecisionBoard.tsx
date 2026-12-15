@@ -79,7 +79,7 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
 
       return <div className="answer-slot-wrap" key={slot.id}><button type="button" onClick={()=>setActiveSlot(slot.id)} aria-pressed={activeSlot===slot.id} aria-label={`เลือกช่อง ${slot.label} เพื่อแก้คำตอบ`} disabled={confirmed} className={`answer-slot ${option ? 'filled' : ''} ${confirmed ? 'locked' : ''}`} data-answer-slot={slot.id}>
         <span><i className="slot-number">{String(index+1).padStart(2, '0')}</i>{slot.label}</span>
-        {option ? <b key={option.id}>{!textOnly && <CareArt id={option.id}/>}{option.label}</b> : <small>{textOnly ? 'วางการ์ดที่นี่' : '＋ วางบัตรที่นี่'}</small>}
+        {option ? <b className="placed-slip" key={option.id}>{!textOnly && <CareArt id={option.id}/>}{option.label}</b> : <small>{textOnly ? 'วางการ์ดที่นี่' : '＋ วางบัตรที่นี่'}</small>}
       </button>{option && !confirmed && <button type="button" className="answer-remove" onClick={()=>onRemoveSlot(slot.id)} aria-label={`นำบัตรออกจาก ${slot.label}`}><X size={16}/></button>}</div>;
     })}</div>
     <div className="answer-options">{decision.options.map(option => {

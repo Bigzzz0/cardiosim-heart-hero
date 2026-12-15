@@ -25,7 +25,7 @@
 @media(prefers-reduced-motion:no-preference){
  .ward-check {animation:ward-success 1.1s ease-out both}
  .ox-light {animation:ward-flash .55s alternate infinite}
- .storybook-game .toolbar [data-tool-id][aria-pressed=false] .tool-art {animation:ward-drop .28s ease-out}
+ .storybook-game .toolbar [data-tool-id][aria-pressed=true] .tool-art {animation:tool-ready .32s ease-out}
 }
 @keyframes ward-drop {0%{translate:0 -6px}70%{translate:0 2px}100%{translate:0 0}}
 @keyframes ward-flash {to{opacity:.3}}
@@ -89,7 +89,7 @@
  .storybook-game .surface-content .matching-board .answer-card .answer-card-copy {display:contents!important}
 }
 @media(prefers-reduced-motion:no-preference){
- .answer-slot.filled b,.file-stamp {animation:ward-stamp .26s cubic-bezier(.2,1.45,.35,1)}
+ .file-stamp {animation:ward-stamp .26s cubic-bezier(.2,1.45,.35,1)}
  .storybook-game .answer-card:hover:not(:disabled) {translate:0 -2px}
 }
 @keyframes ward-stamp {from{scale:1.14;opacity:.35;rotate:-3deg}}
@@ -219,7 +219,9 @@
  .storybook-game .mission-panel:not(.mode-field)>.mission-actions button {padding:3px 5px!important;gap:2px!important;white-space:nowrap}
  .storybook-game .mission-panel:not(.mode-field)>.full-primary {min-width:0;max-width:100%;padding:3px 6px!important;line-height:1.25}
 }
-.storybook-game:has(main[data-game-paused="true"]) :is(.room-stage,.nurse2-stage-host,.mission-panel,.toolbar,.game-hud,.ecg-mobile-procedure) :is(*, *::before, *::after) {animation-play-state:paused!important}
+.storybook-game:has(main[data-game-paused="true"]) :is(main,.game-hud,.interview-sheet,.vn-patient) {
+  &, & *, &::before, &::after, & *::before, & *::after {animation-play-state:paused!important}
+}
 @media(prefers-reduced-motion:reduce) {
  .storybook-game *, .storybook-game *:before, .storybook-game *:after {animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}
 }
@@ -259,3 +261,41 @@
  .storybook-game .nurse2-vn-bubble,.storybook-game .vn-patient .speaker {animation:voice-in .28s ease-out}
 }
 @keyframes voice-in {from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+
+/* Animate artwork and labels inside stationary hit areas. */
+@keyframes tool-ready {from{rotate:-9deg}60%{rotate:4deg}to{rotate:0deg}}
+@keyframes log-entry {from{opacity:.3;translate:0 -8px;scale:.94}75%{translate:0 1px}to{opacity:1;translate:0;scale:1}}
+@keyframes skill-earned {from{scale:.72}55%{scale:1.18}to{scale:1}}
+@keyframes lay-wire {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes read-level {from{scale:0 1}to{scale:1 1}}
+@keyframes record-card {from{opacity:.15;translate:14px -4px;rotate:-3deg;scale:.88}68%{translate:-2px 0;rotate:1deg}to{opacity:1;translate:0 0;rotate:0deg;scale:1}}
+@keyframes check-step {from{box-shadow:inset 0 0 0 3px #62c6ff}to{box-shadow:inset 0 0 0 0 #62c6ff00}}
+@keyframes settling-water {0%{rotate:-12deg}30%{rotate:9deg}65%{rotate:-4deg}100%{rotate:0deg}}
+@media(prefers-reduced-motion:no-preference) {
+  .storybook-game .hud-objective,.storybook-game .medication-step.current .step-copy,
+  .storybook-game .station-check-fields .station-subhead,.storybook-game .order-document-body,
+  .storybook-game .interview-sheet header,.storybook-game .care-outcome .vn-coach,
+  .storybook-game .action-brief .action-tool-icon,.storybook-game .pending-progress-pill {animation:log-entry .26s ease-out}
+  .storybook-game .hud-steps .current,.storybook-game .ward-route .done svg+svg,
+  .storybook-game .hud-streak-pill b,.storybook-game .abc-path i.passed,
+  .storybook-game .med-quest-node.is-current,.storybook-game .equipment-ready svg,
+  .storybook-game .decision-option.chosen .choice-dot {animation:skill-earned .38s ease-out}
+  .storybook-game .placed-slip {animation:record-card .29s ease-out;transform-origin:center}
+  .storybook-game .io-zone .placed-slip {animation-name:log-entry}
+  .storybook-game .answer-card .care-art,.storybook-game .io-token-art {transition:scale .18s ease-out,rotate .18s ease-out}
+  .storybook-game .answer-card:active .care-art,.storybook-game .io-item-token.selected .io-token-art {scale:1.12;rotate:-6deg}
+  .storybook-game .answer-slot.filled,.storybook-game .medication-step.complete,
+  .storybook-game .interview-choices [aria-pressed=true] {animation:check-step .48s ease-out}
+  .storybook-game .io-zone:has(.placed-slip) .ward-glass i:before {
+    content:"";position:absolute;inset:-1px -5px auto;height:5px;background:inherit;border-radius:50%;
+    animation:settling-water .55s ease-out;
+  }
+  .storybook-game .fluid-share i {transform-origin:left;animation:read-level .62s cubic-bezier(.2,.7,.2,1)}
+  .storybook-game .ecg-connection-wires path {stroke-dasharray:1 1;animation:lay-wire .26s ease-out}
+  .storybook-game .ecg-mobile-lead img {transition:scale .17s, rotate .17s}
+  .storybook-game .ecg-mobile-lead.selected img {scale:1.08;rotate:-9deg}
+  .storybook-game .rhythm-review,.storybook-game .vital-comparison {animation:voice-in .3s ease-out}
+  .storybook-game .result-pillar:nth-child(2) i {animation-delay:.53s}
+  .storybook-game .result-pillar:nth-child(3) i {animation-delay:.66s}
+  .storybook-game .result-pillar:nth-child(4) i {animation-delay:.79s}
+}

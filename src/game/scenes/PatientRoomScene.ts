@@ -179,7 +179,7 @@ export class PatientRoomScene extends Phaser.Scene {
       if (event.interaction && event.interaction.phase !== 'started' && event.interaction.toolId && event.interaction.point) this.returnTool(event.interaction.toolId,event.interaction.point);
       if (event.type === 'TOOL_DRAG_CANCELLED' && this.toolGhost?.visible) this.returnTool(event.detail,{x:this.toolGhost.x,y:this.toolGhost.y});
       if (event.type === 'MISSION_CHANGED') this.syncMissionView();
-      if (['ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type==='WRONG_ACTION');
+      if (['ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
     });
     const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.reduceMotion = motionPreference?.matches ?? false;
@@ -829,7 +829,9 @@ export class PatientRoomScene extends Phaser.Scene {
       const target=this.engine.ecg.targets.find(t=>t.id===this.engine.ecg.placements[lead.id]);
       this.tweens.killTweensOf(object);
       const x=target?.x??tray.x+index*tray.spacing,y=target?.y??tray.y;
-      if(animate&&!this.reduceMotion)this.tweens.add({targets:object,x,y,duration:240,ease:'Back.Out'});else object.setPosition(x,y);
+      if (animate && !this.reduceMotion && (object.x !== x || object.y !== y)) {
+        this.tweens.add({targets:object, x, y, duration:180, ease:'Cubic.Out'});
+      } else object.setPosition(x,y);
       if(this.engine.ecg.validated.has(lead.id))object.disableInteractive();
     });
   }
@@ -1032,12 +1034,20 @@ export class PatientRoomScene extends Phaser.Scene {
       const offset = pending ? visual?.contactOffset : visual?.heldOffset;
       const lift = pending ? 0 : 5;
       const anchor = pending ? visual?.contactAnchor : visual?.heldAnchor;
-      const puff = pending && visual?.contactEffect === 'pressure' && !this.reduceMotion ? 1 + Math.sin(time / 100) * .035 : 1;
+      const effect = visual?.contactEffect;
+      const age = pending ? pending.total - pending.remaining : 0;
+      const progress = !pending || this.reduceMotion ? 1 : Math.min(1, age / Math.max(1, pending.total));
+      const settle = this.reduceMotion ? 0 : Math.max(0, 1 - age / 165) ** 2;
+      const scan = Math.sin(progress * Math.PI * 2) * Math.sin(progress * Math.PI);
+      const pressure = effect === 'pressure' ? Math.sin(progress * Math.PI) * .09 : 0;
+      const puff = 1 + pressure - .13 * settle;
+      const tilt = effect === 'listen' ? scan * 8 : effect === 'sensor' ? -settle * 12 : 0;
+      const sweep = effect === 'inspect' ? scan * 5 : 0;
       this.toolGhost?.setTexture(texture).setOrigin(anchor?.x ?? .5,anchor?.y ?? .5)
         .setDisplaySize((size?.x ?? 72) * puff, (size?.y ?? 72) * puff)
         .setAlpha(pending ? 1 : .94)
-        .setPosition(toolPoint.x + (offset?.x ?? 11), toolPoint.y + (offset?.y ?? -17) - lift)
-        .setAngle(pending ? visual?.contactAngle ?? 0 : this.engine.tools.dragging ? Phaser.Math.Clamp(pointer.velocity.x / 18, -9, 9) : 0)
+        .setPosition(toolPoint.x + (offset?.x ?? 11) + sweep, toolPoint.y + (offset?.y ?? -17) - lift - 12 * settle)
+        .setAngle(pending ? (visual?.contactAngle ?? 0) + tilt : this.engine.tools.dragging ? Phaser.Math.Clamp(pointer.velocity.x / 18, -9, 9) : 0)
         .setVisible(true);
       this.toolGhostLabel?.setVisible(false);
     } else {
