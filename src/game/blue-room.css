@@ -11,10 +11,10 @@
 .storybook-game .toolbar.tutorial-active .tutorial-tool { width:116px !important; flex:0 0 116px !important }
 .storybook-game .toolbar.tutorial-active .tutorial-tool .tool-pad { width:100% !important }
 @media(max-width:760px) {
- .storybook-game:has(.presentation-field) .game-hud .hud-clock {display:none !important}
- .storybook-game:has(.presentation-field) .game-hud .hud-utilities {top:20px !important;right:8px !important;gap:4px !important}
- .storybook-game:has(.presentation-field) .game-hud .volume {display:none !important}
- .storybook-game:has(.presentation-field) .game-hud .header-center {width:calc(100vw - 112px) !important;max-width:none !important;left:8px !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-clock {display:none !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-utilities {top:20px !important;right:8px !important;gap:4px !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .volume {display:none !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .header-center {width:calc(100vw - 112px) !important;max-width:none !important;left:8px !important}
  .storybook-game .presentation-field .monitor:not(.is-extended) {
   top:80px !important; left:10px !important; width:min(395px,calc(100vw - 20px)) !important;height:62px !important;
   background:linear-gradient(white,#dce7ef);border:2px solid #5d626b;box-shadow:inset 0 0 0 3px #d7d9df,inset 0 0 0 5px #eff6fc,2px 4px 0 #41546336;border-radius:17px;
@@ -48,12 +48,12 @@
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .touch-tip {display:block !important}
 }
 @media(max-width:760px) {
- .storybook-game:has(.presentation-field) .game-hud .header-center {left:0 !important;flex:0 0 calc(100% - 98px) !important}
- .storybook-game:has(.presentation-field) .game-hud .hud-utilities {right:0 !important;top:8px !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .header-center {left:0 !important;flex:0 0 calc(100% - 98px) !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-utilities {right:0 !important;top:8px !important}
 }
 @media(max-width:360px) {
- .storybook-game:has(.presentation-field) .game-hud .header-center {grid-template-columns:0 minmax(0,1fr) auto !important;padding-inline:14px !important}
- .storybook-game:has(.presentation-field) .hud-avatar-badge {visibility:hidden}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .header-center {grid-template-columns:0 minmax(0,1fr) auto !important;padding-inline:14px !important}
+ .storybook-game:has(.presentation-field, .mode-result) .hud-avatar-badge {visibility:hidden}
 }
 
 .storybook-game .drag-onboarding-path,
@@ -166,4 +166,19 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
     line-height:1.4;
   }
   .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-card,.answer-slot) :is(svg,.drag-grip,.answer-prop-badge) {display:none !important}
+}
+
+@media(max-width:760px) {
+  .storybook-game:has(.presentation-field) .game-hud.is-emergency .hud-emergency {
+    position: fixed !important;
+    inset: 147px auto auto 10px !important;
+    transform: none !important;
+    pointer-events: none;
+  }
+  .storybook-game .mission-panel.mode-result {
+    top: calc(50% + 34px) !important;
+    max-height: calc(100dvh - 84px) !important;
+  }
+  .storybook-game .mode-result .result-card { max-height: calc(100dvh - 116px); }
+  .storybook-game .mode-result .result-actions { gap: 6px; }
 }
