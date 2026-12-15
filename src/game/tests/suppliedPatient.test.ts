@@ -25,6 +25,7 @@ test('supplied patient targets are distinct, reachable and preserve ungraded Cas
   game.selectTool('interview');
   game.useAt(case02.hotspots.find(target => target.id === 'head')!);
   game.update(1000);
+  for(const n of [1,2,4,6,7])game.askPatient('ask-'+n);
   game.next();
   for (const [tool, id] of [['stethoscope', 'chest'], ['bp', 'arm'], ['spo2', 'finger']]) {
     game.selectTool(tool);

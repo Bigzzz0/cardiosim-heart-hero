@@ -71,11 +71,13 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   assert.equal(game.score.data.mistakeCount, 1, 'wrong locations teach and allow retry');
   game.interact('head'); game.update(750);
   assert.equal(game.chart[0]?.id, 'history');
+  assert.equal(game.next(),false,'Head contact alone must not bypass patient dialogue');
+  for(const n of [1,3,5,6,7])game.askPatient('ask-'+n);
   game.next(); assert.equal(game.mission.current.id, 'ASSESSMENT');
   for (const [tool, target, duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950]] as const) {
     game.selectTool(tool); game.interact(target); game.update(duration);
   }
-  assert.equal(game.chart.length, 4);
+  assert.equal(game.chart.length, 9);
   game.next(); assert.equal(game.mission.current.id, 'DIAGNOSIS');
   for (const name of ['DIAGNOSIS','NURSING_INTERVENTION']) {
     assert.equal(game.mission.current.id,name);
@@ -178,7 +180,9 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   const parsed = parseCheckpoint(serialized, verticalSlice);
   assert.equal(parsed?.mission,'CASE_SUMMARY');
   const resumed = new CaseEngine(verticalSlice); resumed.restore(parsed!);
-  assert.equal(resumed.chart.length,14);
+  assert.equal(resumed.chart.length,19);
+  assert.equal(resumed.practiceAnswers.length,2);
+  assert.match(resumed.practiceAnswers[1],/-1500/);
   assert.equal(resumed.ecg.placed.size,6);
   assert.equal(resumed.score.data.mistakeCount,game.score.data.mistakeCount);
 });
@@ -192,6 +196,7 @@ test('Case 2 uses source-documented admission and assessment vitals and scores m
   assert.equal(case02.monitorTraces, undefined);
   game.next(); game.selectTool('interview'); game.interact('head'); game.update(750);
   assert.match(game.chart[0]?.text ?? '', /ชายอายุ 68 ปี/);
+  for(const n of [1,2,4,6,7])game.askPatient('ask-'+n);
   game.next();
   assert.deepEqual(game.vitals.current, { hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90 });
   for (const [tool,target,duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950]] as const) { game.selectTool(tool); game.interact(target); game.update(duration); }
@@ -212,7 +217,9 @@ test('Case 2 uses source-documented admission and assessment vitals and scores m
 test('Case 2 completes sourced activities with scenario-specific emergency vitals', () => {
   const game = new CaseEngine(case02);
   const clinicalScore = game.score.total;
-  game.next(); game.selectTool('interview'); game.interact('head'); game.update(750); game.next();
+  game.next(); game.selectTool('interview'); game.interact('head'); game.update(750);
+  for(const n of [1,2,4,6,7])game.askPatient('ask-'+n);
+  game.next();
   for (const [tool,target,duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950]] as const) { game.selectTool(tool); game.interact(target); game.update(duration); }
   game.next();
   for (const [rank,id] of ['output','gas','fluid','electrolyte'].entries()) {
@@ -255,6 +262,7 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   assert.equal(game.score.total,clinicalScore,'correct answers preserve all points');
   assert.equal(game.score.data.mistakeCount,0,'ungraded emergency choices do not count as mistakes');
   assert.ok(game.chart.some(entry=>entry.id==='history'));
+  assert.equal(game.practiceAnswers.length,4);
   assert.ok(game.chart.some(entry=>entry.id==='ecg-read'));
 });
 

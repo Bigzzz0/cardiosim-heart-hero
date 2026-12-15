@@ -24,6 +24,7 @@ export interface StudentProfile {
 }
 
 export interface GameResult {
+  practiceAnswers?: string[];
   caseId: string;
   completedAt: string;
   durationMs: number;

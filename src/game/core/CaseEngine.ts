@@ -27,6 +27,7 @@ export class CaseEngine {
   readonly hints = new HintSystem();
   readonly monitor = new MonitorSystem();
   chart: ChartEntry[] = [];
+  practiceAnswers: string[] = [];
   responses: Record<string, string> = {};
   activitySteps: string[] = [];
   activityPlacements: Record<string, string> = {};
@@ -67,6 +68,10 @@ export class CaseEngine {
   get canContinue() {
     if (this.paused || this.interaction.pending) return false;
     const current = this.mission.current;
+    if (current.id === 'PATIENT_INFORMATION') {
+      return this.mission.interactionComplete() && this.config.findings.every(question =>
+        question.interview !== 'relevant' || this.chart.some(entry => entry.id === question.id));
+    }
     if (current.kind === 'interaction') return this.mission.interactionComplete();
     if (current.kind === 'placement') return this.ecg.complete || this.ecg.placed.size===this.ecg.targets.length;
     if (current.kind === 'decision') {
@@ -85,7 +90,20 @@ export class CaseEngine {
     if (!this.canContinue) return false;
     if (this.mission.current.kind === 'decision') {
       if (!this.mission.decisionConfirmed) return this.mission.current.activity?.allowMissingDataAcknowledgement || this.mission.current.activity?.kind === 'medication' || this.mission.current.activity?.kind === 'text-response' ? this.confirmActivity() : this.confirmDecision();
-      if (this.mission.current.chartFinding) this.record(this.mission.current.chartFinding);
+      const { chartFinding, activity, decision, gradable } = this.mission.current;
+      if (chartFinding) this.record(chartFinding);
+      for (const field of activity?.fields ?? []) {
+        if (field.assessmentMode === 'record-only' || activity?.gradable === false) {
+          this.practiceAnswers.push(field.label + ' · ' + this.responses[field.id]);
+        }
+      }
+      if (gradable === false && decision?.slots) {
+        for (const slot of decision.slots) {
+          const selected = this.mission.decisions.find(value => value.startsWith(slot.id + '::'))?.split('::')[1];
+          const choice = decision.options.find(option => option.id === selected);
+          if (choice) this.practiceAnswers.push(slot.label + ' · ' + choice.label);
+        }
+      }
     }
     if (this.mission.current.kind === 'placement') {
       if (!this.ecg.complete) return this.confirmECG();
@@ -411,7 +429,7 @@ export class CaseEngine {
     if (this.uiElapsed > 80) { this.uiElapsed = 0; this.refresh(); }
   }
   checkpoint(): Checkpoint {
-    return { version: this.config.version, caseId: this.config.id, mission: this.mission.current.id, completed: [...this.mission.completed], chart: this.chart, leads: [...this.ecg.placed], leadPlacements:{...this.ecg.placements},ecgConfirmed:this.ecg.confirmed,ecgValidated:[...this.ecg.validated], score: { ...this.score.data }, elapsed: this.elapsed, phaseElapsed: this.mission.phaseElapsed, emergencyElapsed: this.emergency.elapsed, vitals: { ...this.vitals.current }, decisions: this.mission.decisions, decisionConfirmed: this.mission.decisionConfirmed, responses: { ...this.responses }, activitySteps: [...this.activitySteps], activityPlacements: { ...this.activityPlacements }, activityStepProgress: Object.fromEntries(Object.entries(this.activityStepProgress).map(([id,value])=>[id,{...value,actions:{...value.actions}}])) };
+    return { version: this.config.version, caseId: this.config.id, mission: this.mission.current.id, completed: [...this.mission.completed], chart: this.chart, practiceAnswers: [...this.practiceAnswers], leads: [...this.ecg.placed], leadPlacements:{...this.ecg.placements},ecgConfirmed:this.ecg.confirmed,ecgValidated:[...this.ecg.validated], score: { ...this.score.data }, elapsed: this.elapsed, phaseElapsed: this.mission.phaseElapsed, emergencyElapsed: this.emergency.elapsed, vitals: { ...this.vitals.current }, decisions: this.mission.decisions, decisionConfirmed: this.mission.decisionConfirmed, responses: { ...this.responses }, activitySteps: [...this.activitySteps], activityPlacements: { ...this.activityPlacements }, activityStepProgress: Object.fromEntries(Object.entries(this.activityStepProgress).map(([id,value])=>[id,{...value,actions:{...value.actions}}])) };
   }
   restore(checkpoint: Checkpoint) {
     const index = this.config.missions.findIndex(mission => mission.id === checkpoint.mission);
@@ -431,6 +449,7 @@ export class CaseEngine {
       || (activeActivity.steps?.length && checkpoint.activitySteps.length === 0 && Object.keys(checkpoint.responses).length > 0)
     ));
     this.mission.index = index; this.mission.completed = new Set(checkpoint.completed); this.mission.decisions = resetIncompatibleDecision ? [] : checkpoint.decisions; this.mission.decisionConfirmed = resetIncompatibleDecision ? false : checkpoint.decisionConfirmed; this.mission.phaseElapsed = checkpoint.phaseElapsed; this.responses = resetIncompatibleActivity ? {} : { ...checkpoint.responses }; this.activitySteps = resetIncompatibleActivity ? [] : [...checkpoint.activitySteps]; this.activityPlacements = resetIncompatibleActivity ? {} : { ...checkpoint.activityPlacements }; this.activityStepProgress = resetIncompatibleActivity ? {} : Object.fromEntries(Object.entries(checkpoint.activityStepProgress).filter(([id,progress]) => {const kind=activeActivity?.steps?.find(step=>step.id===id)?.interaction?.kind;return kind==='syringe-withdrawal'||progress.layoutVersion===1;}).map(([id,progress])=>[id,{...progress,actions:{...progress.actions}}]));
+    this.practiceAnswers = [...(checkpoint.practiceAnswers ?? [])];
     this.chart = checkpoint.chart; this.ecg.placed = new Set(checkpoint.leads);
     this.ecg.placements={...(checkpoint.leadPlacements??Object.fromEntries(checkpoint.leads.map(id=>[id,id])))};
     this.ecg.confirmed=checkpoint.ecgConfirmed??checkpoint.leads.length===this.ecg.targets.length;

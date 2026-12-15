@@ -528,7 +528,7 @@ function App() {
       attempts: app.score.data.attempts,
       mistakes: app.score.data.mistakeCount,
       hints: app.score.data.hintCount,
-      findings: app.chart.map(entry => entry.id),
+      findings: app.chart.map(entry => entry.id), practiceAnswers: [...app.practiceAnswers],
       clinicalStatus: activeCase.clinicalStatus,
       demoScore: activeCase.gradable ? app.score.total : null,
       scoreStatus: activeCase.gradable ? 'demo' : 'unscored',

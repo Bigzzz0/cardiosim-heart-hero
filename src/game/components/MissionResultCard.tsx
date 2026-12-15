@@ -16,6 +16,7 @@ type MissionResultCardProps = {
   timeLabel: string;
   attempts: number;
   review: string[];
+  practiceAnswers: string[];
   mistakes: number;
   hints: number;
   onRestart: () => void;
@@ -91,6 +92,10 @@ export function MissionResultCard(props: MissionResultCardProps) {
       <div className="result-metrics compact"><div><span>ครั้งที่ลอง</span><b>{attempts}</b></div><div><span>ครั้งที่ผิด</span><b>{mistakes}</b></div><div><span>คำใบ้</span><b>{hints}</b></div></div>
       <div className="result-vitals"><span>HR <b>{formatVital(vitals.hr)}</b></span><span>BP <b>{formatVital(vitals.bpSystolic)}/{formatVital(vitals.bpDiastolic)}</b></span><span>RR <b>{formatVital(vitals.rr)}</b></span><span>SpO₂ <b>{formatVital(vitals.spo2,'%')}</b></span></div>
       <div className="result-case-data"><span><Radio size={14}/> ECG: {findings.some(entry => entry.id === 'ecg') ? 'ติด V1–V6 แล้ว · คลื่นยังไม่รับรอง' : 'ยังไม่มีข้อมูล'}</span><span><HeartPulse size={14}/> สถานะในเดโม: {patientCondition}</span></div>
+      {props.practiceAnswers.length > 0 && <section className="review-list">
+        <b>คำตอบที่บันทึกเพื่อฝึก · ไม่คิดคะแนน</b>
+        {props.practiceAnswers.map((answer,index) => <p key={index}>{answer}</p>)}
+      </section>}
       <div className="result-findings">{findings.map(entry => <article key={entry.id}><b>{entry.title}</b><p>{entry.captureVitals && entry.vitals ? `HR ${formatVital(entry.vitals.hr)} · BP ${formatVital(entry.vitals.bpSystolic)}/${formatVital(entry.vitals.bpDiastolic)} · RR ${formatVital(entry.vitals.rr)} · SpO₂ ${formatVital(entry.vitals.spo2,'%')}` : entry.text}</p></article>)}</div>
     </details>
     <small className="result-clinical-status">{clinicalStatus}</small>

@@ -90,6 +90,8 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     const savedVitals = updated || (Object.values(data.vitals).every(value => value === null)) ? sourceVitals : data.vitals;
     const resetLegacyRhythm = updated && active.kind === 'decision';
     if (resetLegacyRhythm) { activitySteps = []; activityPlacements = {}; activityStepProgress = {}; }
+    if (data.practiceAnswers !== undefined && (!strings(data.practiceAnswers) ||
+        data.practiceAnswers.length > 20 || data.practiceAnswers.some(item => item.length > 512))) return null;
     return { ...data, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as Checkpoint;
   } catch { return null; }
 }

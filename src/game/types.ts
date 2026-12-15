@@ -135,6 +135,7 @@ export interface InteractionPreview {
 }
 export interface GameEvent { type: string; at: number; detail: string; interaction?: InteractionEventData }
 export interface Checkpoint {
+  practiceAnswers?: string[];
   restartNotice?: 'ecg-placement' | 'activity-step';
   version: number; caseId: string; mission: MissionState; completed: string[]; chart: ChartEntry[];
   leadPlacements?: Record<string,string>; ecgConfirmed?: boolean; ecgValidated?: string[];
