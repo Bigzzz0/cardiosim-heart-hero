@@ -10,6 +10,8 @@ RAW = ROOT / 'art/medical-illustration/raw'
 def source_for(path):
     name = path.name
     relative = path.relative_to(ROOT / 'public').as_posix()
+    if relative.startswith('assets/exam/'):
+        return ROOT / 'เนื้อหาsimulation/course/quiz-final.docx', 'medical-illustration'
     if relative.startswith('assets/bedside-media/'):
         original = path.stem + '.mov' if path.stem in {'af', 'nsr', 'st', 'vt'} else name
         return ROOT / 'เนื้อหาsimulation/bedside-media' / original, 'medical-illustration'

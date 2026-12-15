@@ -1720,5 +1720,40 @@
     "source": "เนื้อหาsimulation/bedside-media/vt.mov",
     "sourceSha256": "906f5f35470bc2e1290257f292ffd8dec8323d1ae0c50329473809d70ebf94d4",
     "provider": "supplied-media"
+  },
+  {
+    "file": "/assets/exam/rId10.jpg",
+    "sha256": "945c908d0388b90e93811555b0cd26d07004d78648a4fa3fe58ee84f7d2d8281",
+    "source": "เนื้อหาsimulation/course/quiz-final.docx",
+    "sourceSha256": "c9b68c8c8bd1bea168cf5eb1fcf20fe81ceb4ea9fe464b567aa7dd868d4359cf",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/exam/rId11.jpg",
+    "sha256": "2003898329fde1f70092f2fe6b6034df680bfccabf8c9fa81021f99acd51f5be",
+    "source": "เนื้อหาsimulation/course/quiz-final.docx",
+    "sourceSha256": "c9b68c8c8bd1bea168cf5eb1fcf20fe81ceb4ea9fe464b567aa7dd868d4359cf",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/exam/rId12.jpg",
+    "sha256": "19b1123b6cc3ba73a629213e46f6e7fad32b1bf9cd5e7ad11fc72eb1dd2e26d5",
+    "source": "เนื้อหาsimulation/course/quiz-final.docx",
+    "sourceSha256": "c9b68c8c8bd1bea168cf5eb1fcf20fe81ceb4ea9fe464b567aa7dd868d4359cf",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/exam/rId8.jpg",
+    "sha256": "7f5b929e38bf3612e3040a0d01f9dd9d92e544219ea331eb94e0003e1bf4dba7",
+    "source": "เนื้อหาsimulation/course/quiz-final.docx",
+    "sourceSha256": "c9b68c8c8bd1bea168cf5eb1fcf20fe81ceb4ea9fe464b567aa7dd868d4359cf",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/exam/rId9.jpg",
+    "sha256": "d9e53150112a0b4834db8b2eb66bddb04364c765d65b88edfebccdfeaa3924ca",
+    "source": "เนื้อหาsimulation/course/quiz-final.docx",
+    "sourceSha256": "c9b68c8c8bd1bea168cf5eb1fcf20fe81ceb4ea9fe464b567aa7dd868d4359cf",
+    "provider": "medical-illustration"
   }
 ]
