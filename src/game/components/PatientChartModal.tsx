@@ -1,3 +1,4 @@
+import { ChartHudArt } from './ChartHudArt';
 import React from 'react';
 import {
   Activity,
@@ -70,7 +71,7 @@ export function PatientChartModal({
       <section className="chart-modal" role="dialog" aria-modal="true" aria-labelledby="chart-title">
         <div className="chart-header">
           <span>
-            <ClipboardList size={19} /> PATIENT CHART
+            <ChartHudArt kind="folder" /> PATIENT CHART
           </span>
           <span className="chart-discovery-pill">
             ค้นพบแล้ว <b>{discoveredCount}</b>/{CHART_SECTIONS.length} หมวด

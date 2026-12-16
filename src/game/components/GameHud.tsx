@@ -1,7 +1,8 @@
+import { ChartHudArt } from './ChartHudArt';
 import { EmergencyArt } from './EmergencyArt';
 import { PatientBadge } from './PatientBadge';
 import React from 'react';
-import { Activity, AlertTriangle, Bug, ClipboardCheck, Clock3, Expand, Flame, Check, Pill, Stethoscope, HeartPulse, Pause, Play, Star, Volume2, VolumeX } from 'lucide-react';
+import { Activity, Bug, ClipboardCheck, Expand, Flame, Check, Pill, Stethoscope, HeartPulse, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import type { MissionDefinition, PatientState } from '../types';
 
 type GameHudProps = {
@@ -76,7 +77,7 @@ export function GameHud(props: GameHudProps) {
         </div>
         <span className="hud-avatar-heart"><HeartPulse size={10} /></span>
       </div>
-      <h1 key={`title-${missionIndex}`} className="hud-objective">{missions[missionIndex]?.title.replace(/\n/g, " ")}</h1>
+      <h1 key={`title-${missionIndex}`} className="hud-objective"><ChartHudArt kind="mission"/>{missions[missionIndex]?.title.replace(/\n/g, " ")}</h1>
       <span className="live-dot"/>
       <span className="hud-case">PATIENT CARE</span>
       <i/>
@@ -117,12 +118,12 @@ export function GameHud(props: GameHudProps) {
           })}
         </span>
         <span className={`hud-condition-pill ${conditionMeta.className}`} title="สถานะสัญญาณชีพผู้ป่วย">
-          {patientCondition === 'stable' ? <HeartPulse size={13}/> : <AlertTriangle size={13}/>}<span>{conditionMeta.label}</span>
+          <ChartHudArt kind={patientCondition}/><span>{conditionMeta.label}</span>
         </span>
         {gradable ? (
           typeof score === 'number' && (
             <span className="hud-score-pill" title="คะแนนปัจจุบัน">
-              <Star size={13}/><b>{score}</b><small>คะแนน</small>
+              <ChartHudArt kind="score"/><b>{score}</b><small>คะแนน</small>
             </span>
           )
         ) : (
@@ -134,7 +135,7 @@ export function GameHud(props: GameHudProps) {
           </span>
         )}
       </div>
-      <span className="hud-clock"><Clock3 size={14}/>{elapsedLabel}</span>
+      <span className="hud-clock"><ChartHudArt kind="clock"/>{elapsedLabel}</span>
     </div>
     <div className="hud-utilities">
       <button onClick={onToggleAudio} aria-label={audioEnabled ? 'ปิดเสียง' : 'เปิดเสียง'} title={audioEnabled ? 'ปิดเสียง' : 'เปิดเสียง'}>
