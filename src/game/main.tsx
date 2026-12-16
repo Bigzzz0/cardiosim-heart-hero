@@ -398,7 +398,7 @@ function App() {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'f' || event.key === 'F') {
         event.preventDefault();
-        setChartOpen(prev => !prev);
+        setChartOpen(prev => prev ? false : !app.paused);
         return;
       }
       if (event.key === 'h' || event.key === 'H') {
