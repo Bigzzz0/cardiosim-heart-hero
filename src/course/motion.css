@@ -32,3 +32,13 @@ html.playback-hidden *,html.playback-hidden *::before,html.playback-hidden *::af
   .trail-bar .here svg:first-child {animation:unlock-node .46s ease-out}
   .trail-bar li.done:has(+ .here) svg {animation:trace-node .24s ease-out;transform-origin:left}
 }
+
+.nurse2-rig .nurse-cue {animation:cue-nod .55s ease-in-out;transform-origin:0 0}
+.nurse2-rig.nurse2-mood-alert .nurse-cue {animation:cue-alert .38s ease-out}
+.nurse2-rig.nurse2-mood-celebrate .nurse-cue {animation:cue-joy .64s ease-in-out}
+.nurse2-rig.nurse2-pose-careplan .nurse2-forearm-l {transition:rotate .42s ease;rotate:-3deg}
+.nurse2-rig.nurse2-pose-consult .nurse2-forearm-l {transition:rotate .42s ease;rotate:2deg}
+.nurse2-rig[data-still=true] * {animation-play-state:paused!important}
+@keyframes cue-nod {38%{transform:translateY(5px) rotate(-2.5deg)}76%{transform:translateY(-1px) rotate(.8deg)}}
+@keyframes cue-alert {42%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes cue-joy {35%{transform:translateY(-5px) rotate(3deg)}75%{transform:translateY(2px) rotate(-1deg)}}

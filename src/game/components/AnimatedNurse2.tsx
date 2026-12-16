@@ -86,7 +86,7 @@ export function AnimatedNurse2({
     let closeTimer = 0;
     let loopTimer = 0;
     const scheduleBlink = () => {
-      const waitMs = 3400 + Math.random() * 2100;
+      const waitMs = (mood === 'alert' ? 2650 : 3450) + Math.random() * 2000;
       loopTimer = window.setTimeout(() => {
         setBlinking(true);
         closeTimer = window.setTimeout(() => {
@@ -101,7 +101,7 @@ export function AnimatedNurse2({
       window.clearTimeout(loopTimer);
       window.clearTimeout(closeTimer);
     };
-  }, [paused]);
+  }, [paused, mood]);
 
   // A new line starts a short phrase. A pause holds the current syllable.
   const syllable = useRef(0);
@@ -133,6 +133,7 @@ export function AnimatedNurse2({
 
   return (
     <div
+      data-still={paused}
       ref={hostRef}
       className={`nurse2-rig nurse2-mood-${mood} nurse2-pose-${pose} ${speaking ? 'is-speaking' : ''} ${className}`.trim()}
       aria-hidden="true"
@@ -181,7 +182,7 @@ export function AnimatedNurse2({
           <g
             transform={`translate(${(272 + Number(headShiftX)).toFixed(2)}, ${(345 + Number(headShiftY)).toFixed(2)}) rotate(${headRotate})`}
           >
-            <g className="nurse-gesture">
+            <g key={pose + mood + (line ?? "idle")} className="nurse-cue"><g className="nurse-gesture">
               <g transform="translate(-272, -345)">
                 <g transform="translate(280, 155)">
                   <image href={n2.backHair} x={-119} y={-89} width={301} height={267} />
@@ -284,7 +285,7 @@ export function AnimatedNurse2({
                 </g>
               </g>
             </g>
-          </g>
+          </g></g>
 
           {/* A. Front Left Arm + Clipboard */}
           <g className="nurse2-arm-l" transform="translate(415, 465)">
