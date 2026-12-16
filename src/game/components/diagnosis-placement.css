@@ -94,3 +94,68 @@
   65% { transform: translateY(1px) rotate(2deg) scale(.94); }
   to { transform: none; }
 }
+
+/* The desktop chart and the card stack have separate scroll positions.
+   Keep the existing single-page flow when the evidence drawer is expanded. */
+.storybook-game [data-mission="DIAGNOSIS"] .answer-slot-wrap:nth-child(even) .answer-slot:not(.filled):not([aria-pressed="true"]):not(:hover) {
+  border-color: #ab9fd3 !important;
+  background: linear-gradient(#fcfaff, #eeeafd) !important;
+}
+.storybook-game [data-mission="DIAGNOSIS"] .answer-slot-wrap:nth-child(even) .answer-slot:not(.filled) .slot-number {
+  background: #ebe3ff;
+  color: #594087;
+  border-color: #ad98d4;
+}
+@media (min-width: 1120px) and (min-height: 640px) {
+  .storybook-game [data-mission="DIAGNOSIS"] .surface-bedside-clipboard:not(:has(.evidence-strip[open])) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    .surface-hardware, .evidence-strip { flex: none; }
+    .surface-content { flex: 1 1 auto; min-height: 0; }
+    .matching-board.has-multi-slots {
+      height: 100%;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr) !important;
+      grid-template-areas: "heading heading" "slots options" !important;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 6px 10px !important;
+    }
+    .matching-board.has-multi-slots :is(.answer-slots, .answer-options) {
+      align-content: start;
+      min-height: 0;
+      overflow-y: auto;
+      grid-auto-rows: max-content;
+      padding: 4px 6px 8px 4px !important;
+      scroll-padding-block: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: #82a8c4 #eef6ff;
+    }
+    .matching-board.has-multi-slots .answer-options {
+      grid-template-columns: minmax(0, 1fr) !important;
+      row-gap: 8px !important;
+    }
+    .matching-board.has-multi-slots .answer-card-copy b {
+      display: block;
+      -webkit-line-clamp: unset !important;
+      overflow-wrap: anywhere;
+    }
+    .matching-board.has-multi-slots .answer-slot:not(.filled) {
+      min-height: 62px !important;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .answer-slot:not(.filled) > small { font-size: 0 !important; }
+    .answer-slot:not(.filled) > small::after {
+      content: "+";
+      font-size: 18px;
+      color: #4f748d;
+    }
+  }
+}
+
+/* The slot number already holds the confirmation seal.  A second generic
+   check on the opposite corner can cover the Thai rank label. */
+.storybook-game [data-mission="DIAGNOSIS"] .answer-slot.locked::after {
+  content: none;
+}
