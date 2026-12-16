@@ -71,3 +71,14 @@
 .storybook-game .fluid-check .fluid-share i {transform-origin:left;animation:balance-in .64s ease-out}
 @keyframes balance-in {from{scale:0 1}}
 @keyframes open-photo {from {opacity:.5;scale:.93;rotate:-1deg}}
+
+
+.storybook-game main[data-mission=EMERGENCY_TRANSITION] .room-stage .crisis-vignette {animation:crisis-cue 2.5s ease-in-out 2}
+@keyframes crisis-cue {0%{opacity:0}36%{opacity:1}78%{opacity:.62}100%{opacity:.95}}
+.storybook-game .room-alert {animation:brief-slide .38s ease-out}
+.storybook-game .abc-path i.passed {animation:chart-stamp .28s ease-out}
+.storybook-game .abc-path i.now {outline:2px solid white;outline-offset:1px;box-shadow:0 0 0 5px #96d6ff90}
+.storybook-game .ecg-mobile-procedure .ecg-attached-lead {animation:attach-sensor .26s ease-out}
+.storybook-game .ecg-mobile-tray .ecg-mobile-lead.selected {outline:2px solid #268bce;outline-offset:-2px;box-shadow:inset 0 0 0 4px #e9f6ff,0 0 8px #68c9ff88}
+.storybook-game .ecg-review-console .ecg-console-bezel {box-shadow:inset 0 0 0 2px #466891,0 4px #b6d3e8,0 8px 14px #43729922}
+@keyframes attach-sensor {from {scale:1.28;opacity:.4}66%{scale:.9}}
