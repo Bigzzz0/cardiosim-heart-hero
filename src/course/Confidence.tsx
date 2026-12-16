@@ -1,3 +1,4 @@
+import { Stethoscope, Brain, HeartPulse, MessagesSquare, GraduationCap } from 'lucide-react';
 import { confidenceItems, domains } from '../data/confidence';
 import { Cards, type FormProps } from './Quiz';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
@@ -8,12 +9,13 @@ export function Confidence(props: FormProps) {
   const field = pre ? 'confidenceBefore' : 'confidenceAfter';
   const values = round.telemetry[field] ?? {};
   const q = confidenceItems[round.cursor];
+  const Symbol = [Stethoscope, Brain, HeartPulse, MessagesSquare, GraduationCap][q.domain];
   return (
     <Cards
       {...props}
       total={confidenceItems.length}
       title={'ความมั่นใจ' + (pre ? 'ก่อนเรียน' : 'หลังเรียน')}
-      label={'ด้านที่ ' + (q.domain + 1) + ' · ' + domains[q.domain]}
+      label={<><Symbol aria-hidden size={18}/> ด้านที่ {q.domain+1} · {domains[q.domain]}</>}
       done={(id) => values[id] !== undefined}
       submit={() => finish()}
     >

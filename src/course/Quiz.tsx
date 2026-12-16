@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, ClipboardList, ZoomIn, X } from 'lucide-react';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
@@ -39,12 +39,13 @@ export function Cards({
   done: (id: number) => boolean;
   submit: () => void;
   title: string;
-  label: string;
+  label: ReactNode;
   children: ReactNode;
 }) {
   const i = round.cursor;
   const ids = Array.from({ length: total }, (_, idx) => idx + 1);
   const count = ids.filter(done).length;
+  const [expanded, expand] = useState(false);
   const indexBar = useRef<HTMLElement>(null);
   useEffect(() => {
     const current = indexBar.current?.querySelector<HTMLElement>('[aria-current=step]');
@@ -52,6 +53,7 @@ export function Cards({
   }, [i]);
   const go = (cursor: number) => {
     clinicalAudio.playHeartBeep(680, 0.05);
+    expand(false);
     patch({ cursor });
   };
   return (
@@ -75,7 +77,10 @@ export function Cards({
           </b>
         </div>
         <progress value={count} max={total} aria-label="จำนวนข้อที่ตอบแล้ว" />
-        <nav ref={indexBar} className="card-index" aria-label="เลือกข้อ">
+        <button className="question-map blue-course" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          <ClipboardList size={18}/> {expanded ? 'ซ่อนแผนที่ข้อสอบ' : 'เลือกข้อ'} · เหลือ {total - count} ข้อ
+        </button>
+        <nav data-expanded={expanded} ref={indexBar} className="card-index" aria-label="เลือกข้อ">
           {ids.map((n) => (
             <button
               key={n}

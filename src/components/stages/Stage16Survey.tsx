@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { Frown, Meh, Smile, SmilePlus, Laugh } from 'lucide-react';
 import { ALL_SURVEY_ITEMS, SURVEY_DOMAINS, SURVEY_SCALE_OPTIONS } from '../../data/surveyData';
 import { Cards, type FormProps } from '../../course/Quiz';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
@@ -10,6 +10,7 @@ export function Stage16Survey(props: FormProps) {
     finish,
   } = props;
   const q = ALL_SURVEY_ITEMS[cursor];
+  const expressions = [Frown, Meh, Smile, SmilePlus, Laugh];
   const answers = telemetry.surveyScores;
   return (
     <Cards
@@ -22,7 +23,9 @@ export function Stage16Survey(props: FormProps) {
     >
       <h2>{q.text}</h2>
       <div className="quiz-options">
-        {SURVEY_SCALE_OPTIONS.map(({ score, label }) => (
+        {SURVEY_SCALE_OPTIONS.map(({ score, label }) => {
+          const Face = expressions[score-1];
+          return (
           <button
             key={score}
             className="quiz-choice"
@@ -34,9 +37,9 @@ export function Stage16Survey(props: FormProps) {
           >
             <b>{score}</b>
             {label}
-            <Star size={18} fill={answers[q.id] === score ? '#ffd478' : 'none'} />
+            <Face size={26} aria-hidden />
           </button>
-        ))}
+        )})}
       </div>
       {cursor === 9 && (
         <label className="survey-notes">
