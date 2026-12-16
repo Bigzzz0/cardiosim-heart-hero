@@ -117,9 +117,14 @@ class ClinicalAudioEngine {
     this.bgmFadeRaf = requestAnimationFrame(step);
   }
 
+  public syncVisibility() {
+    if (document.hidden) this.bgmAudio?.pause();
+    else if (this.bgmAudio?.paused) this.attemptBgmPlay();
+  }
+
   private attemptBgmPlay() {
     const audio = this.bgmAudio;
-    if (!audio || !this.bgmDesired || this.isMuted) return;
+    if (document.hidden || !audio || !this.bgmDesired || this.isMuted) return;
     audio.muted = false;
     if (audio.paused) {
       audio.volume = 0;
@@ -206,7 +211,7 @@ class ClinicalAudioEngine {
 
   // 1. Monitor Heart Beep
   public playHeartBeep(freq = 880, duration = 0.08) {
-    if (this.isMuted) return;
+    if (document.hidden || this.isMuted || !this.volume) return;
     try {
       this.initContext();
       if (!this.ctx || !this.masterGain) return;
@@ -232,7 +237,7 @@ class ClinicalAudioEngine {
 
   // Soft anime VN voice blip (triangle + lowpass formant curve) for dialogue typewriter
   public playDialogueBlip(stepIndex = 0, tone: 'normal' | 'happy' | 'alert' = 'normal') {
-    if (this.isMuted || this.volume <= 0) return;
+    if (document.hidden || this.isMuted || this.volume <= 0) return;
     const nowMs = performance.now();
     if (nowMs - this.lastDialogueBlipAt < 42) return;
     this.lastDialogueBlipAt = nowMs;
@@ -324,7 +329,7 @@ class ClinicalAudioEngine {
   // 3. Fine Crepitation (Lung Crackles)
   public playCrepitationSound() {
     this.notifyAuscultation('crepitation');
-    if (this.isMuted) return;
+    if (document.hidden || this.isMuted || !this.volume) return;
     try {
       this.initContext();
       if (!this.ctx || !this.masterGain) return;
@@ -370,7 +375,7 @@ class ClinicalAudioEngine {
   // 4. Cardiac S3 Gallop Sound
   public playS3GallopSound() {
     this.notifyAuscultation('s3');
-    if (this.isMuted) return;
+    if (document.hidden || this.isMuted || !this.volume) return;
     try {
       this.initContext();
       if (!this.ctx || !this.masterGain) return;
@@ -408,7 +413,7 @@ class ClinicalAudioEngine {
 
   // Success chime
   public playSuccessChime() {
-    if (this.isMuted) return;
+    if (document.hidden || this.isMuted || !this.volume) return;
     try {
       this.initContext();
       if (!this.ctx || !this.masterGain) return;

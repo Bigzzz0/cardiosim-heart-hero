@@ -42,3 +42,10 @@ html.playback-hidden *,html.playback-hidden *::before,html.playback-hidden *::af
 @keyframes cue-nod {38%{transform:translateY(5px) rotate(-2.5deg)}76%{transform:translateY(-1px) rotate(.8deg)}}
 @keyframes cue-alert {42%{transform:translateY(-4px) rotate(2deg)}}
 @keyframes cue-joy {35%{transform:translateY(-5px) rotate(3deg)}75%{transform:translateY(2px) rotate(-1deg)}}
+
+@media(prefers-reduced-motion:reduce){
+  html body *,html body *::before,html body *::after {animation-delay:0s!important;transition-delay:0s!important}
+}
+html.course-reduced *,html.course-reduced *::before,html.course-reduced *::after {animation-delay:0s!important;transition-delay:0s!important}
+.app-shell main[data-game-paused=true] :is(.phaser-host::after,.crisis-vignette,.recovery-celebration,.abc-path i,.nurse2-rig *) {animation-play-state:paused!important}
+.app-shell main[data-game-paused=true] .phaser-host::after {animation-play-state:paused!important}

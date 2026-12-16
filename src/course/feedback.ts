@@ -9,7 +9,13 @@ export function playOnce(node:Element|null,frames:Keyframe[],duration:number){
   motion.onfinish=motion.oncancel=()=>{ if(active.get(node)===motion) active.delete(node) };
   return motion;
 }
+const backgroundClips = new Set<HTMLVideoElement>();
 function sync(){
+ for (const node of document.querySelectorAll<HTMLVideoElement>('.lesson-art video')) {
+   if (document.hidden && !node.paused) { backgroundClips.add(node); node.pause(); }
+   if (!document.hidden && backgroundClips.has(node)) void node.play().catch(()=>{});
+ }
+ if (!document.hidden) backgroundClips.clear();
  document.documentElement.classList.toggle('playback-hidden',document.hidden);
  for(const a of active.values()) document.hidden?a.pause():a.play();
 }

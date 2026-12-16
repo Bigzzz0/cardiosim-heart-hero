@@ -50,8 +50,11 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
   const shouldRestoreStartFocus = useRef(false);
 
   useEffect(() => {
+    const syncAudio = () => clinicalAudio.syncVisibility();
+    document.addEventListener('visibilitychange', syncAudio);
     clinicalAudio.playBgm(ASSETS.audio.titleBgm);
     return () => {
+      document.removeEventListener('visibilitychange', syncAudio);
       clinicalAudio.stopBgm();
     };
   }, []);

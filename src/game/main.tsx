@@ -114,6 +114,12 @@ function App() {
   }
   const [chartOpen, setChartOpen] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [hidden, setHidden] = useState(document.hidden);
+  useEffect(() => {
+    const sync = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
   const [unlocked, setUnlocked] = useState(false);
   const [results, setResults] = useState<Results>(() => {
     const bridge = launchedFromWeb && readGameReturn();
@@ -405,7 +411,7 @@ function App() {
     window.addEventListener('keydown', onKeys);
     return () => { unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('lostpointercapture', onLostCapture, true); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
   }, []);
-  useEffect(() => { app.paused = chartOpen || paused; app.refresh(); }, [chartOpen, paused]);
+  useEffect(() => { app.paused = chartOpen || paused || hidden; app.refresh(); }, [chartOpen, paused, hidden]);
   useEffect(() => {
     if (!chartOpen && !paused) return;
     const dialog = document.querySelector<HTMLElement>(chartOpen ? '.chart-modal' : '.pause-card');
@@ -692,7 +698,7 @@ function App() {
     ? activeCase.missions.find(item => item.id === savedCheckpoint.mission)?.phase ?? savedCheckpoint.mission.replace(/_/g, ' ')
     : '';
 
-  return <Playback.Provider value={{clip,paused:paused || chartOpen}}><div className="app-shell storybook-game" style={skinStyle}>
+  return <Playback.Provider value={{clip,paused:paused || chartOpen || hidden}}><div className="app-shell storybook-game" style={skinStyle}>
     {checkpointError&&!saveFailed&&<div className="resume-banner" role="alert">บันทึกจุดเล่นต่อไม่ได้ โปรดตรวจพื้นที่ว่าง <button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
     {saveFailed&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
     <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} onTogglePause={() => setPaused(value => !value)} onFullscreen={() => void document.documentElement.requestFullscreen?.()} />
