@@ -1,0 +1,213 @@
+/* The section colours follow the existing Activity and Bed chapter tabs. */
+[data-polished-lesson='3'] {
+  --sheet-accent: #51478e;
+  --sheet-soft: #eeeafe;
+  --sheet-edge: #c8c0ed;
+  --sheet-deep: #343166;
+}
+[data-polished-lesson='4'] {
+  --sheet-accent: #14665f;
+  --sheet-soft: #def7ed;
+  --sheet-edge: #9fd8c7;
+  --sheet-deep: #124657;
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) .hub-summary-card {
+  background: linear-gradient(105deg, var(--sheet-soft), #fffdf8);
+  border: 0;
+  border-inline-start: 4px solid var(--sheet-accent);
+  border-radius: 4px 14px 14px 4px;
+  padding: 10px 14px;
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) h4 {
+  color: var(--sheet-accent);
+  margin-bottom: 4px;
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) :is(.lesson-media-book, .hub-skill-idx) {
+  background: linear-gradient(#fff, var(--sheet-soft));
+  color: var(--sheet-accent);
+  border-color: var(--sheet-edge);
+  box-shadow: 0 2px var(--sheet-edge);
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) .lesson-art {
+  container: lesson-workbench / inline-size;
+  background: linear-gradient(140deg, #fffef9, var(--sheet-soft));
+  border-color: var(--sheet-edge);
+  box-shadow: inset 0 0 0 3px #ffffffc9, 0 3px var(--sheet-edge);
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) .lesson-media-header h4 {
+  margin: 0;
+  font-size: 16px;
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) .lesson-media-controls {
+  background: transparent;
+  border: none;
+  padding: 0 1px 2px;
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) .lesson-tabs {
+  display: grid;
+  gap: 8px;
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) .lesson-tabs button {
+  padding: 6px;
+  background: linear-gradient(white, #fbfdff);
+  border-color: var(--sheet-edge);
+  box-shadow: 0 3px var(--sheet-edge);
+  color: var(--sheet-deep);
+}
+:is([data-polished-lesson='3'], [data-polished-lesson='4']) .lesson-tabs button[aria-pressed='true'] {
+  color: white;
+  border-color: var(--sheet-deep);
+  background: linear-gradient(160deg, var(--sheet-accent), var(--sheet-deep));
+  box-shadow: inset 0 2px 1px #ffffff30, 0 2px var(--sheet-deep);
+}
+@media (hover:hover) {
+  :is([data-polished-lesson='3'], [data-polished-lesson='4']) .lesson-tabs button:hover {
+    border-color: var(--sheet-accent);
+    box-shadow: 0 3px var(--sheet-accent);
+  }
+}
+
+/* Rhythm viewer: keep the clip uncropped; give native controls room on small screens. */
+[data-polished-lesson='3'] .lesson-art .lesson-media-stage {
+  padding: 7px;
+  background: linear-gradient(155deg, #3a5673, #142942);
+  border: 1px solid #132d47;
+  box-shadow: inset 0 2px 1px #ffffff50, inset 0 -2px #101e39, 0 2px 0 #aba6d3;
+  color: #fff;
+}
+[data-polished-lesson='3'] .lesson-media-stage :is(video:not(:fullscreen), img) {
+  width: 100%;
+  min-width: 0;
+  min-height: 148px;
+  max-height: 260px;
+  background: #030911;
+  object-fit: contain;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: 0 1px 0 #ffffff30;
+}
+[data-polished-lesson='3'] .lesson-media-caption {
+  align-items: center;
+  font-size: 16px;
+  color: var(--sheet-deep);
+  line-height: 1.35;
+}
+[data-polished-lesson='3'] .lesson-media-caption svg {
+  margin: 0;
+  color: var(--sheet-accent);
+}
+[data-polished-lesson='3'] .lesson-tabs {
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: clamp(4px, 2cqi, 9px);
+}
+[data-polished-lesson='3'] .lesson-tabs button {
+  padding-inline: 2px;
+  letter-spacing: .025em;
+}
+[data-polished-lesson='3'] .lesson-tabs button[aria-pressed='true'] {
+  box-shadow: inset 0 2px #ffffff40, inset 0 -4px #75dedc, 0 2px var(--sheet-deep);
+}
+@container lesson-workbench (min-width: 380px) {
+  [data-polished-lesson='3'] .lesson-media-controls {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+  }
+  [data-polished-lesson='3'] .lesson-tabs {
+    grid-column: 1 / -1;
+  }
+}
+@container lesson-workbench (max-width: 362px) {
+  [data-polished-lesson='3'] .lesson-media-stage video:not(:fullscreen) {
+    object-position: center 8%;
+    min-height: max(148px, calc(44cqi + 60px));
+    padding-top: 6px;
+  }
+}
+@container lesson-workbench (max-width: 191px) {
+  [data-polished-lesson='3'] .lesson-tabs { grid-template-columns: 1fr 1fr; }
+}
+
+/* Sequence puzzle: a mint practice board, three numbered seats and tactile keys. */
+[data-polished-lesson='4'] .lesson-media-stage {
+  background: radial-gradient(#a6d9c780 1px, transparent 1px) 0 0 / 11px 11px, #f2fff9;
+  border-color: var(--sheet-edge);
+  box-shadow: inset 0 2px 4px #17605311;
+  padding: 14px 8px;
+  color: var(--sheet-deep);
+}
+[data-polished-lesson='4'] .lesson-sequence {
+  width: 100%;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+[data-polished-lesson='4'] .sequence-pockets {
+  padding: 1px 0 5px;
+  margin: 0;
+  gap: clamp(16px, 4cqi, 24px);
+}
+[data-polished-lesson='4'] .sequence-pockets span {
+  position: relative;
+  width: clamp(42px, 13cqi, 62px);
+  height: clamp(50px, 15cqi, 70px);
+  border: 2px dashed #73aa9d;
+  font-size: 19px;
+  color: #41756a;
+  background: #ffffffed;
+  box-shadow: inset 0 3px 0 #e3f5f1;
+  line-height: 1;
+}
+[data-polished-lesson='4'] .sequence-pockets span:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  left: calc(100% + clamp(8px, 2cqi, 12px) - 3px);
+  width: 7px;
+  height: 7px;
+  border-block-start: 2px solid #408478;
+  border-inline-end: 2px solid #408478;
+  transform: rotate(45deg);
+}
+[data-polished-lesson='4'] .sequence-pockets span[data-filled='true'] {
+  background: linear-gradient(145deg, #278b80, #11515d);
+  border: 2px solid #174c54;
+  color: #fff;
+  box-shadow: inset 0 3px #ffffff45, 0 3px #1c4e58, 0 6px 9px #19625722;
+  font-size: 24px;
+}
+[data-polished-lesson='4'] .lesson-sequence button {
+  background: #fffdf8;
+  border-color: var(--sheet-edge);
+  box-shadow: 0 2px var(--sheet-edge);
+  color: var(--sheet-deep);
+  min-width: 90px;
+  border-radius: 24px;
+}
+[data-polished-lesson='4'] .lesson-tabs button {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 10px;
+  padding-inline: 12px;
+  min-height: 48px;
+}
+[data-polished-lesson='4'] .lesson-tabs button::before {
+  content: '';
+  flex: 0 0 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--sheet-edge);
+}
+[data-polished-lesson='4'] .lesson-tabs button[aria-pressed='true']::before {
+  background: #abf5df;
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #abf5df2b;
+}
+@container lesson-workbench (min-width: 474px) {
+  [data-polished-lesson='4'] .lesson-media-content {
+    grid-template-columns: minmax(0, 1.5fr) minmax(177px, 1fr);
+    gap: 14px;
+  }
+}

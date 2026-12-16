@@ -23,6 +23,10 @@ import { useVnDialogue } from '../../hooks/useVnDialogue';
 import './learning-hub.css';
 
 import {Lesson} from '../../course/Lesson';
+import '../../course/lesson-polish-12.css';
+import '../../course/lesson-polish-34.css';
+import '../../course/lesson-polish-5.css';
+import '../../course/lesson-polish-6.css';
 interface Stage2LearningHubProps {
   selected?:number;
   reviewedLessons?:number[];
@@ -226,7 +230,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
 
           <div className="hub-sheet-col">
             <div className="knowledge-sheet-frame">
-              <article id="knowledge-sheet" className="knowledge-sheet" aria-labelledby="knowledge-sheet-title">
+              <article id="knowledge-sheet" className="knowledge-sheet" aria-labelledby="knowledge-sheet-title" data-polished-lesson={selectedId}>
                 <div className="knowledge-sheet-heading">
                   <div className="knowledge-sheet-badges">
                     <span className={`knowledge-topic-number knowledge-topic-number--${activeTopic.iconKey}`}>

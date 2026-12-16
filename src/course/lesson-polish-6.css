@@ -1,0 +1,165 @@
+/* Handout 6: a single I/O tray and a five-tab handover strip. */
+[data-polished-lesson='6'] .lesson-art {
+  --lesson-ink: #143c52;
+  background: linear-gradient(130deg, #edfafa, #f5faff);
+  border-color: #94c9cf;
+}
+
+[data-polished-lesson='6'] .lesson-media-book {
+  background: #d8f4ee;
+  border-color: #85cabb;
+  color: #155e61;
+  box-shadow: inset 0 2px #fff, 0 2px #87b8b5;
+}
+
+[data-polished-lesson='6'] .lesson-media-stage {
+  min-height: 134px;
+  border-color: #95c7d3;
+  background:
+    radial-gradient(ellipse at 50% 55%, #fff 12%, transparent 72%),
+    radial-gradient(#7bb5c74a 1px, transparent 1.3px) 50% 50% / 12px 12px,
+    linear-gradient(#e6f4ff, #def6f1);
+  box-shadow: inset 0 2px 5px #215b8514;
+}
+
+[data-polished-lesson='6'] .lesson-ribbon {
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 14px;
+}
+
+[data-polished-lesson='6'] .lesson-ribbon > svg {
+  box-sizing: border-box;
+  width: 54px;
+  height: 54px;
+  padding: 9px;
+  color: #185276;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  background: linear-gradient(155deg, #fff, #bfe3fe);
+  border: 2px solid #6299b5;
+  border-radius: 50%;
+  box-shadow: inset 1px 2px white, 0 3px #76a8bd, 0 6px 9px #21406021;
+}
+
+[data-polished-lesson='6'] .lesson-ribbon > .lucide-droplets {
+  background: linear-gradient(155deg, #fff, #99e7d5);
+  color: #106562;
+  border-color: #62aaa9;
+}
+
+[data-polished-lesson='6'] .lucide-droplets + .fluid-demo {
+  --lesson-water: linear-gradient(#9df6e7, #56d9c8 44%, #20899e);
+}
+
+/* The two existing illustrative fill levels remain 65% and 40%. */
+[data-polished-lesson='6'] .fluid-demo {
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+[data-polished-lesson='6'] .fluid-demo i {
+  position: relative;
+  width: 42px;
+  height: 76px;
+  border: solid 2px #285779;
+  border-radius: 6px 6px 12px 12px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #cde9f6, #fff 40%, #e6f5ff 86%, #bfdcef);
+  box-shadow: 0 3px #a4cddd, 0 8px 8px -4px #2257794a;
+  animation: none;
+}
+
+[data-polished-lesson='6'] .fluid-demo i::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 65%;
+  border-top: 2px solid #1e77aa;
+  border-radius: 50% 50% 0 0 / 4px 4px 0 0;
+  box-sizing: border-box;
+  background: var(--lesson-water, linear-gradient(#80ebee, #4cc1ee 44%, #2790d1));
+  box-shadow: inset 0 3px #b3fbff;
+  transform-origin: bottom;
+}
+
+[data-polished-lesson='6'] .fluid-demo i + i::before {
+  height: 40%;
+}
+
+[data-polished-lesson='6'] .fluid-demo i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#fff8, #fff9) 5px center / 4px 79% no-repeat,
+    repeating-linear-gradient(#235a79 0 2px, transparent 2px 12px) right 3px center / 7px 50px no-repeat,
+    linear-gradient(#afd9eb, #afd9eb) center 4px / 100% 2px no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) [data-polished-lesson='6'] .fluid-demo i::before {
+    animation: handout-6-fill .55s ease-out;
+  }
+}
+
+@keyframes handout-6-fill {
+  from { transform: scaleY(0); }
+}
+
+/* Keep every letter on the same row even on a 320px phone. */
+[data-polished-lesson='6'] .lesson-ribbon:has(> span) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 36px));
+  gap: 10px 5px;
+}
+
+[data-polished-lesson='6'] .lesson-ribbon:has(> span) > svg {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 43px;
+  height: 43px;
+  padding: 7px;
+  border-radius: 13px;
+}
+
+[data-polished-lesson='6'] .lesson-ribbon span {
+  width: 100%;
+  font-size: 20px;
+  color: #173e60;
+  border: 2px solid #417898;
+  background: linear-gradient(#fff, #cceafe);
+  border-radius: 9px;
+  box-shadow: inset 0 2px #fff, 0 3px #63a0bd;
+}
+
+[data-polished-lesson='6'] .lesson-ribbon span:nth-of-type(even) {
+  background: linear-gradient(#e9ffff, #9de2cd);
+}
+
+/* Use the icon's space for the title before it wraps and shifts the tabs. */
+[data-polished-lesson='6'] .lesson-media-controls {
+  container-type: inline-size;
+}
+
+@container (max-width: 200px) {
+  [data-polished-lesson='6'] .lesson-media-caption svg {
+    display: none;
+  }
+}
+
+[data-polished-lesson='6'] .lesson-tabs {
+  gap: 5px;
+}
+
+[data-polished-lesson='6'] .lesson-tabs button {
+  flex: 1 0 auto;
+  font-size: 14px;
+  padding-inline: 6px;
+}
+
+[data-polished-lesson='6'] .lesson-tabs button:focus-visible {
+  outline: 3px solid #005784;
+  outline-offset: 2px;
+}
