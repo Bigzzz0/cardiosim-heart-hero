@@ -1,0 +1,30 @@
+.storybook-game .io-balance-board .io-item-list .io-item-token .io-token-art {
+  width: 46px !important;
+  height: 46px !important;
+  margin-block: -4px;
+  filter: drop-shadow(0 2px 1px #17548238);
+}
+.station-ghost .io-drag-art {
+  display:inline-block;
+  width:52px;
+  height:52px;
+  vertical-align:middle;
+  margin-right:7px;
+  pointer-events:none;
+  filter:drop-shadow(0 3px 2px #12548733);
+}
+.io-drag-art > svg { width:100%; height:100%; }
+.io-drag-art .io-meniscus {
+  transform-origin:32px 0;
+  transform:rotate(var(--io-tilt, 0deg));
+  transition:transform .21s cubic-bezier(.18,.85,.38,1.45);
+}
+/* The width is fixed; only the accepted placement total controls height. */
+.storybook-game .io-balance-board .io-zone .ward-glass i {
+  transition:height .45s cubic-bezier(.22,.72,.24,1);
+  box-shadow:inset 0 2px #ffffffb8,inset 0 -3px #29669022;
+}
+@media (prefers-reduced-motion:reduce) {
+  .storybook-game .io-balance-board .io-zone .ward-glass i,
+  .io-drag-art .io-meniscus { transition:none; }
+}

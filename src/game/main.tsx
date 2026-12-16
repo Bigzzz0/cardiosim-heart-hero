@@ -26,6 +26,7 @@ import type { ChartSection, MedicalTool, VitalSigns } from './types';
 import type { GameResult } from '../types/game';
 import { ECGMobileProcedure } from './components/ECGMobileProcedure';
 import { GameHud } from './components/GameHud';
+import { FluidDragArt } from './components/FluidArt';
 import { MissionPanel } from './components/MissionPanel';
 import { presentationFor, primaryActionFor } from './presentation';
 import { MedicalToolTray } from './components/MedicalToolTray';
@@ -770,7 +771,7 @@ function App() {
     {leadGhost && leadDrag.current && <svg className="lead-cable" aria-hidden="true" style={{stroke: activeCase.ecg.targets.find(lead => lead.id === leadDrag.current?.id)?.art?.color}}>
       <path ref={cable} d={leadCurve(leadDrag.current, leadGhost.x, leadGhost.y)} />
     </svg>}
-    {leadGhost && <div ref={leadGhostRef} className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div ref={answerGhostRef} className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div ref={stationGhostRef} className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}>{stationGhost.label}</div>}
+    {leadGhost && <div ref={leadGhostRef} className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div ref={answerGhostRef} className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div ref={stationGhostRef} className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}><FluidDragArt item={stationDrag.current?.kind === 'io-item' ? app.mission.current.activity?.items?.find(item => item.id === stationDrag.current?.id) : undefined}/>{stationGhost.label}</div>}
     {chartOpen && (
       <PatientChartModal
         entries={app.chart}
