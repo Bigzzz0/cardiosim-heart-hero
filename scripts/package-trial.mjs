@@ -9,9 +9,24 @@ const dirty = Boolean(execFileSync('git', ['status', '--porcelain'], { encoding:
 const name = `cardiosim-trial-${revision.slice(0, 7)}${dirty ? '-working' : ''}`;
 const staging = resolve('tmp', name);
 const archive = resolve('tmp', `${name}.zip`);
-const art = new Map(JSON.parse(readFileSync('docs/supplied-runtime-assets.json', 'utf8')).map(record => [record.file, record.sha256]));
+const provenance = JSON.parse(readFileSync('docs/supplied-runtime-assets.json', 'utf8'));
+const art = new Map(provenance.map(record => [record.file, record.sha256]));
 const digest = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 const files = directory => readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(join(directory, entry.name)) : [join(directory, entry.name)]);
+// The course certificate is bundled by Vite, not copied from public/.
+// Reproduce from the supplied certificate PDF with pdftoppm -f 1 -l 1
+// -scale-to 2400 -jpeg -jpegopt quality=94 -singlefile. Fail closed if
+// either the reviewed source or this exact production export changes.
+const certificate = provenance.find(record => record.file === '/assets/ui/certificate-frame.webp');
+const certificateSourceHash = 'c791e4e1557d5481fd95955b525cd003bcea0e95bfef364e6c4e9bb3f75c35ae';
+const certificateImageHash = '8873377989ae25d1519bd17152f3690b96d09e48f355613f55055d563e982d2b';
+const certificateOutput = 'assets/achievement-DKB8c6JL.jpg';
+assert.equal(certificate?.provider, 'user-supplied-branding', 'Certificate provenance missing');
+assert.equal(certificate.sourceSha256, certificateSourceHash, 'Certificate source record changed');
+assert.equal(digest(certificate.source), certificateSourceHash, 'Certificate source PDF changed');
+assert.equal(digest('src/course/achievement.jpg'), certificateImageHash, 'Certificate JPEG changed');
+assert.equal(digest(join('dist', certificateOutput)), certificateImageHash, 'Bundled certificate changed');
+art.set('/' + certificateOutput, certificateImageHash);
 for (const file of files('dist')) {
   if (!/\.(webp|png|jpe?g|svg|ico)$/i.test(file)) continue;
   const key = '/' + file.slice('dist'.length + 1).replaceAll('\\', '/');
