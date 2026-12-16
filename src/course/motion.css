@@ -23,3 +23,12 @@ html.playback-hidden *,html.playback-hidden *::before,html.playback-hidden *::af
 @media (prefers-reduced-motion:no-preference){
  html:not(.course-reduced) :is(.course-shell,.illustrated-entry,.app-shell) button:not(:disabled):active {scale:.97; transition:scale var(--press-time) ease-out}
 }
+
+@keyframes page-arrival {from {opacity:0;translate:0 12px}}
+@keyframes unlock-node {0% {scale:.8} 60% {scale:1.12;filter:drop-shadow(0 0 6px #ffbbd3)}}
+@keyframes trace-node {from{scale:0 1}to{scale:1}}
+@media (prefers-reduced-motion:no-preference){
+  html:not(.course-reduced) main[data-course]{animation:page-arrival var(--sheet-time) ease-out}
+  .trail-bar .here svg:first-child {animation:unlock-node .46s ease-out}
+  .trail-bar li.done:has(+ .here) svg {animation:trace-node .24s ease-out;transform-origin:left}
+}

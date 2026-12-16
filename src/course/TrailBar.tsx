@@ -59,7 +59,7 @@ export function TrailBar({
           {status === 'saved' ? '✓ บันทึกแล้ว' : status === 'saving' ? 'กำลังบันทึก…' : 'ยังไม่บันทึก'}
         </small>
       </div>
-      <ol aria-label="เส้นทางการเรียน">
+      <ol key={step} aria-label="เส้นทางการเรียน">
         {path.map((id, i) => {
           const Icon = i < current ? Check : icons[i];
           return (
@@ -76,7 +76,7 @@ export function TrailBar({
           );
         })}
       </ol>
-      <b>
+      <b aria-live="polite" aria-label={names[current]}>
         {current + 1} / {path.length}
       </b>
       <Settings redraw={redraw} />
