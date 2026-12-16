@@ -1,3 +1,4 @@
+import '../course/feedback';
 import {preferences,setPreference} from '../course/preferences';
 import '../course/motion.css';
 import {retryStart,replaceStage} from '../course/stages';

@@ -1,3 +1,4 @@
+import './course/feedback';
 import './course/motion.css';
 import { Research, ExportButtons } from './course/Research';
 import { CertificateModal } from './components/common/CertificateModal';

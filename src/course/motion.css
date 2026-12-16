@@ -16,3 +16,10 @@ html.course-reduced *::after {
   transition-duration: 0s !important;
   scroll-behavior: auto !important;
 }
+
+:root { --press-time:130ms; --card-time:200ms; --sheet-time:360ms; --camera-time:520ms; }
+html.playback-hidden *,html.playback-hidden *::before,html.playback-hidden *::after,
+.app-shell:has(main[data-game-paused=true]) :is(.patient-layer,.interaction-toast,.tool-dock,.mission-panel) * { animation-play-state:paused!important }
+@media (prefers-reduced-motion:no-preference){
+ html:not(.course-reduced) :is(.course-shell,.illustrated-entry,.app-shell) button:not(:disabled):active {scale:.97; transition:scale var(--press-time) ease-out}
+}
