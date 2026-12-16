@@ -1,7 +1,10 @@
+import { DiagnosisArt } from './DiagnosisArt';
+import { NursingArt } from './NursingArt';
 import { GameArt } from './GameArt';
 import { FluidArt } from './FluidArt';
 
 export function CareSymbol({ name }: { name: string }) {
+  if (['monitoring','oxygen','supine','labs'].includes(name)) return <NursingArt name={name}/>;
   if (name === 'drinking') return <FluidArt kind="drink"/>;
   if (name === 'iv') return <FluidArt kind="iv"/>;
   return <GameArt className="care-symbol">{({ blue, pink, pearl, violet, gold, steel }) => {
@@ -72,5 +75,5 @@ export function CareSymbol({ name }: { name: string }) {
 
 export function CareArt({id}:{id:string}) {
   const name = id.startsWith('evidence-') ? 'note' : id.split('-').pop()!;
-  return <span aria-hidden="true" className={'care-art art-'+name}><CareSymbol name={name}/></span>;
+  return <span aria-hidden="true" className={'care-art art-'+name}>{id.startsWith('diagnosis-') || id.startsWith('evidence-') ? <DiagnosisArt id={id}/> : <CareSymbol name={name}/>}</span>;
 }
