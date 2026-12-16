@@ -42,6 +42,7 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
           return <g key={id+targetId}>
             <path pathLength={1} d={wire} stroke="#24486a" style={{strokeWidth: 12}}/>
             <path pathLength={1} d={wire} stroke={lead?.art?.color ?? '#587d96'}/>
+            <path pathLength={1} d={wire} transform="translate(-1.6 0)" stroke="white" style={{strokeWidth: 2, opacity: .48}}/>
           </g>;})}
       </svg>
       {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={()=>onSelect(id)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={electrodeArt(lead.art.color)} alt="" draggable="false"/>}<b style={{top:targets.findIndex(t=>t.id===id)%2?'100%':'-14px'}}>{id}</b></button>;})}
