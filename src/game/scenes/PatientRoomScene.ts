@@ -564,6 +564,10 @@ export class PatientRoomScene extends Phaser.Scene {
       const projectedBottom = (focus.point.y + focus.radius - centerY) * appliedZoom + height / 2;
       centerY += (projectedBottom - safeBottom) / appliedZoom;
     }
+    if (portrait && kind === 'intro') {
+      // Leave the middle of the upper third clear of the floating monitor and notes.
+      centerY += height * .125 / appliedZoom;
+    }
     centerY -= this.talkZoom * (portrait ? 0 : 78);
     this.cameras.main.setViewport(0, 0, width, height).setZoom(appliedZoom).centerOn(centerX, centerY);
     this.cameraFrameSize = `${width}x${height}`;
@@ -941,6 +945,7 @@ export class PatientRoomScene extends Phaser.Scene {
     const speechWeight = speaking ? Math.sin(replyAge / 1600 * Math.PI) : 0;
     const nod = speechWeight * Math.sin(replyAge / 1600 * Math.PI * 3);
     const breathing = this.reduceMotion ? 0 : this.motion.breath;
+    const neck = this.reduceMotion ? 0 : this.motion.neckLift;
     const responseAge = (time - this.patientResponseAt) / 480;
     const responsePulse = this.reduceMotion || responseAge >= 1 ? 0 : Math.sin(Math.PI * responseAge) ** 2;
     if (this.patientRigActive) {
@@ -961,21 +966,21 @@ export class PatientRoomScene extends Phaser.Scene {
         const tremor = patient.animation === 'critical' && !this.reduceMotion ? Math.sin(time / 160) * .35 : 0;
         this.patientHeadGroup.setPosition(
           this.patientHeadBase.x + tremor,
-          this.patientHeadBase.y - liftY * 0.35 + responsePulse * 1.4,
+          this.patientHeadBase.y - neck * .58 + responsePulse * 1.4,
         );
-        this.patientHeadGroup.setRotation(breathing * .005 + responsePulse * .018 + nod * .029);
+        this.patientHeadGroup.setRotation(neck * .005 + responsePulse * .018 + nod * .029);
       }
       const browLift = patient.condition === 'critical' ? -2.2 : patient.breathing !== 'normal' ? -0.9 : 0;
       const inCrisisExpression = patient.condition === 'critical' && patient.animation !== 'recovering';
       this.patientBrowLayers.forEach((brow, idx) => {
-        brow.img.setY(brow.baseY + browLift - Math.abs(nod) * 1.8);
+        brow.img.setY(brow.baseY + browLift - Math.abs(nod) * 1.8 - responsePulse * 1.1);
         brow.img.setRotation(inCrisisExpression ? (idx === 0 ? -0.075 : 0.085) : 0);
       });
       if (this.patientMouthLayer) {
         this.patientMouthLayer.img.setFlipY(inCrisisExpression);
         this.patientMouthLayer.img.setScale(
           this.patientMouthLayer.img.scaleX,
-          this.patientMouthLayer.baseScaleY * (speaking ? 1 + speechWeight * (.32 * Math.sin(replyAge / 54) + .12 * Math.sin(replyAge / 30)) : inCrisisExpression ? .68 : 1),
+          this.patientMouthLayer.baseScaleY * (speaking ? 1 + speechWeight * (.32 * Math.sin(replyAge / 54) + .12 * Math.sin(replyAge / 30)) : inCrisisExpression ? .68 : 1 + Math.max(0, breathing) * .035),
         );
         this.patientMouthLayer.img.setY(this.patientMouthLayer.baseY + (inCrisisExpression ? 1.8 : 0));
       }

@@ -9,6 +9,8 @@ export class BedsideMotion {
   phase = 0;
   private depth = 0;
   private speech = 0;
+  // The neck follows the upper chest with a small, frame-rate independent lag.
+  neckLift = 0;
   private rate = 0;
 
   advance(delta: number, respiratoryRate: number | null, severity: number, talking: boolean) {
@@ -19,6 +21,7 @@ export class BedsideMotion {
     this.rate = this.rate ? this.rate + (target - this.rate) * (1 - Math.exp(-dt / 450)) : target;
     this.depth += (severity - this.depth) * (1 - Math.exp(-dt / 420));
     this.phase = (this.phase + dt * this.rate / 60000) % 1;
+    this.neckLift += (this.breath - this.neckLift) * (1 - Math.exp(-dt / 125));
     this.speech = Math.min(1, Math.max(0, this.speech + dt / (talking ? 480 : -340)));
   }
 

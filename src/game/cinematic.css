@@ -15,3 +15,7 @@
  .app-shell.storybook-game main[data-mission="CASE_INTRO"] .mission-panel:not(.mission-collapsed){top:auto!important;bottom:max(12px,env(safe-area-inset-bottom))!important;height:auto!important;max-height:65dvh!important;overflow-y:auto!important}
  .app-shell.storybook-game:has(.resume-banner) main[data-mission="CASE_INTRO"] .mission-panel:not(.mission-collapsed){bottom:102px!important;max-height:calc(68dvh - 82px)!important}
 }
+
+@media(max-width:760px){
+ .app-shell.storybook-game:has(.resume-banner) main[data-mission="CASE_INTRO"] .mission-panel:not(.mission-collapsed){max-height:calc(60dvh - 82px)!important}
+}
