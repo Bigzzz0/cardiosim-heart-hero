@@ -1,0 +1,249 @@
+.trail-bar dialog.game-settings {
+  --settings-ink:#153853;
+  --settings-muted:#3e6077;
+  --settings-outline:#a2c8de;
+  box-sizing:border-box;
+  width:min(470px, calc(100% - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 24px);
+  margin:auto;
+  padding:0;
+  border:2px solid #4d7c9f;
+  border-radius:23px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:#f3faff;
+  color:var(--settings-ink);
+  box-shadow:0 4px #7ca9c4, 0 18px 55px #0b284572;
+  text-align:start;
+}
+.game-settings::backdrop {
+  background:#102c49a6;
+  backdrop-filter:blur(3px);
+}
+.game-settings-head {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  padding:15px 16px;
+  background:linear-gradient(145deg,#173f61,#285777);
+  border-bottom:1px solid #83b6d3;
+  color:#f3faff;
+}
+.game-settings-emblem {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:13px;
+  background:linear-gradient(150deg,#fafefe,#b8e5f5);
+  border:1px solid #c3eafa;
+  color:#1d5a7d;
+  box-shadow:0 3px #12334e,inset 0 2px #fff;
+}
+.game-settings-head h2 {
+  margin:0;
+  color:inherit;
+  font-size:clamp(19px,4vw,24px);
+  line-height:1.25;
+  font-weight:850;
+}
+.game-settings-head p {
+  margin:4px 0 0;
+  color:#d9ebf8;
+  font-size:12px;
+  line-height:1.45;
+}
+.trail-bar .game-settings button {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  width:auto;
+  height:auto;
+  min-width:44px;
+  min-height:44px;
+  padding:6px 12px;
+  border:1.5px solid #669ab9;
+  border-radius:11px;
+  color:var(--settings-ink);
+  box-shadow:none;
+  font:inherit;
+  font-size:14px;
+  font-weight:750;
+  line-height:1.3;
+  cursor:pointer;
+}
+.trail-bar .game-settings .game-settings-close {
+  padding:0;
+  border-color:#87b7d1;
+  color:#f5fbff;
+  background:#204b6b;
+}
+.trail-bar .game-settings .game-settings-close:hover {background:#315f81}
+.trail-bar .game-settings button:focus-visible,
+.game-settings input:focus-visible {
+  outline:3px solid #1e6392;
+  outline-offset:2px;
+}
+.trail-bar .game-settings .game-settings-close:focus-visible {outline-color:#d5f5ff}
+.game-settings-options {
+  display:grid;
+  gap:9px;
+  padding:12px 14px;
+}
+.game-settings-group {
+  min-width:0;
+  margin:0;
+  padding:8px 11px 6px;
+  border:1px solid var(--settings-outline);
+  border-radius:13px;
+  background:linear-gradient(148deg,#fcfeff,#e9f5ff);
+}
+.game-settings-motion {
+  background:linear-gradient(148deg,#fbfaff,#edf0fd);
+  border-color:#bec8e4;
+}
+.game-settings-group h3 {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin:0 0 3px;
+  color:#244f73;
+  font-size:13px;
+  font-weight:780;
+  line-height:1.35;
+}
+.game-settings-group h3 svg {flex:none}
+.game-settings-group p {
+  margin:0 0 3px;
+  color:var(--settings-muted);
+  font-size:12px;
+  line-height:1.4;
+}
+.game-settings-toggle {
+  display:flex;
+  min-height:44px;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  color:var(--settings-ink);
+  font-size:14px;
+  cursor:pointer;
+}
+.game-settings-toggle input {
+  appearance:none;
+  flex:none;
+  position:relative;
+  box-sizing:border-box;
+  width:42px;
+  height:24px;
+  margin:0;
+  border:1px solid #7898ad;
+  border-radius:16px;
+  background:#dce9f4;
+  color:#1d527a;
+  cursor:pointer;
+}
+.game-settings-toggle input::before {
+  content:"";
+  display:block;
+  width:16px;
+  height:16px;
+  margin:3px;
+  border-radius:50%;
+  background:white;
+  box-shadow:0 1px 3px #1c456477;
+}
+.game-settings-toggle input:checked {background:#2c709e;border-color:#265e87}
+.game-settings-toggle input:checked::before {transform:translateX(17px)}
+.game-settings-volume {
+  display:block;
+  border-top:1px solid #bfd9e9;
+  padding-top:6px;
+  color:var(--settings-ink);
+  font-size:13px;
+}
+.game-settings-volume > span {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:8px;
+}
+.game-settings-volume strong {
+  color:#195e89;
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+.game-settings-volume input {
+  appearance:none;
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  min-height:44px;
+  margin:0;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  accent-color:#2d78ab;
+  cursor:pointer;
+}
+.game-settings-volume input::-webkit-slider-runnable-track {
+  height:7px;
+  border-radius:5px;
+  background:linear-gradient(to right,#337cab var(--settings-level),#c1d9e9 var(--settings-level));
+}
+.game-settings-volume input::-webkit-slider-thumb {
+  appearance:none;
+  width:19px;
+  height:19px;
+  margin-top:-6px;
+  border:2px solid #28608a;
+  border-radius:50%;
+  background:#fcfeff;
+  box-shadow:0 2px 4px #1c456477;
+}
+.game-settings-volume input::-moz-range-track {
+  height:7px;
+  border-radius:5px;
+  background:linear-gradient(to right,#337cab var(--settings-level),#c1d9e9 var(--settings-level));
+}
+.game-settings-volume input::-moz-range-thumb {
+  box-sizing:border-box;
+  width:19px;
+  height:19px;
+  border:2px solid #28608a;
+  border-radius:50%;
+  background:#fcfeff;
+}
+.game-settings-actions {
+  display:flex;
+  justify-content:flex-end;
+  padding:0 14px 12px;
+}
+.trail-bar .game-settings .game-settings-done {
+  min-width:94px;
+  border-color:#4e89ad;
+  background:linear-gradient(#eefbff,#afdef4);
+  box-shadow:0 3px #7fabc6,inset 0 1px white;
+}
+.trail-bar .game-settings .game-settings-done:hover {background:linear-gradient(#f4fcff,#99d4f0)}
+@media (max-width:380px) {
+  .game-settings-head {gap:8px;padding:12px}
+  .game-settings-options {padding:9px}
+  .game-settings-group {padding-inline:9px}
+  .game-settings-actions {padding-inline:9px}
+}
+@media (min-width:500px) and (max-height:435px) {
+  .trail-bar dialog.game-settings {width:min(560px,calc(100% - 24px))}
+  .game-settings-head {padding-block:9px}
+  .game-settings-options {grid-template-columns:1fr 1fr;align-items:start;padding-block:8px}
+  .game-settings-actions {padding-bottom:8px}
+}
+@media (forced-colors:active) {
+  .game-settings-toggle input,.game-settings-volume input {appearance:auto}
+  .game-settings-toggle input::before {display:none}
+  .game-settings-volume input::-webkit-slider-runnable-track,.game-settings-volume input::-webkit-slider-thumb,
+  .game-settings-volume input::-moz-range-track,.game-settings-volume input::-moz-range-thumb {all:revert}
+}
