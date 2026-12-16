@@ -1,3 +1,4 @@
+import {Opening} from '../../course/Opening';
 import {reducedMotion} from '../../course/preferences';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -249,6 +250,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
     >
       {!showLogin && (
         <>
+          <Opening/>
           <img
             className="illustrated-cover-art"
             src={ASSETS.ui.coverBackdrop}
@@ -401,6 +403,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
               onFocus={() => setStartExcited(true)}
               onBlur={() => setStartExcited(false)}
             >
+              <i className="spark-pair" aria-hidden="true"/>
               <IllustratedButton artwork="start" onClick={openLogin}>เริ่มเกม START</IllustratedButton>
               <Resume resume={onResume}/>
             </div>

@@ -1,0 +1,20 @@
+.opening-load{position:fixed;inset:0;z-index:90;display:grid;justify-items:center;place-content:center;gap:14px;background:radial-gradient(#fff,#e1f5ff);color:#226490}
+.opening-load svg{color:#e95c9a;animation:pulse-mark 1.1s ease-in-out infinite}
+.opening-load progress{accent-color:#f266aa}.opening-load button{min-width:64px;min-height:44px}
+@keyframes pulse-mark{35%,55%{scale:1.17}45%,80%{scale:1}}
+.spark-pair:before,.spark-pair:after{content:"✦";position:absolute;z-index:4;font-style:normal;font-size:clamp(18px,2.3vw,36px);color:#ffce55;text-shadow:0 0 6px white;right:1%;top:-22%;animation:spark-orbit 2.9s ease infinite;pointer-events:none}
+.spark-pair:after{top:60%;right:96%;animation-delay:-1.2s}
+@keyframes spark-orbit{0%,90%,100%{scale:.4;opacity:.2}45%{scale:1;opacity:1;rotate:45deg}}
+.illustrated-entry.is-cover .entry-sky-ekg path{stroke-dasharray:150 30 1360;animation:entry-trace 5s linear infinite}
+@keyframes entry-trace{to{stroke-dashoffset:-1540}}
+@media(max-aspect-ratio: 6/5) and (min-height:530px){
+ .is-cover .illustrated-cover-scene{aspect-ratio:auto;height:min(113vw,58dvh);width:min(100vw,95dvh)}
+ .is-cover .illustrated-cover .cover-logo-wrap{width:70%;left:8%;top:0}
+ .is-cover .cover-nurse-stage{height:65%;right:-4%}
+ .is-cover .illustrated-cover-start{width:48%;left:4%;top:55%}
+ .is-cover .cover-prop--firstaid{bottom:2%;left:0}
+ .is-cover .cover-prop--bandaid{top:36%;left:20%}
+ .is-cover .cover-prop--pills{top:39%;left:36%}
+ .is-cover .entry-mobile-highlights{margin-top:12px}
+}
+@media(min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){.is-cover .illustrated-cover {translate:0 -6dvh}}
