@@ -1,3 +1,4 @@
+import {reducedMotion} from '../../course/preferences';
 import React, { useEffect, useState } from 'react';
 import { ASSETS } from '../../constants/assets';
 
@@ -37,7 +38,7 @@ export function AnimatedPatientBed({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
     let closeTimer = 0;
     let loopTimer = 0;
     const scheduleBlink = () => {

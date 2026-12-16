@@ -1,3 +1,4 @@
+import './course/motion.css';
 import {Research,ExportButtons} from './course/Research';
 import {CertificateModal} from './components/common/CertificateModal';
 import {Stage15Results} from './components/stages/Stage15Results';
@@ -22,6 +23,7 @@ export function App(){
 }
 function Course(){
  const [round,show]=useState<CourseSession>();
+ const [motionKey,redraw]=useState(0);
  const [ready,setReady]=useState(false);
  const [status,setStatus]=useState<'saving'|'saved'|'error'>('saved');
  const live=useRef<CourseSession>();
@@ -93,10 +95,10 @@ function Course(){
    }catch{setStatus('error')}
  }
  return <div className="course-shell">
-   <TrailBar step={step} student={t.student.name} home={home} status={status}/>
+   <TrailBar redraw={()=>redraw(n=>n+1)} step={step} student={t.student.name} home={home} status={status}/>
    {status==='error'&&<div className="course-alert" role="alert">ยังบันทึกไม่ได้ ตรวจพื้นที่ว่างและสิทธิ์เบราว์เซอร์
     <button onClick={()=>void commit(round)}>ลองอีกครั้ง</button><button onClick={()=>backup(round)}>สำรองข้อมูล</button></div>}
-   <main key={step} data-course={step}>
+   <main key={step+motionKey} data-course={step}>
    {step==='pre'&&<Stage1PreTest round={round} patch={patch} finish={finish}/>}
    {step==='post'&&<Stage14PostTest round={round} patch={patch} finish={finish}/>}
    {step==='lessons'&&<Stage2LearningHub selected={round.selectedLesson} reviewedLessons={round.reviewed} onChange={patch} onComplete={()=>finish()}/>}

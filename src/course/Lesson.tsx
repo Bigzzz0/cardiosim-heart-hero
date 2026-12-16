@@ -34,7 +34,7 @@ export function Lesson({id,video}:{id:number;video?:string}){
   <path d="M119 8V45L67 78M119 45L173 78" fill="none" stroke={idx===1?'#1e7dd2':'#86c4e8'} strokeWidth="10" strokeLinecap="round"/>
   <path className="heart-art" d="M120 118C50 72 103 40 120 68C142 38 187 77 120 118Z" stroke="#d23b79" fill={idx===0?'#ff609c':'#ffa2bf'}/>
  </svg>}
- {id===2&&<div className="lesson-patient"><img src="/assets/patients/patient-character.webp" alt="ผู้ป่วยจำลอง"/>{labels.map((label,i)=><button key={i} aria-label={label} aria-pressed={idx===i} style={{left:[21,38,73][i]+'%',top:[8,30,48][i]+'%'}} onClick={()=>choose(i)}>{i+1}</button>)}</div>}
+ {id===2&&<div className="lesson-patient"><img src="/assets/patients/patient-case-02.webp" alt="ผู้ป่วยจำลอง"/>{labels.map((label,i)=><button key={i} aria-label={label} aria-pressed={idx===i} style={{left:[48,26,71][i]+'%',top:[1,30,46][i]+'%'}} onClick={()=>choose(i)}>{i+1}</button>)}</div>}
  {id===3&&<Clip key={idx} source={media+rhythms[idx][0]+'.mp4'} poster={media+rhythms[idx][0]+'.jpg'} title={labels[idx]}/>}
  {id===4&&<div aria-live="polite"><b>แตะเรียงลำดับ ABC · แตะซ้ำเพื่อนำออก</b><p>{order.map(i=>labels[i][0]).join(' → ')||'○ → ○ → ○'}</p>
  {order.length===3&&(order.join('')==='012'?'✓ เรียงครบตามลำดับ ABC':'ลองเรียงอีกครั้ง')} <button onClick={()=>setOrder([])}>เริ่มใหม่</button></div>}

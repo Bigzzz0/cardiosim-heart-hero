@@ -1,11 +1,12 @@
+import {preferences,setPreference} from '../course/preferences';
 // Clinical Web Audio Synthesizer for CardioSim
 // Uses native Web Audio API to create authentic medical sound effects without external assets
 
 class ClinicalAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
-  private isMuted: boolean = false;
-  private volume: number = 0.7; // 0.0 - 1.0
+  private isMuted: boolean = preferences().muted;
+  private volume: number = preferences().volume; // 0.0 - 1.0
   private alarmInterval: number | null = null;
   private auscultationListeners: ((type: 'crepitation' | 's3' | 'stop') => void)[] = [];
   private bgmAudio: HTMLAudioElement | null = null;
@@ -30,6 +31,7 @@ class ClinicalAudioEngine {
 
   public setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
+    setPreference({volume:this.volume});
     if (this.volume > 0 && this.isMuted) {
       this.setMuted(false);
     }
@@ -48,6 +50,7 @@ class ClinicalAudioEngine {
 
   public setMuted(muted: boolean) {
     this.isMuted = muted;
+    setPreference({muted});
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(muted ? 0 : this.volume * 0.4, this.ctx.currentTime);
     }

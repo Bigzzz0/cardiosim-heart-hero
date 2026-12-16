@@ -1,3 +1,4 @@
+import {reducedMotion} from '../course/preferences';
 import { useEffect, useMemo, useState } from 'react';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
 
@@ -40,7 +41,7 @@ export function useVnDialogue(text: string, options: UseVnDialogueOptions = {}) 
 
     const prefersReduced =
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      reducedMotion();
     if (prefersReduced) {
       setCharCount(graphemes.length);
       return undefined;

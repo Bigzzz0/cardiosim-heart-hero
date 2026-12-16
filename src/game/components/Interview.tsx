@@ -1,3 +1,4 @@
+import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
 import { PatientBadge } from './PatientBadge';
 import { NotebookPen } from 'lucide-react';
@@ -51,7 +52,7 @@ function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:bool
   const {paused} = React.useContext(Playback);
   const [count,setCount]=useState(0);
   const full=text ?? 'เลือกคำถามเพื่อเริ่มคุยกับผู้ป่วย';
-  const typing=!!text && count<full.length && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const typing=!!text && count<full.length && !reducedMotion();
   React.useEffect(()=>{
     if(!typing || paused)return;
     const timer=window.setInterval(()=>setCount(n=>n+2),32);

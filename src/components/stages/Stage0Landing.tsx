@@ -1,3 +1,4 @@
+import {reducedMotion} from '../../course/preferences';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -66,7 +67,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      reducedMotion();
     if (prefersReduced) return undefined;
 
     const target = { x: 0, y: 0 };

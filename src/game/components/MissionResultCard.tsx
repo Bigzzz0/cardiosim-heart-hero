@@ -1,3 +1,4 @@
+import {reducedMotion} from '../../course/preferences';
 import { average, type Results } from '../../types/courseProgress';
 import React, {useContext, useEffect, useRef} from 'react';
 import { skillMedals } from '../rewards';
@@ -45,7 +46,7 @@ function ScoreCounter({score}:{score:number}) {
   const elapsed = useRef(0);
   const {paused} = useContext(Playback);
   useEffect(() => {
-    if (paused || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (paused || reducedMotion()) return;
     let last = performance.now();
     let frame = requestAnimationFrame(tick);
     function tick(now:number) {

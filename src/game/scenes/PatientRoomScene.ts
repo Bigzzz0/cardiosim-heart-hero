@@ -1,3 +1,4 @@
+import {reducedMotion} from '../../course/preferences';
 import { BedsideMotion, blinkAt } from '../bedsideMotion';
 import Phaser from 'phaser';
 import { ASSETS } from '../../constants/assets';
@@ -182,8 +183,8 @@ export class PatientRoomScene extends Phaser.Scene {
       if (['ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
     });
     const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    this.reduceMotion = motionPreference?.matches ?? false;
-    const onMotionPreferenceChange = () => { this.reduceMotion = motionPreference?.matches ?? false; this.applyCameraFrame(); };
+    this.reduceMotion = reducedMotion();
+    const onMotionPreferenceChange = () => { this.reduceMotion = reducedMotion(); this.applyCameraFrame(); };
     motionPreference?.addEventListener?.('change', onMotionPreferenceChange);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribeBus?.(); this.unsubscribeBus = undefined;

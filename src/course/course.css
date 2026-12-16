@@ -20,3 +20,11 @@
 .stage-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed #b0d8f0}
 .stage-row small{display:block;color:#486c88}.stage-row b{margin-left:auto;color:#1b6195}.stage-row button{padding:6px 12px;flex:none}
 .stage-report{margin-bottom:18px}
+
+.trail-bar .settings-box{font-size:16px}
+.trail-bar .settings-box label{min-height:50px;display:flex;gap:12px;align-items:center;margin:6px 0;flex-wrap:wrap;cursor:pointer}
+.trail-bar .settings-box input[type=checkbox]{width:23px;height:23px;accent-color:#2373bb}
+.trail-bar .settings-box input[type=range]{min-height:44px;accent-color:#2373bb;margin:0}
+.trail-bar .settings-box button{padding:0}
+@media(max-width:480px){.trail-bar{padding:8px;justify-content:space-between}.trail-bar b{display:none}.trail-bar ol{margin:0}.trail-person{max-width:22vw}.trail-bar .here{line-height:1.3;text-align:center}}
+@media(max-width:390px){.trail-bar .here{max-width:99px}.card-stage .guide{margin-bottom:10px}.card-index{max-height:101px;overflow-y:auto;padding:2px 0 6px;scrollbar-width:thin}}

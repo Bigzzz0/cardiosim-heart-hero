@@ -1,3 +1,4 @@
+import {reducedMotion} from '../../course/preferences';
 import React, { useEffect, useRef } from 'react';
 import { ASSETS } from '../../constants/assets';
 
@@ -103,7 +104,7 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      reducedMotion();
 
     if (prefersReduced) {
       return undefined;

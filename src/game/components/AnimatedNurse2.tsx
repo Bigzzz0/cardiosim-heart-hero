@@ -1,3 +1,4 @@
+import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ASSETS } from '../../constants/assets';
@@ -33,7 +34,7 @@ export function AnimatedNurse2({
 
   useEffect(() => {
     if (paused || typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
 
     let rafId = 0;
     let targetX = 0;
@@ -80,7 +81,7 @@ export function AnimatedNurse2({
 
   useEffect(() => {
     if (paused || typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
 
     let closeTimer = 0;
     let loopTimer = 0;
@@ -109,7 +110,7 @@ export function AnimatedNurse2({
     setMouthStep(0);
   }, [line,speaking]);
   useEffect(() => {
-    if (!speaking || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!speaking || paused || reducedMotion()) return;
     const steps = line ? Math.min(40, Math.max(12, Math.ceil(line.length * .58))) : MOUTH_SEQUENCE.length;
     if (syllable.current >= steps) return;
     const interval = window.setInterval(() => {
