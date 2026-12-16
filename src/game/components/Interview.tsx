@@ -1,8 +1,9 @@
 /// <reference lib="es2022.intl" />
+import './interview-polish.css';
 import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
 import { PatientBadge } from './PatientBadge';
-import { NotebookPen } from 'lucide-react';
+import { ChevronDown, NotebookPen } from 'lucide-react';
 import React, { useState } from 'react';
 import type { CaseEngine } from '../core/CaseEngine';
 
@@ -33,18 +34,35 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   const current = asked.find(q => q.id === reading) ?? asked[asked.length - 1];
   const count = asked.filter(q => q.interview === 'relevant').length;
   const total = questions.filter(q => q.interview === 'relevant').length;
+  const list = React.useRef<HTMLDivElement>(null);
+  const cue = React.useId();
+  const [moreBelow, setMoreBelow] = useState(false);
+  const syncCue = React.useCallback(() => {
+    const el = list.current;
+    if (el) setMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 3);
+  }, []);
+  React.useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const observer = new ResizeObserver(syncCue);
+    observer.observe(el);
+    for (const row of el.children) observer.observe(row);
+    syncCue();
+    return () => observer.disconnect();
+  }, [engine.config, questions.length, syncCue]);
   if (!questions.length) return null;
   return <section {...gestures} className="interview-sheet" style={paused ? {visibility:'hidden'} : undefined} aria-hidden={paused} aria-label="ซักประวัติผู้ป่วย">
     <header><b>ซักประวัติ</b><strong>ประเด็นสำคัญ {count} / {total}</strong></header>
     <Reply key={current?.id ?? 'welcome'} second={engine.config.id.includes('case-02')}
       text={current?.text} relevant={current?.interview === 'relevant'}/>
-    <div className="interview-choices">{questions.map(q => {
+    <div className="interview-choices" ref={list} onScroll={syncCue} role="region" aria-label="รายการคำถาม" aria-describedby={moreBelow ? cue : undefined}>{questions.map(q => {
       const answered = asked.some(entry => entry.id === q.id);
       return <button type="button" key={q.id} data-question={q.id} aria-pressed={answered}
         onClick={() => { engine.askPatient(q.id); setReading(q.id); }}>
         {answered ? (q.interview === 'other' ? '↺ ' : '✓ ') : ''}{q.title}
       </button>;
     })}</div>
+    <p id={cue} className="interview-scroll-cue" hidden={!moreBelow}><ChevronDown size={14} aria-hidden="true"/>เลื่อนลงเพื่อดูคำถามเพิ่มเติม</p>
     {count === total && <button className="primary" onClick={onFinish}>เริ่มประเมิน</button>}
   </section>;
 }
@@ -66,7 +84,8 @@ function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:bool
   return <div className="vn-patient">
     <div className="speaker"><PatientBadge second={second}/>{second?'ผู้ป่วยชาย · 68 ปี':'ผู้ป่วยหญิง · 65 ปี'}</div>
     <button type="button" className="interview-reply" onClick={()=>setCount(full.length)}
-      aria-label={full} aria-live="polite">
+      aria-label={text ? 'ผู้ป่วยตอบ: ' + full : full} aria-live="polite">
+      {text && <span className="interview-reply-speaker" aria-hidden="true">ผู้ป่วยตอบ</span>}
       <span aria-hidden="true">{typing ? glyphs.slice(0,count).join('')+'▏' : full}</span>
     </button>
     {text && <small><NotebookPen size={15}/>{relevant?'บันทึกลงแฟ้มแล้ว':'ยังไม่ตรงกับอาการหลัก ลองถามเรื่องอื่น'}{typing?' · แตะเพื่ออ่านทันที':''}</small>}
