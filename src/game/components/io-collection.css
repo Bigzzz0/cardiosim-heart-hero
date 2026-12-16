@@ -1,0 +1,93 @@
+.io-balance-board .io-placement-count {
+  margin-inline-start: auto;
+  padding: 1px 8px;
+  border: 1px solid #a7c7df;
+  border-radius: 999px;
+  background: #fff;
+  color: #224c71;
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.io-balance-board .io-zones {
+  container: fluid-trays / inline-size;
+}
+
+/* Keep the bilingual title clear of the gauge, even inside the split panel. */
+.storybook-game .io-balance-board .io-zones .io-zone {
+  display: grid !important;
+  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  gap: 4px !important;
+  padding: 5px !important;
+}
+
+.io-balance-board .io-zone .io-zone-heading {
+  grid-area: 1 / 1 / 2 / -1;
+  min-height: 20px;
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.35;
+}
+
+.storybook-game .io-balance-board .io-zone-heading b {
+  color: #244f73;
+}
+
+.storybook-game .io-balance-board .io-zone .ward-glass {
+  grid-area: 2 / 1;
+  position: relative;
+  inset: auto;
+  translate: none;
+  width: 100%;
+}
+
+.io-balance-board .io-zone .io-zone-items {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.storybook-game .io-balance-board .io-zone-items .placed-slip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #a3c3da;
+  border-radius: 9px;
+  background: linear-gradient(#fff, #f6fbff);
+  color: #18486b;
+  box-shadow: 0 2px #cee3f4;
+  line-height: 1.25;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.io-balance-board .io-collected-art {
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  filter: drop-shadow(0 1px 1px #305d832c);
+}
+
+/* Short panels can be narrower on a desktop than in portrait mode. */
+@container fluid-trays (max-width: 285px) {
+  .io-balance-board .io-zone .io-zone-heading {
+    font-size: 12px;
+  }
+  .storybook-game .io-balance-board .io-zones .io-zone {
+    grid-template-columns: 18px minmax(0, 1fr);
+    padding: 4px 3px !important;
+    gap: 3px !important;
+  }
+  .io-balance-board .io-collected-art {
+    flex-basis: 19px;
+    width: 19px;
+    height: 19px;
+  }
+}

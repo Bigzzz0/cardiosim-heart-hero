@@ -1,11 +1,14 @@
 import React from 'react';
-import { Droplets, MoveRight } from 'lucide-react';
-import type { ActivityConfig } from '../types';
-import type { Decision } from '../types';
+import { Droplets } from 'lucide-react';
+import type { ActivityConfig, ActivityItem, Decision } from '../types';
 import { ActivityFields } from './ActivityFields';
 import { MissingDataCard } from './MissingDataCard';
 
 import { FluidArt } from './FluidArt';
+import './io-collection.css';
+
+const fluidKind = (item: ActivityItem) =>
+  item.visual ?? (item.id === 'iv-intake' ? 'iv' : item.id === 'urine-output' ? 'urine' : 'drink');
 
 interface IOBalanceBoardProps {
   activity: ActivityConfig;
@@ -34,15 +37,18 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
   // Keep a fixed scale while sorting. Adding to one glass must not drain the other.
   const capacity = Math.max(1,sumZoneMl());
   const net = intake-output;
+  const placedCount = activity.items?.filter(item => placements[item.id] !== undefined).length ?? 0;
   return <section className="activity-card io-balance-board">
     <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
     <div className="io-source-tray" aria-label="รายการจากบันทึกเวร">
-      <b className="io-module-title">รายการที่พบ</b>
+      <b className="io-module-title">รายการที่พบ
+        {!!activity.items?.length && <span className="io-placement-count" role="status">วางแล้ว {placedCount}/{activity.items.length}</span>}
+      </b>
       <div className="io-item-list">{activity.items?.map(item => {
         const placed = placements[item.id] !== undefined;
         return <button key={item.id} type="button" data-activity-item={item.id} className={`io-item-token ${selectedItemId === item.id ? 'selected' : ''} ${placed ? 'placed' : ''}`} onPointerDown={event => onStartItemDrag(item.id,event)} onClick={() => onSelectItem(item.id)} disabled={confirmed} aria-label={`ลาก ${item.label} ไปยัง Intake หรือ Output`}>
-          <FluidArt className="io-token-art" kind={item.visual ?? (item.id === 'iv-intake' ? 'iv' : item.id === 'urine-output' ? 'urine' : 'drink')} /><b>{item.label}</b>{placed && <small>วางแล้ว</small>}<span>⠿</span>
+          <FluidArt className="io-token-art" kind={fluidKind(item)} /><b>{item.label}</b>{placed && <small>วางแล้ว</small>}<span>⠿</span>
         </button>;
       })}</div>
       <small>ลากรายการไปยังช่อง Intake หรือ Output · แตะเลือกแล้วแตะช่องได้</small>
@@ -53,8 +59,13 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
         <span className="ward-glass" aria-hidden="true">
           <i style={{height:((zone.id==='intake'?intake:output)/capacity)*100+'%'}}/>
         </span>
-        <span className="io-zone-heading"><b>{zone.label}</b><MoveRight size={15}/></span>
-        {zoneItems.length ? <span className="io-zone-items">{zoneItems.map(item => <i key={item.id} className="placed-slip">{item.label}</i>)}</span> : <small>วางรายการที่นี่</small>}
+        <span className="io-zone-heading"><b>{zone.label}</b></span>
+        {zoneItems.length ? <span className="io-zone-items">{zoneItems.map(item => (
+          <i key={item.id} className="placed-slip">
+            <FluidArt className="io-collected-art" kind={fluidKind(item)}/>
+            <span>{item.label}</span>
+          </i>
+        ))}</span> : <small>วางรายการที่นี่</small>}
       </button>;
     })}</div>
     {confirmed && <section className="fluid-check" role="status">
