@@ -1,10 +1,12 @@
 import {reducedMotion} from '../../course/preferences';
 import { average, type Results } from '../../types/courseProgress';
-import React, {useContext, useEffect, useRef} from 'react';
+import {useContext, useEffect, useRef} from 'react';
+import { SkillArt, StarArt, TrophyArt } from './MissionRewardIllustrations';
+import './reward-art.css';
 import { skillMedals } from '../rewards';
 import { Playback } from './RhythmVideo';
-import { Stethoscope, ClipboardCheck, Pill, Siren, LockKeyholeOpen } from 'lucide-react';
-import { Award, Check, HeartPulse, Radio, RotateCcw } from 'lucide-react';
+import { LockKeyholeOpen } from 'lucide-react';
+import { Award, HeartPulse, Radio, RotateCcw } from 'lucide-react';
 import type { ChartEntry, PatientState, VitalSigns } from '../types';
 import { starsFor } from '../systems/ScoreSystem';
 import { VnNurseCoach } from './VnNurseCoach';
@@ -33,7 +35,7 @@ function formatVital(value: number | null, unit = '') {
   return value === null ? '—' : `${Math.round(value)}${unit}`;
 }
 
-const medalIcons = {assessment:Stethoscope, planning:ClipboardCheck, medication:Pill, emergency:Siren};
+
 const comparison: [string,(v:VitalSigns)=>string][] = [
   ['HR (bpm)', v=>formatVital(v.hr)],
   ['BP (mmHg)', v=>formatVital(v.bpSystolic)+'/'+formatVital(v.bpDiastolic)],
@@ -83,7 +85,7 @@ export function MissionResultCard(props: MissionResultCardProps) {
 
   return <div className={`result-card ${gradable ? '' : 'result-unscored'}`}>
     <div className="result-hero-row">
-      <div className="result-badge"><Check size={24}/></div>
+      <div className="result-badge"><div style={{width:36,height:36}}><TrophyArt/></div></div>
       {gradable && (
         <div className={`result-rank-pill ${rank.tone}`} aria-label={`ระดับผลงาน ${rank.grade}`}>
           <Award size={15}/>
@@ -92,7 +94,7 @@ export function MissionResultCard(props: MissionResultCardProps) {
       )}
     </div>
     {gradable && <div className="care-stars" aria-label={stars + ' จาก 3 ดาว'}>{[0,1,2].map(i =>
-      <span key={i} style={{animationDelay:`${i * 160}ms`}}>{i < stars ? '★' : '☆'}</span>)}</div>}
+      <span key={i} style={{width:32,height:32,animationDelay:`${i * 160}ms`}}><StarArt earned={i < stars}/></span>)}</div>}
     {props.unlocked && <div className="course-unlock" role="status"><LockKeyholeOpen size={18}/> จบครบสองเคส · ปลดล็อก Post-test แล้ว</div>}
     <strong className="result-success">ภารกิจดูแลผู้ป่วยเสร็จสิ้น</strong>
     <p className="result-status">{gradable ? 'คะแนนเดโม · รอตรวจรับรองทางคลินิก' : 'รอบฝึก · ไม่ให้คะแนนทางคลินิก'}</p>
@@ -111,7 +113,7 @@ export function MissionResultCard(props: MissionResultCardProps) {
     <div className="result-pillars" aria-label="สรุปทักษะรายด้าน">
       {pillars.map(pillar => (
         <span key={pillar.label} className={`result-pillar ${pillar.done ? 'is-done' : ''}`}>
-          <i>{React.createElement(medalIcons[pillar.id], {size:17})}</i>{pillar.label}
+          <i style={{width:34,height:34,boxSizing:"border-box",padding:4,filter:pillar.done ? undefined : "grayscale(1)",boxShadow:pillar.done ? "inset 0 0 0 2px #ffef9c, inset 0 0 0 3px #d79627, 0 2px 0 #a86720" : undefined}}><span className="result-skill-art" aria-hidden="true"><SkillArt skill={pillar.id}/></span></i>{pillar.label}
         </span>
       ))}
     </div>
