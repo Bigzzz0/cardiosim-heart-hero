@@ -25,13 +25,12 @@ type DecisionBoardProps = {
   responses: Readonly<Record<string,string>>;
   onSetResponse: (id:string,value:string)=>void;
   onStartDrag: (optionId: string, event: React.PointerEvent<HTMLButtonElement>) => void;
-  onClickAnswer: (optionId: string) => void;
+  onClickAnswer: (optionId: string, slotId?: string) => boolean;
   onChoose: (optionId: string) => void;
   onRemoveSlot: (slotId: string) => void;
-  onAssignSlot: (slotId:string,optionId:string)=>void;
 };
 
-export function DecisionBoard({ decision, selections, confirmed, activity, responses, onSetResponse, onStartDrag, onClickAnswer, onChoose, onAssignSlot, onRemoveSlot }: DecisionBoardProps) {
+export function DecisionBoard({ decision, selections, confirmed, activity, responses, onSetResponse, onStartDrag, onClickAnswer, onChoose, onRemoveSlot }: DecisionBoardProps) {
   const [activeSlot,setActiveSlot]=useState<string|null>(null);
   if (!decision.slots) {
     return <div className="decision-list">{decision.options.map(option => {
@@ -89,7 +88,10 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
 
       const propImg = !textOnly && option.icon ? decisionPropArt[option.icon] : undefined;
       const destinations = pockets.filter(slot => selections.includes(`${slot.id}::${option.id}`));
-      return <button key={option.id} className={`answer-card ${destinations.length ? 'assigned' : ''}`} title={option.detail} data-answer-option={option.id} onPointerDown={event => onStartDrag(option.id, event)} onClick={() => {if(activeSlot&&decision.slots?.some(slot=>slot.id===activeSlot)){onAssignSlot(activeSlot,option.id);setActiveSlot(null);}else onClickAnswer(option.id);}} disabled={confirmed}>
+      return <button key={option.id} className={`answer-card ${destinations.length ? 'assigned' : ''}`} title={option.detail} data-answer-option={option.id} onPointerDown={event => onStartDrag(option.id, event)} onClick={() => {
+        const target = pockets.find(slot => slot.id === activeSlot);
+        if (onClickAnswer(option.id, target?.id) && target) setActiveSlot(null);
+      }} disabled={confirmed}>
         {!textOnly && (propImg ? <span className="answer-prop-badge" aria-hidden="true"><img src={propImg} alt="" draggable={false}/></span> : <CareArt id={option.id}/>)}
         <span className="answer-card-copy">
           <b>{option.label}</b>

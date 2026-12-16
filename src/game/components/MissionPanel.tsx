@@ -43,7 +43,7 @@ type MissionPanelProps = {
   onStartNormal: () => void;
   onStartEmergency: () => void;
   onStartAnswerDrag: (optionId: string, event: React.PointerEvent<HTMLButtonElement>) => void;
-  onClickAnswer: (optionId: string) => void;
+  onClickAnswer: (optionId: string, slotId?: string) => boolean;
   activitySteps: readonly string[];
   activityStepProgress: Readonly<Record<string, ActivityStepProgress>>;
   activityPlacements: Readonly<Record<string, string>>;
@@ -242,7 +242,6 @@ export function MissionPanel({
           selections={engine.mission.decisions}
           confirmed={engine.mission.decisionConfirmed}
           onStartDrag={onStartAnswerDrag}
-          onAssignSlot={(slotId,optionId)=>engine.chooseForSlot(slotId,optionId)}
           onRemoveSlot={slotId=>engine.removeDecisionSlot(slotId)}
         onClickAnswer={onClickAnswer}
           onChoose={optionId => engine.choose(optionId)}
@@ -255,7 +254,6 @@ export function MissionPanel({
           selections={engine.mission.decisions}
           confirmed={engine.mission.decisionConfirmed}
           onStartDrag={onStartAnswerDrag}
-          onAssignSlot={(slotId,optionId)=>engine.chooseForSlot(slotId,optionId)}
           onRemoveSlot={slotId=>engine.removeDecisionSlot(slotId)}
         onClickAnswer={onClickAnswer}
           onChoose={optionId => engine.choose(optionId)}

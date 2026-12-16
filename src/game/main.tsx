@@ -15,7 +15,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
 import { ArrowLeft, Bug, Check, ClipboardList, HeartPulse, Pause, Play, X } from 'lucide-react';
-import { CaseEngine } from './core/CaseEngine';
+import { PlayableCaseEngine } from './core/PlayableCaseEngine';
 import { clearCheckpoint, readCheckpoint, saveCheckpoint as storeCheckpoint } from './core/checkpoint';
 import { getGameCase } from './cases';
 import { readGameReturn, writeGameReturn } from '../types/cardioGameBridge';
@@ -57,7 +57,7 @@ import { Interview } from './components/Interview';
 
 const activeCase = getGameCase(new URLSearchParams(location.search).get('case'));
 const launchedFromWeb = new URLSearchParams(location.search).get('from') === 'web';
-const app = new CaseEngine(activeCase);
+const app = new PlayableCaseEngine(activeCase);
 const launchInfo=launchedFromWeb?readGameReturn():null;
 const currentKey=activeCase.scenarios[0].id as 'case-01'|'case-02';
 const previous=launchInfo?.telemetry.caseResults?.[currentKey];
@@ -541,12 +541,9 @@ function App() {
     if (app.placeActivityItem(id, zoneId)) setSelectedActivityItemId(null);
   };
   const acknowledgeMissingActivity = () => app.acknowledgeMissingActivity();
-  const clickAnswer = (optionId: string) => {
-    if (skipAnswerClick.current) { skipAnswerClick.current = false; return; }
-    const slots = mission.decision?.slots ?? [];
-    const assigned = new Set(app.mission.decisions.map(value => value.split('::', 1)[0]));
-    const firstOpen = slots.find(slot => !assigned.has(slot.id)) ?? slots[0];
-    if (firstOpen) app.chooseForSlot(firstOpen.id, optionId);
+  const clickAnswer = (optionId: string, slotId?: string) => {
+    if (skipAnswerClick.current) { skipAnswerClick.current = false; return false; }
+    return app.chooseAnswer(optionId, slotId);
   };
   const startLeadDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || mission.kind !== 'placement' || app.ecg.validated.has(id)) return;
