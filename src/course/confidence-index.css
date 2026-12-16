@@ -1,0 +1,43 @@
+/* Confidence: keep navigation separate from the 0-10 response scale. */
+.card-stage[data-confidence] .question-map {
+  display: flex;
+  gap: 8px;
+  min-height: 44px;
+  margin: 8px 0 16px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.card-stage[data-confidence] .question-map[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+
+.card-stage[data-confidence] .card-index[data-expanded='false'] {
+  display: none;
+}
+
+.card-stage[data-confidence] .card-index[data-expanded='true'] {
+  padding: 10px;
+  gap: 6px;
+  max-width: 466px;
+  margin: 0 0 18px;
+  border: 1px solid #bedaf1;
+  border-radius: 20px;
+  background: #edf7ff;
+  overflow: visible;
+  max-height: none;
+}
+
+.card-stage[data-confidence] .confidence-scale {
+  margin-top: 20px;
+}
+
+@media (max-width: 370px) {
+  .card-stage[data-confidence] .card-index[data-expanded='true'] {
+    padding-inline: 6px;
+  }
+  .card-stage[data-confidence] .question-map {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+}

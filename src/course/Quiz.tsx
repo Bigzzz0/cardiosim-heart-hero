@@ -1,11 +1,12 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, ClipboardList, ZoomIn, X } from 'lucide-react';
+import { useState, useEffect, useRef, useId, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardList, ZoomIn, X } from 'lucide-react';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
 import type { QuizQuestion, GameTelemetry } from '../types/game';
 import type { CourseSession, SessionPatch } from './session';
 import './cards.css';
 import './quiz-answer.css';
+import './confidence-index.css';
 
 export interface FormProps {
   round: CourseSession;
@@ -50,6 +51,9 @@ export function Cards({
   const count = ids.filter(done).length;
   const [expanded, expand] = useState(false);
   const indexBar = useRef<HTMLElement>(null);
+  const confidence = round.step === 'before' || round.step === 'after';
+  const indexId = useId();
+  const mapButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const current = indexBar.current?.querySelector<HTMLElement>('[aria-current=step]');
     if (current && indexBar.current) indexBar.current.scrollTop = current.offsetTop - 4;
@@ -60,7 +64,7 @@ export function Cards({
     patch({ cursor });
   };
   return (
-    <div className="card-stage">
+    <div className="card-stage" data-confidence={confidence || undefined}>
       <Guide
         happy={count === total}
         text={
@@ -71,7 +75,16 @@ export function Cards({
               : 'เลือกตามความรู้สึกจริงของคุณนะคะ คำตอบไม่มีผลต่อคะแนนเกมค่ะ'
         }
       />
-      <section className="course-sheet">
+      <section
+        className="course-sheet"
+        onKeyDown={(event) => {
+          if (confidence && expanded && event.key === 'Escape') {
+            event.preventDefault();
+            expand(false);
+            mapButton.current?.focus();
+          }
+        }}
+      >
         <div className="card-title">
           <ClipboardList />
           <h1>{title}</h1>
@@ -80,14 +93,24 @@ export function Cards({
           </b>
         </div>
         <progress value={count} max={total} aria-label="จำนวนข้อที่ตอบแล้ว" />
-        <button className="question-map blue-course" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+        <button
+          ref={mapButton}
+          className="question-map blue-course"
+          aria-controls={indexId}
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
           <ClipboardList size={18}/> {expanded ? 'ซ่อนแผนที่ข้อ' : 'เลือกข้อ'} · เหลือ {total - count} ข้อ
+          {confidence && <ChevronDown size={17} aria-hidden />}
         </button>
-        <nav data-expanded={expanded} ref={indexBar} className="card-index" aria-label="เลือกข้อ">
+        <nav id={indexId} data-expanded={expanded} ref={indexBar} className="card-index" aria-label="เลือกข้อ">
           {ids.map((n) => (
             <button
               key={n}
-              onClick={() => go(n - 1)}
+              onClick={() => {
+                go(n - 1);
+                if (confidence) mapButton.current?.focus();
+              }}
               aria-label={'ข้อ ' + n + (done(n) ? ' ตอบแล้ว' : ' ยังไม่ตอบ')}
               aria-current={n === i + 1 ? 'step' : undefined}
               className={done(n) ? 'answered' : ''}
