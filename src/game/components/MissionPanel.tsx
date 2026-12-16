@@ -1,5 +1,6 @@
 import { AssessmentQuestFolder } from './AssessmentQuestFolder';
 import './assessment-next.css';
+import './case-brief.css';
 import { reviewTips } from '../rewards';
 import React from 'react';
 import { Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, X } from 'lucide-react';
@@ -119,7 +120,7 @@ export function MissionPanel({
     data-assessment-ready={assessmentReady || undefined}
     data-initial-feedback={engine.feedback.text === mission.description}
     data-toast-active={interactionToastActive}
-    className={`mission-panel mode-${presentation} ${isOpen ? '' : 'mission-collapsed'}`}
+    className={`mission-panel mode-${presentation} ${mission.id === 'CASE_INTRO' ? 'case-brief-panel' : ''} ${isOpen ? '' : 'mission-collapsed'}`}
     data-preparing={preparing}
   >
     <div className="mission-heading">
@@ -136,7 +137,7 @@ export function MissionPanel({
       </div>
     )}
     <span className="phase-label">{mission.phase}</span>
-    <h2>{mission.title.split('\n').map((part, index) => <React.Fragment key={`${index}-${part}`}>{index > 0 && <br/>}{part}</React.Fragment>)}</h2>
+    <h2>{mission.id === 'CASE_INTRO' ? engine.config.title : mission.title.split('\n').map((part, index) => <React.Fragment key={`${index}-${part}`}>{index > 0 && <br/>}{part}</React.Fragment>)}</h2>
     {presentation === 'field' && nextObjective && nextTool && nextHotspot && NextToolIcon && <div className="action-brief">
       <span className="action-tool-icon"><NextToolIcon size={17}/></span>
       <span><small>ขั้นตอนถัดไป</small><b>{mission.id==='ABC_ASSESSMENT'?<span className="abc-path" aria-label="ประเมิน ABC">
@@ -150,7 +151,7 @@ export function MissionPanel({
       </div>}
       {assessment ? (!isOpen && folder('compact')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('compact')}
     </div>
-    <p>{mission.description}</p>
+    {mission.id !== 'CASE_INTRO' && <p>{mission.description}</p>}
     {mission.objectives && <div className="objectives">
       <div className="panel-title">CHECKLIST <span>{objectiveDone}/{mission.objectives.length}</span></div>
       {mission.objectives.map(item => {
@@ -208,16 +209,16 @@ export function MissionPanel({
         label="พยาบาลหัวหน้าเวร"
         message="ตรวจข้อมูลแรกรับแล้วกดเริ่มดูแลผู้ป่วยได้เลยค่ะ!"
       />
-      <div className="intro-vitals-strip" aria-label="สัญญาณชีพแรกรับ">
-        <span><small>HR</small><b>{engine.vitals.current.hr ?? '—'}</b></span>
-        <span><small>BP</small><b>{engine.vitals.current.bpSystolic ?? '—'}/{engine.vitals.current.bpDiastolic ?? '—'}</b></span>
-        <span><small>RR</small><b>{engine.vitals.current.rr ?? '—'}</b></span>
-        <span><small>SpO₂</small><b>{engine.vitals.current.spo2 ?? '—'}%</b></span>
-      </div>
-      <div className="scenario-select">
-        <div className="panel-title">CURRENT CASE <span>{engine.config.scenarios[0]?.id.toUpperCase()}</span></div>
-        <article className="scenario-card playable"><span className="scenario-number">{engine.config.scenarios[0]?.id.toUpperCase()}</span><b>{engine.config.title}</b><small>{engine.config.clinicalStatus}</small></article>
-      </div>
+      <section className="case-brief-summary">
+        <p>{mission.description}</p>
+        <div className="case-brief-vitals" aria-label="สัญญาณชีพแรกรับ">
+          <span><small>HR</small><b>{engine.vitals.current.hr ?? '—'}</b></span>
+          <span><small>BP</small><b>{engine.vitals.current.bpSystolic ?? '—'}/{engine.vitals.current.bpDiastolic ?? '—'}</b></span>
+          <span><small>RR</small><b>{engine.vitals.current.rr ?? '—'}</b></span>
+          <span><small>SpO₂</small><b>{engine.vitals.current.spo2 ?? '—'}%</b></span>
+        </div>
+        <small className="case-brief-disclaimer">{engine.config.clinicalStatus}</small>
+      </section>
     </>}
     {mission.kind === 'decision' && decision && (decision.slots || !mission.activity) && (decision.presentation
       ? <InRoomDecisionSurface

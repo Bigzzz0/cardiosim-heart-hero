@@ -1,0 +1,65 @@
+.storybook-game .mission-panel.case-brief-panel > h2 {
+  margin: 4px 0 7px !important;
+  font-size: clamp(20px, 2vw, 26px) !important;
+  line-height: 1.24 !important;
+  overflow-wrap: anywhere;
+}
+.case-brief-panel .case-brief-summary {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  margin: 0 0 4px;
+  color: #183950;
+  background: linear-gradient(155deg,#fff,#e8f6ff);
+  border: 1.5px solid #9cbed4;
+  border-radius: 16px;
+  box-shadow: inset 0 2px white, 0 3px #cfe2ef;
+}
+.case-brief-summary > strong {font-size: 15px; line-height: 1.35; overflow-wrap:anywhere}
+.case-brief-summary > p {margin:0; font-size:14px; line-height:1.45}
+.case-brief-summary .case-brief-disclaimer {
+  display:block;
+  padding: 5px 7px;
+  background: #fff2cd;
+  border: 1px solid #e5be72;
+  border-radius: 7px;
+  color: #674510;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.case-brief-summary .case-brief-vitals {
+  display:grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap:5px;
+}
+.case-brief-vitals > span {
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  min-block-size:46px;
+  padding:4px 2px;
+  background:#fff;
+  border:1px solid #bbd6e7;
+  border-radius:9px;
+  line-height:1.1;
+}
+.case-brief-vitals > span > small {color:#426583;font-size:11px;font-weight:700}
+.case-brief-vitals > span > b {margin-top:3px;font-size:clamp(13px,1.2vw,18px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.storybook-game .mission-panel.case-brief-panel > button.full-primary:enabled {
+  align-self:stretch;
+  min-height:44px;
+  margin-top:6px;
+  background:linear-gradient(#e0f7ff,#9edaf4) !important;
+  color:#153e59 !important;
+  border-color:#4383aa !important;
+  box-shadow:0 4px 0 #4585a6,inset 0 2px #f8fdff !important;
+}
+.storybook-game .mission-panel.case-brief-panel > button.full-primary:enabled:hover {background:linear-gradient(#f5fcff,#b1e5fa) !important}
+.storybook-game .mission-panel.case-brief-panel > button.full-primary:enabled:focus-visible {outline:3px solid #194e72;outline-offset:3px}
+@media(max-width:600px) {
+  .case-brief-panel .case-brief-summary {gap:7px;padding:9px}
+  .case-brief-summary > p {font-size:13px}
+  .case-brief-vitals > span {min-block-size:40px}
+  .case-brief-vitals > span > b {font-size:14px}
+}
