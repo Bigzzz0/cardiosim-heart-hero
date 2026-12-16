@@ -70,7 +70,16 @@
 .storybook-game .vn-patient {background-color:#fffefa}
 
 .care-art {flex:none;display:inline-grid;place-items:center;width:32px;height:32px;color:#287bb0;border:1px solid #a1cef1;background:linear-gradient(150deg,white,#d5eeff);box-shadow:0 2px #86bada;border-radius:11px;vertical-align:middle}
-.care-art svg {width:21px;height:21px}
+.care-art svg {width:26px;height:26px;filter:drop-shadow(0 1px 1px #173f6b30)}
+.storybook-game .toolbar [aria-pressed=true] .tool-custom-svg {translate:0 -2px;scale:1.13}
+.storybook-game .workbench-prop-art {filter:drop-shadow(0 2px 1px #143f6929)}
+.storybook-game .io-zone .ward-glass:before {content:"";position:absolute;inset:3px auto 6px 2px;width:3px;z-index:1;background:#ffffffa8;border-radius:3px}
+.storybook-game .io-zone .ward-glass i {box-shadow:inset 0 2px #ffffff88,inset 0 -3px #29669022}
+@media(prefers-reduced-motion:no-preference){
+ .io-item-token.selected .io-token-art {transform-origin:50% 75%}
+ .workbench-object.selected .workbench-prop-art {animation:tool-ready .26s ease-out}
+ .syringe-tool-token:hover .supplied-syringe-token {transform:rotate(-6deg);transition:transform .2s}
+}
 .art-output,.art-gas,.art-diuresis {color:#b34370;background:linear-gradient(150deg,#fff,#ffdce8);border-color:#f9c1d3;box-shadow:0 2px #dd9eb5}
 .art-electrolyte,.art-labs,.art-safe {color:#7657b0;background:#eee5ff;border-color:#d9c0f7;box-shadow:0 2px #bca4df}
 .storybook-game .surface-content .matching-board:not(.has-order) .answer-card {border-radius:15px!important;box-shadow:0 3px #a3c9e0!important;background:linear-gradient(155deg,#fff 22%,#eff9ff)!important;border:1.5px solid #80bbe1!important}
@@ -83,7 +92,7 @@
 .storybook-game .answer-ghost {rotate:-6deg;box-shadow:0 9px 18px #22507535!important}
 .file-stamp {color:#835019;border:2px solid #dfac4b;background:#fff5ce;padding:1px 7px;border-radius:8px;rotate:-4deg;font-size:12px}
 @media(max-width:760px){
- .storybook-game .surface-content .matching-board:not(.has-order) .answer-card .care-art svg {display:block!important;width:16px;height:16px}
+ .storybook-game .surface-content .matching-board:not(.has-order) .answer-card .care-art svg {display:block!important;width:20px;height:20px}
  .answer-card .care-art {width:23px;height:23px;float:left;margin:0 5px 3px 0;border-radius:7px}
  .storybook-game .answer-slot .care-art,.storybook-game .answer-card .drag-grip {display:none}
  .storybook-game .surface-content .matching-board .answer-card .answer-card-copy {display:contents!important}
@@ -128,7 +137,7 @@
 .storybook-game .io-balance-board .io-item-token {box-shadow:0 3px #8bb6d6;border-radius:15px!important}
 .storybook-game .io-balance-board .io-item-token.selected {outline:3px solid #49a5ee;translate:0 -2px}
 .storybook-game .io-balance-board .io-zone {position:relative;display:block!important;text-align:left;min-height:86px!important;padding:8px 8px 8px 46px!important;background:#eff8ff!important;border:2px dashed #74aed7!important}
-.storybook-game .io-zone .ward-glass {display:block!important;position:absolute;left:8px;top:50%;translate:0 -50%;width:30px;height:54px;border-radius:4px 4px 11px 11px;border:2px solid #4a7fa0;border-top:4px solid #548fb3;overflow:hidden;background:white;box-shadow:0 3px #c6dff2}
+.storybook-game .io-zone .ward-glass {display:block!important;position:absolute;left:8px;top:50%;translate:0 -50%;width:30px;height:54px;border-radius:4px 4px 11px 11px;border:2px solid #4a7fa0;border-top:4px solid #548fb3;overflow:hidden;background:linear-gradient(90deg,#a9d4eb,#fff 45%,#e5f4ff 80%,#b9dbf0);box-shadow:0 3px #c6dff2}
 .ward-glass:after {content:'';position:absolute;inset:5px 0 5px 65%;background:repeating-linear-gradient(#315572 0 1px, transparent 1px 8px)}
 .storybook-game .ward-glass i {position:absolute;left:0;bottom:0;width:100%;background:linear-gradient(90deg,#8adaff,#259ee4);transition:height .45s ease-out}
 .storybook-game [data-activity-zone=output] .ward-glass i {background:linear-gradient(90deg,#ffe599,#efb136)}

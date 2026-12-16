@@ -66,7 +66,7 @@
 .storybook-game .med-quest-node.is-done,.storybook-game .equipment-ready,.storybook-game .medication-step.complete .step-number {animation:chart-stamp .3s ease-out}
 .storybook-game .medication-step.current .step-number {box-shadow:0 0 0 4px #a0dcff80}
 .storybook-game .io-item-token.selected .io-token-art {animation:tool-ready .26s ease-out}
-.storybook-game .io-zone.has-items .ward-glass i {transition:height .55s cubic-bezier(.25,.8,.35,1);background-image:linear-gradient(100deg,#ffffff80,transparent 45%)}
+.storybook-game .io-zone.has-items .ward-glass i {transition:height .55s cubic-bezier(.25,.8,.35,1)}
 .storybook-game .io-zone-items .placed-slip {animation:place-slip .3s ease-out}
 .storybook-game .fluid-check .fluid-share i {transform-origin:left;animation:balance-in .64s ease-out}
 @keyframes balance-in {from{scale:0 1}}
