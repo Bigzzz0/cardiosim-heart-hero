@@ -1,6 +1,7 @@
 import { AssessmentQuestFolder } from './AssessmentQuestFolder';
 import './assessment-next.css';
 import './case-brief.css';
+import { SavedRoundActions } from './SavedRoundActions';
 import { reviewTips } from '../rewards';
 import React from 'react';
 import { Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, X } from 'lucide-react';
@@ -37,6 +38,7 @@ type MissionPanelProps = {
   onHint: () => void;
   onOpenChart: () => void;
   onRestart: () => void;
+  savedRound?: { title: string; onResume: () => void };
   onPostTest?: () => void;
   onStartNormal: () => void;
   onStartEmergency: () => void;
@@ -61,11 +63,14 @@ type MissionPanelProps = {
 export function MissionPanel({
   engine, unlocked, results, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
   primaryLabel, nextObjective, nextTool, nextHotspot, nextToolIcon: NextToolIcon, onToggle, onMainAction,
-  onHint, onOpenChart, onRestart, onPostTest, onStartAnswerDrag, onClickAnswer,
+  onHint, onOpenChart, onRestart, savedRound, onPostTest, onStartAnswerDrag, onClickAnswer,
   activitySteps, activityStepProgress, activityPlacements, selectedActivityItemId, onAcknowledgeMissing, onStartActivityStepDrag,
   onStepAction, onCompleteActivityStep, onPlaceSyringeTool, onStartSyringeToolDrag, onSetSyringeAmount, onStartActivityItemDrag, onSelectActivityItem, onPlaceActivityItem,
 }: MissionPanelProps) {
   const mission = engine.mission.current;
+  const saveActions = mission.id === 'CASE_INTRO' && savedRound
+    ? <SavedRoundActions title={savedRound.title} onResume={savedRound.onResume} onRestart={onRestart}/>
+    : null;
   const decision = mission.decision;
   const hasWorkbench = Boolean(decision?.presentation || mission.activity?.presentation);
   const preparing = Boolean(mission.activity?.steps?.length && activitySteps.length < mission.activity.steps.length);
@@ -145,11 +150,11 @@ export function MissionPanel({
       </span>:nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</b></span>
     </div>}
     <div className="mission-compact">
-      {!assessment && <p>{compactProgress}</p>}
+      {!assessment && !saveActions && <p>{compactProgress}</p>}
       {mission.objectives && !assessment && <div className="objective-pips" role="progressbar" aria-label="ความคืบหน้าจุดตรวจ" aria-valuemin={0} aria-valuemax={objectiveCount} aria-valuenow={objectiveDone}>
         {mission.objectives.map(objective => <i key={objective.id} className={engine.mission.completed.has(objective.id) ? 'done' : objective.id === nextObjective?.id ? 'current' : ''}/>)}
       </div>}
-      {assessment ? (!isOpen && folder('compact')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('compact')}
+      {saveActions ? (!isOpen && saveActions) : assessment ? (!isOpen && folder('compact')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('compact')}
     </div>
     {mission.id !== 'CASE_INTRO' && <p>{mission.description}</p>}
     {mission.objectives && <div className="objectives">
@@ -258,7 +263,7 @@ export function MissionPanel({
     {mission.kind === 'decision' && mission.activity && !(mission.activity.kind === 'matching' && decision?.slots) && (mission.activity.presentation
       ? <InRoomActivitySurface presentation={mission.activity.presentation} missionTitle={mission.title} instruction={mission.description}>{worksheet}</InRoomActivitySurface>
       : worksheet)}
-    {assessment ? (isOpen && folder('full')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('full')}
+    {saveActions ? (isOpen && saveActions) : assessment ? (isOpen && folder('full')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('full')}
     {mission.id === 'ECG_INTERPRETATION' && <span className="clinical-pending"><ShieldAlert size={13}/> สื่อจำลองเพื่อการศึกษา</span>}
     {mission.id === 'EMERGENCY_TREATMENT' && <span className="clinical-pending">⚑ สถานการณ์ฝึกจำลอง · ห้ามใช้เป็นแนวทางรักษา</span>}
     {emergency && <div className="response-timer"><Clock3 size={14}/> EMERGENCY RESPONSE <b>{emergencyElapsedLabel}</b></div>}

@@ -1,0 +1,49 @@
+.storybook-game .case-brief-panel .saved-round-actions {
+  display:grid; gap:7px; min-width:0; width:100%; margin:4px 0 2px;
+}
+.storybook-game .saved-round-marker {
+  display:flex; align-items:center; gap:8px; min-width:0; padding:6px 9px;
+  color:#173e58; background:#eff8ff; border:1px solid #9cbdd1; border-radius:11px;
+}
+.saved-round-marker > svg { flex:none; color:#28608b }
+.saved-round-marker > span {display:flex; flex-wrap:wrap; align-items:baseline; gap:0 7px; min-width:0}
+.saved-round-marker small {font-size:12px; line-height:1.4}
+.saved-round-marker strong {font-size:13px; line-height:1.4; overflow-wrap:anywhere}
+.storybook-game .saved-round-buttons {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px}
+.storybook-game .saved-round-actions button {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:44px; min-width:44px;
+  padding:6px 9px; border:1.5px solid #6b9bb5; border-radius:11px; color:#193e55;
+  font:inherit; font-size:13px; font-weight:700; line-height:1.35; text-align:center; cursor:pointer;
+}
+.storybook-game .saved-round-actions button:focus-visible {outline:3px solid #2c6592; outline-offset:2px}
+.storybook-game .saved-round-actions button svg {flex:none}
+.storybook-game .saved-round-actions .saved-round-resume {
+  background:linear-gradient(#e0f7ff,#9edaf4); border-color:#4383aa; box-shadow:0 3px #4585a6,inset 0 2px #f8fdff;
+}
+.storybook-game .saved-round-actions .saved-round-resume:hover {background:linear-gradient(#f5fcff,#b1e5fa)}
+.storybook-game .saved-round-actions .saved-round-restart {background:#f2f8fb}
+.storybook-game .saved-round-actions .saved-round-restart:hover {background:#deedf7}
+.storybook-game .saved-round-dialog {
+  position:fixed; inset:0; width:min(380px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);
+  margin:auto; padding:16px; overflow:auto; overscroll-behavior:contain; box-sizing:border-box;
+  border:2px solid #416580; border-radius:17px; color:#173951; background:#f5fbff; box-shadow:0 9px 24px #172e5066;
+}
+.storybook-game .saved-round-dialog::backdrop {background:#152e4c9e}
+.storybook-game .saved-round-dialog-copy {display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.storybook-game .saved-round-reset-icon {
+  display:grid; flex:none; place-items:center; width:36px; height:36px; border-radius:10px;
+  color:#714010; background:#ffedcc; border:1px solid #d29e55;
+}
+.storybook-game .saved-round-dialog h2 {margin:0 0 4px!important; font-size:18px!important; color:#173951!important; line-height:1.4}
+.storybook-game .saved-round-dialog p {margin:0; font-size:13px; line-height:1.5; color:#345672}
+.storybook-game .saved-round-dialog-actions {display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.storybook-game .saved-round-actions .saved-round-cancel {background:#e0f3ff; border-color:#5284aa}
+.storybook-game .saved-round-actions .saved-round-confirm {background:#ffebdb; border-color:#c68153; color:#753412}
+.storybook-game .saved-round-actions .saved-round-cancel:hover {background:#d3eaff}
+.storybook-game .saved-round-actions .saved-round-confirm:hover {background:#ffdfc7}
+@media(max-width:760px) {
+  .storybook-game .case-brief-panel:not(.mission-collapsed)>.saved-round-actions {
+    position:sticky; bottom:0; z-index:3; flex:none; background:#edf8fd;
+    box-shadow:0 -6px 10px 4px #edf8fd; border-radius:11px;
+  }
+}

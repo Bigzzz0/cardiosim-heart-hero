@@ -131,7 +131,7 @@ function App() {
   });
   const [audio, setAudio] = useState(false);
   const [volume, setVolume] = useState(sound.volume);
-  const [resumeAvailable, setResumeAvailable] = useState(false);
+  const [resumeAvailable, setResumeAvailable] = useState(() => Boolean(readCheckpoint(activeCase)));
   const [answerGhost, setAnswerGhost] = useState<{ label: string; x: number; y: number } | null>(null);
   const [leadGhost, setLeadGhost] = useState<{ label: string; x: number; y: number; art?: string } | null>(null);
   const [stationGhost, setStationGhost] = useState<{ label: string; x: number; y: number } | null>(null);
@@ -682,8 +682,8 @@ function App() {
           : 'แตะเครื่องมือแล้วแตะจุดตรวจ หรือลากไปที่ผู้ป่วยได้ค่ะ'
         : undefined;
   const savedCheckpoint = resumeAvailable && mission.id === 'CASE_INTRO' ? readCheckpoint(activeCase) : null;
-  const savedMissionPhase = savedCheckpoint
-    ? activeCase.missions.find(item => item.id === savedCheckpoint.mission)?.phase ?? savedCheckpoint.mission.replace(/_/g, ' ')
+  const savedMissionTitle = savedCheckpoint
+    ? activeCase.missions.find(item => item.id === savedCheckpoint.mission)?.title.replace(/\n/g, ' ') ?? 'จุดบันทึกล่าสุด'
     : '';
 
   return <Playback.Provider value={{clip,paused:paused || chartOpen || hidden}}><div className="app-shell storybook-game" style={skinStyle}>
@@ -691,7 +691,6 @@ function App() {
     {saveFailed&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
     <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} onTogglePause={() => setPaused(value => !value)} onFullscreen={() => void document.documentElement.requestFullscreen?.()} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
-    {savedCheckpoint && <div className="resume-banner"><span>พบข้อมูลค้างไว้ · <b>{savedMissionPhase}</b></span><button type="button" onClick={resume}>เล่นต่อ</button><button type="button" className="start-fresh" onClick={restart}>เริ่มใหม่</button></div>}
     <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer completedSpot={interactionToast?.success ? mission.objectives?.find(o=>o.id===Array.from(app.mission.completed).pop())?.target : undefined} visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} pendingProgress={app.interaction.pending ? { targetId: app.interaction.pending.objective.target, progress: app.interaction.pending.total > 0 ? Math.min(1, Math.max(0, 1 - app.interaction.pending.remaining / app.interaction.pending.total)) : 1 } : null} onActivate={point => app.useAt(point)} />{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{mission.id === 'PATIENT_STABILIZED' && (
       <RecoveryPlaque
         measure={second ? 'ชีพจร' : 'ออกซิเจนในเลือด'}
@@ -732,6 +731,7 @@ function App() {
         onHint={() => app.hint()}
         onOpenChart={() => setChartOpen(true)}
         onRestart={restart}
+        savedRound={savedCheckpoint ? { title: savedMissionTitle, onResume: resume } : undefined}
         unlocked={unlocked} results={results}
         onPostTest={launchedFromWeb ? returnToPostTest : undefined}
         onStartNormal={() => { unlockAudioOnStart(); app.next(); }}
