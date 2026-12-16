@@ -1,0 +1,17 @@
+.storybook-game .room-stage:not(.ecg-room) .phaser-host::after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(115deg,transparent 33%,#fffdea26 46%,transparent 55%),radial-gradient(ellipse at 51% 36%,transparent 55%,#35649020);
+}
+.storybook-game main[data-mission="CASE_INTRO"] .scenario-select .panel-title,
+.storybook-game main[data-mission="CASE_INTRO"] .scenario-select .scenario-number {display:none!important}
+.storybook-game main[data-mission="CASE_INTRO"] .mission-panel:not(.mission-collapsed) {animation:brief-slide .42s ease-out}
+@keyframes brief-slide {from {translate:14px 0;opacity:0}}
+@media(min-width:1120px) {
+ .app-shell.storybook-game main[data-mission="CASE_INTRO"] .mission-panel:not(.mission-collapsed){right:2.5vw!important;left:auto!important;top:clamp(96px,17vh,190px)!important;width:clamp(345px,32vw,458px)!important;max-height:calc(100% - clamp(96px,17vh,190px) - 24px)!important}
+ .app-shell.storybook-game main[data-mission="CASE_INTRO"] .simulation .nurse2-stage-host.is-intro {left:2%!important;right:auto!important;bottom:-2%!important;top:auto!important}
+ .app-shell.storybook-game main[data-mission="CASE_INTRO"] .nurse2-stage-host.is-intro .nurse2-vn-bubble {top:8%!important;bottom:auto!important;left:88%!important;right:auto!important;width:clamp(178px,16vw,232px)!important}
+}
+@media(max-width:760px){
+ .app-shell.storybook-game main[data-mission="CASE_INTRO"] .mission-panel:not(.mission-collapsed){top:auto!important;bottom:max(12px,env(safe-area-inset-bottom))!important;height:auto!important;max-height:65dvh!important;overflow-y:auto!important}
+ .app-shell.storybook-game:has(.resume-banner) main[data-mission="CASE_INTRO"] .mission-panel:not(.mission-collapsed){bottom:102px!important;max-height:calc(68dvh - 82px)!important}
+}
