@@ -155,7 +155,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
           <b>เปิดแฟ้มผู้ป่วย · แตะเพื่อข้าม</b>
         </span>
       </button>}
-      <div className="scenario-stage-grid" aria-hidden={brief ? true : undefined}>
+      <div className="scenario-stage-grid" ref={node => { if (node) node.inert = !!brief; }}>
         {/* Left Column: Consistent Nurse Host + VN Dialogue matching Login, Pre-Test & Learning Hub */}
         <div className="scenario-host-col" aria-hidden="true">
           <div className="scenario-mini-brand">

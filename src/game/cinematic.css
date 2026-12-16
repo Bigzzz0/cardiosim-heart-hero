@@ -92,3 +92,11 @@
 .storybook-game .recovery-celebration strong {font-variant-numeric:tabular-nums}
 @keyframes ward-calm {from {box-shadow:inset 0 0 80px #e970704f}to{box-shadow:inset 0 0 85px #abddff78}}
 @keyframes heart-return {20%,43% {scale:1.26} 30%,60%{scale:1}}
+
+@media(max-width:760px) {
+ .storybook-game .room-stage:not(.ecg-room) .phaser-host::after {background:linear-gradient(118deg, transparent 40%,#fffce51a,transparent 75%)}
+ .storybook-game .interview-sheet .interview-reply {padding:6px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .storybook-game .hotspot-control.valid-marker .drop-zone-ring {animation:none}
+}

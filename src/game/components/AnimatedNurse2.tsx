@@ -46,7 +46,7 @@ export function AnimatedNurse2({
 
     const handlePointerMove = (event: PointerEvent) => {
       const el = hostRef.current;
-      if (!el) return;
+      if (!el || document.hidden || !el.getClientRects().length) return;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const faceAnchorX = rect.left + rect.width * 0.5;
@@ -88,6 +88,7 @@ export function AnimatedNurse2({
     const scheduleBlink = () => {
       const waitMs = (mood === 'alert' ? 2650 : 3450) + Math.random() * 2000;
       loopTimer = window.setTimeout(() => {
+        if (document.hidden) { scheduleBlink(); return; }
         setBlinking(true);
         closeTimer = window.setTimeout(() => {
           setBlinking(false);

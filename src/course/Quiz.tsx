@@ -78,7 +78,7 @@ export function Cards({
         </div>
         <progress value={count} max={total} aria-label="จำนวนข้อที่ตอบแล้ว" />
         <button className="question-map blue-course" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-          <ClipboardList size={18}/> {expanded ? 'ซ่อนแผนที่ข้อสอบ' : 'เลือกข้อ'} · เหลือ {total - count} ข้อ
+          <ClipboardList size={18}/> {expanded ? 'ซ่อนแผนที่ข้อ' : 'เลือกข้อ'} · เหลือ {total - count} ข้อ
         </button>
         <nav data-expanded={expanded} ref={indexBar} className="card-index" aria-label="เลือกข้อ">
           {ids.map((n) => (

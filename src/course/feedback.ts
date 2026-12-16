@@ -2,7 +2,7 @@ import { reducedMotion } from './preferences';
 
 const active = new Map<Element,Animation>();
 export function playOnce(node:Element|null,frames:Keyframe[],duration:number){
-  if (!node || document.hidden || reducedMotion()) return;
+  if (!node || !node.isConnected || document.hidden || reducedMotion()) return;
   active.get(node)?.cancel();
   const motion=node.animate(frames,{duration,easing:'cubic-bezier(.2,.76,.27,1)'});
   active.set(node,motion);
@@ -21,7 +21,7 @@ function sync(){
 }
 function press(event:MouseEvent){
  const button=event.target instanceof Element?event.target.closest('button'):null;
- if(!button || button.disabled || !button.closest('.course-shell,.illustrated-entry,.app-shell'))return;
+ if(!button || button.disabled || button.closest('[data-tool-id],.ecg-mobile-lead,.hotspot-control') || !button.closest('.course-shell,.illustrated-entry,.app-shell'))return;
  playOnce(button,[{scale:'.975'},{scale:'1.025',offset:.55},{scale:'1'}],175);
 }
 document.addEventListener('visibilitychange',sync);

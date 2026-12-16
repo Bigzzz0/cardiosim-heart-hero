@@ -26,7 +26,15 @@
 .round-ticket strong {font-size:16px}
 .round-ticket progress {height:8px;width:100%;accent-color:#479feb}
 @media(prefers-reduced-motion:no-preference){
-html:not([data-reduced-motion=true]) .login-duty-card:has(.is-ready) .login-level-pill,
-html:not([data-reduced-motion=true]) .login-duty-stamp.is-ready {animation:badge-in .38s ease-out both}
+html:not(.course-reduced) .login-duty-card:has(.is-ready) .login-level-pill,
+html:not(.course-reduced) .login-duty-stamp.is-ready {animation:badge-in .38s ease-out both}
 }
 @keyframes badge-in {from {opacity:0;transform:scale(1.45) rotate(-12deg)} 70% {transform:scale(.92) rotate(4deg)}}
+
+.illustrated-login-form .login-duty-card .login-level-pill.is-ready,.illustrated-login-form .login-fields-stack .login-field-state.is-ok {color:white;background:linear-gradient(#49aceb,#2472b4);border-color:#2674b9;box-shadow:0 2px #236199}
+.illustrated-login-form .login-fields-stack .login-input-wrap.is-filled:not(.is-active) {border-color:#4b9bd2;box-shadow:0 3px #80c7ef}
+.illustrated-login-form .login-duty-stamp.is-ready {background:#e0f2ff;color:#286aa5;border-color:#4083bd}
+@media(max-width:540px){
+ .illustrated-login-form .login-roster-title {max-width:55%}
+ .illustrated-login-form input {font-size:16px}
+}
