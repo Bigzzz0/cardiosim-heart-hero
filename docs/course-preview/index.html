@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CardioSim • ภาพการเรียนรู้</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1360px;color:#163f6b;background:linear-gradient(180deg,#dff4ff,#f7fcff 35%);font:16px/1.65 "Leelawadee UI",sans-serif;padding:clamp(12px,4vw,54px)}
+h1{margin:0;font-size:clamp(28px,4vw,50px);line-height:1.25}h1 span{color:#d73883}h2{margin:36px 0 12px}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}figure{background:#fff;border:2px solid #b3d8f5;border-radius:20px;box-shadow:0 5px #b2d9f2;margin:0;overflow:hidden}figcaption{padding:12px 18px;font-weight:700}a{color:#155287;text-decoration:none}a:focus-visible{outline:3px solid #cd367c}img{display:block;width:100%;height:auto}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{background:#fff;border-radius:24px;padding:10px 18px;border:1px solid #9ac9ef;font-weight:bold}.mobile{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:680px){section,.mobile{grid-template-columns:1fr}}
+</style>
+<h1>Cardio<span>Sim</span> · เส้นทางการเรียนรู้</h1>
+<p>ภาพจากการทดสอบด้วยบัญชีจำลอง เลือกภาพเพื่อดูขนาดเต็ม</p>
+<nav><a href="#change">ก่อนและหลัง</a><a href="#study">ภารกิจ</a><a href="#result">ผลการเรียน</a><a href="#mobile">มือถือ</a></nav>
+<main></main>
+<script>
+const groups=[
+['change','หน้าเริ่มเกม',[['old-entry.jpg','ก่อนปรับ'],['entry.png','หลังปรับ · ค้นประวัติและเล่นต่อ']]],
+['test','แบบทดสอบ',[['old-quiz.jpg','ก่อนปรับหน้าจอ · หลังนำเข้าชุด Final'],['pre.jpg','หลังปรับ · ภาพพยาบาลและแผนที่ข้อสอบ']]],
+['study','บทเรียนภาพโต้ตอบ',[['old-lessons.jpg','ก่อนปรับ'],['lessons.jpg','หลังปรับ · จุดสำรวจและการบันทึกหัวข้อ']]],
+['tasks','ก่อนและหลังฝึก',[['before.jpg','ความมั่นใจก่อนเรียน'],['cases.jpg','เลือกเคส'],['report.jpg','คะแนน 7 ด่านของแต่ละเคส'],['post.jpg','ข้อสอบหลังเรียน'],['after.jpg','ความมั่นใจหลังเรียน'],['survey.jpg','ความพึงพอใจ']]],
+['result','ผลการเรียนและรางวัล',[['results.jpg','ผลการฝึกและปุ่มเล่นแก้'],['award.png','ตัวอย่างการพิมพ์ A4 แนวนอน']]],
+['mobile','มือถือ 390 × 844',[['mobile-pre.jpg','ข้อสอบ'],['mobile-before.jpg','แบบประเมิน'],['mobile-results.jpg','หน้าผลงาน']]]
+];
+for(const [id,name,images] of groups){
+ const title=document.createElement('h2');title.id=id;title.textContent=name;
+ const section=document.createElement('section');section.className=id;
+ for(const [url,text] of images){
+  const card=document.createElement('figure');
+  card.innerHTML='<a href="'+url+'"><figcaption>'+text+'</figcaption><img src="'+url+'" alt="'+text+'"></a>';
+  section.append(card);
+ }
+ document.querySelector('main').append(title,section);
+}
+</script></html>

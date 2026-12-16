@@ -28,7 +28,7 @@ try {
     page.on('response', response => { if (response.url().includes('/assets/') && response.status() >= 400) errors.push(response.url()); });
     const capture = async (name: string) => {
       await page.evaluate(async () => { await document.fonts.ready; });
-      if (await page.locator('.supplied-quiz').count()) await page.evaluate(() => window.scrollTo(0, 0));
+      if (await page.locator('.course-sheet').count()) await page.evaluate(() => window.scrollTo(0, 0));
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name}: horizontal overflow`);
       await page.screenshot({ path: `screenshots/supplied-care/${width}-${name}.png`, fullPage: true });
     };
@@ -44,35 +44,39 @@ try {
     };
     try {
       for (const stage of ['PRETEST', 'POSTTEST']) {
-        if(stage==='POSTTEST'){
-          await page.evaluate(()=>{
-            const student={studentId:'quiz-qa',name:'Quiz QA'};
-            const caseResults=Object.fromEntries(['case-01','case-02'].map(caseId=>[caseId,{
-              caseId,completedAt:new Date().toISOString(),durationMs:30000,attempts:24,mistakes:0,hints:0,
-              demoScore:100,scoreStatus:'demo',findings:[],clinicalStatus:'simulation'
+        await page.goto(base);
+        await page.evaluate(async step=>{
+          const modulePath='/src/course/session.ts';
+          const {start,saveRound,activeKey}=await import(modulePath);
+          const session=start({studentId:'quiz-qa',name:'Quiz QA'});
+          session.step=step;
+          if(step==='post'){
+            session.sent={pre:session.created,before:session.created,lessons:session.created,report:session.created};
+            session.telemetry.caseResults=Object.fromEntries(['case-01','case-02'].map(caseId=>[caseId,{
+              caseId,demoScore:100,scoreStatus:'demo',completedAt:session.created,durationMs:30000,attempts:24,
+              mistakes:0,hints:0,findings:[],clinicalStatus:'simulation',
             }]));
-            sessionStorage.setItem('cardiosim.game.return.v1',JSON.stringify({student,telemetry:{
-              student,caseResults,preTestAnswers:{},postTestAnswers:{},preTestScore:0,postTestScore:0,discoveredHotspots:[]
-            }}));
-          });
-        }
-        await page.goto(`${base}/?stage=${stage}`);
-        const quiz = page.locator(stage==='PRETEST'?'.pretest-stage':'.supplied-quiz');
+          }
+          await saveRound(session);
+          sessionStorage.setItem(activeKey,session.id);
+        },stage==='PRETEST'?'pre':'post');
+        await page.reload();
+        const quiz=page.locator('.course-sheet');
         await quiz.waitFor();
-        const option = quiz.locator(stage==='PRETEST'?'.pretest-choice':'.quiz-paper button[aria-pressed]').first();
+        const option=quiz.locator('.quiz-choice').first();
         await option.focus();
         await page.keyboard.press('Enter');
         assert.equal(await option.getAttribute('aria-pressed'), 'true');
         await page.getByRole('button', { name: 'ข้อถัดไป' }).click();
-        await page.getByRole('button', { name: 'ข้อก่อนหน้า' }).click();
+        await page.getByRole('button', { name: 'ย้อนกลับ' }).click();
         assert.equal(await option.getAttribute('aria-pressed'), 'true', 'Answers lost when navigating');
         await capture(stage);
         for (let i = 0; i < 10; i++) {
           await option.click();
           if (i < 9) await page.getByRole('button', { name: 'ข้อถัดไป' }).click();
         }
-        await quiz.locator('button').filter({ hasText: /ส่งแบบทดสอบ/ }).click();
-        await option.waitFor({ state: 'detached' });
+        await quiz.locator('button').filter({ hasText: /ยืนยันและส่ง/ }).click();
+        await page.locator(stage==='PRETEST'?'[data-course=before]':'[data-course=after]').waitFor();
       }
       await launch(verticalSlice, 'MEDICATION');
       if(!await page.locator('.supplied-order-document').evaluate(node=>node.hasAttribute('open'))){
@@ -128,7 +132,7 @@ try {
       assert.deepEqual(errors, []);
       console.log(`PASS ${width}px: both quizzes, answer persistence/submission, readable order/inspection, Amiodarone order, emergency pause/transition and unobstructed ABC`);
     } catch (error) {
-      await capture('failure');
+      await capture('failure').catch(()=>{});
       throw error;
     } finally { await context.close(); }
   }
