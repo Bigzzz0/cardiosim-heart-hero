@@ -2,6 +2,7 @@ import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ASSETS } from '../../constants/assets';
+import './nurse2-stage-motion.css';
 
 export interface AnimatedNurse2Props {
   mood?: 'calm' | 'focused' | 'alert' | 'celebrate';
@@ -183,7 +184,7 @@ export function AnimatedNurse2({
           <g
             transform={`translate(${(272 + Number(headShiftX)).toFixed(2)}, ${(345 + Number(headShiftY)).toFixed(2)}) rotate(${headRotate})`}
           >
-            <g key={pose + mood + (line ?? "idle")} className="nurse-cue"><g className="nurse-gesture">
+            <g key={pose + mood + (speaking ? "speech" : "idle") + (line ?? "")} className="nurse-cue"><g className="nurse-gesture">
               <g transform="translate(-272, -345)">
                 <g transform="translate(280, 155)">
                   <image href={n2.backHair} x={-119} y={-89} width={301} height={267} />

@@ -1,0 +1,53 @@
+/* Patient-room nurse only; mission and reward portraits keep their existing motion. */
+.storybook-game .nurse2-stage-host .nurse2-svg {
+  animation: nurse-room-arrival .46s cubic-bezier(.22,.75,.32,1) both;
+}
+.storybook-game .nurse2-stage-host .nurse2-breathe {
+  animation: nurse-room-breath 5.9s ease-in-out -1.15s infinite;
+  transform-origin: center bottom;
+}
+.storybook-game .nurse2-stage-host .nurse2-arm-r {
+  animation: nurse-room-shoulder 5.9s ease-in-out -.82s infinite;
+}
+.storybook-game .nurse2-stage-host .nurse2-forearm-l {
+  animation: nurse-room-clipboard 5.9s ease-in-out -.6s infinite;
+}
+.storybook-game .nurse2-stage-host .is-speaking .nurse-cue {
+  transform-origin: 0 45px;
+  animation: nurse-room-speak .68s ease-in-out both;
+}
+@keyframes nurse-room-arrival {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nurse-room-breath {
+  0%, 100% { transform: scale(1,1); }
+  48% { transform: scale(1.002,1.004); }
+  66% { transform: scale(1.001,1.002); }
+}
+@keyframes nurse-room-shoulder {
+  0%, 100% { transform: rotate(0deg); }
+  48% { transform: rotate(.44deg); }
+}
+@keyframes nurse-room-clipboard {
+  0%, 100% { transform: rotate(0deg); }
+  48% { transform: rotate(-.57deg); }
+}
+@keyframes nurse-room-speak {
+  0%, 100% { transform: none; }
+  36% { transform: translateY(1.5px) rotate(-.55deg); }
+  66% { transform: translateY(.4px) rotate(.15deg); }
+}
+.storybook-game .nurse2-stage-host .nurse2-rig[data-still="true"] * {
+  animation-play-state: paused !important;
+}
+.course-reduced .storybook-game .nurse2-stage-host .nurse2-rig * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .storybook-game .nurse2-stage-host .nurse2-rig * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
