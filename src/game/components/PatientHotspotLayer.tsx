@@ -114,7 +114,10 @@ export function PatientHotspotLayer({ completedSpot, hotspots, active, dragging,
         role="status"
         aria-live="off"
       >
-        <span className="pending-progress-dot" aria-hidden="true" />
+        <svg className="exam-meter" viewBox="0 0 24 18" aria-hidden="true">
+          {pendingSpot.id === 'arm' ? <><path d="M2 14a10 10 0 0 1 20 0"/><line x1="12" y1="14" x2="12" y2="7"/></> :
+            <path d="M1 10h4l3-5 4 10 3-13 3 8h5"/>}
+        </svg>
         <span>{selectedTool?.id==='hand' ? 'ประเมิน ABC' : action ?? 'กำลังตรวจ'} {pendingPercent}%</span>
         {pendingSpot.id==='finger' && <span aria-hidden="true" className="ox-light">●</span>}
         <span className="pending-progress-track" aria-hidden="true">
