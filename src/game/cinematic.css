@@ -19,3 +19,14 @@
 @media(max-width:760px){
  .app-shell.storybook-game:has(.resume-banner) main[data-mission="CASE_INTRO"] .mission-panel:not(.mission-collapsed){max-height:calc(60dvh - 82px)!important}
 }
+
+
+.storybook-game .interview-sheet .interview-reply {position:relative;background:linear-gradient(115deg,#fff,#ecf8ff);border:1.5px solid #a3d0ed;border-radius:5px 18px 18px;padding:10px 14px;box-shadow:0 3px #d3e9f7;line-height:1.55}
+.storybook-game .interview-sheet .vn-patient .speaker {color:#236da3}
+.storybook-game .interview-sheet .vn-patient small svg {animation:write-note .55s ease-out}
+.storybook-game .chart-modal {transform-origin:20% 95%;animation:chart-open .36s ease-out}
+.storybook-game .chart-entry.is-latest {background:linear-gradient(105deg,#fff4cf,#fffaf2);border-inline-start:3px solid #ebb04a}
+.storybook-game .chart-entry.is-latest .chart-new-tag {animation:chart-stamp .38s .2s ease-out backwards}
+@keyframes write-note {25%,75%{translate:2px -2px;rotate:12deg}50%{translate:-2px 0}}
+@keyframes chart-open {from{opacity:0;scale:.965;rotate:-1.5deg}}
+@keyframes chart-stamp {from{opacity:0;scale:1.55;rotate:-12deg}75%{scale:.9}}

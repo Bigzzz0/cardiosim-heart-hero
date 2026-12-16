@@ -52,7 +52,11 @@ function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:bool
   const {paused} = React.useContext(Playback);
   const [count,setCount]=useState(0);
   const full=text ?? 'เลือกคำถามเพื่อเริ่มคุยกับผู้ป่วย';
-  const typing=!!text && count<full.length && !reducedMotion();
+  // Keep Thai vowels and tone marks attached to the base character.
+  const glyphs = React.useMemo(() => typeof Intl.Segmenter === 'function'
+    ? Array.from(new Intl.Segmenter('th', {granularity:'grapheme'}).segment(full), item => item.segment)
+    : Array.from(full), [full]);
+  const typing=!!text && count<glyphs.length && !reducedMotion();
   React.useEffect(()=>{
     if(!typing || paused)return;
     const timer=window.setInterval(()=>setCount(n=>n+2),32);
@@ -62,7 +66,7 @@ function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:bool
     <div className="speaker"><PatientBadge second={second}/>{second?'ผู้ป่วยชาย · 68 ปี':'ผู้ป่วยหญิง · 65 ปี'}</div>
     <button type="button" className="interview-reply" onClick={()=>setCount(full.length)}
       aria-label={full} aria-live="polite">
-      <span aria-hidden="true">{typing ? full.slice(0,count)+'▏' : full}</span>
+      <span aria-hidden="true">{typing ? glyphs.slice(0,count).join('')+'▏' : full}</span>
     </button>
     {text && <small><NotebookPen size={15}/>{relevant?'บันทึกลงแฟ้มแล้ว':'ยังไม่ตรงกับอาการหลัก ลองถามเรื่องอื่น'}{typing?' · แตะเพื่ออ่านทันที':''}</small>}
   </div>;
