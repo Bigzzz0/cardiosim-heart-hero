@@ -540,7 +540,7 @@ export class PatientRoomScene extends Phaser.Scene {
     const frame = this.engine.config.presentation!.camera;
     const center = kind === 'placement' ? frame.procedureCenter : kind === 'transition' ? frame.transitionCenter : frame.center;
     const sideDockedDecision = kind === 'decision' && window.innerWidth >= 1120;
-    const centerX = center.x + (sideDockedDecision ? 165 : 0) + this.talkZoom * (portrait ? -25 : 120);
+    let centerX = center.x + (sideDockedDecision ? 165 : 0) + this.talkZoom * (portrait ? -25 : 120);
     let centerY = center.y + (!portrait && kind !== 'placement' ? 38 : 0);
     const crisis = this.engine.mission.current.id==='EMERGENCY_TRANSITION' && !this.reduceMotion
       ? Math.sin(Math.PI * Math.min(1,this.engine.mission.phaseElapsed/5000)) : 0;
@@ -566,7 +566,8 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     if (portrait && kind === 'intro') {
       // Leave the middle of the upper third clear of the floating monitor and notes.
-      centerY += height * .125 / appliedZoom;
+      centerX -= Math.min(90, width * .205) / appliedZoom;
+      centerY += height * (width < 360 ? .105 : .125) / appliedZoom;
     }
     centerY -= this.talkZoom * (portrait ? 0 : 78);
     this.cameras.main.setViewport(0, 0, width, height).setZoom(appliedZoom).centerOn(centerX, centerY);
