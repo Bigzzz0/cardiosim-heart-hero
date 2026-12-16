@@ -1,105 +1,71 @@
-# CardioSim: Heart Hero Simulation
-> นวัตกรรมเกมจำลองสถานการณ์เสมือนจริงในการพยาบาลผู้ป่วยโรคหัวใจและภาวะวิกฤต (Clinical Nursing Simulation Serious Game)
+<div align="center">
+  <img src="public/assets/ui/cardiosim-logo-hd.webp" alt="CardioSim: Heart Hero" width="280">
 
----
+  <h1>CardioSim: Heart Hero</h1>
 
-## ภาพรวมโปรเจกต์ (Project Overview)
+  <p><strong>เกมจำลองการพยาบาลผู้ป่วยหัวใจบนเว็บ</strong><br>
+  ฟังคนไข้ ตรวจอาการ เชื่อมโยงหลักฐาน แล้วตัดสินใจดูแลผู้ป่วย</p>
 
-**CardioSim: Heart Hero** เป็นเว็บแอปพลิเคชันจำลองสถานการณ์ทางคลินิกเสมือนจริง พัฒนาขึ้นเพื่อส่งเสริมทักษะการตัดสินใจทางคลินิก (Clinical Judgment) สำหรับนักศึกษาพยาบาลศาสตร์และบุคลากรทางการแพทย์ โดยอ้างอิงกรอบสมรรถนะมาตรฐานสากล **NCSBN Clinical Judgment Measurement Model (NCJMM Layer 3)**
+  <p><strong><a href="https://cardiosim-heart-hero-demo.vercel.app/">▶ เล่นเดโม่</a></strong> · <a href="#run-locally">รันบนเครื่อง</a> · <a href="#project-status">สถานะโครงการ</a></p>
+</div>
 
-ตัวเกมถูกออกแบบในธีมคลินิกสว่าง (Light Clinical Theme: ขาว-ชมพูพาสเทล) ปลอดการใช้อีโมจิ 100% โดยใช้ไอคอนทางการแพทย์ระดับพรีเมียม พร้อมทั้งรองรับการใช้งานบนเว็บบนมือถือ (Mobile Web / PWA) อย่างเต็มรูปแบบ
+![ฉากห้องผู้ป่วยใน CardioSim พร้อมเตียง จอมอนิเตอร์ และถาดอุปกรณ์ตรวจ](docs/visual-pass/after/game-assessment.png)
 
----
+## 🩺 ในเกมได้ทำอะไรบ้าง
 
-## จุดเด่นและฟังก์ชันสำคัญ (Key Features)
+| ช่วง | สิ่งที่ได้ลงมือทำ |
+| --- | --- |
+| **เตรียมก่อนเข้าเคส** | ทำแบบทดสอบก่อนเรียนและทบทวนใบความรู้ 6 หัวข้อ |
+| **ประเมินผู้ป่วย** | รับส่งเวรแบบ ISBAR ซักประวัติ ตรวจสัญญาณชีพ และเก็บผลเข้าแฟ้มภารกิจ |
+| **เลือกแนวทางดูแล** | จัดลำดับข้อวินิจฉัยและจับคู่ข้อมูลสนับสนุน โดยแยกช่องของการ์ดทั้งสองประเภท |
+| **ลงมือในห้องผู้ป่วย** | เตรียมยา บันทึกสารน้ำ ติดสายและอ่านคลื่น ECG ตามภารกิจของเคส |
+| **สรุปการเรียนรู้** | ดูผลและทบทวนการตัดสินใจ เล่นจบอย่างน้อย **1 จาก 2 เคส** และทำแบบประเมินที่กำหนดให้ครบเพื่อรับเกียรติบัตร ไม่ต้องเล่นทั้งสองเคส |
 
-1. **ลำดับการเรียนรู้ทางการพยาบาล 8 ภารกิจ (Complete Nursing Workflow)**:
-   - **Pre-test & Post-test**: แบบทดสอบก่อน-หลังเรียน 10 ข้อตรงตามหลักสูตร
-   - **Learning Hub**: คลังความรู้ก่อนเริ่มสถานการณ์ 6 หัวข้อสำคัญ
-   - **Handover (ISBAR)**: รับเวรผู้ป่วยตามมาตรฐานการสื่อสาร ISBAR
-   - **Physical Assessment & Stethoscope Auscultation**: ตรวจร่างกายบนเตียง High Fowler's พร้อมฟังเสียงปอด Fine Crepitation (Crackles) และเสียงหัวใจ S3 Gallop
-   - **Prioritize Nursing Diagnoses**: จัดลำดับข้อวินิจฉัยพยาบาล 4 ลำดับด้วยระบบลากวาง (Drag & Drop) และระบบแตะเลือก (Tap-to-Assign)
-   - **Medication Safety & 6 Rights**: เลือกยา Furosemide พร้อมเรียง 7 ขั้นตอนการเตรียมยา
-   - **Intake & Output (I/O Sheet)**: บันทึกและคำนวณสมดุลสารน้ำสุทธิ พร้อมแถบเปรียบเทียบ Visual Balance Gauge
-   - **Acute Deterioration & SVT Crisis Event**: รับมือภาวะวิกฤตฉุกเฉิน กู้ชีพตามมาตรฐาน ACLS
-   - **Debriefing**: สรุปผลการให้การพยาบาล
+> ใช้ชื่อสมมติเมื่อลองเดโม่ ข้อมูลความคืบหน้าและผลประเมินเก็บในเบราว์เซอร์ที่เล่น ยังไม่มีระบบรวมผลให้ผู้สอน
 
-2. **ระบบเสียงคลินิกและภาพคลื่นเสมือนจริง (Medical Audio & Waveform Engine)**:
-   - สังเคราะห์เสียงผ่าน Web Audio API แท้ (เสียง EKG Beep, Crepitation, S3 Gallop, Code Blue Alarm)
-   - จอแสดงคลื่นเสียงการฟังตรวจเสมือนจริง (Audio Waveform Oscilloscope) บน HTML5 Canvas
-   - จอมอนิเตอร์คลื่นไฟฟ้าหัวใจ (Canvas EKG: Normal Sinus, Sinus Tachycardia, SVT)
+<a id="run-locally"></a>
 
-3. **เวชระเบียนเสมือนจริง (Slide-over Floating EHR Drawer)**:
-   - ลิ้นชักเวชระเบียนอิเล็กทรอนิกส์ 4 แท็บ (คำสั่งแพทย์, ผลตรวจแล็บ & รังสีทรวงอก CXR, บันทึก ISBAR, ชาร์ตยา MAR)
+## 💻 รันบนเครื่อง
 
-4. **ระบบประเมินสมรรถนะสากลและงานวิจัย (NCJMM Radar & Research Export)**:
-   - แผนภูมิใยแมงมุม (6-Dimensional Competency Radar Chart) ประเมิน 6 มิติ NCJMM
-   - คำนวณค่าดัชนีประสิทธิผลการเรียนรู้ Normalized Gain (<g>) ตามวิธีของ Hake (1998)
-   - ใบประกาศนียบัตร **Nurse Hero Certificate** สั่งพิมพ์หรือบันทึกเป็น PDF ได้ทันที
-   - ส่งออกข้อมูลวิจัยเป็นไฟล์ **.CSV (SPSS-ready 22 ตัวแปร)** และ **.JSON**
+ต้องมี Node.js และ npm (ทดสอบด้วย Node.js 22)
 
-5. **ออกแบบเฉพาะสำหรับ Mobile Web & PWA**:
-   - รองรับ Safe Area Insets (Notch / Dynamic Island) และป้องกันการซูมหลุดจอ
-   - ระบบสั่นตามจังหวะคลินิก (**Web Vibration API**)
-   - แป้นพิมพ์ตัวเลขอัตโนมัติ (`inputMode="numeric"`)
-   - รองรับการกด **Add to Home Screen (PWA)** เล่นเต็มจอเสมือน Native App
+```bash
+git clone https://github.com/Bigzzz0/cardiosim-heart-hero.git
+cd cardiosim-heart-hero
+npm ci
+npm run dev
+```
 
-6. **ระบบจำลองอุปกรณ์ทางการแพทย์และกายวิภาคแบบโต้ตอบ (Interactive Clinical Visualizers)**:
-   - **Interactive Patient Bed SVG**: เตียงคนไข้ไฟฟ้า 90° High Fowler's, หมอนหนุน 2 ใบ, ปอดโปร่งแสงพร้อมระลอกคลื่นน้ำคั่งในถุงลม (Alveolar Fluid Transudation Ripples) และหัวใจห้องล่างซ้ายเต้นตามอัตราชีพจรจริง 112 bpm
-   - **Furosemide Syringe & Ampoules Visualizer**: หลอดยาแก้วสีชา 2 หลอด (40 mg) พร้อมกระบอกฉีดยา 5 mL สเกลละเอียด และปุ่มกดดูดยา 4 mL โต้ตอบได้จริง
-   - **Fluid Balance Visualizer**: เสาน้ำเกลือ IV Drip กระเปาะหยดน้ำเกลือกะพริบเรียลไทม์ และถุงระบายปัสสาวะสายสวนโฟเลย์ระดับ 350 mL บ่งบอกสมดุลสารน้ำสุทธิ -200 mL
-   - **Hemodynamic Stability Meter**: เกจวัดความปลอดภัยหน้าปัดโค้ง 240° (Speedometer Arc) และชีพจรหัวใจกะพริบตามจังหวะ HR บน Vitals Ribbon
-   - **Doctor Approved Rubber Stamp**: ตรายางประทับอนุมัติคำสั่งแพทย์หมึกแดง และแท็กบาร์โค้ดประจำตัวผู้ป่วย
+เปิด URL ที่ Vite แสดง (ค่าเริ่มต้น [http://localhost:3000](http://localhost:3000)) เพื่อเข้าหน้าหลักสูตร หรือเปิดห้องผู้ป่วยโดยตรงด้วย `/game.html?case=case-01` หรือ `/game.html?case=case-02` การเปิดห้องโดยตรงเหมาะกับการทดสอบฉาก ส่วนการรับเกียรติบัตรให้เริ่มจากหน้าหลักสูตร
 
----
+### ทดสอบและสร้างไฟล์เว็บ
 
-## เทคโนโลยีที่ใช้ (Tech Stack)
-
-- **Frontend Core**: React 18, TypeScript, Vite
-- **Styling**: Tailwind CSS, Vanilla CSS Design Tokens
-- **Interactions**: `@dnd-kit/core` (Drag and Drop พร้อม TouchSensor ปรับแต่ง)
-- **Audio & Haptics**: Web Audio API, Web Vibration API
-- **Graphics & Visuals**: HTML5 Canvas (High-DPI Retina Ready), Lucide Icons
-- **Animation & Effects**: Canvas Confetti, CSS Micro-animations
-
-## Phaser Patient Room Game Module
-
-เกมห้องผู้ป่วยแบบโต้ตอบเปิดได้ที่ `/game.html?case=case-01` หรือ `/game.html?case=case-02` โดยใช้ Phaser 3 สำหรับฉากและการโต้ตอบกับผู้ป่วย และใช้ React สำหรับ HUD กับแผงกิจกรรมในเกม ข้อมูลและเฉลยของ Case 1 เป็นข้อมูล demo ที่ต้องผ่านการตรวจทางคลินิก ส่วน Case 2 จะไม่ให้คะแนนในกิจกรรมที่ข้อมูลต้นทางไม่ครบ
-
-Game checks:
 ```bash
 npm run typecheck
 npm run test:game
+npx playwright install chromium
 npm run test:game:browser
-```
-
----
-
-## การติดตั้งและเริ่มใช้งาน (Getting Started)
-
-### ความต้องการของระบบ (Prerequisites)
-- Node.js (เวอร์ชัน 18.0 ขึ้นไป)
-- npm หรือ yarn
-
-### ขั้นตอนการรันโปรเจกต์
-```bash
-# 1. ติดตั้ง Dependencies
-npm install
-
-# 2. เริ่มรัน Development Server
-npm run dev
-
-# 3. เปิดเว็บเบราว์เซอร์ไปที่:
-http://localhost:3000
-```
-
-### การ Build สำหรับขึ้น Production
-```bash
 npm run build
 npm run preview
 ```
 
----
+ไฟล์เว็บที่สร้างเสร็จอยู่ใน `dist/` ให้เสิร์ฟผ่านเว็บเซิร์ฟเวอร์ ไม่ใช่เปิดไฟล์ HTML โดยตรง เว็บเดโม่ปัจจุบันอัปโหลดแบบสแตติก จึงไม่อัปเดตอัตโนมัติเมื่อ push เข้า `main`
 
-## สิทธิ์การใช้งาน (License)
-โครงการเพื่อการศึกษาวิจัยและพัฒนานวัตกรรมการเรียนรู้ทางการพยาบาล
+## 🧰 โครงสร้างโปรเจกต์
+
+- **React + TypeScript** สำหรับหน้าหลักสูตร เมนู และแผงควบคุม
+- **Phaser 3** สำหรับฉากห้องผู้ป่วยและการโต้ตอบในเกม
+- **Vite + Playwright** สำหรับรันเว็บ สร้างไฟล์ และทดสอบบนเบราว์เซอร์
+
+| ตำแหน่ง | ใช้ทำอะไร |
+| --- | --- |
+| [`src/game/`](src/game/) | ฉากผู้ป่วย ภารกิจ มินิเกม และชุดทดสอบ |
+| [`public/`](public/) | ภาพ เสียง และสื่อที่เกมใช้งาน |
+| [`scripts/`](scripts/) | ทดสอบในเบราว์เซอร์และจัดแพ็กเกจเดโม่ |
+| [ภาพหน้าจอเพิ่มเติม](docs/visual-pass/after/) | ตัวอย่างฉาก ขั้นตอน และหน้าจอสรุป |
+
+<a id="project-status"></a>
+
+## 📋 สถานะโครงการ
+
+**เดโม่สำหรับทดลองเล่น** เนื้อหาทางคลินิกยังรอผู้เชี่ยวชาญตรวจรับ ไม่ควรใช้แทนแนวทางดูแลผู้ป่วยจริงหรือใช้ประเมินสมรรถนะทางคลินิกอย่างเป็นทางการ ดู [เอกสารตรวจทานเนื้อหา](docs/clinical-review/README.md)
