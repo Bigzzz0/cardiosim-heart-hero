@@ -1,99 +1,78 @@
-import { GameTelemetry } from '../types/game';
-import { ALL_SURVEY_ITEMS, computeSurveySummary } from '../data/surveyData';
+import {confidenceItems,confidenceSummary} from '../data/confidence';
+import {computeSurveySummary,ALL_SURVEY_ITEMS} from '../data/surveyData';
+import {average,cases} from '../types/courseProgress';
+import type {CourseSession} from '../course/session';
+import {eligible} from '../course/eligibility';
 
-function csvEscape(value: string): string {
-  return `"${value.replace(/"/g, '""')}"`;
+type Cell=string|number|null|undefined;
+function diff(a:number|null,b:number|null){return a===null||b===null?null:b-a}
+export function summary(s:CourseSession){
+ const t=s.telemetry;
+ const before=confidenceSummary(t.confidenceBefore),after=confidenceSummary(t.confidenceAfter);
+ const survey=computeSurveySummary(t.surveyScores);
+ return {before,after,change:{overall:diff(before.overall,after.overall),domains:before.domains.map((x,i)=>diff(x,after.domains[i]))},
+   survey,average:average(t.caseResults??{}),eligible:eligible(s)};
 }
-
-export function calculateHakeGain(preScore: number, postScore: number, maxScore = 10): number {
-  if (maxScore - preScore <= 0) return 0;
-  const gain = (postScore - preScore) / (maxScore - preScore);
-  return Number(Math.max(0, Math.min(1, gain)).toFixed(2));
+export function researchRow(s:CourseSession){
+ const t=s.telemetry;
+ const sum=summary(s);
+ const row:Record<string,Cell>={
+  round_id:s.id,student_id:s.owner,name:t.student.name,institution:t.student.institution,created:s.created,updated:s.updated,completed:t.completedAt,
+  step:s.step,exam_version:s.versions.knowledge,confidence_version:s.versions.confidence,survey_version:s.versions.satisfaction,
+  pre:s.sent.pre?t.preTestScore:null,post:s.sent.post?t.postTestScore:null,gain:s.sent.post?t.learningGain:null,
+  reviewed:s.reviewed.join('|'),game_mean:sum.average,duration_s:Math.round(t.totalTimeSeconds),eligible:Number(sum.eligible),
+  issued:t.certificateDates?.join('|'),feedback:t.feedbackText,submitted:JSON.stringify(s.sent)
+ };
+ for(let i=1;i<=10;i++){
+  row['pre_'+i]=t.preTestAnswers[i];row['post_'+i]=t.postTestAnswers[i];
+ }
+ for(const {id} of confidenceItems){
+  const a=t.confidenceBefore?.[id],b=t.confidenceAfter?.[id];
+  row['before_'+id]=a;row['after_'+id]=b;row['change_'+id]=diff(a??null,b??null);
+ }
+ for(const period of ['before','after','change'] as const){
+  row[period+'_mean']=sum[period].overall;
+  sum[period].domains.forEach((n,i)=>row[period+'_d'+(i+1)]=n);
+ }
+ for(const q of ALL_SURVEY_ITEMS)row['survey_'+q.number]=t.surveyScores[q.id];
+ row.survey_mean=sum.survey.overallMean;
+ for(const [domain,value] of Object.entries(sum.survey.domainMeans))row['survey_'+domain]=value;
+ cases.forEach((key,i)=>{
+  const result=t.caseResults?.[key];
+  const prefix='case'+(i+1)+'_';
+  row[prefix+'score']=result?.demoScore;row[prefix+'duration_ms']=result?.durationMs;
+  row[prefix+'completed']=result?.completedAt;row[prefix+'retry_count']=result?result.retries?.length??0:null;
+  row[prefix+'retries']=result?JSON.stringify(result.retries??[]):null;
+  row[prefix+'practice']=result?JSON.stringify(result.practiceAnswers??[]):null;
+  for(let stage=1;stage<=7;stage++){
+   const current=result?.stages?.[stage-1],original=result?.originalStages?.[stage-1];
+   for(const k of ['score','attempts','mistakes','hints','durationMs'] as const){
+    row[prefix+'s'+stage+'_'+k]=current?.[k];
+    row[prefix+'s'+stage+'_initial_'+k]=original?.[k];
+   }
+  }
+ });
+ return row;
 }
-
-export function exportTelemetryToCSV(telemetry: GameTelemetry) {
-  const surveyHeaders = ALL_SURVEY_ITEMS.map((item) => `survey_${item.id}`);
-  const headers = [
-    'student_id',
-    'student_name',
-    'pre_test_score',
-    'post_test_score',
-    'normalized_learning_gain',
-    'ncjmm_recognize_cues',
-    'ncjmm_analyze_cues',
-    'ncjmm_prioritize_hypotheses',
-    'ncjmm_generate_solutions',
-    'ncjmm_take_action',
-    'ncjmm_evaluate_outcomes',
-    'total_time_minutes',
-    'hotspots_discovered',
-    'prioritization_errors',
-    'medication_errors',
-    'io_errors',
-    ...surveyHeaders,
-    'survey_domain1_mean',
-    'survey_domain2_mean',
-    'survey_domain3_mean',
-    'survey_overall_mean',
-    'feedback_text',
-    'completed_timestamp'
-  ];
-
-  const ncjmm = telemetry.ncjmmScores;
-
-  const surveySummary = computeSurveySummary(telemetry.surveyScores);
-  const surveyValues = ALL_SURVEY_ITEMS.map(
-    (item) => telemetry.surveyScores[item.id] ?? ''
-  );
-
-  const values = [
-    csvEscape(telemetry.student.studentId || 'ANONYMOUS'),
-    csvEscape(telemetry.student.name || 'ไม่ระบุ'),
-    telemetry.preTestScore,
-    telemetry.postTestScore,
-    telemetry.learningGain,
-    ncjmm?.recognizeCues,
-    ncjmm?.analyzeCues,
-    ncjmm?.prioritizeHypotheses,
-    ncjmm?.generateSolutions,
-    ncjmm?.takeAction,
-    ncjmm?.evaluateOutcomes,
-    (telemetry.totalTimeSeconds / 60).toFixed(1),
-    telemetry.discoveredHotspots.length,
-    telemetry.prioritizationErrors,
-    telemetry.medicationErrors,
-    telemetry.ioErrors,
-    ...surveyValues,
-    surveySummary.domainMeans.domain1 ?? '',
-    surveySummary.domainMeans.domain2 ?? '',
-    surveySummary.domainMeans.domain3 ?? '',
-    surveySummary.overallMean ?? '',
-    csvEscape(telemetry.feedbackText || ''),
-    csvEscape(telemetry.completedAt || new Date().toISOString())
-  ];
-
-  const csvContent = '\uFEFF' + headers.join(',') + '\n' + values.join(',');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', `cardiosim_research_data_${telemetry.student.studentId || 'export'}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+function escapeCell(value:Cell){
+ if(value==null)return '';
+ if(typeof value==='number')return Number.isFinite(value)?String(value):'';
+ const safe=/^[\s\u0000-\u001f]*[=+@\-]|^[\t\r\n]/.test(value)?"'"+value:value;
+ return '"'+safe.replace(/"/g,'""')+'"';
 }
-
-export function exportTelemetryToJSON(telemetry: GameTelemetry) {
-  const dataToExport = {
-    ...telemetry,
-    surveySummary: computeSurveySummary(telemetry.surveyScores),
-  };
-
-  const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(dataToExport, null, 2));
-  const link = document.createElement('a');
-  link.setAttribute('href', dataStr);
-  link.setAttribute('download', `cardiosim_telemetry_${telemetry.student.studentId || 'export'}.json`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+export function csv(sessions:CourseSession[]){
+ const rows=sessions.map(researchRow);
+ if(!rows.length)return '';
+ const fields=Object.keys(rows[0]);
+ return '\uFEFF'+[fields.join(','),...rows.map(row=>fields.map(key=>escapeCell(row[key])).join(','))].join('\r\n');
+}
+export function asJSON(sessions:CourseSession[]){
+ return JSON.stringify(sessions.map(s=>({...s,summary:summary(s)})),null,2);
+}
+export function download(sessions:CourseSession[],format:'json'|'csv'){
+ if(!sessions.length||!confirm('ไฟล์นี้มีชื่อ รหัสนักศึกษา สถาบัน คำตอบ และข้อเสนอแนะส่วนบุคคล '+sessions.length+' รอบ กรุณาจัดเก็บอย่างปลอดภัย ยืนยันการดาวน์โหลดหรือไม่'))return;
+ const blob=new Blob([format==='csv'?csv(sessions):asJSON(sessions)],{type:format==='csv'?'text/csv;charset=utf-8':'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='CardioSim-'+(sessions.length===1?sessions[0].id:'research')+'.'+format;
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }

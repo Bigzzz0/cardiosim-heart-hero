@@ -1,3 +1,4 @@
+import {Research,ExportButtons} from './course/Research';
 import {CertificateModal} from './components/common/CertificateModal';
 import {Stage15Results} from './components/stages/Stage15Results';
 import {Stage16Survey} from './components/stages/Stage16Survey';
@@ -16,6 +17,10 @@ import {readResults,average} from './types/courseProgress';
 import './course/course.css';
 
 export function App(){
+ if(new URLSearchParams(location.search).get('research')==='1')return <Research/>;
+ return <Course/>;
+}
+function Course(){
  const [round,show]=useState<CourseSession>();
  const [ready,setReady]=useState(false);
  const [status,setStatus]=useState<'saving'|'saved'|'error'>('saved');
@@ -101,6 +106,7 @@ export function App(){
    {step==='survey'&&<Stage16Survey round={round} patch={patch} finish={finish}/>}
    {step==='results'&&<Stage15Results round={round} retry={launch}>
     <div className="end-actions"><CertificateModal round={round} saved={status==='saved'} issue={date=>commit(update(round,{telemetry:{certificateDates:[...(t.certificateDates??[]),date]}}))}/></div>
+    <ExportButtons data={[round]}/>
    </Stage15Results>}
    </main>
  </div>
