@@ -45,3 +45,16 @@
 @keyframes zone-light {50% {scale:1.08;opacity:.75}}
 @keyframes tool-sweep {to {stroke-dashoffset:-42}}
 @keyframes cuff-read {from{rotate:-58deg}to{rotate:56deg}}
+
+
+.storybook-game .matching-board .answer-slot[aria-pressed=true]:not(:disabled){background:linear-gradient(125deg,#effaff,#dff3ff);outline:2px solid #65baf2;outline-offset:-3px;box-shadow:inset 0 0 10px #52b8fb30}
+.storybook-game .answer-card,.storybook-game .decision-option {transition:translate .16s,box-shadow .16s,border-color .16s}
+@media(hover:hover) and (pointer:fine){
+ .storybook-game :is(.answer-card,.decision-option):not(:disabled):hover {translate:0 -2px;box-shadow:0 4px 0 #96c9ec,0 8px 16px #2f7ec32b}
+}
+.storybook-game .matching-board .placed-slip {display:flex;align-items:center;gap:6px;animation:place-slip .28s ease-out}
+.storybook-game .matching-board .file-stamp {animation:chart-stamp .32s both}
+.storybook-game .care-outcome > p {animation:brief-slide .36s ease-out backwards}
+.storybook-game .care-outcome > p:nth-of-type(2){animation-delay:.1s}
+.storybook-game .care-outcome > p:nth-of-type(n+3){animation-delay:.18s}
+@keyframes place-slip {from {translate:0 -5px;rotate:-2deg;opacity:.3}70%{translate:0 2px;rotate:.6deg}}
