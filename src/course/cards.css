@@ -37,3 +37,4 @@
 .confidence-scale button{flex:1 1 44px;min-width:44px;max-width:74px;height:54px;background:linear-gradient(white,#e4f5ff);color:#1e659c;border-radius:18px;box-shadow:0 3px #95c5e9,0 0 0 1.5px #afd6f1;font-weight:700;font-size:19px;transition:.16s}
 .confidence-scale [aria-pressed=true]{background:linear-gradient(#68c9ff,#348de2);color:white;transform:translateY(-4px);box-shadow:0 4px #146eb4,0 8px 14px #2782c536}
 .scale-ends{display:flex;justify-content:space-between;color:#406f96;font-size:14px;gap:8px}
+.survey-notes{display:grid;gap:8px;margin-top:18px;font-size:15px}.survey-notes textarea{border-radius:15px;border:2px solid #b5daf0;background:#f4fbff;padding:10px;width:100%}

@@ -1,3 +1,4 @@
+import {Stage16Survey} from './components/stages/Stage16Survey';
 import {StageReport} from './course/StageReport';
 import React,{useState,useRef,useEffect} from 'react';
 import {Stage0Landing} from './components/stages/Stage0Landing';
@@ -95,7 +96,8 @@ export function App(){
    {step==='cases'&&<Stage3ScenarioSelect results={t.caseResults} studentId={runKey(round.id)} onSelectScenario={launch}/>}
    {(step==='before'||step==='after')&&<Confidence round={round} patch={patch} finish={finish}/>}
    {step==='report'&&<section className="course-sheet report-sheet"><StageReport results={t.caseResults??{}}/><button className="primary-course" onClick={()=>finish()}>ไปแบบทดสอบหลังเรียน</button></section>}
-   {!['report','pre','post','before','after','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
+   {step==='survey'&&<Stage16Survey round={round} patch={patch} finish={finish}/>}
+   {!['survey','report','pre','post','before','after','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
    </main>
  </div>
 }
