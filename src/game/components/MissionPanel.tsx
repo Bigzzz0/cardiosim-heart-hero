@@ -77,7 +77,7 @@ export function MissionPanel({
   const assessment = mission.id === 'ASSESSMENT' && mission.kind === 'interaction' && Boolean(mission.objectives?.length);
   const folder = (variant: 'compact' | 'full') => <AssessmentQuestFolder objectives={mission.objectives ?? []}
     completed={engine.mission.completed} ready={assessmentReady} variant={variant} onSubmit={onMainAction}/>;
-  const actionButton = (variant: 'compact' | 'full') => <button type="button" className={`primary ${variant}-primary`}
+  const actionButton = (variant: 'compact' | 'full') => mission.id !== 'PATIENT_STABILIZED' && <button type="button" className={`primary ${variant}-primary`}
     onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel}<ChevronRight size={18}/></button>;
   const compactProgress = mission.objectives
     ? `${objectiveDone}/${mission.objectives.length} จุดตรวจ · ${mission.objectives.find(item => !engine.mission.completed.has(item.id))?.label ?? 'ครบแล้ว'}`

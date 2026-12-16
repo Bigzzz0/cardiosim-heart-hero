@@ -14,7 +14,7 @@ export function presentationFor(mission: MissionDefinition): MissionPresentation
 }
 export function primaryActionFor(mission: MissionDefinition, confirmed: boolean, ecgConfirmed: boolean) {
   const presentation = presentationFor(mission);
-  const owner = mission.kind === 'summary' ? 'none' : presentation === 'procedure' ? 'procedure' : 'panel';
+  const owner = mission.kind === 'summary' ? 'none' : mission.id === 'PATIENT_STABILIZED' ? 'recovery' : presentation === 'procedure' ? 'procedure' : 'panel';
   const label = mission.kind === 'decision'
     ? confirmed ? 'ต่อไป' : mission.activity?.allowMissingDataAcknowledgement ? 'บันทึกข้อมูลที่ขาด' : mission.activity?.presentation === 'medication-station' ? 'บันทึกการเตรียมยา' : mission.activity?.presentation === 'ecg-console' ? 'บันทึกการอ่าน ECG' : mission.activity?.kind === 'medication' || mission.activity?.kind === 'text-response' ? 'ยืนยันและบันทึก' : 'ยืนยันคำตอบ'
     : mission.kind === 'placement' ? ecgConfirmed ? (mission.button ?? 'บันทึก ECG') : 'ยืนยัน ECG' : mission.button ?? 'ต่อไป';
