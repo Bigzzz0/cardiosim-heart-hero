@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -8,7 +8,7 @@ import {
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
-  Clock,
+  List,
   HeartPulse,
   Pill,
   Sparkles,
@@ -61,6 +61,8 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   const [selectedId, setSelectedId] = useState(selected??LEARNING_VIDEOS[0].id);
   const [reviewedIds, setReviewedIds] = useState<number[]>(reviewedLessons??[]);
 
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const topicRef = useRef<HTMLButtonElement>(null);
   const selectedIndex = LEARNING_VIDEOS.findIndex(topic => topic.id === selectedId);
   const activeTopic = LEARNING_VIDEOS[selectedIndex];
   const reviewed = reviewedIds.includes(selectedId);
@@ -82,13 +84,17 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   const selectTopic = (id: number) => {
     setSelectedId(id);onChange?.({selectedLesson:id});
     clinicalAudio.playHeartBeep(800, 0.05);
-    if (window.innerWidth <= 760) {
-      window.requestAnimationFrame(() => {
-        const heading = document.getElementById('knowledge-sheet-title');
-        heading?.scrollIntoView({ block: 'start' });
-        heading?.focus({ preventScroll: true });
-      });
-    }
+    window.requestAnimationFrame(() => {
+      const heading = headingRef.current;
+      heading?.scrollIntoView({ block: 'start' });
+      heading?.focus({ preventScroll: true });
+    });
+  };
+
+  const returnToTopics = () => {
+    const topic = topicRef.current;
+    topic?.scrollIntoView({ block: 'center' });
+    topic?.focus({ preventScroll: true });
   };
 
   const toggleReviewed = () => {
@@ -182,13 +188,14 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
               </div>
             </div>
 
-            <nav className="knowledge-topics" aria-label="หัวข้อใบความรู้">
+            <nav id="knowledge-topics" className="knowledge-topics" aria-label="หัวข้อใบความรู้">
               {LEARNING_VIDEOS.map((topic, index) => {
                 const isDone = reviewedIds.includes(topic.id);
                 return (
                   <button
                     key={topic.id}
                     type="button"
+                    ref={selectedId === topic.id ? topicRef : undefined}
                     data-knowledge-topic={topic.id}
                     aria-pressed={selectedId === topic.id}
                     aria-controls="knowledge-sheet"
@@ -222,18 +229,34 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
               <article id="knowledge-sheet" className="knowledge-sheet" aria-labelledby="knowledge-sheet-title">
                 <div className="knowledge-sheet-heading">
                   <div className="knowledge-sheet-badges">
-                    <DocumentArt />
-                    <span className="knowledge-eyebrow">
-                      ใบความรู้ · {selectedIndex + 1} / {LEARNING_VIDEOS.length}
+                    <span className={`knowledge-topic-number knowledge-topic-number--${activeTopic.iconKey}`}>
+                      {renderTopicIcon(activeTopic.iconKey)}
+                    </span>
+                    <span className="lesson-route">
+                      <span>บทที่ {selectedIndex + 1} / {LEARNING_VIDEOS.length}</span>
+                      <span className="lesson-route-track" aria-hidden="true">
+                        {LEARNING_VIDEOS.map(topic => (
+                          <span
+                            key={topic.id}
+                            data-current={topic.id === selectedId}
+                            data-done={reviewedIds.includes(topic.id)}
+                          />
+                        ))}
+                      </span>
                     </span>
                   </div>
-                  <span className="knowledge-duration-pill">
-                    {renderTopicIcon(activeTopic.iconKey)}
-                    <span>สำรวจบทเรียน</span>
-                  </span>
+                  <button
+                    type="button"
+                    className="lesson-topic-return"
+                    aria-controls="knowledge-topics"
+                    onClick={returnToTopics}
+                  >
+                    <List size={17} aria-hidden="true" />
+                    สารบัญ
+                  </button>
                 </div>
 
-                <h3 id="knowledge-sheet-title" tabIndex={-1}>
+                <h3 ref={headingRef} id="knowledge-sheet-title" tabIndex={-1}>
                   {activeTopic.title.replace(/^\d+\.\s*/, '')}
                 </h3>
 

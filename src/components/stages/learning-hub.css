@@ -602,22 +602,64 @@
   gap: 10px;
 }
 
-.knowledge-sheet-heading .document-art {
-  width: 34px;
-  height: 44px;
+.lesson-route {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--lh-ink);
 }
 
-.knowledge-duration-pill {
+.lesson-route-track {
+  display: flex;
+  gap: 4px;
+}
+
+.lesson-route-track > span {
+  width: 9px;
+  height: 7px;
+  border-radius: 4px;
+  background: #d8e8f4;
+  box-shadow: inset 0 1px 1px #aecce0;
+}
+
+.lesson-route-track [data-done='true'] {
+  background: #188568;
+  box-shadow: none;
+}
+
+.lesson-route-track [data-current='true'] {
+  width: 16px;
+  background: #225ca4;
+  box-shadow: none;
+}
+
+.lesson-route-track [data-current='true'][data-done='true'] {
+  background: #188568;
+}
+
+.lesson-topic-return {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #fff8e6;
-  border: 1.5px solid #f0c264;
-  color: #7d4a00;
-  font-size: 11.5px;
-  font-weight: 900;
+  padding: 4px 11px;
+  border-radius: 14px;
+  border: 2px solid #97bfde;
+  background: linear-gradient(#fff, #e5f2ff);
+  box-shadow: 0 3px 0 #84add0, inset 0 2px #fff;
+  color: #174b7e;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.lesson-topic-return:hover {
+  border-color: #427fb5;
+}
+
+.lesson-topic-return:active {
+  box-shadow: 0 1px 0 #84add0;
+  transform: translateY(2px);
 }
 
 .knowledge-sheet h3 {
@@ -625,7 +667,8 @@
   font-weight: 900;
   line-height: 1.45;
   overflow-wrap: anywhere;
-  scroll-margin-top: 90px;
+  /* Keep the chapter tab and clipboard edge visible when a lesson changes. */
+  scroll-margin-top: clamp(116px, 14vw, 137px);
   color: var(--lh-ink);
   margin: 0;
 }
@@ -727,7 +770,7 @@
   padding: 11px 18px;
   border: 3px solid #ffffff;
   border-radius: 999px;
-  background: linear-gradient(180deg, #9fe0ff 0%, #58b4e6 100%);
+  background: linear-gradient(180deg, #226ca9 0%, #175a95 100%);
   color: #ffffff;
   text-shadow: 0 1px 2px rgba(28, 76, 128, 0.45);
   box-shadow: 0 4px 0 var(--lh-navy), 0 8px 18px rgba(23, 61, 92, 0.16);
@@ -746,7 +789,7 @@
 }
 
 .knowledge-review-button[aria-pressed='true'] {
-  background: linear-gradient(180deg, #4ade80 0%, #1ea065 100%);
+  background: linear-gradient(180deg, #187656 0%, #116448 100%);
   border-color: #ffffff;
   color: #ffffff;
   text-shadow: 0 1px 2px rgba(15, 81, 50, 0.4);
@@ -983,14 +1026,6 @@
   .knowledge-next.is-ready .knowledge-next-btn::after {
     animation: none;
     transition: none;
-  }
-}
-
-@media (min-width: 960px) {
-  .knowledge-next {
-    position: sticky;
-    bottom: 10px;
-    z-index: 20;
   }
 }
 
