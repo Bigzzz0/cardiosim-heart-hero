@@ -30,3 +30,7 @@
 @keyframes write-note {25%,75%{translate:2px -2px;rotate:12deg}50%{translate:-2px 0}}
 @keyframes chart-open {from{opacity:0;scale:.965;rotate:-1.5deg}}
 @keyframes chart-stamp {from{opacity:0;scale:1.55;rotate:-12deg}75%{scale:.9}}
+
+
+.storybook-game .interview-sheet .vn-patient .speaker {color:white}
+.storybook-game main:has(.interview-sheet) .patient-vn-speech {display:none}

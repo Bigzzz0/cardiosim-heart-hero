@@ -1,3 +1,4 @@
+/// <reference lib="es2022.intl" />
 import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
 import { PatientBadge } from './PatientBadge';
