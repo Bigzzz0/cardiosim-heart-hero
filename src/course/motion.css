@@ -1,0 +1,51 @@
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.course-reduced *,
+html.course-reduced *::before,
+html.course-reduced *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+:root { --press-time:130ms; --card-time:200ms; --sheet-time:360ms; --camera-time:520ms; }
+html.playback-hidden *,html.playback-hidden *::before,html.playback-hidden *::after,
+.app-shell:has(main[data-game-paused=true]) :is(.patient-layer,.interaction-toast,.tool-dock,.mission-panel) * { animation-play-state:paused!important }
+@media (prefers-reduced-motion:no-preference){
+ html:not(.course-reduced) :is(.course-shell,.illustrated-entry,.app-shell) button:not(:disabled):active {scale:.97; transition:scale var(--press-time) ease-out}
+}
+
+@keyframes page-arrival {from {opacity:0;translate:0 12px}}
+@keyframes unlock-node {0% {scale:.8} 60% {scale:1.12;filter:drop-shadow(0 0 6px #ffbbd3)}}
+@keyframes trace-node {from{scale:0 1}to{scale:1}}
+@media (prefers-reduced-motion:no-preference){
+  html:not(.course-reduced) main[data-course]{animation:page-arrival var(--sheet-time) ease-out}
+  .trail-bar .here svg:first-child {animation:unlock-node .46s ease-out}
+  .trail-bar li.done:has(+ .here) svg {animation:trace-node .24s ease-out;transform-origin:left}
+}
+
+.nurse2-rig .nurse-cue {animation:cue-nod .55s ease-in-out;transform-origin:0 0}
+.nurse2-rig.nurse2-mood-alert .nurse-cue {animation:cue-alert .38s ease-out}
+.nurse2-rig.nurse2-mood-celebrate .nurse-cue {animation:cue-joy .64s ease-in-out}
+.nurse2-rig.nurse2-pose-careplan .nurse2-forearm-l {transition:rotate .42s ease;rotate:-3deg}
+.nurse2-rig.nurse2-pose-consult .nurse2-forearm-l {transition:rotate .42s ease;rotate:2deg}
+.nurse2-rig[data-still=true] * {animation-play-state:paused!important}
+@keyframes cue-nod {38%{transform:translateY(5px) rotate(-2.5deg)}76%{transform:translateY(-1px) rotate(.8deg)}}
+@keyframes cue-alert {42%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes cue-joy {35%{transform:translateY(-5px) rotate(3deg)}75%{transform:translateY(2px) rotate(-1deg)}}
+
+@media(prefers-reduced-motion:reduce){
+  html body *,html body *::before,html body *::after {animation-delay:0s!important;transition-delay:0s!important}
+}
+html.course-reduced *,html.course-reduced *::before,html.course-reduced *::after {animation-delay:0s!important;transition-delay:0s!important}
+.app-shell main[data-game-paused=true] :is(.crisis-vignette,.recovery-celebration,.abc-path i,.nurse2-rig *) {animation-play-state:paused!important}
+.app-shell main[data-game-paused=true] .phaser-host::after {animation-play-state:paused!important}

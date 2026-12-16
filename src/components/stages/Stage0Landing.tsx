@@ -1,162 +1,709 @@
-import React, { useState } from 'react';
-import { Heart, Play, Activity, Sparkles, BookOpen, ShieldCheck, Stethoscope, Pill, ClipboardList, Monitor } from 'lucide-react';
+import {Opening} from '../../course/Opening';
+import {reducedMotion} from '../../course/preferences';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Activity,
+  AlertCircle,
+  ArrowLeft,
+  BadgeInfo,
+  GraduationCap,
+  HeartPulse,
+  Sparkles,
+  Stethoscope,
+  Syringe,
+  User,
+  Volume1,
+  Volume2,
+  VolumeX
+} from 'lucide-react';
 import { StudentProfile } from '../../types/game';
-import { CanvasEKG } from '../ekg/CanvasEKG';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
-import { BackgroundPaths } from '../ui/BackgroundPaths';
-import { SpotlightCard } from '../ui/SpotlightCard';
-import { ShinyButton } from '../ui/ShinyButton';
+import { IllustratedButton } from '../ui/IllustratedButton';
+import { AnimatedNurse } from '../ui/AnimatedNurse';
+import { ASSETS } from '../../constants/assets';
+import { useVnDialogue } from '../../hooks/useVnDialogue';
+import '../../illustrated-entry.css';
 
-interface Stage0LandingProps {
-  onStartGame: (profile: StudentProfile) => void;
-}
+import {Resume} from '../../course/Resume';
+import type {CourseSession} from '../../course/session';
+import '../../course/entry.css';
+import '../../course/entry-fit.css';
+interface Stage0LandingProps { onResume?:(s:CourseSession)=>void; onStartGame: (profile: StudentProfile) => void; }
 
-export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame }) => {
-  const [studentId, setStudentId] = useState('65014892');
-  const [name, setName] = useState('นักศึกษาพยาบาลต้นแบบ');
-  const [institution, setInstitution] = useState('คณะพยาบาลศาสตร์');
+export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResume }) => {
+  const [showLogin, setShowLogin] = useState(false);
+  const [startExcited, setStartExcited] = useState(false);
+  const [isMuted, setIsMuted] = useState(() => clinicalAudio.getIsMuted());
+  const [volume, setVolume] = useState(() => Math.round(clinicalAudio.getVolume() * 100));
+  const [soundOpen, setSoundOpen] = useState(false);
+  const lastNonZeroVolumeRef = useRef(Math.max(10, Math.round(clinicalAudio.getVolume() * 100) || 70));
+  const soundControlRef = useRef<HTMLDivElement>(null);
+  const [studentId, setStudentId] = useState('');
+  const [name, setName] = useState('');
+  const [institution, setInstitution] = useState('');
+  const [focusedField, setFocusedField] = useState<'id' | 'name' | 'institution' | null>(null);
+  const [validationError, setValidationError] = useState<{ field: 'id' | 'name'; nonce: number } | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const idInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const start = useRef<HTMLDivElement>(null);
+  const coverSceneRef = useRef<HTMLDivElement>(null);
+  const shouldRestoreStartFocus = useRef(false);
 
-  const handleStart = (e: React.FormEvent) => {
-    e.preventDefault();
-    clinicalAudio.playHeartBeep(880, 0.1);
-    onStartGame({
-      studentId: studentId.trim() || 'ANON-TEST',
-      name: name.trim() || 'ผู้เล่นทดสอบ',
-      institution: institution.trim()
+  useEffect(() => {
+    const syncAudio = () => clinicalAudio.syncVisibility();
+    document.addEventListener('visibilitychange', syncAudio);
+    clinicalAudio.playBgm(ASSETS.audio.titleBgm);
+    return () => {
+      document.removeEventListener('visibilitychange', syncAudio);
+      clinicalAudio.stopBgm();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (showLogin) {
+      heading.current?.focus();
+    } else if (shouldRestoreStartFocus.current) {
+      shouldRestoreStartFocus.current = false;
+      start.current?.querySelector('button')?.focus();
+    }
+  }, [showLogin]);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      reducedMotion();
+    if (prefersReduced) return undefined;
+
+    const target = { x: 0, y: 0 };
+    const current = { x: 0, y: 0 };
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const onPointerMove = (e: PointerEvent) => {
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      target.x = Math.max(-1, Math.min(1, (e.clientX / w - 0.5) * 2));
+      target.y = Math.max(-1, Math.min(1, (e.clientY / h - 0.5) * 2));
+    };
+    const onPointerLeave = () => {
+      target.x = 0;
+      target.y = 0;
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const ease = 1 - Math.exp(-7.5 * dt);
+      current.x += (target.x - current.x) * ease;
+      current.y += (target.y - current.y) * ease;
+
+      const el = coverSceneRef.current;
+      if (el) {
+        el.style.setProperty('--mx', current.x.toFixed(4));
+        el.style.setProperty('--my', current.y.toFixed(4));
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('mouseleave', onPointerLeave);
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('mouseleave', onPointerLeave);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!soundOpen) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      if (soundControlRef.current && !soundControlRef.current.contains(event.target as Node)) {
+        setSoundOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSoundOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [soundOpen]);
+
+  const toggleSoundPanel = () => {
+    setSoundOpen(prev => {
+      const next = !prev;
+      if (next && !isMuted && volume > 0) {
+        clinicalAudio.playHeartBeep(784, 0.04);
+      }
+      return next;
     });
   };
 
+  const toggleSound = () => {
+    if (isMuted || volume === 0) {
+      const restoreVol = lastNonZeroVolumeRef.current || 70;
+      clinicalAudio.setMuted(false);
+      clinicalAudio.setVolume(restoreVol / 100);
+      setIsMuted(false);
+      setVolume(restoreVol);
+      clinicalAudio.playHeartBeep(880, 0.08);
+      return;
+    }
+    lastNonZeroVolumeRef.current = volume;
+    clinicalAudio.setMuted(true);
+    setIsMuted(true);
+  };
+
+  const handleVolumeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const next = Number(event.target.value);
+    setVolume(next);
+    if (next <= 0) {
+      clinicalAudio.setVolume(0);
+      clinicalAudio.setMuted(true);
+      setIsMuted(true);
+    } else {
+      lastNonZeroVolumeRef.current = next;
+      clinicalAudio.setVolume(next / 100);
+      setIsMuted(false);
+    }
+  };
+
+  const effectiveVolume = isMuted ? 0 : volume;
+
+  const openLogin = () => {
+    clinicalAudio.playHeartBeep(880, 0.1);
+    setShowLogin(true);
+  };
+
+  const closeLogin = () => {
+    clinicalAudio.playHeartBeep(660, 0.06);
+    setValidationError(null);
+    shouldRestoreStartFocus.current = true;
+    setShowLogin(false);
+  };
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!studentId.trim()) {
+      setValidationError({ field: 'id', nonce: Date.now() });
+      setFocusedField('id');
+      clinicalAudio.playHeartBeep(330, 0.08);
+      idInputRef.current?.focus();
+      return;
+    }
+    if (!name.trim()) {
+      setValidationError({ field: 'name', nonce: Date.now() });
+      setFocusedField('name');
+      clinicalAudio.playHeartBeep(330, 0.08);
+      nameInputRef.current?.focus();
+      return;
+    }
+    setValidationError(null);
+    clinicalAudio.playHeartBeep(880, 0.1);
+    onStartGame({ studentId: studentId.trim(), name: name.trim(), institution: institution.trim() });
+  };
+
+  const idValid = Boolean(studentId.trim());
+  const nameValid = Boolean(name.trim());
+  const institutionValid = Boolean(institution.trim());
+  const completedRequired = (idValid ? 1 : 0) + (nameValid ? 1 : 0);
+  const isFormReady = idValid && nameValid;
+  const syncPercent = Math.round((completedRequired / 2) * 100);
+
+  const vnDialogue = validationError?.field === 'id'
+    ? 'อ๊ะ! ลืมกรอกรหัสนักศึกษาค่ะ กรอกให้ครบก่อนกด Login นะคะ!'
+    : validationError?.field === 'name'
+      ? 'อย่าลืมกรอกชื่อ–นามสกุลบนบัตรประจำตัวก่อนเข้าเวรนะคะ!'
+      : isFormReady
+        ? 'บัตรพร้อมแล้วค่ะ กด Login เพื่อเข้าสู่บทเรียนได้เลย ♡'
+        : focusedField === 'id'
+          ? 'ใช้รหัสนักศึกษานี้เพื่อกลับมาเล่นต่อบนเครื่องเดิมค่ะ'
+          : focusedField === 'name'
+            ? 'ระบุชื่อ–นามสกุลสำหรับพิมพ์บนบัตรประจำตัวและใบรับรองค่ะ!'
+            : focusedField === 'institution'
+              ? 'เพิ่มชื่อสถาบันหรือชั้นปีไว้บนบัตรพยาบาลได้เลย (ไม่บังคับค่ะ)'
+              : 'ยินดีต้อนรับสู่ Ward 01 ค่ะ! ลงทะเบียนบัตรประจำตัวบนบอร์ดเพื่อรับเคสผู้ป่วยกันเลย';
+
+  const vnTone: 'normal' | 'happy' | 'alert' = validationError
+    ? 'alert'
+    : isFormReady
+      ? 'happy'
+      : 'normal';
+
+  const { typedText: typedDialogue, isTyping: isVnTyping } = useVnDialogue(vnDialogue, {
+    active: showLogin,
+    tone: vnTone,
+    keyTrigger: validationError?.nonce ?? 0,
+  });
+
+  const handleFieldFocus = (field: 'id' | 'name' | 'institution') => {
+    setFocusedField(field);
+  };
+
   return (
-    <div className="min-h-[calc(100vh-65px)] flex flex-col items-center justify-center p-4 relative overflow-hidden bg-gradient-to-b from-rose-50/40 via-white to-pink-50/30">
-      {/* 21st.dev Ambient Heartbeat Vector Paths */}
-      <BackgroundPaths intensity="medium" />
-
-      <div className="max-w-4xl w-full relative z-10 flex flex-col items-center text-center py-6 sm:py-10">
-        {/* Top Badge */}
-        <div className="inline-flex items-center gap-2 bg-pink-100/90 text-rose-700 border border-pink-200 px-4 py-1.5 rounded-full text-xs font-bold mb-4 shadow-sm hover:scale-105 transition-transform">
-          <Heart className="w-4 h-4 fill-rose-500 text-rose-500 animate-pulse" />
-          <span>ยินดีต้อนรับเข้าสู่ระบบการจำลองเสมือนจริง</span>
-        </div>
-
-        {/* Hero Title with Shimmer Sweep */}
-        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-3">
-          <span className="bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 bg-clip-text text-transparent">
-            CardioSim :
-          </span>{' '}
-          <span className="text-slate-800">Heart Hero Simulation</span>
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 max-w-xl mb-6 leading-relaxed">
-          เกมจำลองสถานการณ์เสมือนจริงในการดูแลผู้ป่วยโรคหัวใจและภาวะวิกฤต
-          <br className="hidden sm:inline" />
-          ฝึกทักษะการตัดสินใจทางคลินิก (Clinical Judgment) ตามหลักสูตรพยาบาลศาสตร์
-        </p>
-
-        {/* Category Icons Bubble Row with 21st.dev hover lift */}
-        <div className="flex items-center justify-center gap-3 sm:gap-4 mb-6">
-          <div className="w-11 h-11 rounded-2xl bg-white border border-rose-200 shadow-sm flex items-center justify-center text-rose-500 hover:scale-110 hover:shadow-md hover:border-rose-400 transition-all cursor-default">
-            <Stethoscope className="w-5 h-5" />
+    <section
+      ref={coverSceneRef}
+      className={`illustrated-entry ${showLogin ? 'is-login' : 'is-cover'}`}
+      aria-label="CardioSim Heart Hero"
+    >
+      {!showLogin && (
+        <>
+          <Opening/>
+          <img
+            className="illustrated-cover-art"
+            src={ASSETS.ui.coverBackdrop}
+            alt="CardioSim เกมจำลองการพยาบาลผู้ป่วยโรคหัวใจ"
+          />
+          <div className="entry-sky-backdrop" aria-hidden="true">
+            <span className="entry-sun-glow" />
+            <span className="entry-soft-cloud entry-soft-cloud--1" />
+            <span className="entry-soft-cloud entry-soft-cloud--2" />
+            <span className="entry-soft-cloud entry-soft-cloud--3" />
+            <svg className="entry-sky-ekg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="entry-ekg-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#8bd2ec" stopOpacity="0" />
+                  <stop offset="15%" stopColor="#72c5e6" stopOpacity="0.65" />
+                  <stop offset="50%" stopColor="#ec6ca9" stopOpacity="0.55" />
+                  <stop offset="85%" stopColor="#72c5e6" stopOpacity="0.65" />
+                  <stop offset="100%" stopColor="#8bd2ec" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0,72 L180,72 L205,72 L218,58 L230,72 L252,72 L262,84 L276,20 L290,96 L302,72 L328,72 L344,54 L362,72 L600,72 L625,72 L638,58 L650,72 L672,72 L682,84 L696,20 L710,96 L722,72 L748,72 L764,54 L782,72 L1200,72"
+                fill="none"
+                stroke="url(#entry-ekg-grad)"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-white border border-pink-200 shadow-sm flex items-center justify-center text-pink-500 hover:scale-110 hover:shadow-md hover:border-pink-400 transition-all cursor-default">
-            <Heart className="w-5 h-5 fill-pink-500/20" />
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-white border border-teal-200 shadow-sm flex items-center justify-center text-teal-600 hover:scale-110 hover:shadow-md hover:border-teal-400 transition-all cursor-default">
-            <Pill className="w-5 h-5" />
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-white border border-sky-200 shadow-sm flex items-center justify-center text-sky-600 hover:scale-110 hover:shadow-md hover:border-sky-400 transition-all cursor-default">
-            <Monitor className="w-5 h-5" />
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-white border border-purple-200 shadow-sm flex items-center justify-center text-purple-600 hover:scale-110 hover:shadow-md hover:border-purple-400 transition-all cursor-default">
-            <ClipboardList className="w-5 h-5" />
-          </div>
-        </div>
+        </>
+      )}
 
-        {/* Live EKG Monitor Preview with Glowing Border */}
-        <div className="w-full max-w-lg mb-8 shadow-xl rounded-2xl overflow-hidden border border-slate-200 bg-slate-950">
-          <CanvasEKG rhythm="NORMAL" heartRate={75} height={95} enableAudioBeep={false} />
-        </div>
-
-        {/* Registration SpotlightCard */}
-        <SpotlightCard
-          className="w-full max-w-md p-6 sm:p-8 text-left shadow-xl border-pink-200/80"
-          spotlightColor="rgba(244, 63, 94, 0.15)"
+      <div
+        ref={soundControlRef}
+        className="entry-sound-control"
+        role="group"
+        aria-label="ควบคุมเสียงเกม"
+      >
+        <div
+          id="entry-sound-popover"
+          className={`entry-volume-pill ${soundOpen ? 'is-open' : ''}`}
+          aria-hidden={!soundOpen}
         >
-          <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 text-rose-600">
-            <ShieldCheck className="w-5 h-5" />
-            <span className="font-bold text-sm text-slate-800">ลงทะเบียนเข้าสู่บทเรียนเสมือนจริง</span>
-          </div>
-
-          <form onSubmit={handleStart} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                รหัสนักศึกษา (สำหรับบันทึกข้อมูลวิจัย) *
-              </label>
-              <input
-                type="text"
-                required
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                placeholder="เช่น 6501xxxx"
-                className="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white font-mono transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                ชื่อ - นามสกุล *
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="ระบุชื่อ-นามสกุล"
-                className="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                สถาบันการศึกษา / ชั้นปี
-              </label>
-              <input
-                type="text"
-                value={institution}
-                onChange={(e) => setInstitution(e.target.value)}
-                placeholder="เช่น คณะพยาบาลศาสตร์ ชั้นปีที่ 3"
-                className="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all"
-              />
-            </div>
-
-            {/* Start Game ShinyButton */}
-            <div className="pt-2">
-              <ShinyButton
-                type="submit"
-                variant="primary"
-                size="lg"
-                icon={<Heart className="w-5 h-5 fill-white" />}
-                className="w-full"
-              >
-                เริ่มเกมส์ (START CLINICAL SIM)
-              </ShinyButton>
-            </div>
-          </form>
-
-          <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
-            <span className="flex items-center gap-1">
-              <BookOpen className="w-3.5 h-3.5 text-rose-500" />
-              Pre-test 10 ข้อ
-            </span>
-            <span className="flex items-center gap-1">
-              <Activity className="w-3.5 h-3.5 text-teal-600" />
-              8 ขั้นตอนทางคลินิก
-            </span>
-            <span className="flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              เก็บผลวิจัยอัตโนมัติ
-            </span>
-          </div>
-        </SpotlightCard>
+          <button
+            type="button"
+            className={`entry-volume-mute-btn ${effectiveVolume === 0 ? 'is-muted' : ''}`}
+            onClick={toggleSound}
+            tabIndex={soundOpen ? 0 : -1}
+            aria-label={effectiveVolume === 0 ? 'เปิดเสียงประกอบเกม' : 'ปิดเสียงประกอบเกม'}
+            title={effectiveVolume === 0 ? 'เปิดเสียง' : 'ปิดเสียง'}
+          >
+            {effectiveVolume === 0 ? (
+              <VolumeX size={15} aria-hidden="true" />
+            ) : effectiveVolume < 50 ? (
+              <Volume1 size={15} aria-hidden="true" />
+            ) : (
+              <Volume2 size={15} aria-hidden="true" />
+            )}
+          </button>
+          <input
+            type="range"
+            className="entry-volume-slider"
+            min={0}
+            max={100}
+            step={5}
+            tabIndex={soundOpen ? 0 : -1}
+            value={effectiveVolume}
+            onChange={handleVolumeChange}
+            aria-label="ปรับระดับเสียงเกม"
+            style={{ '--vol-pct': `${effectiveVolume}%` } as React.CSSProperties}
+          />
+          <span className="entry-volume-pct" aria-hidden="true">{effectiveVolume}%</span>
+        </div>
+        <button
+          type="button"
+          className={`entry-sound-toggle ${soundOpen ? 'is-open' : ''}`}
+          onClick={toggleSoundPanel}
+          aria-expanded={soundOpen}
+          aria-controls="entry-sound-popover"
+          aria-label={soundOpen ? 'ซ่อนตัวปรับระดับเสียง' : 'เปิด/ปรับระดับเสียงเกม'}
+          title={soundOpen ? 'ซ่อนแถบปรับเสียง' : 'ปรับระดับเสียง'}
+        >
+          {effectiveVolume === 0 ? (
+            <VolumeX size={20} aria-hidden="true" />
+          ) : effectiveVolume < 50 ? (
+            <Volume1 size={20} aria-hidden="true" />
+          ) : (
+            <Volume2 size={20} aria-hidden="true" />
+          )}
+        </button>
       </div>
-    </div>
+
+      {!showLogin ? (
+        <div className="illustrated-cover">
+          <h1 className="sr-only">CardioSim: Heart Hero Simulation</h1>
+          <div className="illustrated-cover-scene">
+            {/* Floating game-style particles & medical accents */}
+            <div className="cover-ambient-layer" aria-hidden="true">
+              <span className="cover-sparkle cover-sparkle--1">+</span>
+              <span className="cover-sparkle cover-sparkle--2">♥</span>
+              <span className="cover-sparkle cover-sparkle--3">✦</span>
+              <span className="cover-sparkle cover-sparkle--4">+</span>
+            </div>
+
+            {/* Bouncing & floating crisp high-res hand-drawn CardioSim title badge */}
+            <div className="cover-logo-wrap" aria-hidden="true">
+              <img
+                className="cover-logo-art"
+                src={ASSETS.ui.cardioSimLogoHd}
+                alt=""
+                draggable={false}
+                decoding="async"
+              />
+            </div>
+
+            {/* Interactive floating original medical props */}
+            <div
+              className="cover-prop cover-prop--firstaid"
+              aria-hidden="true"
+              onClick={() => clinicalAudio.playHeartBeep(784, 0.06)}
+            >
+              <img src={ASSETS.ui.coverFirstaid} alt="" />
+            </div>
+            <div
+              className="cover-prop cover-prop--bandaid"
+              aria-hidden="true"
+              onClick={() => clinicalAudio.playHeartBeep(988, 0.05)}
+            >
+              <img src={ASSETS.ui.coverBandaid} alt="" />
+            </div>
+            <div
+              className="cover-prop cover-prop--pills"
+              aria-hidden="true"
+              onClick={() => clinicalAudio.playHeartBeep(880, 0.05)}
+            >
+              <img src={ASSETS.ui.coverPills} alt="" />
+            </div>
+
+            {/* Live rigged watermark-free Nurse character */}
+            <div className="cover-nurse-stage">
+              <AnimatedNurse excited={startExcited} />
+            </div>
+
+            <div
+              className="illustrated-cover-start"
+              ref={start}
+              onMouseEnter={() => setStartExcited(true)}
+              onMouseLeave={() => setStartExcited(false)}
+              onFocus={() => setStartExcited(true)}
+              onBlur={() => setStartExcited(false)}
+            >
+              <i className="spark-pair" aria-hidden="true"/>
+              <IllustratedButton artwork="start" onClick={openLogin}>เริ่มเกม START</IllustratedButton>
+              <Resume resume={onResume}/>
+            </div>
+          </div>
+
+          <div className="entry-mobile-highlights" aria-hidden="true">
+            <div><Stethoscope size={16} /><span>ตรวจร่างกาย</span></div>
+            <div><Activity size={16} /><span>12-Lead EKG</span></div>
+            <div><Syringe size={16} /><span>บริหารยา & กู้ชีพ</span></div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <img
+            className="illustrated-login-bg"
+            src={ASSETS.ui.loginBackdrop}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+          />
+          <div className="login-ambient-layer" aria-hidden="true">
+            <span className="login-sunbeam" />
+            <span className="cover-sparkle login-sparkle--1">+</span>
+            <span className="cover-sparkle login-sparkle--2">♥</span>
+            <span className="cover-sparkle login-sparkle--3">✦</span>
+          </div>
+
+          <div className="illustrated-login">
+            <button
+              className="illustrated-back"
+              type="button"
+              onClick={closeLogin}
+            >
+              <ArrowLeft size={17} aria-hidden="true" /> กลับหน้าปก
+            </button>
+
+            <div className="illustrated-login-stage">
+              <div className="login-logo-wrap" aria-hidden="true">
+                <img
+                  className="login-logo-art"
+                  src={ASSETS.ui.cardioSimLogoHd}
+                  alt=""
+                  draggable={false}
+                  decoding="async"
+                />
+              </div>
+
+              <div className="login-nurse-host" aria-hidden="true">
+                <AnimatedNurse
+                  excited={isFormReady || focusedField !== null}
+                  speaking={isVnTyping}
+                  flip
+                />
+              </div>
+
+              <div
+                className={`login-vn-bubble ${isFormReady ? 'is-ready' : ''} ${validationError ? 'is-alert' : ''}`}
+                aria-hidden="true"
+              >
+                <span className={`login-vn-speaker ${validationError ? 'is-alert' : ''}`}>
+                  {validationError ? <AlertCircle size={11} /> : <Sparkles size={11} />}
+                  <span>{validationError ? 'พี่พยาบาล · เตือนความจำ' : 'พี่พยาบาล · WARD 01'}</span>
+                </span>
+                <p className="login-vn-text-wrap">
+                  <span className="login-vn-ghost">{vnDialogue}</span>
+                  <span className="login-vn-typed">
+                    {typedDialogue}
+                    {isVnTyping && <span className="login-vn-cursor">|</span>}
+                  </span>
+                </p>
+                {!isVnTyping && <span className="login-vn-caret">▼</span>}
+              </div>
+
+              <div className="login-clipboard-card">
+                <img
+                  className="login-clipboard-art"
+                  src={ASSETS.ui.loginClipboard}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                />
+                <form className="illustrated-login-form" onSubmit={submit} noValidate>
+                  <div className={`login-paper-inner ${isFormReady ? 'is-ready' : ''}`}>
+                    <div className="login-duty-card">
+                      <div className="login-duty-top">
+                        <span className="login-roster-title">
+                          <HeartPulse size={14} aria-hidden="true" />
+                          <span title={name.trim()}>{name.trim() || 'บัตรนักศึกษาพยาบาล'}</span>
+                        </span>
+                        <span className={`login-level-pill ${isFormReady ? 'is-ready' : ''}`} aria-hidden="true">
+                          {isFormReady ? 'พร้อมแล้ว ♥' : 'WARD 01'}
+                        </span>
+                      </div>
+                      <h1 ref={heading} tabIndex={-1}>เข้าสู่บทเรียน</h1>
+                      <p>ลงชื่อเข้าเวรเพื่อบันทึกคะแนนและรับใบรับรอง</p>
+                      <div className="login-sync-bar" aria-hidden="true">
+                        <div className="login-sync-track">
+                          <span
+                            className={`login-sync-fill ${isFormReady ? 'is-ready' : ''}`}
+                            style={{ width: `${syncPercent}%` }}
+                          />
+                        </div>
+                        <span className="meter-label">
+                          {isFormReady ? '2/2 พร้อมแล้ว' : `${completedRequired}/2 ช่องสำคัญ`}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="login-fields-stack">
+                      <div className="login-field-block">
+                        <label htmlFor="entry-student-id">
+                          <span className="login-label-group">
+                            <span className="login-step-chip">01</span>
+                            <span>รหัสนักศึกษา</span>
+                          </span>
+                          <span
+                            className={`login-field-state ${idValid ? 'is-ok' : validationError?.field === 'id' ? 'is-error' : ''}`}
+                            aria-hidden="true"
+                          >
+                            {idValid ? '✓ กรอกแล้ว' : validationError?.field === 'id' ? '! กรอกก่อนนะ' : 'จำเป็น *'}
+                          </span>
+                        </label>
+                        <div
+                          key={validationError?.field === 'id' ? `err-id-${validationError.nonce}` : 'id'}
+                          className={`login-input-wrap ${idValid ? 'is-filled' : ''} ${focusedField === 'id' ? 'is-active' : ''} ${validationError?.field === 'id' ? 'is-error' : ''}`}
+                        >
+                          <span className="login-field-badge login-field-badge--id" aria-hidden="true">
+                            <BadgeInfo size={18} />
+                          </span>
+                          <input
+                            ref={idInputRef}
+                            id="entry-student-id"
+                            name="studentId"
+                            autoComplete="username"
+                            required
+                            maxLength={80}
+                            pattern=".*\S.*"
+                            aria-invalid={validationError?.field === 'id' || undefined}
+                            value={studentId}
+                            onFocus={() => handleFieldFocus('id')}
+                            onBlur={() => setFocusedField(prev => (prev === 'id' ? null : prev))}
+                            onChange={e => {
+                              setStudentId(e.target.value);
+                              if (e.target.value.trim()) {
+                                setValidationError(prev => (prev?.field === 'id' ? null : prev));
+                              }
+                            }}
+                            placeholder="เช่น 67010001"
+                          />
+                        </div>
+                        {validationError?.field === 'id' && (
+                          <div
+                            key={`toast-id-${validationError.nonce}`}
+                            className="login-game-toast"
+                            role="alert"
+                          >
+                            <span className="login-game-toast-badge" aria-hidden="true">
+                              <AlertCircle size={13} />
+                            </span>
+                            <span>กรุณากรอกรหัสนักศึกษาตรงนี้ก่อนนะ!</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="login-field-block">
+                        <label htmlFor="entry-name">
+                          <span className="login-label-group">
+                            <span className="login-step-chip">02</span>
+                            <span>ชื่อ–นามสกุล</span>
+                          </span>
+                          <span
+                            className={`login-field-state ${nameValid ? 'is-ok' : validationError?.field === 'name' ? 'is-error' : ''}`}
+                            aria-hidden="true"
+                          >
+                            {nameValid ? '✓ กรอกแล้ว' : validationError?.field === 'name' ? '! กรอกก่อนนะ' : 'จำเป็น *'}
+                          </span>
+                        </label>
+                        <div
+                          key={validationError?.field === 'name' ? `err-name-${validationError.nonce}` : 'name'}
+                          className={`login-input-wrap ${nameValid ? 'is-filled' : ''} ${focusedField === 'name' ? 'is-active' : ''} ${validationError?.field === 'name' ? 'is-error' : ''}`}
+                        >
+                          <span className="login-field-badge login-field-badge--user" aria-hidden="true">
+                            <User size={18} />
+                          </span>
+                          <input
+                            ref={nameInputRef}
+                            id="entry-name"
+                            name="name"
+                            autoComplete="name"
+                            required
+                            maxLength={160}
+                            pattern=".*\S.*"
+                            aria-invalid={validationError?.field === 'name' || undefined}
+                            value={name}
+                            onFocus={() => handleFieldFocus('name')}
+                            onBlur={() => setFocusedField(prev => (prev === 'name' ? null : prev))}
+                            onChange={e => {
+                              setName(e.target.value);
+                              if (e.target.value.trim()) {
+                                setValidationError(prev => (prev?.field === 'name' ? null : prev));
+                              }
+                            }}
+                            placeholder="เช่น นางสาวใจดี รักพยาบาล"
+                          />
+                        </div>
+                        {validationError?.field === 'name' && (
+                          <div
+                            key={`toast-name-${validationError.nonce}`}
+                            className="login-game-toast"
+                            role="alert"
+                          >
+                            <span className="login-game-toast-badge" aria-hidden="true">
+                              <AlertCircle size={13} />
+                            </span>
+                            <span>กรุณากรอกชื่อ–นามสกุลตรงนี้ก่อนนะ!</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="login-field-block">
+                        <label htmlFor="entry-institution">
+                          <span className="login-label-group">
+                            <span className="login-step-chip is-opt">03</span>
+                            <span>สถาบันการศึกษา / ชั้นปี</span>
+                          </span>
+                          <span className={`login-field-state ${institutionValid ? 'is-ok' : 'is-opt'}`} aria-hidden="true">
+                            {institutionValid ? '✓ กรอกแล้ว' : 'ไม่บังคับ'}
+                          </span>
+                        </label>
+                        <div
+                          className={`login-input-wrap ${institutionValid ? 'is-filled' : ''} ${focusedField === 'institution' ? 'is-active' : ''}`}
+                        >
+                          <span className="login-field-badge login-field-badge--school" aria-hidden="true">
+                            <GraduationCap size={18} />
+                          </span>
+                          <input
+                            id="entry-institution"
+                            name="institution"
+                            autoComplete="organization"
+                            maxLength={200}
+                            value={institution}
+                            onFocus={() => handleFieldFocus('institution')}
+                            onBlur={() => setFocusedField(prev => (prev === 'institution' ? null : prev))}
+                            onChange={e => setInstitution(e.target.value)}
+                            placeholder="เช่น คณะพยาบาลศาสตร์ ชั้นปีที่ 3"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="login-footer-status">
+                      <svg className="login-mini-ekg" viewBox="0 0 180 18" preserveAspectRatio="none" aria-hidden="true">
+                        <path
+                          d="M0,10 L36,10 L42,6 L47,10 L54,10 L58,14 L63,2 L68,16 L72,10 L82,10 L87,7 L93,10 L180,10"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <div className="login-footer-row">
+                        <span className={`login-duty-stamp ${isFormReady ? 'is-ready' : ''}`} aria-hidden="true">
+                          {isFormReady ? 'ON DUTY ✓' : 'QUEST 01'}
+                        </span>
+                        <small className={isFormReady ? 'is-ready-hint' : ''}>
+                          {isFormReady
+                            ? 'พร้อมแล้ว! กด Login →'
+                            : 'Pre-Test → ใบความรู้ → ดูแล 2 เคสผู้ป่วย'}
+                        </small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className={`illustrated-login-submit ${isFormReady ? 'is-ready' : ''}`}
+                    aria-label="เข้าสู่บทเรียน"
+                    title="กด Login เพื่อเข้าสู่บทเรียน"
+                  >
+                    <img
+                      className="login-heart-art"
+                      src={ASSETS.ui.loginHeart}
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                    />
+                    <span className="login-submit-mobile-label">เข้าสู่บทเรียน (Login)</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+    </section>
   );
 };

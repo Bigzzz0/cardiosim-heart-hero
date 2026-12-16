@@ -1,338 +1,242 @@
-import React, { useState, useEffect } from 'react';
-import { GameStage, StudentProfile, GameTelemetry } from './types/game';
-import { Header } from './components/common/Header';
-import { PatientVitalsRibbon } from './components/common/PatientVitalsRibbon';
-import { FloatingEHRDrawer } from './components/common/FloatingEHRDrawer';
-import { FloatingClinicalDock } from './components/common/FloatingClinicalDock';
-import { Stage0Landing } from './components/stages/Stage0Landing';
-import { Stage1PreTest } from './components/stages/Stage1PreTest';
-import { Stage2LearningHub } from './components/stages/Stage2LearningHub';
-import { Stage3ScenarioSelect } from './components/stages/Stage3ScenarioSelect';
-import { Stage4MissionBrief } from './components/stages/Stage4MissionBrief';
-import { Stage5Handover } from './components/stages/Stage5Handover';
-import { Stage6Assessment } from './components/stages/Stage6Assessment';
-import { Stage7Prioritization } from './components/stages/Stage7Prioritization';
-import { Stage8Rationale } from './components/stages/Stage8Rationale';
-import { Stage9ActionABC } from './components/stages/Stage9ActionABC';
-import { Stage10Medication } from './components/stages/Stage10Medication';
-import { Stage11IORecord } from './components/stages/Stage11IORecord';
-import { Stage12CrisisEvent } from './components/stages/Stage12CrisisEvent';
-import { Stage13Debrief } from './components/stages/Stage13Debrief';
-import { Stage14PostTest } from './components/stages/Stage14PostTest';
+import './course/feedback';
+import './course/motion.css';
+import { Research } from './course/Research';
+import { CertificateModal } from './components/common/CertificateModal';
 import { Stage15Results } from './components/stages/Stage15Results';
 import { Stage16Survey } from './components/stages/Stage16Survey';
-import { calculateHakeGain } from './services/researchExporter';
+import { StageReport } from './course/StageReport';
+import React, { useState, useRef, useEffect } from 'react';
+import { Stage0Landing } from './components/stages/Stage0Landing';
+import { Stage2LearningHub } from './components/stages/Stage2LearningHub';
+import { Stage3ScenarioSelect } from './components/stages/Stage3ScenarioSelect';
+import { Stage1PreTest } from './components/stages/Stage1PreTest';
+import { Stage14PostTest } from './components/stages/Stage14PostTest';
+import {
+  activeKey,
+  advance,
+  backup,
+  loadRound,
+  nextStep,
+  runKey,
+  saveRound,
+  start,
+  update,
+  type CourseSession,
+  type SessionPatch,
+} from './course/session';
+import { Confidence } from './course/Confidence';
+import { TrailBar } from './course/TrailBar';
+import { readGameReturn, writeGameReturn, GAME_RETURN_KEY } from './types/cardioGameBridge';
+import { hasCompletedCase, readResults } from './types/courseProgress';
+import './course/course.css';
 
-export const App: React.FC = () => {
-  const getInitialStage = (): GameStage => {
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const stageParam = urlParams.get('stage') as GameStage;
-      if (stageParam) return stageParam;
-    } catch {
-      // ignore
+export function App() {
+  if (new URLSearchParams(location.search).get('research') === '1') return <Research />;
+  return <Course />;
+}
+function Course() {
+  const [round, show] = useState<CourseSession>();
+  const [motionKey, redraw] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<'saving' | 'saved' | 'error'>('saved');
+  const live = useRef<CourseSession>();
+  const revision = useRef(0);
+  const clock = useRef(Date.now());
+  const away = useRef(false);
+  useEffect(() => {
+    const visibility = () => {
+      if (document.hidden) {
+        if (!away.current && live.current && live.current.step !== 'results') void commit(live.current);
+      } else clock.current = Date.now();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, []);
+  const queued = useRef(Promise.resolve());
+  function commit(next: CourseSession) {
+    const token = ++revision.current;
+    if (live.current?.id === next.id && live.current.step !== 'results') {
+      next = update(next, {
+        telemetry: {
+          totalTimeSeconds: next.telemetry.totalTimeSeconds + Math.max(0, Date.now() - clock.current) / 1000,
+        },
+      });
     }
-    return 'LANDING';
-  };
-
-  const [currentStage, setCurrentStage] = useState<GameStage>(getInitialStage);
-
-  // Student Profile
-  const [student, setStudent] = useState<StudentProfile>(() => {
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get('stage')) {
-        return {
-          studentId: '66010204',
-          name: 'พว. ณัฐชา พงษ์ไพศาล',
-          institution: 'คณะพยาบาลศาสตร์ มหาวิทยาลัยมหิดล'
-        };
+    clock.current = Date.now();
+    live.current = next;
+    show(next);
+    setStatus('saving');
+    const write = queued.current.then(async () => {
+      await saveRound(next);
+      if (revision.current === token) {
+        sessionStorage.setItem(activeKey, next.id);
+        setStatus('saved');
       }
+    });
+    queued.current = write.catch(() => {
+      if (revision.current === token) setStatus('error');
+    });
+    return write;
+  }
+  function patch(changes: SessionPatch) {
+    if (live.current?.step === round?.step && live.current) void commit(update(live.current, changes));
+  }
+  function finish(changes: SessionPatch['telemetry'] = {}) {
+    if (live.current && live.current.step === round?.step) void commit(advance(live.current, changes));
+  }
+  function home() {
+    ++revision.current;
+    sessionStorage.removeItem(activeKey);
+    sessionStorage.removeItem(GAME_RETURN_KEY);
+    live.current = undefined;
+    show(undefined);
+    history.replaceState(null, '', '/');
+  }
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const id = sessionStorage.getItem(activeKey);
+      const bridge = readGameReturn();
+      if (id) {
+        const saved = await loadRound(id);
+        if (cancelled || !saved) return;
+        if (bridge?.roundId === id && bridge.student.studentId === saved.owner) {
+          const results = readResults(runKey(id), bridge.telemetry);
+          saved.telemetry.caseResults = { ...saved.telemetry.caseResults, ...results };
+          saved.step = nextStep(saved);
+        }
+        // Older rounds could be waiting here even after completing one case.
+        if (saved.step === 'cases' && hasCompletedCase(saved.telemetry.caseResults ?? {})) saved.step = nextStep(saved);
+        await commit(saved);
+        sessionStorage.removeItem(GAME_RETURN_KEY);
+      }
+    })()
+      .catch(() => setStatus('error'))
+      .finally(() => {
+        if (!cancelled) setReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [round?.step, round?.cursor]);
+  if (!ready) return <div className="course-loading">กำลังเปิดแฟ้ม…</div>;
+  if (!round) {
+    const bridge = readGameReturn();
+    // Isolated legacy / QA previews never award credit or a certificate.
+    const requested = new URLSearchParams(location.search).get('stage');
+    if (bridge && !bridge.roundId && requested) {
+      const results = readResults(bridge.student.studentId, bridge.telemetry);
+      if (requested === 'POSTTEST' && hasCompletedCase(results))
+        return (
+          <div>
+            <h1>แบบทดสอบหลังเรียน · รอบเดิม</h1>
+            <button onClick={home}>กลับหน้าหลัก</button>
+          </div>
+        );
+      return (
+        <Stage3ScenarioSelect
+          studentId={bridge.student.studentId}
+          results={results}
+          onSelectScenario={(key) => location.assign('/game.html?case=' + key + '&from=web')}
+        />
+      );
+    }
+    return (
+      <>
+        {status === 'error' && (
+          <p className="course-alert" role="alert">
+            เปิดแฟ้มไม่ได้ โปรดตรวจสิทธิ์เก็บข้อมูลของเบราว์เซอร์
+          </p>
+        )}
+        <Stage0Landing
+          onResume={(s) => {
+            const step = s.step === 'cases' && hasCompletedCase(s.telemetry.caseResults ?? {}) ? nextStep(s) : s.step;
+            void commit(step === s.step ? s : update(s, { step }));
+          }}
+          onStartGame={(profile) => {
+            void commit(start(profile));
+          }}
+        />
+      </>
+    );
+  }
+  const { step, telemetry: t } = round;
+  async function launch(key: string, retryStage?: number) {
+    try {
+      await commit(round!);
+      if (!writeGameReturn({ student: t.student, telemetry: t, roundId: round!.id, retryStage }))
+        throw Error();
+      away.current = true;
+      location.assign('/game.html?case=' + encodeURIComponent(key) + '&from=web');
     } catch {
-      // ignore
+      setStatus('error');
     }
-    return {
-      studentId: '',
-      name: '',
-      institution: ''
-    };
-  });
-
-  // User rankings & errors from stages
-  const [prioritizationRanking, setPrioritizationRanking] = useState<string[]>([]);
-  const [prioritizationErrors, setPrioritizationErrors] = useState(0);
-
-  // Telemetry
-  const [telemetry, setTelemetry] = useState<GameTelemetry>({
-    student: {
-      studentId: '66010204',
-      name: 'พว. ณัฐชา พงษ์ไพศาล',
-      institution: 'คณะพยาบาลศาสตร์ มหาวิทยาลัยมหิดล'
-    },
-    preTestScore: 4,
-    preTestAnswers: {},
-    postTestScore: 10,
-    postTestAnswers: {},
-    learningGain: 0.86,
-    discoveredHotspots: ['SOB', 'Crackles', 'PND', 'JVD'],
-    prioritizationErrors: 0,
-    medicationErrors: 0,
-    ioErrors: 0,
-    crisisResponseTimeSeconds: 42,
-    totalTimeSeconds: 1240,
-    surveyScores: {},
-    feedbackText: '',
-    ncjmmScores: {
-      recognizeCues: 95,
-      analyzeCues: 90,
-      prioritizeHypotheses: 85,
-      generateSolutions: 90,
-      takeAction: 95,
-      evaluateOutcomes: 90
-    }
-  });
-
-  useEffect(() => {
-    (window as any).__setStage = (stage: GameStage) => {
-      setCurrentStage(stage);
-      const url = new URL(window.location.href);
-      url.searchParams.set('stage', stage);
-      window.history.replaceState({}, '', url.toString());
-    };
-  }, []);
-
-  // Timer tracking
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTelemetry(prev => ({
-        ...prev,
-        totalTimeSeconds: prev.totalTimeSeconds + 1
-      }));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const getProgressPercentage = (stage: GameStage): number => {
-    switch (stage) {
-      case 'LANDING': return 0;
-      case 'PRETEST': return 5;
-      case 'LEARNING_HUB': return 10;
-      case 'SCENARIO_SELECT': return 10;
-      case 'MISSION_BRIEF': return 10;
-      case 'STAGE1_HANDOVER': return 10;
-      case 'STAGE2_ASSESSMENT': return 20;
-      case 'STAGE3_PRIORITIZATION': return 25;
-      case 'STAGE4_RATIONALE': return 25;
-      case 'STAGE5_ABC_ACTION': return 30;
-      case 'STAGE6_MEDICATION': return 40;
-      case 'STAGE7_IO_RECORD': return 50;
-      case 'STAGE8_CRISIS_EVENT': return 85;
-      case 'STAGE9_DEBRIEF': return 90;
-      case 'POSTTEST': return 95;
-      case 'RESULTS_DASHBOARD': return 100;
-      case 'SURVEY': return 100;
-      default: return 0;
-    }
-  };
-
-  // Stage Handlers
-  const handleStartGame = (profile: StudentProfile) => {
-    setStudent(profile);
-    setTelemetry(prev => ({ ...prev, student: profile }));
-    setCurrentStage('PRETEST');
-  };
-
-  const handleCompletePreTest = (score: number, answers: Record<number, string>) => {
-    setTelemetry(prev => ({
-      ...prev,
-      preTestScore: score,
-      preTestAnswers: answers
-    }));
-    setCurrentStage('LEARNING_HUB');
-  };
-
-  const handleCompleteLearningHub = () => {
-    setCurrentStage('SCENARIO_SELECT');
-  };
-
-  const handleSelectScenario = (_scenarioId: number) => {
-    setCurrentStage('MISSION_BRIEF');
-  };
-
-  const handleAcceptMission = () => {
-    setCurrentStage('STAGE1_HANDOVER');
-  };
-
-  const handleCompleteHandover = () => {
-    setCurrentStage('STAGE2_ASSESSMENT');
-  };
-
-  const handleCompleteAssessment = (discoveredHotspots: string[]) => {
-    setTelemetry(prev => ({
-      ...prev,
-      discoveredHotspots
-    }));
-    setCurrentStage('STAGE3_PRIORITIZATION');
-  };
-
-  const handleCompletePrioritization = (userRanking: string[], errorCount: number) => {
-    setPrioritizationRanking(userRanking);
-    setPrioritizationErrors(errorCount);
-    setTelemetry(prev => ({
-      ...prev,
-      prioritizationErrors: errorCount
-    }));
-    setCurrentStage('STAGE4_RATIONALE');
-  };
-
-  const handleCompleteRationale = () => {
-    setCurrentStage('STAGE5_ABC_ACTION');
-  };
-
-  const handleCompleteActionABC = () => {
-    setCurrentStage('STAGE6_MEDICATION');
-  };
-
-  const handleCompleteMedication = () => {
-    setCurrentStage('STAGE7_IO_RECORD');
-  };
-
-  const handleCompleteIORecord = (ioErrors: number) => {
-    setTelemetry(prev => ({
-      ...prev,
-      ioErrors
-    }));
-    setCurrentStage('STAGE8_CRISIS_EVENT');
-  };
-
-  const handleCompleteCrisisEvent = () => {
-    setCurrentStage('STAGE9_DEBRIEF');
-  };
-
-  const handleCompleteDebrief = () => {
-    setCurrentStage('POSTTEST');
-  };
-
-  const handleCompletePostTest = (score: number, answers: Record<number, string>) => {
-    const gain = calculateHakeGain(telemetry.preTestScore, score);
-    setTelemetry(prev => ({
-      ...prev,
-      postTestScore: score,
-      postTestAnswers: answers,
-      learningGain: gain,
-      completedAt: new Date().toISOString()
-    }));
-    setCurrentStage('RESULTS_DASHBOARD');
-  };
-
-  const handleProceedToSurvey = () => {
-    setCurrentStage('SURVEY');
-  };
-
-  const handleRestart = () => {
-    setCurrentStage('LANDING');
-  };
-
-  const isClinicalStage = [
-    'STAGE1_HANDOVER',
-    'STAGE2_ASSESSMENT',
-    'STAGE3_PRIORITIZATION',
-    'STAGE4_RATIONALE',
-    'STAGE5_ABC_ACTION',
-    'STAGE6_MEDICATION',
-    'STAGE7_IO_RECORD',
-    'STAGE8_CRISIS_EVENT',
-    'STAGE9_DEBRIEF'
-  ].includes(currentStage);
-
+  }
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50/60 via-white to-sky-50/40 text-slate-800 flex flex-col font-prompt selection:bg-rose-500 selection:text-white relative">
-      <Header
-        currentStage={currentStage}
-        progressPercent={getProgressPercentage(currentStage)}
-        student={student}
-        onResetToLanding={handleRestart}
+    <div className="course-shell">
+      <TrailBar
+        redraw={() => redraw((n) => n + 1)}
+        step={step}
+        student={t.student.name}
+        home={home}
+        status={status}
       />
-
-      {/* Persistent Patient Vitals Ribbon across clinical simulation stages */}
-      <PatientVitalsRibbon currentStage={currentStage} />
-
-      {/* Slide-over EHR Drawer floating in clinical stages */}
-      {isClinicalStage && <FloatingEHRDrawer />}
-
-      {/* 21st.dev Bedside Clinical HUD Dock */}
-      {isClinicalStage && <FloatingClinicalDock currentStage={currentStage} />}
-
-      <main className="flex-1">
-        {currentStage === 'LANDING' && (
-          <Stage0Landing onStartGame={handleStartGame} />
-        )}
-        {currentStage === 'PRETEST' && (
-          <Stage1PreTest onComplete={handleCompletePreTest} />
-        )}
-        {currentStage === 'LEARNING_HUB' && (
-          <Stage2LearningHub onComplete={handleCompleteLearningHub} />
-        )}
-        {currentStage === 'SCENARIO_SELECT' && (
-          <Stage3ScenarioSelect onSelectScenario={handleSelectScenario} />
-        )}
-        {currentStage === 'MISSION_BRIEF' && (
-          <Stage4MissionBrief onAcceptMission={handleAcceptMission} />
-        )}
-        {currentStage === 'STAGE1_HANDOVER' && (
-          <Stage5Handover onComplete={handleCompleteHandover} />
-        )}
-        {currentStage === 'STAGE2_ASSESSMENT' && (
-          <Stage6Assessment onComplete={handleCompleteAssessment} />
-        )}
-        {currentStage === 'STAGE3_PRIORITIZATION' && (
-          <Stage7Prioritization onComplete={handleCompletePrioritization} />
-        )}
-        {currentStage === 'STAGE4_RATIONALE' && (
-          <Stage8Rationale
-            userRanking={prioritizationRanking}
-            errorCount={prioritizationErrors}
-            onNext={handleCompleteRationale}
+      {status === 'error' && (
+        <div className="course-alert" role="alert">
+          ยังบันทึกไม่ได้ ตรวจพื้นที่ว่างและสิทธิ์เบราว์เซอร์
+          <button onClick={() => void commit(round)}>ลองอีกครั้ง</button>
+          <button onClick={() => backup(round)}>สำรองข้อมูล</button>
+        </div>
+      )}
+      <main key={step + motionKey} data-course={step}>
+        {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} />}
+        {step === 'post' && <Stage14PostTest round={round} patch={patch} finish={finish} />}
+        {step === 'lessons' && (
+          <Stage2LearningHub
+            selected={round.selectedLesson}
+            reviewedLessons={round.reviewed}
+            onChange={patch}
+            onComplete={() => finish()}
           />
         )}
-        {currentStage === 'STAGE5_ABC_ACTION' && (
-          <Stage9ActionABC onComplete={handleCompleteActionABC} />
-        )}
-        {currentStage === 'STAGE6_MEDICATION' && (
-          <Stage10Medication onComplete={handleCompleteMedication} />
-        )}
-        {currentStage === 'STAGE7_IO_RECORD' && (
-          <Stage11IORecord onComplete={handleCompleteIORecord} />
-        )}
-        {currentStage === 'STAGE8_CRISIS_EVENT' && (
-          <Stage12CrisisEvent onComplete={handleCompleteCrisisEvent} />
-        )}
-        {currentStage === 'STAGE9_DEBRIEF' && (
-          <Stage13Debrief onComplete={handleCompleteDebrief} />
-        )}
-        {currentStage === 'POSTTEST' && (
-          <Stage14PostTest onComplete={handleCompletePostTest} />
-        )}
-        {currentStage === 'RESULTS_DASHBOARD' && (
-          <Stage15Results
-            student={student}
-            preScore={telemetry.preTestScore}
-            postScore={telemetry.postTestScore}
-            onProceedToSurvey={handleProceedToSurvey}
+        {step === 'cases' && (
+          <Stage3ScenarioSelect
+            results={t.caseResults}
+            studentId={runKey(round.id)}
+            onSelectScenario={launch}
           />
         )}
-        {currentStage === 'SURVEY' && (
-          <Stage16Survey
-            telemetry={telemetry}
-            onRestart={handleRestart}
-          />
+        {(step === 'before' || step === 'after') && (
+          <Confidence round={round} patch={patch} finish={finish} />
+        )}
+        {step === 'report' && (
+          <section className="course-sheet report-sheet">
+            <StageReport results={t.caseResults ?? {}} playOptional={launch} />
+            <button className="primary-course" onClick={() => finish()}>
+              ไปแบบทดสอบหลังเรียน
+            </button>
+          </section>
+        )}
+        {step === 'survey' && <Stage16Survey round={round} patch={patch} finish={finish} />}
+        {step === 'results' && (
+          <Stage15Results round={round} retry={launch} playOptional={launch}>
+            <div className="end-actions">
+              <CertificateModal
+                round={round}
+                saved={status === 'saved'}
+                issue={(date) =>
+                  commit(
+                    update(round, { telemetry: { certificateDates: [...(t.certificateDates ?? []), date] } }),
+                  )
+                }
+              />
+            </div>
+          </Stage15Results>
         )}
       </main>
-
-      {/* Footer Branding */}
-      <footer className="py-4 border-t border-pink-100/80 bg-white/80 backdrop-blur-sm text-center text-xs text-slate-500">
-        <p>CardioSim: Heart Hero Simulation • นวัตกรรมเกมจำลองสถานการณ์เสมือนจริงการตัดสินใจทางคลินิก (NCJMM)</p>
-      </footer>
     </div>
   );
-};
+}

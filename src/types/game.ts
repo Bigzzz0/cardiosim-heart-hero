@@ -23,11 +23,38 @@ export interface StudentProfile {
   institution?: string;
 }
 
+type VitalSnapshot = Record<'hr' | 'bpSystolic' | 'bpDiastolic' | 'rr' | 'spo2', number | null>;
+
+export interface StageResult {
+  stage:number; mistakes:number; hints:number; attempts:number; score:number; durationMs:number;
+  practice:string[];
+}
+export interface GameResult {
+  stages?:StageResult[];
+  originalStages?:StageResult[];
+  starts?:import('../game/types').Checkpoint[];
+  retries?:(StageResult & {completedAt:string})[];
+  medals?: string[];
+  patientComparison?: { before: VitalSnapshot; after: VitalSnapshot };
+  practiceAnswers?: string[];
+  caseId: string;
+  completedAt: string;
+  durationMs: number;
+  attempts: number;
+  mistakes: number;
+  hints: number;
+  findings: string[];
+  clinicalStatus: string;
+  demoScore: number | null;
+  scoreStatus: 'demo' | 'unscored';
+}
+
 export interface QuizQuestion {
   id: number;
   question: string;
   options: {
     key: string;
+    image?: string;
     text: string;
   }[];
   correctAnswer: string;
@@ -151,21 +178,26 @@ export interface EHRRecord {
 }
 
 export interface GameTelemetry {
+  confidenceBefore?: Record<number,number>;
+  confidenceAfter?: Record<number,number>;
+  certificateDates?: string[];
   student: StudentProfile;
-  preTestScore: number;
+  preTestScore?: number;
   preTestAnswers: Record<number, string>;
-  postTestScore: number;
+  postTestScore?: number;
   postTestAnswers: Record<number, string>;
-  learningGain: number; // Hake's gain
+  learningGain?: number; // Hake's gain
   discoveredHotspots: string[];
-  prioritizationErrors: number;
-  medicationErrors: number;
-  ioErrors: number;
-  crisisResponseTimeSeconds: number;
+  prioritizationErrors?: number;
+  medicationErrors?: number;
+  ioErrors?: number;
+  crisisResponseTimeSeconds?: number;
   totalTimeSeconds: number;
   ncjmmScores?: NCJMMCompetencyScore;
   hintsUsedCount?: number;
   surveyScores: Record<string, number>;
   feedbackText: string;
   completedAt?: string;
+  gameResult?: GameResult;
+  caseResults?: Partial<Record<'case-01' | 'case-02', GameResult>>;
 }

@@ -4,9 +4,29 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "trial:package": "npm run clinical:review:check && npm run test:game && npm run build && node scripts/package-trial.mjs",
+    "clinical:review:export": "tsx scripts/export-clinical-review.ts",
+    "clinical:review:check": "node scripts/check-clinical-review.mjs",
+    "test:entry": "node scripts/test-illustrated-entry.mjs",
+    "test:game:patient": "tsx scripts/test-supplied-patient.ts",
+    "test:game:care": "tsx scripts/test-supplied-care.ts",
     "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test:game:ui": "node scripts/test-game-storybook.mjs",
+    "test:game": "tsx --test src/game/tests/*.test.ts",
+    "test:game:browser": "node scripts/test-game-browser.mjs",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:game:workbench": "tsx scripts/test-game-bedside.ts",
+    "test:game:ecg": "tsx scripts/test-game-ecg.ts",
+    "test:game:layout": "tsx scripts/test-game-layout.ts",
+    "test:game:objects": "tsx scripts/test-game-objects.mjs",
+    "test:game:polish": "tsx scripts/test-game-polish.ts",
+    "test:game:resume": "tsx scripts/test-game-resume.mjs",
+    "test:game:media": "node scripts/test-game-media.mjs",
+    "test:course:journey": "tsx scripts/test-course-journey.mjs",
+    "test:game:course": "tsx scripts/test-game-course.mjs",
+    "test:game:case2": "node scripts/test-game-case2.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
@@ -15,12 +35,14 @@
     "canvas-confetti": "^1.9.3",
     "clsx": "^2.1.1",
     "lucide-react": "^0.453.0",
+    "phaser": "^3.90.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^2.5.4"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",
+    "@types/node": "^26.6.2",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
@@ -28,6 +50,7 @@
     "playwright": "^1.62.1",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
+    "tsx": "^4.23.15",
     "typescript": "^5.6.3",
     "vite": "^5.4.10"
   }

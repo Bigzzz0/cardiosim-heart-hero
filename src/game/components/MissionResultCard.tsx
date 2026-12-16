@@ -1,0 +1,211 @@
+import {reducedMotion} from '../../course/preferences';
+import { average, hasCompletedCase, type Results } from '../../types/courseProgress';
+import {useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
+import { SkillArt, StarArt, TrophyArt } from './MissionRewardIllustrations';
+import './reward-art.css';
+import { findingsForSkill, skillMedals } from '../rewards';
+import './result-ceremony.css';
+import { Playback } from './RhythmVideo';
+import { ChevronDown, LockKeyholeOpen } from 'lucide-react';
+import { Award, HeartPulse, Radio, RotateCcw } from 'lucide-react';
+import type { ChartEntry, PatientState, VitalSigns } from '../types';
+import { starsFor } from '../systems/ScoreSystem';
+import { VnNurseCoach } from './VnNurseCoach';
+
+type MissionResultCardProps = {
+  before: VitalSigns;
+  unlocked?: boolean;
+  results?: Results;
+  gradable: boolean;
+  clinicalStatus: string;
+  vitals: VitalSigns;
+  findings: readonly ChartEntry[];
+  patientCondition: PatientState['condition'];
+  score: number;
+  timeLabel: string;
+  attempts: number;
+  review: string[];
+  practiceAnswers: string[];
+  mistakes: number;
+  hints: number;
+  onRestart: () => void;
+  onPostTest?: () => void;
+};
+
+function formatVital(value: number | null, unit = '') {
+  return value === null ? '—' : `${Math.round(value)}${unit}`;
+}
+
+
+const comparison: [string,(v:VitalSigns)=>string][] = [
+  ['HR (bpm)', v=>formatVital(v.hr)],
+  ['BP (mmHg)', v=>formatVital(v.bpSystolic)+'/'+formatVital(v.bpDiastolic)],
+  ['RR (/min)', v=>formatVital(v.rr)],
+  ['SpO₂', v=>formatVital(v.spo2,'%')],
+];
+
+function ScoreCounter({score}:{score:number}) {
+  const number = useRef<HTMLElement>(null);
+  const elapsed = useRef(0);
+  const {paused} = useContext(Playback);
+  useEffect(() => {
+    if (paused || reducedMotion()) return;
+    let last = performance.now();
+    let frame = requestAnimationFrame(tick);
+    function tick(now:number) {
+      elapsed.current += Math.max(0, now - last);
+      last = now;
+      const t = Math.min(1,elapsed.current/650);
+      if (number.current) number.current.textContent = String(Math.round(score * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    return () => cancelAnimationFrame(frame);
+  },[score,paused]);
+  return <em style={{fontStyle:'normal'}} ref={number}>{score}</em>;
+}
+
+function getRank(score: number): { grade: 'S' | 'A' | 'B'; title: string; tone: string } {
+  if (score >= 90) return { grade: 'S', title: 'EXCELLENT CARE', tone: 'rank-s' };
+  if (score >= 75) return { grade: 'A', title: 'GOOD RESPONSE', tone: 'rank-a' };
+  return { grade: 'B', title: 'COMPLETED', tone: 'rank-b' };
+}
+
+// The four HUD milestones and medals share the same order. Only earned
+// milestones travel. A resize or scroll immediately settles any in flight.
+function ResultMedals({ findings }: Pick<MissionResultCardProps, 'findings'>) {
+  const pillars = skillMedals(findings);
+  const [open, setOpen] = useState<typeof pillars[number] | null>(null);
+  const panelId = useId();
+  const row = useRef<HTMLDivElement>(null);
+
+  // On shorter phones keep the activated medal and its new findings in view.
+  useLayoutEffect(() => {
+    if (!open || !row.current) return;
+    const footer = row.current.closest('.result-card')?.querySelector('.result-actions');
+    if (footer && row.current.getBoundingClientRect().bottom + 112 > footer.getBoundingClientRect().top) {
+      row.current.scrollIntoView({ block: 'start' });
+    }
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const container = row.current;
+    const card = container?.closest('.result-card');
+    const route = card?.closest('.storybook-game')?.querySelector('.result-route');
+    if (!container || !card || !route || reducedMotion()) return;
+    const flights: HTMLElement[] = [];
+    const finish = () => flights.forEach(el => el.classList.remove('medal-flight', 'medal-arrival'));
+    const area = card.getBoundingClientRect();
+    const footer = card.querySelector('.result-actions')?.getBoundingClientRect();
+    const targets = container.querySelectorAll<HTMLElement>('.result-pillar i');
+    route.querySelectorAll<HTMLElement>('span').forEach((token, i) => {
+      const badge = targets[i];
+      if (!badge?.closest('.is-done')) return;
+      const from = token.getBoundingClientRect();
+      const to = badge.getBoundingClientRect();
+      if (!from.width || to.bottom > (footer?.top ?? area.bottom) || to.top < area.top) return;
+      const dx = to.left - from.left + (to.width - from.width) / 2;
+      const dy = to.top - from.top + (to.height - from.height) / 2;
+      token.style.setProperty('--land-x', dx + 'px');
+      token.style.setProperty('--land-y', dy + 'px');
+      token.style.setProperty('--launch', i * 90 + 'ms');
+      badge.style.setProperty('--launch', i * 90 + 'ms');
+      token.classList.add('medal-flight');
+      badge.classList.add('medal-arrival');
+      flights.push(token, badge);
+    });
+    card.addEventListener('pointerdown', finish, {once:true});
+    card.addEventListener('keydown', finish, {once:true});
+    card.addEventListener('scroll', finish, {once:true});
+    window.addEventListener('resize', finish, {once:true});
+    return () => {
+      finish();
+      card.removeEventListener('pointerdown', finish);
+      card.removeEventListener('keydown', finish);
+      card.removeEventListener('scroll', finish);
+      window.removeEventListener('resize', finish);
+    };
+  }, []);
+
+  return <>
+    <div ref={row} className="result-pillars" aria-label="สรุปทักษะรายด้าน">
+      {pillars.map(pillar => {
+        const active = open?.id === pillar.id;
+        return <button key={pillar.id} type="button" className={`result-pillar ${pillar.done ? 'is-done' : ''}`}
+          disabled={!pillar.done} aria-expanded={pillar.done ? active : undefined}
+          aria-controls={pillar.done ? panelId : undefined} onClick={() => setOpen(active ? null : pillar)}>
+          <i><span className="result-skill-art" aria-hidden="true"><SkillArt skill={pillar.id}/></span></i>
+          <span>{pillar.label}</span>
+          {pillar.done && <ChevronDown size={14} aria-hidden="true"/>}
+        </button>;
+      })}
+    </div>
+    <section id={panelId} className="result-skill-notes" hidden={!open} aria-label={open?.label}>
+      {open && findingsForSkill(open.id, findings).map(item => <article key={item.id}>
+        <b>{item.title}</b>
+        <p>{item.captureVitals && item.vitals
+          ? comparison.map(([name, format]) => name + ' ' + format(item.vitals!)).join(' · ')
+          : item.text}</p>
+      </article>)}
+    </section>
+  </>;
+}
+
+export function MissionResultCard(props: MissionResultCardProps) {
+  const { gradable, clinicalStatus, vitals, findings, patientCondition, score, timeLabel, attempts, mistakes, hints, onRestart, onPostTest } = props;
+  const rank = getRank(score);
+  const results = props.results ?? {};
+  const mean = average(results);
+  const stars = starsFor(score);
+
+  const coachMessage = gradable
+    ? rank.grade === 'S'
+      ? 'ทำได้ดีมากค่ะ! ลองเทียบอาการแรกรับกับตอนจบในแฟ้มอีกครั้งนะคะ'
+      : 'เก่งมากค่ะ! ดูแลผู้ป่วยจนอาการคงที่ได้สำเร็จ ลองทบทวนรายละเอียดแล้วไปต่อได้นะคะ'
+    : 'ฝึกทักษะครบทุกขั้นตอนแล้วค่ะ! สามารถกดทบทวนรายการที่ค้นพบหรือลองเล่นซ้ำได้นะคะ';
+
+  return <div className={`result-card ${gradable ? '' : 'result-unscored'}`}>
+    <div className="result-hero-row">
+      <div className="result-badge"><div style={{width:36,height:36}}><TrophyArt/></div></div>
+      {gradable && (
+        <div className={`result-rank-pill ${rank.tone}`} aria-label={`ระดับผลงาน ${rank.grade}`}>
+          <Award size={15}/>
+          <span>RANK <b>{rank.grade}</b> · {rank.title}</span>
+        </div>
+      )}
+    </div>
+    {gradable && <div className="care-stars" aria-label={stars + ' จาก 3 ดาว'}>{[0,1,2].map(i =>
+      <span key={i} style={{width:32,height:32,animationDelay:`${i * 160}ms`}}><StarArt earned={i < stars}/></span>)}</div>}
+    {props.unlocked && <div className="course-unlock" role="status"><LockKeyholeOpen size={18}/> จบเคสที่เลือกแล้ว · ทำแบบทดสอบหลังเรียนต่อได้</div>}
+    <strong className="result-success">ภารกิจดูแลผู้ป่วยเสร็จสิ้น</strong>
+    <p className="result-status">{gradable ? 'คะแนนเดโม · รอตรวจรับรองทางคลินิก' : 'รอบฝึก · ไม่ให้คะแนนทางคลินิก'}</p>
+
+    <VnNurseCoach compact excited variant="hero" tone="success" label="พี่พยาบาลสรุปเวร" message={coachMessage} />
+
+    <div className="result-metrics">
+      {gradable && <div><span>คะแนนเดโม</span><b><ScoreCounter score={score}/><small>/100</small></b></div>}
+      <div><span>เวลาที่ใช้</span><b>{timeLabel}</b></div>
+    </div>
+
+    {onPostTest && <p className="review-list" data-course-results>
+      เคส 1 · {results['case-01']?.demoScore ?? 'ยังไม่ได้เล่นจบ'}　เคส 2 · {results['case-02']?.demoScore ?? 'ยังไม่จบ'}
+      {mean !== null && <b>　เฉลี่ย {mean}/100</b>}
+    </p>}
+    <ResultMedals findings={findings}/>
+
+    {props.review.length > 0 && <p className="review-list">ทบทวนอีกครั้ง · {props.review.join(' · ')}</p>}
+    <details className="result-details"><summary>ทบทวนการดูแล · {findings.length} รายการที่ค้นพบ</summary>
+      <div className="result-metrics compact"><div><span>ครั้งที่ลอง</span><b>{attempts}</b></div><div><span>ครั้งที่ผิด</span><b>{mistakes}</b></div><div><span>คำใบ้</span><b>{hints}</b></div></div>
+      <table className="vital-comparison"><thead><tr><th>สัญญาณชีพ</th><th>แรกรับ</th><th>หลังดูแล</th></tr></thead>
+        <tbody>{comparison.map(([name,format]) => <tr key={name}><th>{name}</th><td>{format(props.before)}</td><td>{format(vitals)}</td></tr>)}</tbody>
+      </table>
+      <div className="result-case-data"><span><Radio size={14}/> ECG: {findings.some(entry => entry.id === 'ecg') ? 'ติด V1–V6 แล้ว · คลื่นยังไม่รับรอง' : 'ยังไม่มีข้อมูล'}</span><span><HeartPulse size={14}/> สถานะในเดโม: {patientCondition}</span></div>
+      {props.practiceAnswers.length > 0 && <section className="review-list">
+        <b>คำตอบที่บันทึกเพื่อฝึก · ไม่คิดคะแนน</b>
+        {props.practiceAnswers.map((answer,index) => <p key={index}>{answer}</p>)}
+      </section>}
+      <div className="result-findings">{findings.map(entry => <article key={entry.id}><b>{entry.title}</b><p>{entry.captureVitals && entry.vitals ? `HR ${formatVital(entry.vitals.hr)} · BP ${formatVital(entry.vitals.bpSystolic)}/${formatVital(entry.vitals.bpDiastolic)} · RR ${formatVital(entry.vitals.rr)} · SpO₂ ${formatVital(entry.vitals.spo2,'%')}` : entry.text}</p></article>)}</div>
+    </details>
+    <small className="result-clinical-status">{clinicalStatus}</small>
+    <div className="result-actions"><button className="restart-button" onClick={onRestart}><RotateCcw size={16}/> เล่นซ้ำ</button>{onPostTest && <button className="primary result-posttest" onClick={onPostTest}>{hasCompletedCase(results) ? 'ไปทำแบบทดสอบหลังเรียน' : 'กลับหน้าเลือกเคส'} <span aria-hidden="true">›</span></button>}</div>
+  </div>;
+}

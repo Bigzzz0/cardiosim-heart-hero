@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BedsideMotion, blinkAt } from '../bedsideMotion';
+
+test('a breath keeps phase across rate changes and different frame rates', () => {
+  for (const hz of [30,60,120]) {
+    const motion = new BedsideMotion();
+    for (let i=0;i<hz;i++) motion.advance(1000/hz,24,1.4,false);
+    assert.ok(Math.abs(motion.phase - .4) < .00001);
+    const phase = motion.phase;
+    motion.advance(10,34,2.4,false);
+    assert.ok(motion.phase > phase && motion.phase - phase < .005);
+    const pose = {...motion};
+    motion.advance(0,12,.5,true);
+    assert.deepEqual({...motion},pose);
+  }
+});
+
+test('interview camera eases in, reverses smoothly and returns to rest', () => {
+  const motion = new BedsideMotion();
+  for (let i=0;i<7;i++) motion.advance(80,24,1,true);
+  assert.equal(motion.zoom,1);
+  motion.advance(16,24,1,false);
+  assert.ok(motion.zoom < 1 && motion.zoom > .98);
+  for (let i=0;i<5;i++) motion.advance(80,24,1,false);
+  assert.equal(motion.zoom,0);
+  assert.deepEqual([-1,0,65,170,300].map(blinkAt),[0,0,1,0,0]);
+});

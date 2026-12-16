@@ -1,0 +1,26 @@
+.storybook-game .hud-utilities .hud-audio-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1.5px solid #527991;
+  border-radius: 999px;
+  background: linear-gradient(#f7fcff, #deedf5);
+  box-shadow: 0 2px 3px #22496b26;
+}
+.storybook-game .hud-utilities .hud-volume-toggle[aria-expanded="true"] {
+  background: #d0ebfa !important;
+}
+.storybook-game .hud-utilities .hud-audio-range {
+  width: clamp(52px, 13vw, 90px);
+  height: 44px;
+  margin: 0 3px;
+  accent-color: #286b93;
+  touch-action: pan-y;
+}
+.storybook-game .hud-utilities .hud-audio-range[hidden] { display: none; }
+.storybook-game .hud-utilities .hud-audio-group :focus-visible {
+  outline: 2px solid #164d73;
+  outline-offset: 1px;
+}

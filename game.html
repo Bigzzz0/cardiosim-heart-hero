@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101f2a" />
+    <title>CardioSim | Patient Room</title>
+    <!-- Both cases use these same layers. Start them before the game bundle boots. -->
+    <link rel="preload" as="image" href="/assets/environments/patient-room.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/patients/patient-case-02-bed.webp" />
+    <link rel="preload" as="image" href="/assets/patients/patient-case-02-pillow.webp" />
+    <link rel="preload" as="image" href="/assets/patients/patient-case-02.webp" />
+    <style>
+      /* Preserve layout for Phaser's initial camera measurement, not a blank canvas with floating HUD. */
+      #root[inert] > * { visibility: hidden; opacity: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        /* Even a 0.01ms transition can leave one blank frame after removing the preview. */
+        #root > .app-shell { transition-duration: 0s !important; }
+      }
+      #root[inert]::before {
+        content: "";
+        position: fixed;
+        inset: -12px;
+        background: #e1efee url("/assets/environments/patient-room.webp") center / cover no-repeat;
+        filter: blur(4px);
+      }
+    </style>
+  </head>
+  <body><div id="root" inert></div><script type="module" src="/src/game/main.tsx"></script></body>
+</html>

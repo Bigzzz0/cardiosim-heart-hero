@@ -1,0 +1,270 @@
+import { AssessmentQuestFolder } from './AssessmentQuestFolder';
+import './assessment-next.css';
+import './case-brief.css';
+import { SavedRoundActions } from './SavedRoundActions';
+import { reviewTips } from '../rewards';
+import React from 'react';
+import { Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { CaseEngine } from '../core/CaseEngine';
+import type { ActivityStepProgress, Hotspot, MedicalTool, Objective } from '../types';
+import { DecisionBoard } from './DecisionBoard';
+import { MissionResultCard } from './MissionResultCard';
+import { MissionWorksheet } from './MissionWorksheet';
+import { InRoomDecisionSurface } from './InRoomDecisionSurface';
+import { InRoomActivitySurface } from './InRoomActivitySurface';
+import { VnNurseCoach } from './VnNurseCoach';
+import type { BedPostureMode } from './AnimatedPatientBed';
+
+export type MissionPresentation = 'briefing' | 'field' | 'decision-board' | 'bedside-clipboard' | 'monitor-response' | 'medication-station' | 'io-board' | 'ecg-console' | 'worksheet' | 'procedure' | 'result';
+
+type MissionPanelProps = {
+  unlocked?: boolean;
+  results?: import('../../types/courseProgress').Results;
+  engine: CaseEngine;
+  presentation: MissionPresentation;
+  isOpen: boolean;
+  interactionToastActive: boolean;
+  emergency: boolean;
+  elapsedLabel: string;
+  emergencyElapsedLabel: string;
+  primaryLabel: string;
+  nextObjective?: Objective;
+  nextTool?: MedicalTool;
+  nextHotspot?: Hotspot;
+  nextToolIcon?: LucideIcon;
+  onToggle: () => void;
+  onMainAction: () => void;
+  onHint: () => void;
+  onOpenChart: () => void;
+  onRestart: () => void;
+  savedRound?: { title: string; onResume: () => void };
+  onPostTest?: () => void;
+  onStartNormal: () => void;
+  onStartEmergency: () => void;
+  onStartAnswerDrag: (optionId: string, event: React.PointerEvent<HTMLButtonElement>) => void;
+  onClickAnswer: (optionId: string, slotId?: string) => boolean;
+  activitySteps: readonly string[];
+  activityStepProgress: Readonly<Record<string, ActivityStepProgress>>;
+  activityPlacements: Readonly<Record<string, string>>;
+  selectedActivityItemId: string | null;
+  onAcknowledgeMissing: () => void;
+  onStartActivityStepDrag: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
+  onStartSyringeToolDrag: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
+  onStepAction: (stepId:string,objectId:string,targetId?:string)=>void;
+  onCompleteActivityStep: (id: string) => void;
+  onPlaceSyringeTool: (stepId: string, targetId: string) => void;
+  onSetSyringeAmount: (stepId: string, amount: number) => void;
+  onStartActivityItemDrag: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
+  onSelectActivityItem: (id: string) => void;
+  onPlaceActivityItem: (id: string, zoneId: string) => void;
+};
+
+export function MissionPanel({
+  engine, unlocked, results, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
+  primaryLabel, nextObjective, nextTool, nextHotspot, nextToolIcon: NextToolIcon, onToggle, onMainAction,
+  onHint, onOpenChart, onRestart, savedRound, onPostTest, onStartAnswerDrag, onClickAnswer,
+  activitySteps, activityStepProgress, activityPlacements, selectedActivityItemId, onAcknowledgeMissing, onStartActivityStepDrag,
+  onStepAction, onCompleteActivityStep, onPlaceSyringeTool, onStartSyringeToolDrag, onSetSyringeAmount, onStartActivityItemDrag, onSelectActivityItem, onPlaceActivityItem,
+}: MissionPanelProps) {
+  const mission = engine.mission.current;
+  const saveActions = mission.id === 'CASE_INTRO' && savedRound
+    ? <SavedRoundActions title={savedRound.title} onResume={savedRound.onResume} onRestart={onRestart}/>
+    : null;
+  const decision = mission.decision;
+  const hasWorkbench = Boolean(decision?.presentation || mission.activity?.presentation);
+  const preparing = Boolean(mission.activity?.steps?.length && activitySteps.length < mission.activity.steps.length);
+  const showFeedback = (!hasWorkbench || engine.feedback.kind !== 'info' || engine.hints.visible || engine.mission.decisionConfirmed) && !(mission.kind === 'intro' && engine.feedback.text === mission.description);
+  const objectiveCount = mission.objectives?.length ?? 0;
+  const objectiveDone = mission.objectives?.filter(item => engine.mission.completed.has(item.id)).length ?? 0;
+  const assessmentReady = mission.id === 'ASSESSMENT' && mission.kind === 'interaction'
+    && objectiveCount > 0 && objectiveDone === objectiveCount && engine.canContinue;
+  const assessment = mission.id === 'ASSESSMENT' && mission.kind === 'interaction' && Boolean(mission.objectives?.length);
+  const folder = (variant: 'compact' | 'full') => <AssessmentQuestFolder objectives={mission.objectives ?? []}
+    completed={engine.mission.completed} ready={assessmentReady} variant={variant} onSubmit={onMainAction}/>;
+  const actionButton = (variant: 'compact' | 'full') => mission.id !== 'PATIENT_STABILIZED' && <button type="button" className={`primary ${variant}-primary`}
+    onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel}<ChevronRight size={18}/></button>;
+  const compactProgress = mission.objectives
+    ? `${objectiveDone}/${mission.objectives.length} จุดตรวจ · ${mission.objectives.find(item => !engine.mission.completed.has(item.id))?.label ?? 'ครบแล้ว'}`
+    : mission.kind === 'placement'
+      ? `${engine.ecg.placed.size}/6 leads · ${engine.ecg.complete ? 'ครบแล้ว · พร้อมยืนยัน' : engine.ecg.selected ? `กำลังวาง ${engine.ecg.selected}` : 'ลาก lead จากถาดไปยังผังทรวงอก'}`
+      : mission.kind === 'transition'
+        ? 'สังเกตผู้ป่วยและ Monitor ในห้องเดิม'
+        : mission.activity?.title ?? 'ดูเป้าหมายปัจจุบัน';
+  const worksheet = mission.activity ? <MissionWorksheet
+    activity={mission.activity}
+    decision={decision}
+    decisions={engine.mission.decisions}
+    responses={engine.responses}
+    confirmed={engine.mission.decisionConfirmed}
+    activitySteps={activitySteps}
+    activityStepProgress={activityStepProgress}
+    activityPlacements={activityPlacements}
+    selectedItemId={selectedActivityItemId}
+    onSetResponse={(id, value) => engine.setResponse(id, value)}
+    onChoose={optionId => engine.choose(optionId)}
+    onAcknowledgeMissing={onAcknowledgeMissing}
+    onStartStepDrag={onStartActivityStepDrag}
+    onStartSyringeToolDrag={onStartSyringeToolDrag}
+    readings={engine.vitals.current}
+    onStepAction={onStepAction}
+    onCompleteStep={onCompleteActivityStep}
+    onPlaceSyringeTool={onPlaceSyringeTool}
+    onSetSyringeAmount={onSetSyringeAmount}
+    onStartItemDrag={onStartActivityItemDrag}
+    onSelectItem={onSelectActivityItem}
+    onPlaceItem={onPlaceActivityItem}
+  /> : null;
+
+  const showBedPreview = mission.id === 'EMERGENCY_TREATMENT' && engine.mission.decisionConfirmed && engine.mission.decisions.some(id=>id.endsWith('::position-high-fowler'));
+  const bedPosture: BedPostureMode | undefined = showBedPreview ? 'high_fowler' : undefined;
+  const bedBreathing = engine.patient.state.breathing;
+
+  return <aside
+    data-presentation={presentation}
+    data-assessment-ready={assessmentReady || undefined}
+    data-initial-feedback={engine.feedback.text === mission.description}
+    data-toast-active={interactionToastActive}
+    className={`mission-panel mode-${presentation} ${mission.id === 'CASE_INTRO' ? 'case-brief-panel' : ''} ${isOpen ? '' : 'mission-collapsed'}`}
+    data-preparing={preparing}
+  >
+    <div className="mission-heading">
+      <span className={`eyebrow ${presentation === 'field' ? 'comms-eyebrow' : ''}`}>{presentation === 'field' && <Radio size={13}/>}<span>{presentation === 'field' ? 'CARE TEAM RADIO' : presentation === 'procedure' ? 'PROCEDURE' : presentation === 'briefing' ? 'CASE BRIEF' : 'MISSION'}</span>{presentation === 'field' && <i>LIVE</i>}</span>
+      <span className="mission-step">{String(engine.mission.index + 1).padStart(2, '0')} / {String(engine.config.missions.length).padStart(2, '0')}</span>
+      <button type="button" className="mission-toggle" onClick={onToggle} aria-label={isOpen ? 'ย่อภารกิจ' : 'แสดงภารกิจ'} aria-expanded={isOpen} title={isOpen ? 'ย่อภารกิจ' : 'แสดงภารกิจ'}>
+        <ChevronRight size={16}/>
+      </button>
+    </div>
+    {presentation === 'field' && (
+      <div className="current-task-banner">
+        <span className="current-task-title"><ClipboardList size={13}/> ภารกิจปัจจุบัน</span>
+        <b className="current-task-count">{objectiveDone} / {objectiveCount}</b>
+      </div>
+    )}
+    <span className="phase-label">{mission.phase}</span>
+    <h2>{mission.id === 'CASE_INTRO' ? engine.config.title : mission.title.split('\n').map((part, index) => <React.Fragment key={`${index}-${part}`}>{index > 0 && <br/>}{part}</React.Fragment>)}</h2>
+    {presentation === 'field' && nextObjective && nextTool && nextHotspot && NextToolIcon && <div className="action-brief">
+      <span className="action-tool-icon"><NextToolIcon size={17}/></span>
+      <span><small>ขั้นตอนถัดไป</small><b>{mission.id==='ABC_ASSESSMENT'?<span className="abc-path" aria-label="ประเมิน ABC">
+        {mission.objectives?.map((o,i)=><i key={o.id} className={engine.mission.completed.has(o.id)?'passed':o.id===nextObjective.id?'now':''}>{'ABC'[i]}</i>)}
+      </span>:nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</b></span>
+    </div>}
+    <div className="mission-compact">
+      {!assessment && !saveActions && <p>{compactProgress}</p>}
+      {mission.objectives && !assessment && <div className="objective-pips" role="progressbar" aria-label="ความคืบหน้าจุดตรวจ" aria-valuemin={0} aria-valuemax={objectiveCount} aria-valuenow={objectiveDone}>
+        {mission.objectives.map(objective => <i key={objective.id} className={engine.mission.completed.has(objective.id) ? 'done' : objective.id === nextObjective?.id ? 'current' : ''}/>)}
+      </div>}
+      {saveActions ? (!isOpen && saveActions) : assessment ? (!isOpen && folder('compact')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('compact')}
+    </div>
+    {mission.id !== 'CASE_INTRO' && <p>{mission.description}</p>}
+    {mission.objectives && <div className="objectives">
+      <div className="panel-title">CHECKLIST <span>{objectiveDone}/{mission.objectives.length}</span></div>
+      {mission.objectives.map(item => {
+        const done = engine.mission.completed.has(item.id);
+        const active = engine.interaction.pending?.objective.id === item.id;
+        return <div key={item.id} className={`objective ${done ? 'done' : ''} ${active ? 'active' : ''}`}>
+          <span className="objective-icon">{done ? <Check size={14}/> : <Circle size={14}/>}</span>
+          <span>{item.label}</span>
+          {active && <span className="checking">กำลังตรวจ</span>}
+        </div>;
+      })}
+    </div>}
+    {mission.kind === 'placement' && <div className="objectives">
+      <div className="panel-title">ECG LEADS <span>{engine.ecg.placed.size}/6</span></div>
+      <div className="lead-status">{engine.config.ecg.targets.map(lead => <button key={lead.id} className={engine.ecg.placed.has(lead.id) ? 'lead-done' : ''} onClick={() => { engine.ecg.selected = lead.id; engine.refresh(); }} title={lead.hint}>
+        {engine.ecg.validated.has(lead.id) ? <Check size={12}/> : lead.id}
+      </button>)}</div>
+      {engine.ecg.selected&&engine.ecg.placed.has(engine.ecg.selected)&&!engine.ecg.validated.has(engine.ecg.selected)&&<button className="ecg-return-lead" type="button" onClick={()=>engine.removeLead(engine.ecg.selected!)}>คืน {engine.ecg.selected} เข้าถาด</button>}
+      <small className="support-copy">{engine.config.ecg.label}</small>
+    </div>}
+    {mission.kind === 'summary' && <MissionResultCard
+      unlocked={unlocked} before={engine.config.initialVitals} results={results}
+      gradable={engine.config.gradable}
+      clinicalStatus={engine.config.clinicalStatus}
+      vitals={engine.vitals.current}
+      findings={engine.chart}
+      patientCondition={engine.patient.state.condition}
+      score={engine.score.total}
+      timeLabel={elapsedLabel}
+      attempts={engine.score.data.attempts}
+      practiceAnswers={engine.practiceAnswers}
+      review={engine.config.missions.filter(m => engine.score.data.review?.includes(m.id)).map(m => reviewTips[m.id] ?? m.title.replace(/\n/g, ' '))}
+      mistakes={engine.score.data.mistakeCount}
+      hints={engine.score.data.hintCount}
+      onRestart={onRestart}
+      onPostTest={onPostTest}
+    />}
+    {showFeedback && !(preparing && engine.feedback.kind === 'success') && <div className={`feedback ${engine.feedback.kind}`} role="status" aria-live="polite">
+      <span className="feedback-symbol">{engine.feedback.kind === 'success' ? <Check size={16}/> : engine.feedback.kind === 'error' ? <X size={16}/> : <Lightbulb size={16}/>}</span>
+      {mission.id === 'PATIENT_STABILIZED' && engine.feedback.kind === 'info'
+        ? <span className="response-message"><b>พี่พยาบาล</b> {engine.config.scenarios[0].id === 'case-02'
+          ? 'ผู้ป่วยพูดคุยได้ดีขึ้นแล้วค่ะ'
+          : 'ผู้ป่วยหอบน้อยลงแล้วค่ะ'}</span>
+        : <span>{engine.feedback.text}</span>}
+    </div>}
+    {mission.kind !== 'summary' && !(mission.kind === 'intro' && mission.id === 'CASE_INTRO') && <div className="mission-actions">
+      <button className="hint-button" onClick={onHint} aria-label="คำใบ้ · Hint"><Lightbulb size={16}/> ใบ้</button>
+      <button className="chart-button" onClick={onOpenChart} aria-label={`แฟ้มผู้ป่วย · Patient chart ${engine.chart.length}`}><ClipboardList size={17}/> แฟ้ม <span>{engine.chart.length}</span></button>
+    </div>}
+    {mission.kind === 'intro' && mission.id === 'CASE_INTRO' && <>
+      <VnNurseCoach
+        compact
+        excited
+        variant="hero"
+        label="พยาบาลหัวหน้าเวร"
+        message="ตรวจข้อมูลแรกรับแล้วกดเริ่มดูแลผู้ป่วยได้เลยค่ะ!"
+      />
+      <section className="case-brief-summary">
+        <p>{mission.description}</p>
+        <div className="case-brief-vitals" aria-label="สัญญาณชีพแรกรับ">
+          <span><small>HR</small><b>{engine.vitals.current.hr ?? '—'}</b></span>
+          <span><small>BP</small><b>{engine.vitals.current.bpSystolic ?? '—'}/{engine.vitals.current.bpDiastolic ?? '—'}</b></span>
+          <span><small>RR</small><b>{engine.vitals.current.rr ?? '—'}</b></span>
+          <span><small>SpO₂</small><b>{engine.vitals.current.spo2 ?? '—'}%</b></span>
+        </div>
+        <small className="case-brief-disclaimer">{engine.config.clinicalStatus}</small>
+      </section>
+    </>}
+    {mission.kind === 'decision' && decision && (decision.slots || !mission.activity) && (decision.presentation
+      ? <InRoomDecisionSurface
+          findings={engine.chart}
+          presentation={decision.presentation}
+          missionTitle={mission.title}
+          instruction={mission.description}
+          bedPosture={bedPosture}
+          bedBreathing={bedBreathing}
+          bedTitle="แบบจำลองระดับเตียงผู้ป่วย"
+        ><DecisionBoard
+          decision={decision}
+          activity={mission.activity?.kind === 'matching' ? mission.activity : undefined}
+          responses={engine.responses}
+          onSetResponse={(id,value)=>engine.setResponse(id,value)}
+          selections={engine.mission.decisions}
+          confirmed={engine.mission.decisionConfirmed}
+          onStartDrag={onStartAnswerDrag}
+          onRemoveSlot={slotId=>engine.removeDecisionSlot(slotId)}
+        onClickAnswer={onClickAnswer}
+          onChoose={optionId => engine.choose(optionId)}
+        /></InRoomDecisionSurface>
+      : <DecisionBoard
+          decision={decision}
+          activity={mission.activity?.kind === 'matching' ? mission.activity : undefined}
+          responses={engine.responses}
+          onSetResponse={(id,value)=>engine.setResponse(id,value)}
+          selections={engine.mission.decisions}
+          confirmed={engine.mission.decisionConfirmed}
+          onStartDrag={onStartAnswerDrag}
+          onRemoveSlot={slotId=>engine.removeDecisionSlot(slotId)}
+        onClickAnswer={onClickAnswer}
+          onChoose={optionId => engine.choose(optionId)}
+        />)}
+    {mission.kind === 'decision' && mission.activity && !(mission.activity.kind === 'matching' && decision?.slots) && (mission.activity.presentation
+      ? <InRoomActivitySurface presentation={mission.activity.presentation} missionTitle={mission.title} instruction={mission.description}>{worksheet}</InRoomActivitySurface>
+      : worksheet)}
+    {saveActions ? (isOpen && saveActions) : assessment ? (isOpen && folder('full')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('full')}
+    {mission.id === 'ECG_INTERPRETATION' && <span className="clinical-pending"><ShieldAlert size={13}/> สื่อจำลองเพื่อการศึกษา</span>}
+    {mission.id === 'EMERGENCY_TREATMENT' && <span className="clinical-pending">⚑ สถานการณ์ฝึกจำลอง · ห้ามใช้เป็นแนวทางรักษา</span>}
+    {emergency && <div className="response-timer"><Clock3 size={14}/> EMERGENCY RESPONSE <b>{emergencyElapsedLabel}</b></div>}
+    <div className="aside-footer"><span>LEARN BY DOING</span><p>ค่าตัวอย่างจากเอกสารที่แนบ<br/>รอผู้เชี่ยวชาญตรวจเนื้อหาทางคลินิก</p></div>
+  </aside>;
+}

@@ -1,0 +1,164 @@
+/* Match each drafted card to its numbered pocket, even when that pocket
+   has scrolled out of sight. Only confirmed slots earn the existing seal. */
+.surface-bedside-clipboard .answer-card .placement-receipt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 2px;
+  color: #22577c;
+  font-size: 11.5px;
+  font-weight: 750;
+  line-height: 1.25;
+  font-style: normal;
+}
+.surface-bedside-clipboard .placement-receipt i,
+.surface-bedside-clipboard .answer-slot.filled:not(.locked) .slot-number {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 21px;
+  border: 1px solid #244c7f;
+  border-radius: 8px;
+  background: linear-gradient(#447bb6, #245589);
+  box-shadow: inset 0 1px #8ab8e0, 0 1px 0 #153c68;
+  color: #fff;
+  font: 800 12px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.storybook-game .surface-bedside-clipboard .answer-slot.filled:not(.locked) .placed-slip {
+  color: #214966;
+  overflow-wrap: anywhere;
+}
+
+/* Leave room for the 44px remove target without losing a line of the card. */
+.storybook-game .surface-bedside-clipboard .answer-slot.filled:not(.locked) {
+  padding-right: 48px !important;
+}
+.storybook-game .surface-bedside-clipboard .answer-remove {
+  color: #2d5375;
+  background: transparent;
+}
+.storybook-game .surface-bedside-clipboard .answer-remove svg {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  background: #fff;
+  border: 1px solid #9bbcd5;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 #a1c5dd;
+}
+.storybook-game .surface-bedside-clipboard .answer-remove:is(:hover,:focus-visible) svg {
+  background: #fff0dc;
+  border-color: #bc703c;
+}
+@media (max-width: 760px) {
+  .storybook-game .surface-bedside-clipboard .answer-slot.filled:not(.locked) {
+    padding-right: 7px !important;
+  }
+  .storybook-game .surface-bedside-clipboard .answer-slot.filled:not(.locked) > span {
+    min-height: 32px;
+    padding-right: 34px;
+  }
+  .storybook-game .surface-bedside-clipboard .answer-remove {
+    top: 1px;
+    bottom: auto;
+  }
+  .surface-bedside-clipboard .answer-card .placement-receipt { clear: both; margin-top: 4px; }
+}
+@media (max-width: 400px) {
+  /* Keep long slot names below the number and clear of the remove button. */
+  .storybook-game .surface-bedside-clipboard .answer-slot.filled:not(.locked) > span {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 30px auto;
+    padding-right: 0;
+    gap: 2px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 360px) {
+  /* A full line for long labels instead of squeezing them next to the artwork. */
+  .storybook-game .surface-bedside-clipboard .answer-card .answer-card-copy b { clear: both; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .surface-bedside-clipboard .placement-receipt i { animation: pocket-stamp .24s ease-out; }
+}
+.course-reduced .surface-bedside-clipboard .placement-receipt i { animation: none; }
+@keyframes pocket-stamp {
+  from { transform: translateY(-3px) rotate(-10deg) scale(1.25); }
+  65% { transform: translateY(1px) rotate(2deg) scale(.94); }
+  to { transform: none; }
+}
+
+/* The desktop chart and the card stack have separate scroll positions.
+   Keep the existing single-page flow when the evidence drawer is expanded. */
+.storybook-game [data-mission="DIAGNOSIS"] .answer-slot-wrap:nth-child(even) .answer-slot:not(.filled):not([aria-pressed="true"]):not(:hover) {
+  border-color: #ab9fd3 !important;
+  background: linear-gradient(#fcfaff, #eeeafd) !important;
+}
+.storybook-game [data-mission="DIAGNOSIS"] .answer-slot-wrap:nth-child(even) .answer-slot:not(.filled) .slot-number {
+  background: #ebe3ff;
+  color: #594087;
+  border-color: #ad98d4;
+}
+@media (min-width: 1120px) and (min-height: 640px) {
+  .storybook-game [data-mission="DIAGNOSIS"] .surface-bedside-clipboard:not(:has(.evidence-strip[open])) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    .surface-hardware, .evidence-strip { flex: none; }
+    .surface-content { flex: 1 1 auto; min-height: 0; }
+    .matching-board.has-multi-slots {
+      height: 100%;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr) !important;
+      /* Keep the visible desktop help in an explicit row. An implicit help
+         column can otherwise claim half the board width on tall screens. */
+      grid-template-areas: "heading heading" "slots options" "help help" !important;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 6px 10px !important;
+    }
+    .matching-board.has-multi-slots > .drag-help { grid-area: help; }
+    .matching-board.has-multi-slots :is(.answer-slots, .answer-options) {
+      align-content: start;
+      min-height: 0;
+      overflow-y: auto;
+      grid-auto-rows: max-content;
+      padding: 4px 6px 8px 4px !important;
+      scroll-padding-block: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: #82a8c4 #eef6ff;
+    }
+    .matching-board.has-multi-slots .answer-options {
+      grid-template-columns: minmax(0, 1fr) !important;
+      row-gap: 8px !important;
+    }
+    .matching-board.has-multi-slots .answer-card-copy b {
+      display: block;
+      -webkit-line-clamp: unset !important;
+      overflow-wrap: anywhere;
+    }
+    .matching-board.has-multi-slots .answer-slot:not(.filled) {
+      min-height: 62px !important;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .answer-slot:not(.filled) > small { font-size: 0 !important; }
+    .answer-slot:not(.filled) > small::after {
+      content: "+";
+      font-size: 18px;
+      color: #4f748d;
+    }
+  }
+}
+
+/* The slot number already holds the confirmation seal.  A second generic
+   check on the opposite corner can cover the Thai rank label. */
+.storybook-game [data-mission="DIAGNOSIS"] .answer-slot.locked::after {
+  content: none;
+}

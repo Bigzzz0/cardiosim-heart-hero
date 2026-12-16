@@ -1,0 +1,209 @@
+/* Blue bedside theme. The compact monitor is a single touch target. */
+.storybook-game .monitor .monitor-zoom-btn::before { inset:-14px -6px !important; }
+.storybook-game .mission-panel .mission-toggle { min-width:44px; min-height:44px }
+.storybook-game main[data-mission="PATIENT_INFORMATION"]:has(.tutorial-active) .mission-panel.mission-collapsed,
+.storybook-game .tutorial-active :is(.equipment-dock-tag,.utilities-dock-tag) { display:none !important }
+.storybook-game .tutorial-active .tool-tutorial-tip { width:max-content !important; max-width:calc(100vw - 20px) !important; padding:10px 18px !important; }
+.storybook-game .tutorial-active:has([aria-pressed=true]) .tool-tutorial-tip { display:none !important }
+.storybook-game .tutorial-active .tool-tutorial-tip .touch-tip { display:none }
+.storybook-game .tutorial-active .tool-tutorial-tip::after { background:#fffdf3 !important }
+.storybook-game .toolbar.tutorial-active { width:min(430px,94vw) !important; }
+.storybook-game .toolbar.tutorial-active .tutorial-tool { width:116px !important; flex:0 0 116px !important }
+.storybook-game .toolbar.tutorial-active .tutorial-tool .tool-pad { width:100% !important }
+@media(max-width:760px) {
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-clock {display:none !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-utilities {top:20px !important;right:8px !important;gap:4px !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .volume {display:none !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .header-center {width:calc(100vw - 112px) !important;max-width:none !important;left:8px !important}
+ .storybook-game .presentation-field .monitor:not(.is-extended) {
+  top:80px !important; left:10px !important; width:min(395px,calc(100vw - 20px)) !important;height:62px !important;
+  background:linear-gradient(white,#dce7ef);border:2px solid #5d626b;box-shadow:inset 0 0 0 3px #d7d9df,inset 0 0 0 5px #eff6fc,2px 4px 0 #41546336;border-radius:17px;
+ }
+ .storybook-game .presentation-field .monitor:not(.is-extended) > :is(svg,.monitor-housing),
+ .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-screen > :not(.vital-large,.vital-small),
+ .storybook-game .presentation-field .monitor:not(.is-extended) :is(.monitor-zoom-btn span,.monitor-screen small) {display:none !important}
+ .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-screen {
+  position:absolute !important; inset:6px 46px 6px 6px !important; width:auto !important;height:auto !important;
+  display:flex !important;align-items:center;justify-content:space-around; background:#071a23; border-radius:9px; padding:0 !important; transform:none !important;
+ }
+ .storybook-game .presentation-field .monitor:not(.is-extended) .vital-small {display:contents !important}
+ .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-screen :is(.vital-large,.vital-small>div){
+  display:flex !important; flex-direction:column !important;align-items:center !important;gap:2px !important;position:static !important; width:auto !important; height:auto !important;
+ }
+ .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-screen :is(.vital-large,.vital-small>div) span {font:700 10px/1.1 Arial !important}
+ .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-screen :is(.vital-large,.vital-small>div) b {font:700 17px/1.1 Arial !important}
+ .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-zoom-btn {inset:0 !important;width:100% !important;height:100% !important;background:none !important;box-shadow:none !important;border:0 !important;justify-content:flex-end !important;padding:0 6px !important}
+ .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-zoom-btn::before {inset:0 !important}
+ .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-zoom-btn svg {width:34px !important;height:34px !important;background:linear-gradient(white,#e3f5ff);border:1px solid #5898c5;padding:7px;border-radius:50%;box-shadow:0 2px #889eab}
+ .storybook-game .presentation-field .monitor.is-extended {top:135px !important;transform:translateY(-10%) scale(min(2.2,calc((100vw - 16px)/136px))) !important;transform-origin:0 0 !important}
+ .storybook-game .toolbar.tutorial-active {width:min(360px,94vw) !important;justify-content:space-evenly !important;gap:6px !important;}
+ .storybook-game .toolbar.tutorial-active .tray-utilities {gap:9px !important}
+ .storybook-game .toolbar.tutorial-active .tray-utility {width:clamp(54px,18vw,78px) !important;flex-basis:clamp(54px,18vw,78px) !important}
+ .storybook-game .toolbar.tutorial-active .tray-utility .tool-pad {width:100% !important}
+ .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .mouse-tip { display:none !important }
+ .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .touch-tip {display:block !important}
+}
+@media (pointer:coarse) {
+ .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .mouse-tip { display:none !important }
+ .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .touch-tip {display:block !important}
+}
+@media(max-width:760px) {
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .header-center {left:0 !important;flex:0 0 calc(100% - 98px) !important}
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-utilities {right:0 !important;top:8px !important}
+}
+@media(max-width:360px) {
+ .storybook-game:has(.presentation-field, .mode-result) .game-hud .header-center {grid-template-columns:0 minmax(0,1fr) auto !important;padding-inline:14px !important}
+ .storybook-game:has(.presentation-field, .mode-result) .hud-avatar-badge {visibility:hidden}
+}
+
+.storybook-game .drag-onboarding-path,
+.storybook-game .hotspot-control-layer:not([data-tool]) .tutorial-target .patient-marker { display:none !important }
+/* The talk label and one ring frame the actual head hit area, without a second magnifier. */
+.storybook-game .hotspot-control-layer[data-tool=interview] .valid-marker .talk-target + .drop-zone-ring {
+  inset: -4px;
+  width: auto;
+  height: auto;
+  transform: none;
+  background: transparent !important;
+  border: 3px dashed #197ab6;
+  box-shadow: 0 0 0 2px #fffe, 0 0 12px 3px #6fc7f491 !important;
+}
+.storybook-game .hotspot-control-layer[data-tool=interview] .valid-marker .drop-zone-ring::after,
+.storybook-game .hotspot-control-layer[data-tool=interview] .valid-marker .patient-marker {
+  display: none !important;
+}
+.talk-target {position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:9px 15px;border:2px solid #569fc9;background:linear-gradient(white,#dbf2ff);border-radius:25px;color:#18527e;font-weight:700;white-space:nowrap;box-shadow:0 3px #60809680;pointer-events:auto}
+.storybook-game .toolbar button:active .tool-pad {transform:translateY(3px)}
+@media (prefers-reduced-motion:no-preference) {
+ .storybook-game .toolbar [aria-pressed=true] .tool-art {animation:lift-tool .22s ease-out both}
+ @keyframes lift-tool {50%{transform:translateY(-6px) rotate(-8deg)}100%{transform:translateY(-2px)}}
+}
+
+.interview-sheet {
+ position:absolute;z-index:65;right:3%;bottom:4%;width:min(420px,40%);max-height:78%;display:flex;flex-direction:column;
+ gap:10px;padding:20px;background:#fffefa;color:#234f6b;border:2px solid #41515a;border-radius:28px;
+ box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 7px #91d6fa,4px 6px #30445440;
+}
+.interview-sheet header {display:flex;justify-content:space-between;font-size:16px}
+.interview-reply {padding:10px;background:#e6f6ff;border-radius:14px;font-size:15px}
+.interview-reply small {display:block;font-weight:700;color:#166495}
+.interview-choices {display:grid;grid-auto-rows:max-content;gap:7px;overflow-y:auto;overscroll-behavior:contain;padding:3px}
+.interview-choices button {background:linear-gradient(white,#eaf7ff);border:1px solid #78acd0;box-shadow:0 2px #85aabe;color:#214866;text-align:left;font:inherit;font-size:14px;line-height:1.45;min-height:46px;border-radius:15px;padding:8px 12px;touch-action:pan-y}
+.interview-choices button[aria-pressed=true] {background:#d7edfa;box-shadow:none;border-color:#629abd}
+.interview-sheet .primary{min-height:46px;flex-shrink:0;touch-action:manipulation}
+main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patient-speech) {display:none !important}
+@media(max-width:850px){
+ .interview-sheet {left:3%;width:94%;bottom:2%;max-height:55%;gap:6px;padding:16px}
+ .interview-reply{font-size:14px;padding:6px 9px}
+}
+@media(max-height:510px){.interview-sheet {max-height:75%;overflow:auto}.interview-choices{flex-shrink:0}}
+
+.storybook-game .io-care {grid-column:1/-1;display:grid;gap:6px;padding:10px;border:1px solid #89bad6;border-radius:15px;min-width:0}
+.io-care legend{font-size:15px;font-weight:700;color:#205576}
+.storybook-game .io-care button{font:inherit;font-size:14px;line-height:1.45;min-height:44px;height:auto;padding:8px 12px;text-align:left;color:#22435f;background:#f6fbff;border:1px solid #a4c6df;border-radius:12px;white-space:normal}
+.storybook-game .io-care button[aria-pressed=true]{background:#c7ebff;border-color:#1886c3}
+
+.storybook-game .monitor .bedside-trace {width:100%;height:100%;object-fit:cover;object-position:50% 58%;min-height:0}
+.storybook-game .ecg-console-display .rhythm-review {display:block;width:100%;max-height:36dvh;object-fit:contain;background:#02090c;border-radius:12px}
+
+.care-stars {color:#ffbb30;text-shadow:0 2px #ab6913;letter-spacing:6px;text-align:center;font:700 32px/1.15 Arial}
+.review-list {background:#e7f5ff;color:#1e5279;padding:10px;border-radius:14px;font-size:14px}
+@media(prefers-reduced-motion:no-preference){.care-stars{animation:lift-tool .45s ease-out}}
+
+/* Keep actions reachable even with every review topic and the full two-case summary. */
+.storybook-game .mission-panel.mode-result {
+  top: 50% !important;
+  max-height: calc(100dvh - 24px) !important;
+  padding: 12px 16px !important;
+}
+.storybook-game .mode-result .result-card {
+  max-height: calc(100dvh - 56px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 5px;
+}
+.storybook-game .mode-result .result-actions {
+  position: sticky;
+  bottom: 0;
+  background: #fffef9;
+  padding: 8px 0;
+  z-index: 2;
+}
+.storybook-game .mode-result .result-actions button { min-height: 44px; }
+.storybook-game .mode-result .review-list { margin: 2px 0; overflow-wrap: anywhere; }
+
+@media(max-width: 360px) and (max-height: 700px) {
+  .storybook-game .mission-panel.mode-field.mission-collapsed {
+    padding-block: 4px !important;
+    bottom: 124px !important;
+  }
+}
+
+
+@media (max-width:760px) {
+  .storybook-game .surface-content .matching-board:not(.has-order) {
+    grid-template-areas: "heading heading" "slots options" "help help" !important;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+    gap: 6px !important;
+  }
+  .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-slots,.answer-options) {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    grid-auto-rows: max-content;
+    max-height: clamp(158px, calc(63dvh - 246px), 360px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 3px 4px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #78bce5 #e8f7ff;
+    background: #e8f6ff;
+    border-radius: 14px;
+  }
+  .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-slot,.answer-card) {
+    min-width: 0;
+    height:auto !important;
+    min-height: 60px !important;
+    overflow-wrap: anywhere;
+    touch-action: pan-y !important;
+    padding: 7px !important;
+  }
+  .storybook-game .surface-content .matching-board:not(.has-order) .answer-card { display: block !important }
+  .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-card,.answer-slot) b {
+    display: block !important;
+    white-space:normal !important;
+    max-height:none !important;
+    -webkit-line-clamp:unset !important;
+    font-size:14px !important;
+    line-height:1.4;
+  }
+  .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-card,.answer-slot) :is(svg,.drag-grip,.answer-prop-badge) {display:none !important}
+}
+
+@media(max-width:760px) {
+  .storybook-game:has(.presentation-field) .game-hud.is-emergency .hud-emergency {
+    position: fixed !important;
+    inset: 147px auto auto 10px !important;
+    transform: none !important;
+    pointer-events: none;
+  }
+  .storybook-game .mission-panel.mode-result {
+    top: calc(50% + 34px) !important;
+    max-height: calc(100dvh - 84px) !important;
+  }
+  .storybook-game .mode-result .result-card { max-height: calc(100dvh - 116px); }
+  .storybook-game .mode-result .result-actions { gap: 6px; }
+}
+
+.storybook-game .evidence-strip[open] .evidence-reading {
+  display:block;
+  max-height: 27dvh;
+  overflow-y:auto;
+  white-space:normal;
+  font-size:14px;
+  color:#234f6b;
+  line-height:1.5;
+}
+.storybook-game .evidence-reading p { margin:4px 0; }
+.storybook-game .evidence-strip summary { min-height:44px; align-content:center; }
+.pause-volume {display:flex;align-items:center;justify-content:center;gap:12px;color:#234f6b}
+.pause-volume input {height:44px;max-width:52%;accent-color:#368aca}

@@ -1,0 +1,4162 @@
+/* Asset-backed Storybook Game UI Skin (Case 1 & shared clinical room)
+   Pastel Sky-Cream theme (#fffefb + #95d3ef + #3c4b52) combined with
+   Nurse2 Profile Badge, Top-Left Current Task, Mid-Left PatientMonitor,
+   clean patient bedside, and Equipment Dock. */
+
+/* 1. Pastel Sky-Cream Arcade Game HUD */
+.storybook-game .header-center {
+  background: #fffefb !important;
+  border: 2.5px solid #3c4b52 !important;
+  border-radius: 34px !important;
+  box-shadow:
+    inset 0 0 0 2.5px #ffffff,
+    inset 0 0 0 7px #95d3ef,
+    4px 5px 0 rgba(59, 75, 82, 0.24) !important;
+  filter: none !important;
+  padding: 11px 24px 11px 16px !important;
+  min-height: 68px !important;
+  flex: 0 1 432px;
+  display: grid !important;
+  grid-template-columns: 42px minmax(0, 1fr) auto !important;
+  gap: 2px 10px !important;
+  align-items: center !important;
+}
+
+.storybook-game .hud-avatar-badge {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid #3c4b52;
+  background: linear-gradient(180deg, #effaff 0%, #c8eafb 100%);
+  box-shadow: 0 2px 0 rgba(59, 75, 82, 0.24);
+  flex-shrink: 0;
+}
+
+.storybook-game .hud-avatar-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #1f5f86;
+}
+
+.storybook-game .hud-avatar-heart {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #e85a79;
+  border: 1.5px solid #ffffff;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 4px rgba(34, 58, 76, 0.22);
+}
+
+.storybook-game .hud-objective {
+  grid-column: 2 / 4 !important;
+  color: #24485e !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  text-shadow: none;
+}
+
+.storybook-game .hud-phase {
+  grid-column: 2 !important;
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.15px !important;
+  color: #4f7285 !important;
+  font-weight: 700 !important;
+}
+
+.storybook-game .hud-step-count {
+  grid-column: 3 !important;
+  color: #2a5f7d !important;
+  font-weight: 800 !important;
+}
+
+.storybook-game .hud-steps {
+  grid-column: 2 / 4 !important;
+}
+
+.storybook-game .hud-clock {
+  background: #fffefb !important;
+  border: 2px solid #3c4b52 !important;
+  border-radius: 999px !important;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #cceafc,
+    3px 4px 0 rgba(59, 75, 82, 0.2) !important;
+  filter: none !important;
+  height: 44px !important;
+  min-width: 102px !important;
+  padding: 6px 14px !important;
+  color: #284e66 !important;
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+}
+
+.storybook-game .hud-clock svg {
+  color: #2f83b0;
+}
+
+.storybook-game .header-actions {
+  gap: 8px;
+}
+
+.storybook-game .hud-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 2px solid #3c4b52;
+  border-radius: 999px;
+  background: #fffefb;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #cceafc,
+    3px 4px 0 rgba(59, 75, 82, 0.22);
+  pointer-events: auto;
+}
+
+.storybook-game .hud-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+}
+
+.storybook-game .hud-lives-pill .lives-sep {
+  width: 1px;
+  height: 12px;
+  background: #98b9cb;
+  margin: 0 2px;
+}
+
+.storybook-game .hud-hearts .is-full {
+  color: #e84c72;
+  filter: none;
+}
+
+.storybook-game .hud-hearts .is-empty {
+  color: #c2d6e2;
+}
+
+.storybook-game .hud-status-group .hud-condition-pill,
+.storybook-game .hud-status-group .hud-score-pill,
+.storybook-game .hud-status-group .hud-streak-pill,
+.storybook-game .hud-status-group .hud-practice-pill,
+.storybook-game .hud-status-group .mistake-chip {
+  height: 29px !important;
+  min-height: 29px !important;
+  padding: 0 9px !important;
+  border: 1.5px solid #96bfd4 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  background: #f2f9fd !important;
+  color: #244b63 !important;
+}
+
+.storybook-game .hud-status-group .hud-condition-pill.is-stable {
+  background: #eaf8f0 !important;
+  border-color: #7cc5a1 !important;
+  color: #1d5a3d !important;
+}
+
+.storybook-game .hud-status-group .hud-condition-pill.is-unstable {
+  background: linear-gradient(180deg, #fff6df 0%, #ffe6b2 100%) !important;
+  border-color: #dd9224 !important;
+  color: #7a4402 !important;
+  box-shadow: 0 0 0 2px rgba(242, 179, 76, 0.28) !important;
+  animation: unstable-pill-pulse 2.4s ease-in-out infinite;
+}
+
+.storybook-game .hud-status-group .hud-condition-pill.is-critical {
+  background: linear-gradient(180deg, #ffefef 0%, #ffd5d5 100%) !important;
+  border-color: #de5a5a !important;
+  color: #8f1616 !important;
+  box-shadow: 0 0 0 2px rgba(229, 98, 98, 0.3) !important;
+}
+
+@keyframes unstable-pill-pulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(242, 179, 76, 0.25);
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px rgba(242, 179, 76, 0.45);
+  }
+}
+
+.storybook-game .hud-status-group .hud-score-pill svg {
+  color: #d9951a;
+}
+
+.storybook-game .hud-status-group .mistake-chip small {
+  color: #547589 !important;
+}
+
+.storybook-game .hud-status-group .mistake-chip.has-mistakes {
+  background: #fff1ef !important;
+  border-color: #df9a8f !important;
+  color: #96382f !important;
+}
+
+.storybook-game .hud-status-group .mistake-chip.has-mistakes small {
+  color: #a6544b !important;
+}
+
+.storybook-game .hud-practice-pill {
+  background: #e3f3fc !important;
+  color: #285d7c !important;
+}
+
+@media (min-width: 1024px) {
+  .storybook-game .game-hud {
+    top: 14px !important;
+    left: 20px !important;
+    right: 20px !important;
+    height: 68px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+
+  .storybook-game .header-center {
+    order: 1;
+  }
+
+  .storybook-game .header-actions {
+    display: contents !important;
+  }
+
+  .storybook-game .hud-status-group {
+    order: 2;
+  }
+
+  .storybook-game .hud-clock {
+    order: 3;
+    margin-left: auto;
+  }
+
+  .storybook-game .hud-utilities {
+    position: static !important;
+    order: 4;
+    top: auto !important;
+    right: auto !important;
+  }
+
+  .storybook-game .hud-emergency {
+    top: 78px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+}
+
+@media (min-width: 1240px) {
+  .storybook-game .hud-emergency {
+    position: static !important;
+    order: 2;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    height: 42px !important;
+    padding: 4px 12px 4px 6px !important;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .storybook-game .hud-utilities {
+    top: 76px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .hud-status-group {
+    display: none;
+  }
+}
+
+.storybook-game .hud-case {
+  display: none !important;
+}
+
+.storybook-game .hud-utilities button {
+  border: 2px solid #3c4b52 !important;
+  background: #fffefb !important;
+  color: #2e5d7a !important;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #95d3ef,
+    2px 4px 0 rgba(59, 75, 82, 0.24) !important;
+}
+
+.storybook-game .hud-steps span {
+  height: 5px !important;
+  background: #d8eaf3 !important;
+  box-shadow: none;
+}
+
+.storybook-game .hud-steps span.complete {
+  background: linear-gradient(90deg, #52b788, #7fd4ab) !important;
+  box-shadow: none !important;
+}
+
+.storybook-game .hud-steps span.current {
+  height: 6px !important;
+  background: linear-gradient(90deg, #2d8fbe, #6bc4ee) !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 8px rgba(76, 180, 230, 0.45) !important;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .header-center {
+    padding: 9px 18px 9px 12px !important;
+    min-height: 54px !important;
+    border-radius: 28px !important;
+    grid-template-columns: 36px minmax(0, 1fr) auto !important;
+    gap: 1px 8px !important;
+    box-shadow:
+      inset 0 0 0 2px #ffffff,
+      inset 0 0 0 5px #95d3ef,
+      2px 4px 0 rgba(59, 75, 82, 0.24) !important;
+  }
+
+  .storybook-game .hud-avatar-badge {
+    width: 36px;
+    height: 36px;
+  }
+
+  .storybook-game .hud-objective {
+    font-size: 13.5px !important;
+  }
+
+  .storybook-game .hud-clock {
+    height: 50px !important;
+    min-width: 76px !important;
+    padding: 8px 16px !important;
+    font-size: 15px !important;
+    box-shadow:
+      inset 0 0 0 2px #ffffff,
+      inset 0 0 0 5px #95d3ef,
+      2px 4px 0 rgba(59, 75, 82, 0.24) !important;
+  }
+}
+
+/* 2. Pastel Sky-Cream Equipment Dock */
+.storybook-game .equipment-dock-tag,
+.storybook-game .utilities-dock-tag {
+  display: none;
+}
+
+.storybook-game .tray-tools-group {
+  display: contents;
+}
+
+.storybook-game .tray-divider {
+  display: none;
+}
+
+.storybook-game .tool-grip {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .toolbar.supplied-toolbar {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 1.3vw, 16px) !important;
+    left: 50%;
+    bottom: 16px !important;
+    width: fit-content !important;
+    min-width: min(540px, calc(100% - 72px)) !important;
+    max-width: calc(100% - 44px) !important;
+    height: auto !important;
+    min-height: 112px !important;
+    padding: 16px 24px 15px !important;
+    border: 2.5px solid #3c4b52 !important;
+    border-radius: 32px !important;
+    background: #fffefb !important;
+    box-shadow:
+      inset 0 0 0 3px #ffffff,
+      inset 0 0 0 7.5px #95d3ef,
+      5px 7px 0 rgba(59, 75, 82, 0.26) !important;
+    z-index: 12 !important;
+    overflow: visible !important;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar.tool-count-0 {
+    min-width: auto !important;
+    padding-inline: 22px !important;
+  }
+
+  .storybook-game .tray-tools-group {
+    display: flex !important;
+    align-items: center;
+    gap: clamp(8px, 1.1vw, 14px);
+  }
+
+  .storybook-game .tray-divider {
+    display: block;
+    width: 2px;
+    height: 58px;
+    border-radius: 99px;
+    background: linear-gradient(180deg, rgba(149, 211, 239, 0.2), #78b3d1 50%, rgba(149, 211, 239, 0.2));
+    flex-shrink: 0;
+  }
+
+  .storybook-game .equipment-dock-tag,
+  .storybook-game .utilities-dock-tag {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #eff8fe 0%, #ccebfa 100%);
+    border: 2px solid #3c4b52;
+    color: #214a66;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    box-shadow: 0 3px 0 rgba(59, 75, 82, 0.24);
+    pointer-events: none;
+  }
+
+  .storybook-game .equipment-dock-tag {
+    top: -13px;
+    left: 26px;
+  }
+
+  .storybook-game .utilities-dock-tag {
+    top: -29px;
+    left: 0;
+    background: linear-gradient(180deg, #f8fbfe 0%, #dfeef8 100%);
+  }
+
+  .storybook-game .toolbar.supplied-toolbar .tray-utilities {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    gap: clamp(8px, 1.1vw, 14px);
+    border: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar button,
+  .storybook-game .toolbar.supplied-toolbar .tray-utility {
+    flex: 0 0 98px !important;
+    width: 98px !important;
+    max-width: 112px !important;
+    min-width: 78px !important;
+    height: 76px !important;
+    min-height: 44px !important;
+    gap: 4px !important;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar .tool-pad,
+  .storybook-game .toolbar.supplied-toolbar .tray-utility .tool-pad {
+    position: relative;
+    width: min(100%, 90px) !important;
+    height: 52px !important;
+    border-radius: 15px !important;
+    border: 2px solid #8ea0ab !important;
+    background: linear-gradient(180deg, #fffdf7 0%, #f4eedb 100%) !important;
+    box-shadow:
+      0 4px 0 #82949e,
+      inset 0 2px 0 #ffffff !important;
+  }
+
+  .storybook-game .tool-grip {
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    display: inline-flex;
+    color: #5b7f93;
+    opacity: 0.78;
+    pointer-events: none;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar button kbd {
+    top: 3px !important;
+    right: 6px !important;
+    padding: 1px 5px !important;
+    border-radius: 5px !important;
+    border: 1.5px solid #75b4d4 !important;
+    background: #eef8fe !important;
+    color: #1b4460 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    z-index: 2;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar .tray-utility .tool-pad {
+    background: linear-gradient(180deg, #f6fbff 0%, #e1f1fa 100%) !important;
+    border-color: #88b5cc !important;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar button .tool-art {
+    width: 40px !important;
+    height: 38px !important;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar button .tool-custom-svg {
+    width: 48px !important;
+    height: 40px !important;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar .tray-count {
+    top: auto;
+    bottom: 2px;
+    right: 4px;
+    background: #2879af;
+    box-shadow: 0 0 0 1.5px white;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar button>.tool-slot-label {
+    font-size: 11.5px !important;
+    color: #36566b !important;
+    font-weight: 800 !important;
+    line-height: 1.1 !important;
+  }
+}
+
+.storybook-game .toolbar.supplied-toolbar button:hover:not(:disabled) .tool-pad {
+  transform: translateY(-4px) scale(1.03);
+  background: linear-gradient(180deg, #ffffff 0%, #d9f1fc 100%) !important;
+  border-color: #4f8fb2 !important;
+  box-shadow: 0 5px 0 #5b8fa9, 0 0 0 3px rgba(255, 255, 255, 0.92) !important;
+}
+
+.storybook-game .toolbar.supplied-toolbar button.selected .tool-pad,
+.storybook-game .toolbar.supplied-toolbar button.tutorial-tool:not(:disabled) .tool-pad {
+  background: linear-gradient(180deg, #f3fbff 0%, #bfe6fa 100%) !important;
+  border: 2.5px solid #2f7da6 !important;
+  transform: translateY(-4px) scale(1.04);
+  box-shadow:
+    0 4px 0 #4684a3,
+    0 0 0 4px rgba(168, 224, 252, 0.9),
+    inset 0 2px 0 #ffffff !important;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .monitor {
+    left: -4px !important;
+    padding: 0 !important;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar {
+    border: 2px solid #3c4b52 !important;
+    border-radius: 26px !important;
+    padding: 10px 14px !important;
+    background: #fffefb !important;
+    box-shadow:
+      inset 0 0 0 2px #ffffff,
+      inset 0 0 0 5.5px #95d3ef,
+      3px 5px 0 rgba(59, 75, 82, 0.25) !important;
+    z-index: 12 !important;
+  }
+
+  .storybook-game .toolbar.supplied-toolbar .tool-pad,
+  .storybook-game .toolbar.supplied-toolbar .tray-utility .tool-pad {
+    width: 52px !important;
+    height: 44px !important;
+    border-radius: 13px !important;
+    border: 2px solid #8ea0ab !important;
+    background: linear-gradient(180deg, #fffdf7 0%, #f4eedb 100%) !important;
+    box-shadow: 0 3px 0 #82949e !important;
+  }
+}
+
+/* 2b. Dual Cyan Halo Radar Magnifiers (.patient-marker) & Drop Zone Rings */
+.storybook-game .drop-zone-ring {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68px;
+  height: 68px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2.5px dashed rgba(42, 145, 204, 0.9);
+  background: radial-gradient(circle, rgba(132, 214, 252, 0.26) 0%, rgba(132, 214, 252, 0.04) 72%);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.68);
+  pointer-events: none;
+  animation: drop-zone-pulse 1.5s ease-in-out infinite;
+}
+
+.storybook-game .hotspot-control-layer.is-dragging .valid-marker .drop-zone-ring,
+.storybook-game .hotspot-control-layer.revealed .valid-marker .drop-zone-ring {
+  display: block;
+}
+
+@keyframes drop-zone-pulse {
+
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.96);
+    opacity: 0.78;
+  }
+
+  50% {
+    transform: translate(-50%, -50%) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.storybook-game .patient-marker {
+  width: 52px !important;
+  height: 52px !important;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.storybook-game .has-marker .patient-marker,
+.storybook-game .hotspot-control:focus-visible .patient-marker {
+  display: flex !important;
+}
+
+.storybook-game .patient-marker .supplied-hotspot-art {
+  position: relative;
+  z-index: 2;
+  width: 42px !important;
+  height: 42px !important;
+  filter: drop-shadow(0 3px 4px rgba(34, 62, 82, 0.28));
+}
+
+.storybook-game .marker-halo-inner,
+.storybook-game .marker-halo-outer {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.storybook-game .marker-halo-inner {
+  inset: 2px;
+  border: 2.5px solid rgba(110, 196, 240, 0.85);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.68) 40%, rgba(164, 224, 252, 0.24) 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.storybook-game .marker-halo-outer {
+  inset: -6px;
+  border: 2.5px dashed rgba(102, 190, 238, 0.72);
+  animation: halo-radar-spin 12s linear infinite;
+}
+
+.storybook-game .valid-marker .marker-halo-inner {
+  border-color: #2f96cf;
+  box-shadow: 0 0 12px rgba(72, 180, 235, 0.5), inset 0 0 0 2px #ffffff;
+}
+
+.storybook-game .valid-marker .marker-halo-outer {
+  border-color: #38a6df;
+  animation-duration: 5s;
+}
+
+@keyframes halo-radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 2c. Nurse 2 Interactive Skeletal SVG Host (Right Foreground Behind Dock Tray) */
+.storybook-game .nurse2-stage-host {
+  position: absolute;
+  z-index: 7;
+  right: clamp(12px, 2vw, 34px);
+  bottom: 44px;
+  --nurse-stage-width: clamp(195px, 18vw, 265px);
+  width: var(--nurse-stage-width);
+  height: clamp(275px, 44vh, 415px);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.storybook-game .current-task-banner {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .mode-field.mission-collapsed {
+    top: 96px !important;
+    bottom: auto !important;
+    left: 20px !important;
+    right: auto !important;
+    transform: none !important;
+    width: clamp(228px, 19.5vw, 266px) !important;
+    max-height: 185px !important;
+    padding: 0 14px 13px !important;
+    border: 2.5px solid #3c4b52 !important;
+    border-radius: 18px !important;
+    background: #fffefb !important;
+    box-shadow:
+      inset 0 0 0 2px #ffffff,
+      4px 5px 0 rgba(59, 75, 82, 0.24) !important;
+    overflow: visible !important;
+  }
+
+  .storybook-game .mode-field.mission-collapsed>.mission-heading {
+    position: absolute !important;
+    top: 4px;
+    right: 6px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    z-index: 3;
+  }
+
+  .storybook-game .mode-field.mission-collapsed .mission-toggle {
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .storybook-game .mode-field.mission-collapsed>.mission-heading .eyebrow {
+    display: none !important;
+  }
+
+  .storybook-game .mode-field.mission-collapsed .current-task-banner {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    margin: 0 -14px 8px;
+    padding: 8px 58px 8px 14px;
+    border-radius: 15px 15px 0 0;
+    background: linear-gradient(90deg, #e5f5fd 0%, #c1e7fa 100%);
+    border-bottom: 2px solid #8ec5e2;
+    color: #214964;
+  }
+
+  .storybook-game .current-task-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 800;
+  }
+
+  .storybook-game .current-task-count {
+    font-size: 13px;
+    font-weight: 900;
+    color: #1a3150;
+    background: rgba(255, 255, 255, 0.72);
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+
+  .storybook-game .mode-field.mission-collapsed .action-brief {
+    margin: 0 0 4px !important;
+  }
+
+  .storybook-game .mode-field.mission-collapsed .action-brief b {
+    font-size: 13.5px !important;
+    color: #1c3d5e !important;
+  }
+
+  .storybook-game .mode-field.mission-collapsed[data-toast-active="false"][data-initial-feedback="false"]>.feedback {
+    max-height: none !important;
+    overflow: visible !important;
+    line-height: 1.45 !important;
+  }
+
+  .storybook-game .monitor {
+    left: -4px !important;
+    padding: 0 !important;
+    width: clamp(225px, 19.5vw, 276px) !important;
+  }
+
+  .storybook-game .presentation-field .monitor {
+    top: clamp(266px, 37.5vh, 304px) !important;
+    left: -4px !important;
+    width: clamp(210px, 18.5vw, 260px) !important;
+    padding: 0 !important;
+  }
+}
+
+.storybook-game .monitor svg.monitor-wall-mount {
+  position: absolute;
+  left: -2px;
+  top: 66%;
+  width: 10.5% !important;
+  height: 26% !important;
+  background: none !important;
+  z-index: -2;
+  pointer-events: none;
+  filter: drop-shadow(2px 3px 3px rgba(34, 58, 76, 0.2));
+}
+
+.storybook-game .monitor-zoom-btn {
+  position: absolute;
+  top: 2%;
+  right: 7.5%;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  min-height: 20px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1.5px solid #487791;
+  background: rgba(246, 252, 255, 0.94);
+  color: #194763;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.1;
+  box-shadow: 0 2px 4px rgba(24, 52, 70, 0.22);
+  transform-origin: top right;
+  transition: transform 220ms ease, background 150ms ease, border-color 150ms ease;
+  z-index: 3;
+}
+
+.storybook-game .monitor-zoom-btn::before {
+  content: '';
+  position: absolute;
+  inset: -11px -9px;
+}
+
+.storybook-game .monitor-zoom-btn svg {
+  width: 8px;
+  height: 8px;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .monitor-zoom-btn {
+    top: auto;
+    bottom: 39.5%;
+    right: 8.5%;
+    min-height: 14px;
+    padding: 1px 4px;
+    gap: 2px;
+    border-width: 1px;
+    font-size: 6px;
+    transform-origin: bottom right;
+  }
+
+  .storybook-game .monitor-zoom-btn svg {
+    width: 7px;
+    height: 7px;
+  }
+}
+
+.storybook-game .monitor {
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: 0% 76%;
+  transition: transform 360ms cubic-bezier(0.22, 1.14, 0.36, 1), filter 280ms ease;
+}
+
+.storybook-game main:has(.monitor.is-extended),
+.storybook-game .simulation:has(.monitor.is-extended),
+.storybook-game .room-stage:has(.monitor.is-extended) {
+  overflow: visible !important;
+}
+
+.storybook-game .monitor-extend-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  background: rgba(14, 34, 48, 0.28);
+  animation: monitor-scrim-in 220ms ease-out both;
+}
+
+.storybook-game .monitor.is-extended {
+  z-index: 42 !important;
+  pointer-events: auto;
+  transform: translate3d(var(--monitor-dx, 240px), var(--monitor-dy, 12px), 0) scale(var(--monitor-scale, 2.05));
+  filter: drop-shadow(0 28px 48px rgba(10, 32, 48, 0.46));
+}
+
+.storybook-game .monitor svg.monitor-wall-mount {
+  transition: opacity 180ms ease;
+}
+
+.storybook-game .monitor.is-extended svg.monitor-wall-mount {
+  opacity: 0;
+}
+
+.storybook-game .monitor-zoom-btn:hover {
+  background: #ffffff;
+  border-color: #2f7da6;
+  color: #103952;
+}
+
+.storybook-game .monitor.is-extended .monitor-zoom-btn {
+  background: #fff9f2;
+  border-color: #2c6d92;
+  color: #123c57;
+  box-shadow: 0 3px 8px rgba(13, 39, 58, 0.28);
+  transform: scale(0.6);
+}
+
+@media (max-width: 760px) {
+  .storybook-game .monitor.is-extended .monitor-zoom-btn {
+    transform: scale(0.65);
+  }
+}
+
+@keyframes monitor-scrim-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 761px) and (max-height: 760px) {
+  .storybook-game .presentation-field .monitor:before {
+    height: 18px !important;
+  }
+
+  .storybook-game .presentation-field .monitor:after {
+    top: calc(100% + 14px) !important;
+    height: 8px !important;
+  }
+}
+
+.storybook-game .nurse2-rig {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.storybook-game .nurse2-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 8px 18px rgba(31, 64, 88, 0.18));
+}
+
+.storybook-game .nurse2-breathe {
+  animation: nurse2-idle-breathe 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.storybook-game .nurse2-forearm-l {
+  animation: nurse2-clipboard-sway 3.6s ease-in-out infinite;
+  transform-origin: 0px 0px;
+}
+
+.storybook-game .nurse2-arm-r {
+  animation: nurse2-arm-sway 4.8s ease-in-out infinite;
+  transform-origin: 0px 0px;
+}
+
+@keyframes nurse2-idle-breathe {
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes nurse2-clipboard-sway {
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(-1.3deg);
+  }
+}
+
+@keyframes nurse2-arm-sway {
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(0.9deg);
+  }
+}
+
+.storybook-game .nurse2-vn-bubble {
+  position: absolute;
+  right: 76%;
+  top: 16%;
+  width: fit-content;
+  min-width: 215px;
+  max-width: min(290px, 27vw);
+  padding: 11px 14px;
+  border: 2px solid #3c4b52;
+  border-radius: 16px 16px 4px 16px;
+  background: #fffefb;
+  color: #2c4e62;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 5px #d4eefb,
+    3px 4px 0 rgba(59, 75, 82, 0.24);
+  z-index: 8;
+}
+
+.storybook-game .nurse2-vn-bubble span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #3a7799;
+  margin-bottom: 3px;
+}
+
+.storybook-game .nurse2-vn-bubble p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #294c60;
+}
+
+/* 2d. Crisp Pop-Up Floating Tool Ghost & High-Contrast Interaction Toast */
+.storybook-game .tool-drag-ghost {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  transform: translate(-50%, -62%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 11px 6px;
+  border-radius: 18px;
+  border: 2.5px solid #2b79a6;
+  background: #fffefb;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    0 12px 26px rgba(18, 49, 71, 0.32),
+    0 0 0 4px rgba(149, 211, 239, 0.56);
+  animation: tool-ghost-pop 170ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+}
+
+.storybook-game .tool-drag-ghost img,
+.storybook-game .tool-drag-ghost .tool-art {
+  width: 50px !important;
+  height: 46px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px rgba(20, 52, 74, 0.22));
+}
+
+.storybook-game .tool-drag-ghost>span {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #164461;
+  white-space: nowrap;
+}
+
+@keyframes tool-ghost-pop {
+  0% {
+    opacity: 0.6;
+    transform: translate(-50%, -36%) scale(0.62);
+  }
+
+  72% {
+    opacity: 1;
+    transform: translate(-50%, -66%) scale(1.1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -62%) scale(1);
+  }
+}
+
+.storybook-game .interaction-toast {
+  z-index: 32 !important;
+  background: #fffefb !important;
+  border: 2.5px solid #3c4b52 !important;
+  border-radius: 999px !important;
+  color: #1a445f !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  padding: 9px 16px !important;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #b7e2f7,
+    4px 5px 0 rgba(59, 75, 82, 0.24) !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+  animation: game-toast-pop 140ms cubic-bezier(0.22, 1.16, 0.36, 1) both !important;
+}
+
+.storybook-game .interaction-toast.success {
+  background: #f4f7ff !important;
+  border-color: #365b8c !important;
+  color: #213d63 !important;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #cbdafb,
+    4px 5px 0 rgba(30, 61, 102, 0.24) !important;
+}
+
+.storybook-game .interaction-toast.success>svg {
+  color: #365b8c !important;
+}
+
+.storybook-game .interaction-toast.error {
+  background: #fff4f4 !important;
+  border-color: #b83737 !important;
+  color: #7d1717 !important;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #ffc9c9,
+    4px 5px 0 rgba(125, 23, 23, 0.24) !important;
+}
+
+.storybook-game .interaction-toast.error>svg {
+  color: #c42b2b !important;
+}
+
+.storybook-game .pending-progress-pill {
+  position: absolute;
+  z-index: 22;
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid #3c4b52;
+  background: #fffefb;
+  color: #164461;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #cceafc,
+    3px 4px 0 rgba(59, 75, 82, 0.24);
+}
+
+.storybook-game .pending-progress-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f94d1;
+  box-shadow: 0 0 0 3px rgba(116, 205, 251, 0.45);
+  flex-shrink: 0;
+}
+
+.storybook-game .pending-progress-track {
+  width: 44px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e3f3fc;
+  border: 1px solid #8fc5e3;
+  overflow: hidden;
+  display: inline-flex;
+}
+
+.storybook-game .pending-progress-track>i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2f94d1, #74cdfb);
+  transition: width 85ms linear;
+}
+
+@keyframes game-toast-pop {
+  0% {
+    opacity: 0.92;
+    transform: translate(-50%, -94%) scale(0.92);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+.storybook-game .nurse2-stage-host.is-intro .nurse2-vn-bubble {
+  top: auto;
+  bottom: calc(100% - 10px);
+  right: 8px;
+  min-width: 220px;
+  max-width: min(275px, 24vw);
+  border-radius: 16px 16px 4px 16px;
+}
+
+.storybook-game .resume-banner {
+  top: 94px !important;
+  gap: 8px;
+  padding: 6px 10px 6px 16px;
+  border: 2.5px solid #3c4b52;
+  border-radius: 999px;
+  background: #fffefb;
+  color: #214a66;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 4.5px #cceafc,
+    3px 4px 0 rgba(59, 75, 82, 0.22);
+}
+
+@media (min-width: 980px) {
+  .storybook-game .resume-banner {
+    left: 20px !important;
+    right: auto !important;
+    transform: none !important;
+    z-index: 25;
+  }
+}
+
+.storybook-game .resume-banner span {
+  color: #2c5570;
+}
+
+.storybook-game .resume-banner span b {
+  color: #153e59;
+  font-weight: 800;
+}
+
+.storybook-game .resume-banner button {
+  min-height: 32px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 2px solid #3c4b52;
+  background: linear-gradient(180deg, #eff8fe 0%, #9fd8f3 100%);
+  color: #133e59;
+  box-shadow: 0 2px 0 rgba(59, 75, 82, 0.22);
+}
+
+.storybook-game .resume-banner button:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #bae4f7 100%);
+  transform: translateY(-1px);
+}
+
+.storybook-game .resume-banner .start-fresh {
+  border: 1.5px solid #8eb5ca;
+  background: #f4f9fc;
+  color: #365a70;
+  box-shadow: none;
+}
+
+.storybook-game .resume-banner .start-fresh:hover {
+  background: #e3f1fa;
+  border-color: #5b8fa9;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .mode-briefing {
+    top: 102px !important;
+    bottom: auto !important;
+    max-height: calc(100dvh - 134px) !important;
+    border: 2.5px solid #3c4b52 !important;
+    outline: 0 !important;
+    border-radius: 26px !important;
+    box-shadow:
+      inset 0 0 0 2.5px #ffffff,
+      inset 0 0 0 6.5px #cceafc,
+      5px 7px 0 rgba(59, 75, 82, 0.24) !important;
+    padding: 0 18px 16px !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .storybook-game .mode-briefing .mission-heading {
+    margin: 0 -18px 8px !important;
+    padding: 10px 16px !important;
+    background: linear-gradient(90deg, #e5f5fd 0%, #c1e7fa 100%);
+    border-bottom: 2px solid #8ec5e2;
+  }
+
+  .storybook-game .mode-briefing .intro-vitals-strip>span:nth-child(1) b {
+    color: #157a4c;
+  }
+
+  .storybook-game .mode-briefing .intro-vitals-strip>span:nth-child(2) b {
+    color: #b53f3f;
+  }
+
+  .storybook-game .mode-briefing .intro-vitals-strip>span:nth-child(3) b {
+    color: #9e6a06;
+  }
+
+  .storybook-game .mode-briefing .intro-vitals-strip>span:nth-child(4) b {
+    color: #13689b;
+  }
+
+  .storybook-game .mode-briefing .scenario-card.playable {
+    background: linear-gradient(135deg, #f3faff 0%, #e1f2fc 100%) !important;
+    border: 1.5px solid #8ec2dc !important;
+    border-radius: 14px !important;
+  }
+}
+
+@media (min-width: 1220px) {
+  .storybook-game .mode-briefing {
+    right: clamp(238px, 20vw, 295px) !important;
+    width: min(392px, 32vw) !important;
+    top: 102px !important;
+    bottom: auto !important;
+    padding: 0 18px 16px !important;
+    gap: 7px !important;
+  }
+
+  .storybook-game .mode-briefing>h2 {
+    font-size: 18px !important;
+  }
+
+  .storybook-game .mode-briefing .vn-coach--hero {
+    display: none !important;
+  }
+
+  .storybook-game .mode-briefing .scenario-select {
+    padding: 9px 11px !important;
+    border-radius: 16px !important;
+  }
+
+  .storybook-game .mode-briefing .scenario-card {
+    padding: 8px 10px !important;
+  }
+
+  .storybook-game .mode-briefing .stage-option {
+    border: 2px solid #7ea9c0 !important;
+    box-shadow: 0 3px 0 #8fb5ca !important;
+    min-height: 44px !important;
+    padding: 6px 8px !important;
+    font-weight: 700;
+  }
+
+  .storybook-game .mode-briefing .stage-option.selected {
+    border: 2px solid #2e7ca6 !important;
+    box-shadow: 0 3px 0 #4d8fb2, 0 0 0 3px rgba(149, 211, 239, 0.45) !important;
+  }
+}
+
+@media (min-width: 1220px) and (max-height: 760px) {
+  .storybook-game .mode-briefing {
+    top: 94px !important;
+    bottom: auto !important;
+    padding: 0 15px 12px !important;
+    gap: 4px !important;
+  }
+
+  .storybook-game .mode-briefing .mission-heading {
+    margin: 0 -15px 6px !important;
+    padding: 8px 14px !important;
+  }
+
+  .storybook-game .mode-briefing>h2 {
+    font-size: 16.5px !important;
+    line-height: 1.18 !important;
+  }
+
+  .storybook-game .mode-briefing .scenario-select {
+    padding: 7px 10px !important;
+  }
+
+  .storybook-game .mode-briefing .stage-switch-header {
+    margin-top: 3px !important;
+  }
+
+  .storybook-game .mode-briefing .stage-select {
+    margin-top: 3px !important;
+  }
+}
+
+@media (max-width: 1219px) {
+  .storybook-game .nurse2-stage-host.is-intro {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1080px) {
+  .storybook-game .nurse2-vn-bubble {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .nurse2-stage-host {
+    display: none !important;
+  }
+}
+
+/* 3. Tactile 2D Glossy Game Buttons (Matching Cover, Pre-Test, Learning Hub & Scenario Select) */
+.storybook-game .primary:enabled,
+.storybook-game .mission-panel .primary:enabled,
+.storybook-game .workbench-confirm:enabled,
+.storybook-game .syringe-confirm:enabled {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #ffffff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #74cdfb 0%, #2f94d1 100%) !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 2px rgba(18, 62, 102, 0.48) !important;
+  box-shadow:
+    0 4px 0 #1b5c8a,
+    0 8px 18px rgba(23, 61, 92, 0.22) !important;
+  filter: none !important;
+  min-height: 46px !important;
+  padding: 9px 22px !important;
+  gap: 7px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.storybook-game .primary:enabled svg,
+.storybook-game .mission-panel .primary:enabled svg {
+  transition: transform 0.14s ease;
+}
+
+.storybook-game .primary:enabled:hover,
+.storybook-game .mission-panel .primary:enabled:hover,
+.storybook-game .workbench-confirm:enabled:hover,
+.storybook-game .syringe-confirm:enabled:hover {
+  background: linear-gradient(180deg, #88d6fd 0%, #379fd9 100%) !important;
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 6px 0 #1b5c8a,
+    0 12px 22px rgba(23, 61, 92, 0.26) !important;
+}
+
+.storybook-game .primary:enabled:hover svg,
+.storybook-game .mission-panel .primary:enabled:hover svg {
+  transform: translateX(2px);
+}
+
+.storybook-game .primary:enabled:active,
+.storybook-game .mission-panel .primary:enabled:active,
+.storybook-game .workbench-confirm:enabled:active,
+.storybook-game .syringe-confirm:enabled:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #1b5c8a !important;
+}
+
+.storybook-game .mission-panel.mode-briefing .full-primary:enabled,
+.storybook-game .result-actions .result-posttest:enabled {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #ffffff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #ff86c0 0%, #e43f8e 100%) !important;
+  color: #ffffff !important;
+  font-size: 15.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 2px rgba(138, 22, 78, 0.45) !important;
+  box-shadow:
+    0 4px 0 #9f1f59,
+    0 8px 20px rgba(228, 63, 142, 0.32) !important;
+  filter: none !important;
+  min-height: 50px !important;
+  padding: 10px 24px !important;
+  gap: 8px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.storybook-game .mission-panel.mode-briefing .full-primary:enabled::after,
+.storybook-game .result-actions .result-posttest:enabled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 48%, transparent 66%);
+  transform: translateX(-130%);
+  animation: game-btn-shine 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes game-btn-shine {
+
+  0%,
+  55% {
+    transform: translateX(-130%);
+  }
+
+  100% {
+    transform: translateX(140%);
+  }
+}
+
+.storybook-game .mission-panel.mode-briefing .full-primary:enabled:hover,
+.storybook-game .result-actions .result-posttest:enabled:hover {
+  background: linear-gradient(180deg, #ff99ca 0%, #eb4c98 100%) !important;
+  transform: translateY(-2px) scale(1.015);
+  filter: brightness(1.04);
+  box-shadow:
+    0 6px 0 #9f1f59,
+    0 12px 24px rgba(228, 63, 142, 0.36) !important;
+}
+
+.storybook-game .mission-panel.mode-briefing .full-primary:enabled:active,
+.storybook-game .result-actions .result-posttest:enabled:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #9f1f59 !important;
+}
+
+.storybook-game .primary:disabled,
+.storybook-game .mission-panel .primary:disabled,
+.storybook-game .workbench-confirm:disabled,
+.storybook-game .syringe-confirm:disabled {
+  border: 3px solid #ffffff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #e7f0f5 0%, #cedbe3 100%) !important;
+  color: #5b7586 !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+  box-shadow: 0 3px 0 #9db1bf !important;
+  opacity: 0.78;
+}
+
+.storybook-game .mission-panel>.mission-actions button,
+.storybook-game .result-actions button:not(.primary):not(.result-posttest),
+.storybook-game .ecg-return-lead {
+  min-height: 44px !important;
+  padding: 8px 16px !important;
+  border: 2.5px solid #93bee2 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #e4f2fc 100%) !important;
+  color: #1f4f78 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 0 #8fb7d8 !important;
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.storybook-game .mission-panel>.mission-actions button:hover,
+.storybook-game .result-actions button:not(.primary):not(.result-posttest):hover,
+.storybook-game .ecg-return-lead:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(180deg, #ffffff 0%, #d4ebfb 100%) !important;
+  box-shadow: 0 5px 0 #8fb7d8 !important;
+}
+
+.storybook-game .mission-panel>.mission-actions button:active,
+.storybook-game .result-actions button:not(.primary):not(.result-posttest):active,
+.storybook-game .ecg-return-lead:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #8fb7d8 !important;
+}
+
+.storybook-game .mission-panel>.mission-actions .hint-button {
+  border-color: #eab349 !important;
+  background: linear-gradient(180deg, #fffdf2 0%, #ffefc2 100%) !important;
+  color: #6e4502 !important;
+  box-shadow: 0 3px 0 #c9922c !important;
+}
+
+.storybook-game .mission-panel>.mission-actions .hint-button:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #ffe6a3 100%) !important;
+  box-shadow: 0 5px 0 #c9922c !important;
+}
+
+/* 3b. Unified Storybook Quest Card (.mode-field Expanded, Checklist, Next Move & Feedback) */
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
+  border: 2.5px solid #3c4b52 !important;
+  outline: 0 !important;
+  border-radius: 26px !important;
+  background: #fffefb !important;
+  box-shadow:
+    inset 0 0 0 2.5px #ffffff,
+    inset 0 0 0 6.5px #cceafc,
+    5px 7px 0 rgba(59, 75, 82, 0.24) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 18px 16px !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
+    top: 96px !important;
+    bottom: auto !important;
+    right: 20px !important;
+    width: min(392px, 33vw) !important;
+    max-height: calc(100dvh - 134px) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
+    top: 144px !important;
+    bottom: auto !important;
+    max-height: calc(100dvh - 292px) !important;
+    padding: 0 14px 14px !important;
+  }
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) .mission-heading {
+  margin: 0 -18px 2px !important;
+  padding: 10px 16px !important;
+  background: linear-gradient(90deg, #e5f5fd 0%, #c1e7fa 100%);
+  border-bottom: 2px solid #8ec5e2;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .mission-panel.mode-field:not(.mission-collapsed) .mission-heading {
+    margin: 0 -14px 2px !important;
+    padding: 9px 14px !important;
+  }
+}
+
+.storybook-game .mission-panel:not(.mission-collapsed) .comms-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #1f5373 !important;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.storybook-game .mission-panel:not(.mission-collapsed) .comms-eyebrow>svg {
+  color: #1d73a6 !important;
+}
+
+.storybook-game .mission-panel:not(.mission-collapsed) .comms-eyebrow>i {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eafaf1;
+  border: 1.5px solid #6ec798;
+  color: #166a3e !important;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.storybook-game .mission-panel:not(.mission-collapsed) .comms-eyebrow>i::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #21a663;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) .mission-step {
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid #8fc2dd;
+  color: #1b4b69 !important;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) .phase-label {
+  align-self: flex-start;
+  margin: 2px 0 0 !important;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eaf5fc;
+  border: 1.5px solid #9ecae0;
+  color: #1f5c80 !important;
+  font-size: 11px !important;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed)>h2 {
+  margin: 0 !important;
+  color: #163d57 !important;
+  font-size: 20px !important;
+  line-height: 1.25 !important;
+  font-weight: 800;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed)>p {
+  margin: 0 !important;
+  color: #3b5d72 !important;
+  font-size: 13.5px !important;
+  line-height: 1.48 !important;
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) .action-brief {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 2px 0 !important;
+  padding: 9px 12px !important;
+  border: 2px solid #7ec0e3 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg, #f0f9ff 0%, #def1fc 100%) !important;
+  box-shadow: 0 3px 0 rgba(114, 173, 204, 0.26);
+}
+
+.storybook-game .action-tool-icon {
+  display: grid;
+  place-items: center;
+  width: 38px !important;
+  height: 38px !important;
+  flex: 0 0 38px !important;
+  border-radius: 50%;
+  border: 2px solid #ffffff !important;
+  outline: 1.5px solid #74b9de;
+  background: linear-gradient(180deg, #ffffff 0%, #d4edfb 100%) !important;
+  color: #1b608a !important;
+  box-shadow: 0 2px 0 rgba(70, 130, 166, 0.24) !important;
+}
+
+.storybook-game .action-brief>span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.storybook-game .action-brief small {
+  color: #2f698c !important;
+  font-size: 10.5px !important;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.storybook-game .action-brief b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: #123a57 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.28;
+}
+
+.storybook-game .action-brief b svg {
+  color: #2178ab !important;
+  flex-shrink: 0;
+}
+
+.storybook-game .objectives {
+  margin: 2px 0 !important;
+  padding: 10px 12px !important;
+  border: 2px solid #96c5de !important;
+  border-radius: 16px !important;
+  background: linear-gradient(180deg, #f6fbff 0%, #ebf6fc 100%) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 3px 0 rgba(124, 174, 200, 0.2) !important;
+  color: #1d4a66 !important;
+}
+
+.storybook-game .objectives .panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 7px !important;
+  color: #1f5678 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.8px;
+}
+
+.storybook-game .objectives .panel-title>span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #89bed9;
+  color: #164b6d !important;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.storybook-game .objective {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px !important;
+  margin-top: 5px;
+  border-top: 0 !important;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1.5px solid #c9dfec;
+  color: #214a63 !important;
+  font-size: 13.5px !important;
+  font-weight: 600;
+}
+
+.storybook-game .objective:first-of-type {
+  margin-top: 0;
+}
+
+.storybook-game .objective-icon {
+  display: grid;
+  place-items: center;
+  width: 24px !important;
+  height: 24px !important;
+  flex: 0 0 24px;
+  border-radius: 50%;
+  background: #e5f2fa !important;
+  border: 1.5px solid #9cc7de;
+  color: #3b6d8a !important;
+}
+
+.storybook-game .objective.done {
+  background: #eaf9f0 !important;
+  border-color: #79c79b !important;
+  color: #155234 !important;
+}
+
+.storybook-game .objective.done .objective-icon {
+  background: #23965e !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.storybook-game .objective.active {
+  background: #e1f3fe !important;
+  border-color: #4aa5d8 !important;
+  color: #114363 !important;
+}
+
+.storybook-game .objective.active .objective-icon {
+  background: #2f94d1 !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.storybook-game .checking {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff5d6;
+  border: 1px solid #e6bf64;
+  color: #805404 !important;
+  font-size: 10.5px !important;
+  font-weight: 800;
+}
+
+.storybook-game .lead-status button {
+  border: 1.5px solid #9ec4d9 !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #21506e !important;
+  font-weight: 700;
+}
+
+.storybook-game .lead-status button.lead-done {
+  background: #e5f8ee !important;
+  border-color: #6bc494 !important;
+  color: #155937 !important;
+}
+
+.storybook-game .mission-panel>.feedback {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 2px 0 !important;
+  padding: 8px 11px !important;
+  min-height: 42px !important;
+  border-radius: 14px !important;
+  border: 2px solid #96c5de !important;
+  background: #eff8fd !important;
+  color: #1b4966 !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.45 !important;
+}
+
+.storybook-game .feedback-symbol {
+  display: grid;
+  place-items: center;
+  width: 26px !important;
+  height: 26px !important;
+  flex: 0 0 26px !important;
+  border-radius: 50%;
+  background: #ffffff !important;
+  border: 1.5px solid #7fb7d6;
+  color: #1f6d99 !important;
+  box-shadow: 0 2px 0 rgba(70, 130, 166, 0.16);
+}
+
+.storybook-game .mission-panel>.feedback.success {
+  background: #edfbf3 !important;
+  border-color: #5dbb8a !important;
+  color: #145334 !important;
+}
+
+.storybook-game .feedback.success .feedback-symbol {
+  background: #23965e !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.storybook-game .mission-panel>.feedback.error {
+  background: #fff3f3 !important;
+  border-color: #df7b7b !important;
+  color: #871d1d !important;
+}
+
+.storybook-game .feedback.error .feedback-symbol {
+  background: #cf3a3a !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.storybook-game .mission-panel.mode-field>.mission-actions {
+  margin: 2px 0 0 !important;
+}
+
+.storybook-game .mission-panel.mode-field>.aside-footer {
+  display: none !important;
+}
+
+.storybook-game .mission-panel.mode-field[data-initial-feedback="true"]>.feedback {
+  display: none !important;
+}
+
+.storybook-game .pause-card {
+  border: 2.5px solid #3c4b52 !important;
+  border-radius: 26px !important;
+  background: #fffefb !important;
+  box-shadow:
+    inset 0 0 0 2.5px #ffffff,
+    inset 0 0 0 6.5px #95d3ef,
+    6px 8px 0 rgba(59, 75, 82, 0.28) !important;
+  color: #214a66 !important;
+}
+
+.storybook-game .pause-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.storybook-game .pause-change-case {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2.5px solid #93bee2;
+  background: linear-gradient(180deg, #ffffff 0%, #e4f2fc 100%);
+  color: #1f4f78;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #8fb7d8;
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.storybook-game .pause-change-case:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #d4ebfb 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #8fb7d8;
+}
+
+/* Compact button width inside desktop bedside action bar */
+@media (max-width: 760px) {
+  .storybook-game .mission-panel .full-primary {
+    padding: 8px 16px !important;
+  }
+}
+
+/* 4. Glossy Double-Beveled Game Frames & Hospital Clipboard Chrome */
+.storybook-game .mission-panel:not(.mode-field):not(.mode-result) {
+  border: 3px solid #ffffff !important;
+  outline: 2.5px solid #6fa6c4;
+  border-radius: 26px !important;
+  background: linear-gradient(180deg, #fffef9 0%, #eff8fd 100%) !important;
+  box-shadow: 0 8px 0 rgba(78, 128, 156, 0.24), 0 18px 34px rgba(27, 58, 82, 0.22) !important;
+}
+
+.storybook-game .stage-option.selected {
+  background: var(--skin-card-sky) center/100% 100% no-repeat !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  color: #123e5a !important;
+  font-weight: 800;
+  filter: drop-shadow(0 3px 6px rgba(42, 92, 126, 0.16));
+}
+
+.storybook-game .surface-bedside-clipboard {
+  border: 2.5px solid #598fd8 !important;
+  border-top-width: 10px !important;
+  border-radius: 20px !important;
+  background: #fffef9 !important;
+  box-shadow: 0 4px 14px rgba(48, 89, 134, 0.14) !important;
+}
+
+.storybook-game .surface-bedside-clipboard .surface-hardware {
+  background: linear-gradient(180deg, #ebf4fd, #dcebfb) !important;
+  border-radius: 12px;
+  padding: 8px 12px !important;
+  margin-bottom: 6px;
+  border-bottom: 1.5px solid #bcd4ee !important;
+}
+
+.storybook-game .surface-content .matching-board>*,
+.storybook-game .surface-content .answer-options,
+.storybook-game .surface-content .answer-slots,
+.storybook-game .surface-content .answer-slot {
+  min-width: 0;
+}
+
+.storybook-game .surface-content .answer-options {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 8px !important;
+  padding: 2px 3px 4px;
+  align-content: start;
+}
+
+.storybook-game .surface-content .answer-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 54px !important;
+  padding: 9px 13px !important;
+  gap: 11px !important;
+  align-items: center !important;
+  overflow: hidden;
+  border: 2px solid #ffffff !important;
+  outline: 1.5px solid #96c3db;
+  border-left: 5px solid #4d9ac4 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #ecf7fd 100%) !important;
+  box-shadow: 0 3px 0 #9ac2d8 !important;
+}
+
+.storybook-game .surface-content .answer-card:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff 0%, #d8f0fc 100%) !important;
+  outline-color: #3d8bb5;
+  transform: translateY(-2px);
+}
+
+.storybook-game .surface-content .answer-card.assigned {
+  background: linear-gradient(180deg, #f3fbff 0%, #cceafd 100%) !important;
+  outline: 2px solid #2e7da8;
+  border-left-color: #2e7da8 !important;
+  box-shadow: 0 3px 0 #79acc9 !important;
+}
+
+.storybook-game .answer-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.storybook-game .surface-content .answer-card-copy b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 14px !important;
+  font-weight: 800;
+  line-height: 1.35 !important;
+  color: #1d4662;
+  overflow-wrap: break-word;
+}
+
+.storybook-game .surface-content .answer-card-copy small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 11.5px !important;
+  line-height: 1.32 !important;
+  color: #547589;
+  overflow-wrap: break-word;
+}
+
+.storybook-game .surface-content .answer-card .drag-grip {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  flex: 0 0 24px;
+  margin-left: auto;
+  border-radius: 8px;
+  background: #e5f3fb;
+  border: 1px solid #c3dfee;
+  color: #48809f;
+  font-size: 14px;
+}
+
+.storybook-game .surface-content .answer-slot {
+  border: 2px dashed #82b8d6 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(180deg, #f8fcff 0%, #ebf6fc 100%) !important;
+  box-shadow: inset 0 2px 5px rgba(56, 102, 130, 0.06) !important;
+  padding: 10px 14px !important;
+}
+
+.storybook-game .surface-content .answer-slot.filled {
+  border-style: solid !important;
+  border-color: #3c86b0 !important;
+  background: linear-gradient(180deg, #ffffff 0%, #dcf0fb 100%) !important;
+  box-shadow: 0 3px 0 #82b5d1 !important;
+}
+
+.storybook-game .surface-content .answer-slot.locked {
+  border-color: #5ca982 !important;
+  background: linear-gradient(180deg, #f3fcf7 0%, #dff4e8 100%) !important;
+  padding-right: 40px !important;
+}
+
+.storybook-game .surface-content .answer-slot>span,
+.storybook-game .surface-content .answer-slot>b {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) {
+    top: auto !important;
+    bottom: 16px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(980px, calc(100% - 32px)) !important;
+    height: min(61vh, 490px) !important;
+    max-height: calc(100dvh - 110px) !important;
+  }
+
+  .storybook-game .surface-content .matching-board {
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr) !important;
+    gap: 8px 16px !important;
+  }
+}
+
+@media (min-width: 1120px) {
+  .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) {
+    top: 102px !important;
+    bottom: 18px !important;
+    left: auto !important;
+    right: 20px !important;
+    transform: none !important;
+    width: min(760px, 58vw) !important;
+    height: auto !important;
+    max-height: calc(100dvh - 120px) !important;
+  }
+
+  .storybook-game .surface-content .matching-board {
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr) !important;
+    gap: 10px 16px !important;
+  }
+
+  .storybook-game .surface-content .answer-card small {
+    display: -webkit-box !important;
+  }
+
+  .storybook-game .surface-content .matching-board.has-multi-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-areas:
+      "heading heading"
+      "slots slots"
+      "options options"
+      "help help" !important;
+    gap: 6px 10px !important;
+  }
+
+  .storybook-game .matching-board.has-multi-slots .answer-slots {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px 8px !important;
+  }
+
+  .storybook-game .matching-board.has-multi-slots .answer-options {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px 8px !important;
+    padding: 0 !important;
+  }
+
+  .storybook-game .matching-board.has-multi-slots .answer-slot {
+    min-height: 44px !important;
+    padding: 5px 9px !important;
+    gap: 2px !important;
+  }
+
+  .storybook-game .matching-board.has-multi-slots .answer-card {
+    min-height: 44px !important;
+    padding: 5px 9px !important;
+    gap: 8px !important;
+  }
+
+  .storybook-game .matching-board.has-multi-slots .answer-prop-badge {
+    width: 28px !important;
+    height: 28px !important;
+    flex-basis: 28px !important;
+  }
+
+  .storybook-game .matching-board.has-multi-slots .answer-prop-badge img {
+    width: 19px !important;
+    height: 19px !important;
+  }
+
+  .storybook-game .matching-board.has-multi-slots .answer-card-copy b {
+    font-size: 14px !important;
+    line-height: 1.24 !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .storybook-game .matching-board.has-multi-slots .answer-card-copy small {
+    display: none !important;
+  }
+}
+
+@media (min-width: 761px) and (max-height: 800px) {
+  .storybook-game .surface-content .answer-options {
+    gap: 6px !important;
+  }
+
+  .storybook-game .surface-content .answer-card {
+    min-height: 45px !important;
+    padding: 7px 12px !important;
+  }
+
+  .storybook-game .answer-prop-badge {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .storybook-game .answer-prop-badge img {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) {
+    top: clamp(220px, 27dvh, 256px) !important;
+    padding: 8px 9px !important;
+    gap: 5px !important;
+  }
+
+  .storybook-game .in-room-decision-surface {
+    padding: 8px 10px !important;
+  }
+
+  .storybook-game .surface-content .answer-options {
+    gap: 5px !important;
+  }
+
+  .storybook-game .surface-content .answer-card {
+    min-height: 44px !important;
+    padding: 5px 10px !important;
+    gap: 8px !important;
+  }
+
+  .storybook-game .mission-panel .answer-prop-badge {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+    border-radius: 9px;
+  }
+
+  .storybook-game .mission-panel .answer-prop-badge img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .storybook-game .surface-content .answer-card-copy b {
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+    -webkit-line-clamp: 2;
+  }
+
+  .storybook-game .surface-content .answer-card-copy small {
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+    -webkit-line-clamp: 1;
+  }
+
+  .storybook-game .surface-content .answer-slot {
+    min-height: 58px !important;
+    padding: 6px 32px 6px 8px !important;
+  }
+
+  .storybook-game .surface-content .answer-slot>span {
+    font-size: 10.5px !important;
+    line-height: 1.2;
+  }
+}
+
+.storybook-game .answer-prop-badge {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1.5px solid #cde4f2;
+  background: #f5fbff;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+.storybook-game .answer-prop-badge img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.storybook-game .activity-surface-icon.has-art {
+  width: 42px;
+  height: 42px;
+  padding: 4px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #ffffff, #e2f3fc);
+  border: 1.5px solid #97c4dc;
+  display: grid;
+  place-items: center;
+}
+
+.storybook-game .activity-surface-icon.has-art img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+/* 5. Hero VN Nurse Portrait (CASE_INTRO & CASE_SUMMARY) + Certificate Frame Result Card */
+.storybook-game .vn-coach--hero {
+  padding: 8px 12px;
+  border: 2px solid #ffffff;
+  outline: 1.5px solid #8ec2dc;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f1faff 0%, #fff7fc 100%);
+  box-shadow: 0 4px 0 rgba(95, 148, 178, 0.18);
+}
+
+.storybook-game .vn-coach--hero .vn-coach-avatar {
+  width: 70px;
+  height: 64px;
+  flex: 0 0 70px;
+  border-radius: 15px;
+  border: 2px solid #ffffff;
+  outline: 1.5px solid #7db8d6;
+  background: linear-gradient(180deg, #dbf0fc 0%, #ffe9f4 100%);
+}
+
+.storybook-game .vn-coach--hero .vn-coach-nurse-frame {
+  width: 88px;
+  height: 98px;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.storybook-game .mission-panel.mode-result {
+  border: 2.5px solid #3c4b52 !important;
+  outline: 0;
+  border-radius: 26px !important;
+  padding: 22px 26px !important;
+  background-color: #fffef9 !important;
+  background-image: linear-gradient(rgba(255, 254, 249, 0.92), rgba(246, 251, 255, 0.94)), var(--skin-cert-frame) !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  box-shadow:
+    inset 0 0 0 3px #ffffff,
+    inset 0 0 0 7px #95d3ef,
+    0 10px 0 rgba(59, 75, 82, 0.22),
+    0 22px 44px rgba(27, 58, 82, 0.24) !important;
+}
+
+.storybook-game .mode-result .result-rank-pill {
+  background: var(--skin-gold-banner) center/100% 100% no-repeat !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 18px !important;
+  filter: drop-shadow(0 3px 6px rgba(138, 102, 34, 0.22));
+}
+
+/* 6. Clinical Chart Binder, I/O Token Icons & Mobile ECG 3x2 Tray */
+.storybook-game .chart-modal {
+  width: min(820px, calc(100vw - 24px)) !important;
+  background: #fffefb !important;
+  border: 2.5px solid #3c4b52 !important;
+  border-radius: 26px !important;
+  box-shadow:
+    inset 0 0 0 3px #ffffff,
+    inset 0 0 0 7px #95d3ef,
+    0 18px 46px rgba(18, 42, 60, 0.34) !important;
+  color: #2c4c60 !important;
+  padding: 16px 20px 18px !important;
+}
+
+.storybook-game .chart-intro-strip {
+  padding: 6px 12px;
+  margin-top: 6px;
+}
+
+.storybook-game .chart-header-prop {
+  width: 36px;
+  height: 36px;
+}
+
+.storybook-game .chart-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ebf6fd, #d8eefb);
+  border: 1.5px solid #96c5de;
+  color: #21597a !important;
+}
+
+.storybook-game .chart-discovery-pill {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #90c1dc;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #2c5b75;
+}
+
+.storybook-game .chart-binder-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+  margin-top: 8px;
+  align-items: start;
+}
+
+.storybook-game .chart-section {
+  border: 1.5px solid #c3dce9 !important;
+  border-radius: 14px;
+  padding: 8px 11px !important;
+  background: #f8fcff;
+}
+
+.storybook-game .chart-section.is-empty {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px;
+  padding: 6px 11px !important;
+}
+
+.storybook-game .chart-section.is-empty .unknown {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+}
+
+.storybook-game .chart-section.is-populated {
+  background: #ffffff;
+  border-color: #8cc2de !important;
+  box-shadow: 0 3px 0 rgba(124, 174, 200, 0.22);
+}
+
+.storybook-game .chart-section-head {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  color: #255d7d !important;
+}
+
+.storybook-game .chart-section-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #e1f2fc;
+  color: #25688f;
+}
+
+.storybook-game .chart-new-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ffdce8;
+  color: #9e2f56;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.storybook-game .chart-entry.is-latest {
+  border-color: #82c2e4 !important;
+  background: #f2faff !important;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .chart-binder-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.storybook-game .io-item-token {
+  gap: 6px;
+}
+
+.storybook-game .io-token-art {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+}
+
+.storybook-game .io-gauge-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.storybook-game .io-gauge-head img {
+  width: 22px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.storybook-game .io-gauge-head b {
+  font-size: 12px;
+  color: #295974;
+}
+
+.storybook-game .ecg-board-panel,
+.storybook-game .ecg-mobile-procedure {
+  border: 2.5px solid #3c4b52 !important;
+  box-shadow:
+    inset 0 0 0 3px #ffffff,
+    inset 0 0 0 8px #c4e6f7,
+    4px 6px 0 rgba(59, 75, 82, 0.24) !important;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .ecg-mobile-map {
+    width: 100% !important;
+    max-width: 248px !important;
+    margin: 0 auto !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+
+  .storybook-game .ecg-mobile-tray {
+    position: relative !important;
+    z-index: 3 !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    border-radius: 18px !important;
+    background: #eef8fd !important;
+    border: 2px solid #9dc9e0 !important;
+  }
+
+  .storybook-game .ecg-mobile-lead {
+    width: 100% !important;
+    min-height: 46px !important;
+    padding: 5px 4px !important;
+    border-radius: 14px !important;
+    border: 1.5px solid #8ea0ab !important;
+    background: linear-gradient(180deg, #fffdf7 0%, #f4eedb 100%) !important;
+    box-shadow: 0 3px 0 #82949e !important;
+  }
+}
+
+/* ============================================================================
+   5. Web-Native Rive-Adapted Props, Nurse Poses & Articulated Bed Rigs
+   ============================================================================ */
+
+/* 5a. Nurse 2 Contextual Poses & Floating Tool Pin */
+.storybook-game .nurse2-pose-consult .nurse2-svg {
+  transform: translateY(-2px) rotate(-0.8deg);
+  transition: transform 320ms ease;
+}
+
+.storybook-game .nurse2-pose-vitals .nurse2-breathe {
+  animation-duration: 2.8s;
+}
+
+.storybook-game .nurse2-pose-vitals .nurse2-forearm-l {
+  transform: rotate(-3.5deg) translateY(-4px);
+}
+
+.storybook-game .nurse2-pose-careplan .nurse2-arm-r {
+  animation-duration: 5.4s;
+}
+
+/* A quiet speech tag belongs to the nurse, not the clickable tool tray. */
+.storybook-game .nurse2-prop-badge {
+  position: absolute;
+  z-index: 8;
+  /* Follow the bottom-aligned 530 x 900 rig even when its width limits the fit. */
+  bottom: calc(min(100%, var(--nurse-stage-width) * 1.68) + 6px);
+  right: 4%;
+  width: clamp(70px, 6.1vw, 86px);
+  padding: 5px 3px 3px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  border: 2px solid #244d72;
+  border-radius: 18px 18px 18px 11px;
+  background: linear-gradient(#fff 0%, #f0faff 68%, #cce8fc);
+  box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #608caf, 0 6px 9px #21496b24;
+  color: #183f62;
+  font-size: clamp(13px, 1vw, 15px);
+  line-height: 1.4;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.storybook-game .nurse2-prop-badge::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: #d9edff;
+  border: solid #244d72;
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 3px;
+  transform: rotate(-45deg);
+}
+
+.storybook-game .nurse2-prop-badge .tool-art {
+  width: 82%;
+  height: clamp(40px, 3.55vw, 50px);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 1px #22496b24);
+}
+
+@media (max-width: 1080px), (max-height: 500px) {
+  .storybook-game .nurse2-prop-badge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .storybook-game main[data-game-paused="false"] .nurse2-prop-badge {
+    transform-origin: 25% bottom;
+    animation: nurse2-note-in 250ms ease-out;
+  }
+}
+
+@keyframes nurse2-note-in {
+  from { opacity: 0; transform: translateY(4px) scale(.88); }
+  65% { opacity: 1; transform: scale(1.04); }
+  to { transform: none; }
+}
+
+/* 5b. Embedded Clinic Prop Layout Containers */
+.storybook-game .clinic-prop-rig {
+  width: 100%;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.storybook-game .clinic-prop-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.storybook-game .io-lab-prop {
+  width: 34px;
+  height: 40px;
+  flex: 0 0 34px;
+}
+
+.storybook-game .medication-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 1.5px solid #9dc9e0;
+  background: linear-gradient(135deg, #f3faff 0%, #e7f4fc 100%);
+  box-shadow: inset 0 0 0 1.5px #ffffff;
+}
+
+.storybook-game .medication-head-row .activity-head {
+  display: flex !important;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.storybook-game .medication-head-row .activity-head span {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #2f6c8e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.storybook-game .medication-head-row .activity-head b {
+  font-size: 14px;
+  font-weight: 800;
+  color: #163f59;
+  line-height: 1.2;
+}
+
+.storybook-game .medication-procedure.has-syringe-activity {
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100%;
+}
+
+.storybook-game .syringe-minigame,
+.storybook-game .syringe-workbench {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.storybook-game .med-prop-spotlight {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid #9dc9e0;
+  box-shadow: 0 2px 5px rgba(34, 68, 92, 0.1);
+}
+
+.storybook-game .chart-intro-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.storybook-game .chart-header-prop {
+  width: 54px;
+  height: 58px;
+  flex: 0 0 54px;
+}
+
+.storybook-game .chart-edema-spotlight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #8fc5e3;
+  background: linear-gradient(135deg, #f3faff 0%, #e4f3fc 100%);
+  overflow: hidden;
+}
+
+.storybook-game .chart-edema-prop {
+  width: 74px;
+  height: 58px;
+  flex: 0 0 74px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.storybook-game .chart-edema-prop .clinic-prop-svg {
+  overflow: hidden;
+}
+
+.storybook-game .chart-edema-spotlight strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #1f5c7e;
+}
+
+.storybook-game .chart-edema-spotlight p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #2c4e62;
+}
+
+/* 5c. Animated Clinic Prop Motion Keyframes (clinic_pack) */
+.storybook-game .cp-edema-hand {
+  transform-origin: center center;
+  animation: cp-edema-press 3.4s ease-in-out infinite;
+}
+
+.storybook-game .cp-edema-skin-group {
+  transform-origin: 470px 334px;
+  animation: cp-edema-skin-dip 3.4s ease-in-out infinite;
+}
+
+.storybook-game .cp-edema-dent {
+  opacity: 0;
+  transform-origin: center center;
+  animation: cp-edema-dent-hold 3.4s ease-in-out infinite;
+}
+
+.storybook-game .cp-edema-blanch {
+  fill: rgba(255, 250, 244, 0.55);
+  opacity: 0;
+  animation: cp-edema-blanch-fade 3.4s ease-in-out infinite;
+}
+
+.storybook-game .cp-edema-ring {
+  fill: none;
+  stroke: #0284c7;
+  stroke-width: 4.5;
+  opacity: 0;
+  transform-origin: 469px 322px;
+  animation: cp-edema-ring-out 3.4s ease-out infinite;
+}
+
+.storybook-game .cp-edema-ring-2 {
+  animation-delay: 0.25s;
+}
+
+@keyframes cp-edema-press {
+
+  0%,
+  10% {
+    transform: translate(0px, -48px) rotate(-3deg);
+  }
+
+  32%,
+  56% {
+    transform: translate(-26px, 24px) rotate(1.5deg);
+  }
+
+  74%,
+  100% {
+    transform: translate(0px, -48px) rotate(-3deg);
+  }
+}
+
+@keyframes cp-edema-skin-dip {
+
+  0%,
+  24%,
+  76%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  36%,
+  54% {
+    transform: scaleY(0.95);
+  }
+}
+
+@keyframes cp-edema-dent-hold {
+
+  0%,
+  30% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  42%,
+  82% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+
+  94%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes cp-edema-blanch-fade {
+
+  0%,
+  30%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+
+  40%,
+  72% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes cp-edema-ring-out {
+
+  0%,
+  30% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  45% {
+    opacity: 0.72;
+  }
+
+  76%,
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+.storybook-game .cp-syringe-tilt {
+  transform-origin: 500px 440px;
+  animation: cp-syringe-hover 3.6s ease-in-out infinite;
+}
+
+.storybook-game .cp-syringe-plunger {
+  animation: cp-syringe-pump 3.6s ease-in-out infinite;
+}
+
+.storybook-game .cp-syringe-liquid {
+  transform-origin: 530px 485px;
+  animation: cp-syringe-fluid 3.6s ease-in-out infinite;
+}
+
+.storybook-game .cp-syr-bubble {
+  fill: rgba(255, 255, 255, 0.85);
+  animation: cp-bubble-rise 2.4s ease-in infinite;
+}
+
+.storybook-game .cp-syr-bub-2 {
+  animation-delay: 0.7s;
+}
+
+.storybook-game .cp-syr-bub-3 {
+  animation-delay: 1.4s;
+}
+
+.storybook-game .cp-syringe-drop {
+  animation: cp-drop-fall 3.6s ease-in infinite;
+}
+
+@keyframes cp-syringe-hover {
+
+  0%,
+  100% {
+    transform: rotate(-2deg) translateY(0px);
+  }
+
+  50% {
+    transform: rotate(2deg) translateY(-10px);
+  }
+}
+
+@keyframes cp-syringe-pump {
+
+  0%,
+  15% {
+    transform: translate(0px, 0px);
+  }
+
+  48% {
+    transform: translate(24px, -42px);
+  }
+
+  82%,
+  100% {
+    transform: translate(0px, 0px);
+  }
+}
+
+@keyframes cp-syringe-fluid {
+
+  0%,
+  15% {
+    transform: scaleY(1);
+  }
+
+  48% {
+    transform: scaleY(0.45);
+  }
+
+  82%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes cp-drop-fall {
+
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.5);
+  }
+
+  48% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+
+  66% {
+    opacity: 1;
+    transform: translateY(34px) scale(0.9);
+  }
+
+  74%,
+  100% {
+    opacity: 0;
+    transform: translateY(48px) scale(0.4);
+  }
+}
+
+@keyframes cp-bubble-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  40% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-48px);
+  }
+}
+
+.storybook-game .cp-lab-flask-pivot {
+  transform-origin: 515px 560px;
+  animation: cp-lab-sway 3.8s ease-in-out infinite;
+}
+
+.storybook-game .cp-lab-liquid-counter {
+  transform-origin: 515px 690px;
+  animation: cp-lab-counter 3.8s ease-in-out infinite;
+}
+
+.storybook-game .cp-lab-bubble {
+  fill: rgba(255, 255, 255, 0.78);
+  animation: cp-bubble-rise 2.2s ease-in infinite;
+}
+
+.storybook-game .cp-lab-bub-2 {
+  animation-delay: 0.6s;
+}
+
+.storybook-game .cp-lab-bub-3 {
+  animation-delay: 1.2s;
+}
+
+.storybook-game .cp-steam-dot {
+  fill: rgba(148, 197, 232, 0.62);
+  animation: cp-steam-drift 2.8s ease-out infinite;
+}
+
+.storybook-game .cp-steam-2 {
+  animation-delay: 0.8s;
+}
+
+.storybook-game .cp-steam-3 {
+  animation-delay: 1.5s;
+}
+
+@keyframes cp-lab-sway {
+
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes cp-lab-counter {
+
+  0%,
+  100% {
+    transform: rotate(5deg) translateX(6px);
+  }
+
+  50% {
+    transform: rotate(-5deg) translateX(-6px);
+  }
+}
+
+@keyframes cp-steam-drift {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.5);
+  }
+
+  35% {
+    opacity: 0.75;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-42px) scale(1.4);
+  }
+}
+
+.storybook-game .cp-stetho-chest {
+  transform-origin: 0px 0px;
+  animation: cp-stetho-lubdub 1.2s ease-out infinite;
+}
+
+.storybook-game .cp-stetho-heart {
+  transform-origin: 0px 0px;
+  animation: cp-stetho-lubdub 1.2s ease-out infinite;
+}
+
+.storybook-game .cp-sonar-ring {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 7;
+  transform-origin: 0px 0px;
+  animation: cp-sonar-expand 1.8s ease-out infinite;
+}
+
+.storybook-game .cp-sonar-2 {
+  animation-delay: 0.6s;
+}
+
+.storybook-game .cp-sonar-3 {
+  animation-delay: 1.2s;
+}
+
+.storybook-game .cp-stetho-ear-l,
+.storybook-game .cp-stetho-ear-r {
+  transform-origin: 240px 360px;
+  animation: cp-ear-sway 3.2s ease-in-out infinite;
+}
+
+.storybook-game .cp-ear-wave {
+  fill: none;
+  stroke: #0ea5e9;
+  stroke-width: 6;
+  animation: cp-ear-ping 1.2s ease-out infinite;
+}
+
+@keyframes cp-stetho-lubdub {
+
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+
+  12% {
+    transform: scale(1.13);
+  }
+
+  26% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes cp-sonar-expand {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.65);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+@keyframes cp-ear-sway {
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(-2.5deg);
+  }
+}
+
+@keyframes cp-ear-ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.storybook-game .cp-box-lid {
+  transform-origin: 185px 395px;
+  animation: cp-box-open 3.8s ease-in-out infinite;
+}
+
+.storybook-game .cp-box-supplies {
+  transform-origin: 500px 410px;
+  animation: cp-box-pop 3.8s ease-in-out infinite;
+}
+
+.storybook-game .cp-spark {
+  transform-origin: center;
+  animation: cp-sparkle-twinkle 1.9s ease-in-out infinite;
+}
+
+.storybook-game .cp-spark-2 {
+  animation-delay: 0.5s;
+}
+
+.storybook-game .cp-spark-3 {
+  animation-delay: 1s;
+}
+
+@keyframes cp-box-open {
+
+  0%,
+  18%,
+  85%,
+  100% {
+    transform: rotate(0deg) translateY(0px);
+  }
+
+  34%,
+  72% {
+    transform: rotate(-16deg) translateY(-14px);
+  }
+}
+
+@keyframes cp-box-pop {
+
+  0%,
+  20%,
+  82%,
+  100% {
+    opacity: 0;
+    transform: translateY(42px) scale(0.84);
+  }
+
+  36%,
+  70% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1);
+  }
+}
+
+@keyframes cp-sparkle-twinkle {
+
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.storybook-game .cp-chart-clip {
+  transform-origin: 508px 140px;
+  animation: cp-clip-snap 4s ease-in-out infinite;
+}
+
+.storybook-game .cp-chart-ecg {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: cp-ecg-draw 3.2s linear infinite;
+}
+
+.storybook-game .cp-chart-stamp {
+  animation: cp-stamp-pulse 4s ease-in-out infinite;
+}
+
+.storybook-game .cp-check {
+  animation: cp-check-blink 4s ease-in-out infinite;
+}
+
+.storybook-game .cp-check-2 {
+  animation-delay: 0.25s;
+}
+
+.storybook-game .cp-check-3 {
+  animation-delay: 0.5s;
+}
+
+@keyframes cp-clip-snap {
+
+  0%,
+  82%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  90% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes cp-ecg-draw {
+  0% {
+    stroke-dashoffset: 420;
+  }
+
+  65%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cp-stamp-pulse {
+
+  0%,
+  28% {
+    opacity: 0.35;
+    transform: scale(1.12);
+  }
+
+  40%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0.35;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes cp-check-blink {
+
+  0%,
+  20% {
+    opacity: 0.3;
+  }
+
+  35%,
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.3;
+  }
+}
+
+/* 5d. Articulated Patient Bed Elevation Simulator (patient_bed) */
+.storybook-game .surface-bed-strip {
+  margin: 2px 0 6px;
+}
+
+.storybook-game .patient-bed-rig {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 13px;
+  border: 1.5px solid #96c5de;
+  background: linear-gradient(180deg, #f5fbff 0%, #e7f4fc 100%);
+  box-shadow: inset 0 0 0 1.5px #ffffff;
+}
+
+.storybook-game .patient-bed-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.storybook-game .patient-bed-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.storybook-game .patient-bed-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #d7eefb;
+  color: #164f70;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.storybook-game .patient-bed-stage-head b {
+  color: #17435e;
+  font-size: 12px;
+}
+
+.storybook-game .patient-bed-svg {
+  width: 100%;
+  height: 76px;
+  display: block;
+  overflow: visible;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .patient-bed-rig {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 12px;
+  }
+
+  .storybook-game .patient-bed-meta {
+    flex: 1 1 auto;
+    gap: 6px;
+  }
+
+  .storybook-game .patient-bed-stage-head {
+    justify-content: flex-start;
+  }
+
+  .storybook-game .patient-bed-svg {
+    width: 152px;
+    height: 82px;
+    flex: 0 0 152px;
+  }
+}
+
+.storybook-game .pb-backrest-hinge,
+.storybook-game .pb-torso-pivot,
+.storybook-game .pb-head-counter {
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.storybook-game .pb-breath-layer {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: pb-patient-breathe 3.8s ease-in-out infinite;
+}
+
+.storybook-game .patient-bed-rig.breathing-labored .pb-breath-layer {
+  animation-duration: 2.1s;
+}
+
+.storybook-game .patient-bed-rig.breathing-severe .pb-breath-layer {
+  animation-duration: 1.3s;
+}
+
+@keyframes pb-patient-breathe {
+
+  0%,
+  100% {
+    transform: scaleY(1) translateY(0px);
+  }
+
+  50% {
+    transform: scaleY(1.018) translateY(-1.8px);
+  }
+}
+
+.storybook-game .patient-bed-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.storybook-game .patient-bed-controls button {
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1.5px solid #96bdd2;
+  background: #ffffff;
+  color: #214e68;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.storybook-game .workbench-prop-art {
+  width: 64px;
+  height: 34px;
+  display: block;
+  pointer-events: none;
+}
+
+.storybook-game .patient-bed-controls button:hover {
+  background: #eef8fe;
+  border-color: #468eb5;
+}
+
+.storybook-game .patient-bed-controls button.is-active {
+  background: #1b6b96;
+  border-color: #134d6d;
+  color: #ffffff;
+}
+
+/* 5e. Compact I/O Board Fluid Gauge & Controls */
+.storybook-game .activity-surface-io-board {
+  gap: 5px !important;
+  padding: 6px 10px !important;
+}
+
+.storybook-game .activity-surface-io-board .surface-hardware {
+  padding: 5px 10px !important;
+  margin-bottom: 0 !important;
+}
+
+.storybook-game .io-balance-board {
+  gap: 4px !important;
+  padding: 5px 8px !important;
+}
+
+.storybook-game .io-balance-board>.activity-notice {
+  padding: 2px 8px !important;
+  margin: 0 !important;
+  font-size: 11px !important;
+}
+
+.storybook-game .io-source-tray,
+.storybook-game .io-calculation-panel {
+  padding: 5px 8px !important;
+  gap: 3px !important;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .io-source-tray small {
+    display: none !important;
+  }
+}
+
+.storybook-game .io-item-token {
+  min-height: 46px !important;
+  padding: 3px 5px !important;
+  gap: 2px !important;
+}
+
+.storybook-game .io-token-art {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+.storybook-game .io-zones {
+  gap: 6px !important;
+}
+
+.storybook-game .io-zone {
+  min-height: 48px !important;
+  padding: 4px 8px !important;
+  gap: 2px !important;
+}
+
+.storybook-game .io-fluid-gauge {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 3px 9px !important;
+}
+
+.storybook-game .io-fluid-gauge .io-gauge-head {
+  margin-bottom: 0 !important;
+  padding-right: 4px;
+}
+
+.storybook-game .io-calculation-panel .activity-fields-grid {
+  gap: 6px !important;
+}
+
+.storybook-game .io-calculation-panel .activity-field {
+  margin-top: 0 !important;
+  gap: 1px !important;
+}
+
+.storybook-game .io-calculation-panel .activity-field>span {
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+}
+
+.storybook-game .io-calculation-panel .activity-field input {
+  min-height: 32px !important;
+  padding: 3px 8px !important;
+  font-size: 12.5px !important;
+}
+
+.storybook-game .io-calculation-panel .balance-options {
+  margin: 2px 0 0 !important;
+  gap: 6px !important;
+}
+
+.storybook-game .io-calculation-panel .balance-options button {
+  min-height: 44px !important;
+  padding: 3px 8px !important;
+}
+
+@media (max-width: 760px) {
+  .storybook-game .io-fluid-gauge {
+    grid-template-columns: 1fr !important;
+    gap: 5px !important;
+  }
+}
+
+/* 5f. Horizontal Syringe-Ampoule Workbench Visuals */
+.storybook-game .ampoule-svg-art {
+  width: 50px;
+  height: 76px;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(24, 58, 82, 0.14));
+}
+
+.storybook-game .syringe-tool-token {
+  min-width: 150px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px dashed #5c98ba;
+  background: linear-gradient(180deg, #ffffff 0%, #ebf6fd 100%);
+  box-shadow: 0 3px 0 #9cc4da;
+}
+
+.storybook-game .syringe-tool-token .supplied-syringe-token {
+  width: 96px !important;
+  height: 36px !important;
+}
+
+.storybook-game .syringe-minigame.is-placed .ampoule-drop-target {
+  background: #e6f6fe;
+  border: 1.5px solid #6cb5da;
+  border-radius: 12px;
+}
+
+.storybook-game .syringe-body-art.horizontal-syringe-svg {
+  left: -8px;
+  top: 10px;
+  width: calc(100% + 8px);
+  height: 92px;
+  overflow: visible;
+}
+
+/* 5g. Compact Medication Station, Completed Summary & Full Verification Fields */
+.storybook-game .medication-station-card {
+  gap: 6px !important;
+  padding: 9px 11px !important;
+}
+
+.storybook-game .medication-station-card.has-active-workbench .medication-head-row {
+  padding: 4px 10px !important;
+}
+
+.storybook-game .medication-station-card.has-active-workbench .med-prop-spotlight {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+
+.storybook-game .medication-station-card.has-active-workbench .activity-notice,
+.storybook-game .medication-station-card.is-complete .activity-notice {
+  padding: 3px 8px !important;
+  font-size: 11.5px !important;
+}
+
+.storybook-game .medication-station-card.has-active-workbench .medication-order-card summary,
+.storybook-game .medication-station-card.is-complete .medication-order-card summary {
+  padding: 4px 9px !important;
+  min-height: 30px !important;
+  font-size: 12px !important;
+}
+
+.storybook-game .medication-station-card.has-active-workbench .med-quest-rail {
+  padding: 1px 0 !important;
+  gap: 4px !important;
+}
+
+.storybook-game .medication-station-card.has-active-workbench .medication-overview {
+  min-height: 30px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+}
+
+.storybook-game .medication-procedure.has-syringe-activity .equipment-tray-label,
+.storybook-game .medication-procedure.has-syringe-activity .procedure-count {
+  display: none !important;
+}
+
+.storybook-game .syringe-minigame {
+  gap: 5px !important;
+  padding: 6px 9px !important;
+}
+
+.storybook-game .syringe-instrument {
+  height: 184px !important;
+}
+
+.storybook-game .syringe-volume-track {
+  top: 112px !important;
+  height: 64px !important;
+}
+
+.storybook-game .syringe-readout-row {
+  min-height: 28px !important;
+  gap: 6px !important;
+}
+
+.storybook-game .medication-station-card.is-complete .medication-head-row {
+  padding: 5px 10px !important;
+}
+
+.storybook-game .medication-station-card.is-complete .med-prop-spotlight {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+
+.storybook-game .medication-station-card.is-complete .med-quest-rail {
+  display: none !important;
+}
+
+.storybook-game .medication-procedure.is-steps-complete {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px 12px !important;
+  padding: 5px 10px !important;
+}
+
+.storybook-game .medication-procedure.is-steps-complete:has(.medication-step-list.expanded) {
+  grid-template-columns: 1fr !important;
+}
+
+.storybook-game .medication-procedure.is-steps-complete .medication-equipment-tray {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+}
+
+.storybook-game .medication-procedure.is-steps-complete .equipment-tray-label,
+.storybook-game .medication-procedure.is-steps-complete .procedure-count {
+  display: none !important;
+}
+
+.storybook-game .medication-procedure.is-steps-complete .equipment-ready {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  padding: 4px 10px !important;
+  min-height: 0 !important;
+  border-radius: 10px !important;
+  color: #1f5c3a !important;
+}
+
+.storybook-game .medication-procedure.is-steps-complete .equipment-ready svg,
+.storybook-game .medication-procedure.is-steps-complete .equipment-ready b,
+.storybook-game .medication-procedure.is-steps-complete .equipment-ready small {
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  color: #1f5c3a !important;
+}
+
+.storybook-game .medication-station-card .station-check-fields {
+  padding: 7px 10px !important;
+  gap: 5px !important;
+}
+
+.storybook-game .medication-station-card .station-check-fields .activity-fields-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px 8px !important;
+  align-items: end !important;
+}
+
+.storybook-game .medication-station-card .station-check-fields .activity-field {
+  gap: 2px !important;
+}
+
+.storybook-game .medication-station-card .station-check-fields .activity-field>span {
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+}
+
+.storybook-game .medication-station-card .station-check-fields .activity-field select,
+.storybook-game .medication-station-card .station-check-fields .activity-field input {
+  min-height: 34px !important;
+  padding: 4px 8px !important;
+  font-size: 12.5px !important;
+}
+
+.storybook-game .medication-station-card .station-check-fields .field-review-note {
+  padding: 3px 6px !important;
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+}
+
+/* 5h. Live ECG Review Waveform Screen & Compact Fit */
+.storybook-game .ecg-review-console {
+  gap: 7px !important;
+  padding: 9px 11px !important;
+}
+
+.storybook-game .ecg-review-console .activity-head {
+  gap: 1px;
+}
+
+.storybook-game .ecg-review-console .activity-notice {
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+
+.storybook-game .ecg-review-console .ecg-console-bezel {
+  min-height: 28px;
+  padding: 3px 9px;
+}
+
+.storybook-game .ecg-review-console .ecg-console-bezel img {
+  width: 26px;
+  height: 26px;
+}
+
+.storybook-game .ecg-review-console .ecg-console-screen {
+  display: block;
+  min-height: 76px;
+  padding: 6px 10px;
+}
+
+.storybook-game .ecg-screen-telemetry {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.storybook-game .ecg-readout-col {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+}
+
+.storybook-game .ecg-trace-pane {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid #2b625c;
+  background: linear-gradient(180deg, #06141a 0%, #091d23 100%);
+  min-width: 0;
+}
+
+.storybook-game .ecg-trace-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #82cfb1;
+}
+
+.storybook-game .ecg-trace-head b {
+  color: #86f2ab;
+}
+
+.storybook-game .ecg-review-trace {
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.storybook-game .ecg-review-trace>div:first-child,
+.storybook-game .ecg-review-trace>div:nth-child(2) {
+  display: none !important;
+}
+
+.storybook-game .ecg-review-trace canvas {
+  display: block;
+  width: 100%;
+  height: 54px !important;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .ecg-review-console .ecg-review-record {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 8px 14px !important;
+    padding: 6px 10px !important;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record>b {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record .activity-fields-grid {
+    display: block !important;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field {
+    display: grid !important;
+    grid-template-columns: auto minmax(200px, 1fr) !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field>span {
+    font-size: 12.5px !important;
+    white-space: nowrap;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field select {
+    min-height: 38px !important;
+    padding: 5px 10px !important;
+  }
+}
+
+/* 5i. Compact Emergency Decision Order Strip & Cards */
+.storybook-game .surface-monitor-response .matching-board.has-order {
+  gap: 7px 14px !important;
+}
+
+@media (min-width: 761px) {
+  .storybook-game .surface-monitor-response .surface-hardware {
+    padding: 5px 10px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .storybook-game .surface-monitor-response .bed-head-control {
+    padding: 5px 10px !important;
+    gap: 5px 10px !important;
+  }
+
+  .storybook-game .surface-monitor-response .bed-head-preview {
+    width: 82px !important;
+    height: 44px !important;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(215px, 0.9fr);
+    gap: 5px 10px;
+    align-items: center;
+    padding: 6px 10px;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order>dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 4px 8px;
+    align-items: stretch;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order>dl>div {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid #d5e6f2;
+    background: #f3f9fd;
+    font-size: 12.5px;
+    line-height: 1.28;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order .activity-fields-grid {
+    margin: 0;
+    gap: 2px;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order .activity-field>span {
+    font-size: 12px;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order .activity-field select {
+    min-height: 32px;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+
+  .storybook-game .surface-monitor-response .answer-options {
+    gap: 5px !important;
+  }
+
+  .storybook-game .surface-monitor-response .answer-slots {
+    gap: 5px !important;
+  }
+
+  .storybook-game .surface-monitor-response .answer-slot {
+    min-height: 44px !important;
+    padding: 5px 10px !important;
+    gap: 2px 8px;
+  }
+
+  .storybook-game .surface-monitor-response .answer-slot:not(.filled) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .storybook-game .surface-monitor-response .answer-card {
+    min-height: 44px !important;
+    padding: 5px 11px !important;
+  }
+
+  .storybook-game .surface-monitor-response .answer-card-copy small {
+    display: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response) {
+    gap: 5px !important;
+    padding: 8px !important;
+  }
+
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response)>.mission-actions {
+    gap: 4px !important;
+    min-width: 0;
+  }
+
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response)>.mission-actions button {
+    padding: 5px 7px !important;
+    font-size: 11px !important;
+    gap: 3px !important;
+    white-space: nowrap;
+  }
+
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response)>.full-primary {
+    padding: 6px 10px !important;
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    max-width: 146px !important;
+    min-width: 0;
+  }
+
+  .storybook-game .in-room-activity-surface,
+  .storybook-game .in-room-decision-surface {
+    padding: 8px 9px !important;
+  }
+
+  .storybook-game .ecg-review-console {
+    padding: 7px 9px !important;
+    gap: 5px !important;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 4px !important;
+    padding: 6px 8px !important;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 3px !important;
+    min-width: 0;
+  }
+
+  .storybook-game .ecg-review-console .ecg-review-record .activity-field select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .storybook-game .medication-procedure.is-steps-complete {
+    grid-template-columns: 1fr;
+  }
+
+  .storybook-game .medication-station-card .station-check-fields .activity-fields-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .storybook-game .ecg-screen-telemetry {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .storybook-game .primary:enabled,
+  .storybook-game .mission-panel .primary:enabled,
+  .storybook-game .workbench-confirm:enabled,
+  .storybook-game .syringe-confirm:enabled,
+  .storybook-game .result-actions .result-posttest:enabled,
+  .storybook-game .mission-panel.mode-briefing .full-primary:enabled::after,
+  .storybook-game .result-actions .result-posttest:enabled::after,
+  .storybook-game .toolbar.supplied-toolbar .tool-pad,
+  .storybook-game .marker-halo-outer,
+  .storybook-game .drop-zone-ring,
+  .storybook-game .hud-condition-pill.is-unstable,
+  .storybook-game .nurse2-breathe,
+  .storybook-game .nurse2-forearm-l,
+  .storybook-game .nurse2-arm-r,
+  .storybook-game .nurse2-prop-badge,
+  .storybook-game .clinic-prop-rig *,
+  .storybook-game .patient-bed-rig *,
+  .storybook-game .monitor,
+  .storybook-game .monitor svg.monitor-wall-mount,
+  .storybook-game .monitor-extend-scrim,
+  .storybook-game .tool-drag-ghost,
+  .storybook-game .interaction-toast {
+    animation: none !important;
+    transition: none !important;
+  }
+}

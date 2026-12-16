@@ -1,156 +1,415 @@
-import React from 'react';
-import { Heart, Activity, AlertTriangle, ArrowRight, CheckCircle2, User, HeartPulse, Stethoscope, FileText, Sparkles } from 'lucide-react';
+import { reducedMotion } from '../../course/preferences';
+import {starsFor} from '../../game/systems/ScoreSystem';
+import { checkpointKey, type Results } from '../../types/courseProgress';
+import React, { useMemo, useState } from 'react';
+import {
+  Activity,
+  ArrowRight,
+  Award,
+  BellRing,
+  ClipboardList,
+  Clock,
+  HeartPulse,
+  Sparkles,
+  UserRound,
+} from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
-import { SpotlightCard } from '../ui/SpotlightCard';
-import { ShinyButton } from '../ui/ShinyButton';
-import { PulseBadge } from '../ui/PulseBadge';
+import { ASSETS } from '../../constants/assets';
+import { MALE_FACIAL_SVG_BODY, MALE_HAIR_SVG_BODY } from '../../game/patientMaleOverlays';
+import { AnimatedNurse } from '../ui/AnimatedNurse';
+import { useVnDialogue } from '../../hooks/useVnDialogue';
+import './scenario-select.css';
 
 interface Stage3ScenarioSelectProps {
-  onSelectScenario: (scenarioId: number) => void;
+  studentId?: string;
+  results?: Results;
+  onSelectScenario: (scenarioId: string) => void;
 }
 
-export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario }) => {
-  const handleSelect = (id: number) => {
-    clinicalAudio.playHeartBeep(880, 0.1);
+type CaseProgressStatus = 'none' | 'in_progress' | 'cleared';
+
+function readCaseProgress(checkpointCaseId: string, studentId?: string): CaseProgressStatus {
+  if (typeof window === 'undefined') return 'none';
+  try {
+    const raw = window.localStorage.getItem(checkpointKey(checkpointCaseId,studentId));
+    if (!raw) return 'none';
+    const data = JSON.parse(raw) as { score?: { completionTime?: unknown }; mission?: unknown };
+    if (data?.score && typeof data.score.completionTime === 'number') {
+      return 'cleared';
+    }
+    if (typeof data?.mission === 'string') {
+      return 'in_progress';
+    }
+    return 'none';
+  } catch {
+    return 'none';
+  }
+}
+
+const scenarios = [
+  {
+    id: 'case-01',
+    checkpointCaseId: 'cardiosim-vertical-slice',
+    number: 1,
+    cardVariant: 'blue' as const,
+    ctaVariant: 'blue' as const,
+    status: 'ภารกิจ 1',
+    vitalsChip: 'HR 108',
+    duration: '~5 นาที',
+    avatar: ASSETS.patients.patientCase02,
+    avatarMode: 'patient' as const,
+    title: 'หัวใจล้มเหลวกำเริบร่วมกับภาวะน้ำเกิน',
+    patient: 'หญิง 65 ปี · Chronic Heart Failure, Hypertension',
+    description:
+      'ผู้ป่วยเหนื่อยหอบ นอนราบไม่ได้ น้ำหนักเพิ่มและขาบวม ฝึกประเมินและดูแลเมื่ออาการเปลี่ยนแปลง',
+    skills: ['ตรวจร่างกาย', '12-Lead EKG', 'บริหารยา', 'บันทึก I/O'],
+    note: 'ฝึกประเมินภาวะน้ำเกินและติดตามการตอบสนอง',
+    nurseTip:
+      'เคสที่ 1 เหมาะกับการฝึกประเมินภาวะน้ำเกิน, ติดตั้ง 12-Lead EKG และคำนวณสมดุลสารน้ำ I/O ค่ะ!',
+  },
+  {
+    id: 'case-02',
+    checkpointCaseId: 'case-02-acute-decompensated-heart-failure',
+    number: 2,
+    cardVariant: 'pink' as const,
+    ctaVariant: 'pink' as const,
+    status: 'ภารกิจ 2',
+    vitalsChip: 'AF w/ RVR 144',
+    duration: '~7 นาที',
+    avatar: ASSETS.patients.patientCase02,
+    avatarMode: 'urgent' as const,
+    title: 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ',
+    patient: 'ชาย 68 ปี · Heart Failure, Hypertension',
+    description:
+      'ผู้ป่วยใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล ฝึกประเมินผู้ป่วยและช่วยชีวิตเมื่อคลำชีพจรไม่ได้',
+    skills: ['ประเมิน ABC', 'ความปลอดภัยของยา', 'สมดุล I/O', 'CPR & EKG'],
+    note: 'รอบฝึกบันทึกคำตอบและรับมือภาวะฉุกเฉิน',
+    nurseTip:
+      'เคสที่ 2 เป็นเคสเร่งด่วน AF with RVR! เตรียมฝึกประเมิน ABC, การบริหารยาฉุกเฉิน และช่วยฟื้นคืนชีพนะคะ ♡',
+  },
+];
+
+export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario, studentId, results }) => {
+  const [brief, openFile] = useState<(typeof scenarios)[number]>();
+  const launched = React.useRef(false);
+  const enter = React.useCallback((id:string) => {
+    if (launched.current) return;
+    launched.current = true;
     onSelectScenario(id);
-  };
+  }, [onSelectScenario]);
+  React.useEffect(() => {
+    if (!brief) return;
+    const timeout = window.setTimeout(() => enter(brief.id), 900);
+    return () => clearTimeout(timeout);
+  }, [brief, enter]);
+  const [focusedCase, setFocusedCase] = useState<'case-01' | 'case-02' | null>(null);
+  function previewCase(id: 'case-01' | 'case-02') {
+    // The mobile briefing sits above the cards. Keep it stable while a tap or keyboard focus targets a case.
+    if (!window.matchMedia('(max-width: 680px)').matches) setFocusedCase(id);
+  }
+
+  const progressMap = useMemo(
+    () => ({
+      'case-01': results?.['case-01'] ? 'cleared' : readCaseProgress(scenarios[0].checkpointCaseId, studentId),
+      'case-02': results?.['case-02'] ? 'cleared' : readCaseProgress(scenarios[1].checkpointCaseId, studentId),
+    }),
+    [studentId,results]
+  );
+
+  const vnDialogue = useMemo(() => {
+    if (focusedCase === 'case-01') return scenarios[0].nurseTip;
+    if (focusedCase === 'case-02') return scenarios[1].nurseTip;
+    return 'เลือกเล่นเคสไหนก็ได้ค่ะ จบหนึ่งเคสก็ไปทำแบบทดสอบหลังเรียนได้ อีกเคสเลือกฝึกเพิ่มได้ตามต้องการ';
+  }, [focusedCase]);
+
+  const { typedText, isTyping } = useVnDialogue(vnDialogue, {
+    active: true,
+    tone: focusedCase === 'case-02' ? 'happy' : 'normal',
+  });
 
   return (
-    <div className="max-w-5xl mx-auto p-4 py-8">
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold px-3.5 py-1 rounded-full uppercase tracking-wider mb-2">
-          <HeartPulse className="w-3.5 h-3.5 text-rose-500" />
-          <span>ขั้นตอนที่ 3 / เลือกสถานการณ์</span>
+    <section className="scenario-stage" aria-labelledby="scenario-heading">
+      <img
+        className="scenario-bg-art"
+        src={ASSETS.ui.loginBackdrop}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+      />
+      <div className="scenario-bg-veil" aria-hidden="true" />
+
+      <div className="scenario-ambient-layer" aria-hidden="true">
+        <svg className="scenario-ambient-ekg" viewBox="0 0 1200 110" fill="none">
+          <path
+            d="M0 64 H210 L232 64 L245 36 L260 88 L276 20 L294 94 L308 64 H790 L812 64 L824 44 L836 80 L848 26 L862 86 L876 64 H1200"
+            stroke="#5eb4e6"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray="6 6"
+          />
+        </svg>
+        <span className="scenario-sparkle scenario-sparkle--1">+</span>
+        <span className="scenario-sparkle scenario-sparkle--2">♥</span>
+        <span className="scenario-sparkle scenario-sparkle--3">✦</span>
+      </div>
+
+      {brief && <button autoFocus className="open-case" onClick={() => enter(brief.id)}>
+        <span><ClipboardList size={40} /> CASE 0{brief.number}
+          <strong>{brief.title}</strong>
+          <small>{brief.patient}</small>
+          <b>เปิดแฟ้มผู้ป่วย · แตะเพื่อข้าม</b>
+        </span>
+      </button>}
+      <div className="scenario-stage-grid" ref={node => { if (node) node.inert = !!brief; }}>
+        {/* Left Column: Consistent Nurse Host + VN Dialogue matching Login, Pre-Test & Learning Hub */}
+        <div className="scenario-host-col" aria-hidden="true">
+          <div className="scenario-mini-brand">
+            <img src={ASSETS.ui.cardioSimLogoHd} alt="" draggable={false} />
+          </div>
+
+          <div className="scenario-nurse-stage">
+            <AnimatedNurse
+              excited={focusedCase !== null}
+              speaking={isTyping}
+              flip
+            />
+          </div>
+
+          <div
+            className={`scenario-vn-bubble ${focusedCase === 'case-01' ? 'is-case1' : focusedCase === 'case-02' ? 'is-case2' : ''
+              }`}
+          >
+            <span className="scenario-vn-speaker">
+              <Sparkles size={11} />
+              <span>
+                {focusedCase === 'case-01'
+                  ? 'พี่พยาบาล · แนะนำ CASE 01'
+                  : focusedCase === 'case-02'
+                    ? 'พี่พยาบาล · แนะนำ CASE 02'
+                    : 'พี่พยาบาล · WARD 01'}
+              </span>
+            </span>
+
+            <p className="scenario-vn-text-wrap">
+              <span className="scenario-vn-ghost">{vnDialogue}</span>
+              <span className="scenario-vn-typed">
+                {typedText}
+                {isTyping && <span className="scenario-vn-cursor">|</span>}
+              </span>
+            </p>
+            {!isTyping && <span className="scenario-vn-caret">▼</span>}
+          </div>
         </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-2">
-          เลือกสถานการณ์จำลองทางคลินิก (Clinical Scenario)
-        </h2>
-        <p className="text-sm text-slate-500 mt-1 max-w-xl mx-auto">
-          เลือกเคสผู้ป่วยโรคหัวใจเพื่อฝึกการตัดสินใจทางคลินิกเสมือนจริงในฐานะพยาบาลประจำหอผู้ป่วยกึ่งวิกฤต ศูนย์หัวใจ
-        </p>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Case 1 SpotlightCard */}
-        <SpotlightCard
-          spotlightColor="rgba(244, 63, 94, 0.15)"
-          className="p-6 sm:p-7 shadow-lg flex flex-col justify-between border-rose-300 hover:border-rose-400 group transition-all"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <span className="bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-rose-500" />
-                สถานการณ์ที่ 1 (เคสหลัก)
+        {/* Right Column: Ward Briefing Header + 2 Bright Pastel Clipboard Cards */}
+        <div className="scenario-deck-col">
+          <header className="scenario-brief-card">
+            <div className="scenario-brief-title">
+              <span className="scenario-eyebrow">
+                <HeartPulse size={12} aria-hidden="true" />
+                <span>ขั้นตอนที่ 4 · เลือกเคสผู้ป่วย</span>
               </span>
-              <PulseBadge status="stable" text="พร้อมเข้าสู่เคส" />
+              <h1 id="scenario-heading">เลือกเคสผู้ป่วย</h1>
+              <p>เล่นให้จบหนึ่งเคสเพื่อเรียนต่อ อีกเคสเป็นแบบฝึกเสริม</p>
             </div>
-
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-500 flex items-center justify-center text-white shadow-md shadow-rose-200 shrink-0 group-hover:scale-105 transition-transform">
-                <User className="w-8 h-8" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-slate-800 group-hover:text-rose-600 transition-colors">
-                  ภาวะหัวใจล้มเหลวจากความดันโลหิตสูงวิกฤต
-                </h3>
-                <p className="text-xs text-slate-500 font-mono mt-0.5">
-                  หญิงไทย 39 ปี | HT, DM, Dyslipidemia
-                </p>
-              </div>
+            <div className="case-trail" aria-label="แผนที่ภารกิจ">
+              {(['case-01','case-02'] as const).map((id,i)=><span key={id} className={results?.[id]?'cleared':''}>{results?.[id]?'✓':i+1}</span>)}
+              <b>{Object.keys(results??{}).length}/2 เคส</b>
             </div>
+          </header>
 
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5 bg-slate-50/80 p-4 rounded-2xl border border-slate-100">
-              ผู้ป่วยมาด้วยอาการหายใจหอบเหนื่อยรุนแรง แน่นหน้าอก และใจสั่น ตรวจพบความดันโลหิตสูงวิกฤต (BP 168/98 mmHg) ชีพจรเร็ว 112 bpm ฟังปอดพบ Fine Crepitation ชายปอดทั้งสองข้าง
-            </p>
+          <nav className="case-jump" aria-label="ไปที่แฟ้มเคส">
+            {scenarios.map(({ id, number, cardVariant, duration }) => {
+              const progress = progressMap[id as keyof typeof progressMap];
+              const status = progress === 'cleared' ? 'จบแล้ว' : progress === 'in_progress' ? 'เล่นค้างไว้' : 'ยังไม่เริ่ม';
+              return (
+                <a key={id} className={`case-jump__link case-jump__link--${cardVariant}`} href={`#case-file-${id}`}>
+                  <ClipboardList className="case-jump__icon" size={19} aria-hidden="true" />
+                  <span>
+                    <strong>เคส {number}</strong>
+                    <small>{duration} · {status}</small>
+                  </span>
+                </a>
+              );
+            })}
+          </nav>
 
-            <div className="space-y-2 text-xs text-slate-600 mb-6">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-rose-500 shrink-0" />
-                <span>ฝึกการฟังเสียงปอด Crepitation & ตรวจ Pitting Edema</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-rose-500 shrink-0" />
-                <span>การจัดลำดับการพยาบาล & บริหารยา Furosemide</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-rose-500 shrink-0" />
-                <span>การรับมือภาวะฉุกเฉิน EKG SVT และคำนวณชาร์ต I/O</span>
-              </div>
-            </div>
+          <div className="scenario-cards-grid">
+            {scenarios.map(scenario => {
+              const caseProgress = progressMap[scenario.id as 'case-01' | 'case-02'];
+              const score=results?.[scenario.id as keyof Results]?.demoScore;
+              return (
+                <article
+                  key={scenario.id}
+                  id={`case-file-${scenario.id}`}
+                  tabIndex={-1}
+                  aria-labelledby={`case-title-${scenario.id}`}
+                  data-highlight={focusedCase === scenario.id}
+                  className={`scenario-card scenario-card--${scenario.cardVariant}`}
+                  onMouseEnter={() => previewCase(scenario.id as 'case-01' | 'case-02')}
+                  onMouseLeave={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
+                  onFocus={() => previewCase(scenario.id as 'case-01' | 'case-02')}
+                  onBlur={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
+                >
+                  <div className="scenario-card-paper">
+                    <div className="scenario-card-top">
+                      <div className="scenario-top-badges">
+                        <span className="scenario-chip-id font-mono">CASE 0{scenario.number}</span>
+                        <span className="scenario-chip-status">{scenario.status}</span>
+                      </div>
+                      {caseProgress === 'cleared' && (
+                        <span className="scenario-progress-badge is-cleared font-mono">
+                          <Award size={11} aria-hidden="true" />
+                          <span>{score==null?'จบแล้ว':'★'.repeat(starsFor(score))+' '+score+'/100'}</span>
+                        </span>
+                      )}
+                      {caseProgress === 'in_progress' && (
+                        <span className="scenario-progress-badge is-in-progress">
+                          <Clock size={11} aria-hidden="true" />
+                          <span>เล่นค้างไว้</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="scenario-portrait-stage">
+                      <img
+                        className="scenario-room-bg"
+                        src={ASSETS.environments.patientRoom}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                      />
+
+                      {scenario.avatarMode === 'urgent' && (
+                        <div className="scenario-urgent-glow" aria-hidden="true" />
+                      )}
+
+                      <div
+                        className={`scenario-bed-composite ${
+                          scenario.avatarMode === 'urgent' ? 'is-urgent' : ''
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <img src={ASSETS.patients.patientCase02Bed} alt="" draggable={false} />
+                        <img src={ASSETS.patients.patientCase02Pillow} alt="" draggable={false} />
+                        {scenario.id === 'case-02' ? (
+                          <svg
+                            className={`scenario-bed-male-svg ${scenario.avatarMode === 'urgent' ? 'is-dyspnea' : ''}`}
+                            viewBox="382.5 177 1198.5 903"
+                            preserveAspectRatio="xMidYMid meet"
+                          >
+                            <image href={ASSETS.patientBed.pillow} x={612} y={246} width={360} height={262} />
+                            <image href={ASSETS.patientBed.neck} x={739} y={316} width={81} height={76} />
+                            <image href={ASSETS.patientBed.topwear} x={704} y={365} width={246} height={213} />
+                            <image href={ASSETS.patientBed.ears} x={726} y={306} width={31} height={45} />
+                            <image href={ASSETS.patientBed.face} x={708} y={222} width={141} height={159} />
+                            <image href={ASSETS.patientBed.eyewhiteR} x={772} y={304} width={28} height={13} />
+                            <image href={ASSETS.patientBed.eyewhiteL} x={818} y={297} width={21} height={14} />
+                            <image href={ASSETS.patientBed.iridesR} x={774} y={305} width={26} height={13} />
+                            <image href={ASSETS.patientBed.iridesL} x={817} y={297} width={22} height={16} />
+                            <image href={ASSETS.patientBed.eyelashR} x={762} y={295} width={41} height={24} />
+                            <image href={ASSETS.patientBed.eyelashL} x={820} y={293} width={22} height={12} />
+                            <image href={ASSETS.patientBed.nose} x={812} y={293} width={19} height={42} />
+                            <image href={ASSETS.patientBed.mouth} x={788} y={337} width={47} height={19} />
+                            <g transform="translate(776 326)" dangerouslySetInnerHTML={{ __html: MALE_FACIAL_SVG_BODY }} />
+                            <g transform="translate(776 326)" dangerouslySetInnerHTML={{ __html: MALE_HAIR_SVG_BODY }} />
+                            <image href={ASSETS.patientBed.blanket} x={724} y={494} width={726} height={433} />
+                            <image href={ASSETS.patientBed.handwear} x={705} y={371} width={297} height={249} />
+                          </svg>
+                        ) : (
+                          <img
+                            className={scenario.avatarMode === 'urgent' ? 'is-dyspnea' : ''}
+                            src={scenario.avatar}
+                            alt=""
+                            draggable={false}
+                          />
+                        )}
+                      </div>
+
+                      {scenario.avatarMode === 'urgent' && (
+                        <div className="scenario-bedside-monitor" aria-hidden="true">
+                          <img
+                            src={ASSETS.handover.bedsideMonitor}
+                            alt=""
+                            draggable={false}
+                          />
+                          {scenario.id === 'case-02' ? (
+                            <div className="scenario-monitor-nostrip">
+                              <img className="case-wave" src="/assets/bedside-media/af.jpg" alt="" />
+                              <i />
+                            </div>
+                          ) : (
+                            <svg
+                              className="scenario-monitor-ecg"
+                              viewBox="0 0 120 36"
+                              preserveAspectRatio="none"
+                            >
+                              <path
+                                className="scenario-monitor-ecg-base"
+                                d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
+                              />
+                              <path
+                                className="scenario-monitor-ecg-pulse"
+                                pathLength={100}
+                                d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
+                              />
+                            </svg>
+                          )}
+                        </div>
+                      )}
+
+                      <span className="scenario-vitals-pill font-mono" aria-hidden="true">
+                        <span className="scenario-vitals-dot" />
+                        {scenario.avatarMode === 'urgent' ? (
+                          <BellRing size={11} />
+                        ) : (
+                          <Activity size={11} />
+                        )}
+                        <span>{scenario.vitalsChip} · {scenario.duration}</span>
+                      </span>
+                    </div>
+
+                    <h2 id={`case-title-${scenario.id}`}>{scenario.title}</h2>
+
+                    <div className="scenario-patient-line">
+                      <UserRound size={14} aria-hidden="true" />
+                      <span>{scenario.patient}</span>
+                    </div>
+
+                    <p className="scenario-desc">{scenario.description}</p>
+
+                    <div className="scenario-skills-row" aria-label="ทักษะที่ฝึก">
+                      <ClipboardList size={15} aria-hidden="true" />
+                      <div className="scenario-skill-tags">
+                        {scenario.skills.map(skill => (
+                          <span key={skill}>{skill}</span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <small className="scenario-note">{scenario.note}</small>
+
+                    <button
+                      type="button"
+                      disabled={!!brief}
+                      className={`scenario-cta scenario-cta--${scenario.ctaVariant}`}
+                      onClick={() => {
+                        clinicalAudio.playHeartBeep(880, 0.1);
+                        if (caseProgress === 'in_progress' || reducedMotion()) enter(scenario.id);
+                        else openFile(scenario);
+                      }}
+                    >
+                      <span>{caseProgress === 'in_progress' ? 'เล่นต่อ' : caseProgress === 'cleared' ? 'เล่นซ้ำ' : 'เริ่มเล่น'}สถานการณ์ที่ {scenario.number}</span>
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
-
-          <ShinyButton
-            onClick={() => handleSelect(1)}
-            variant="primary"
-            size="lg"
-            icon={<ArrowRight className="w-4 h-4" />}
-            className="w-full"
-          >
-            เริ่มเล่นสถานการณ์ที่ 1
-          </ShinyButton>
-        </SpotlightCard>
-
-        {/* Case 2 SpotlightCard */}
-        <SpotlightCard
-          spotlightColor="rgba(147, 51, 234, 0.12)"
-          className="p-6 sm:p-7 shadow-md flex flex-col justify-between border-purple-200 hover:border-purple-300 group transition-all"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <span className="bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 text-purple-500" />
-                สถานการณ์ที่ 2 (ระดับขั้นสูง)
-              </span>
-              <span className="text-xs font-mono text-purple-600 font-medium bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-200">
-                เคสทางเลือก
-              </span>
-            </div>
-
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-purple-200 shrink-0 group-hover:scale-105 transition-transform">
-                <User className="w-8 h-8" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-slate-800 group-hover:text-purple-600 transition-colors">
-                  ภาวะวิกฤตน้ำท่วมปอดเฉียบพลันใน ADHF
-                </h3>
-                <p className="text-xs text-slate-500 font-mono mt-0.5">
-                  หญิงไทย 65 ปี | Chronic Heart Failure, HT, DM
-                </p>
-              </div>
-            </div>
-
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5 bg-slate-50/80 p-4 rounded-2xl border border-slate-100">
-              ผู้ป่วยโรคหัวใจล้มเหลวเรื้อรัง มีอาการเหนื่อยมากขึ้น เดินไม่กี่ก้าวก็เหนื่อย นอนราบไม่ได้ ต้องหนุนหมอน 3 ใบ มีภาวะคั่งน้ำในปอดเฉียบพลัน น้ำหนักเพิ่ม 3 กก. ใน 1 สัปดาห์
-            </p>
-
-            <div className="space-y-2 text-xs text-slate-600 mb-6">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-purple-600 shrink-0" />
-                <span>การประเมิน Paroxysmal Nocturnal Dyspnea (PND)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-purple-600 shrink-0" />
-                <span>การแปลผล ABG, BNP 2,650 pg/mL และ LVEF 30%</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-purple-600 shrink-0" />
-                <span>การดูแลผู้ป่วยเสมหะชมพูเป็นฟอง (Pink Frothy Sputum)</span>
-              </div>
-            </div>
-          </div>
-
-          <ShinyButton
-            onClick={() => handleSelect(2)}
-            variant="secondary"
-            size="lg"
-            icon={<ArrowRight className="w-4 h-4" />}
-            className="w-full"
-          >
-            เลือกเล่นเคสที่ 2 (เข้าสู่เนื้อหาจำลอง)
-          </ShinyButton>
-        </SpotlightCard>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };

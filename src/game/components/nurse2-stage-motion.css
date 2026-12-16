@@ -1,0 +1,105 @@
+/* Patient-room nurse only; mission and reward portraits keep their existing motion. */
+.storybook-game .nurse2-stage-host .nurse2-svg {
+  animation: nurse-room-arrival .46s cubic-bezier(.22,.75,.32,1) both;
+}
+.storybook-game .nurse2-stage-host .nurse2-breathe {
+  animation: nurse-room-breath 5.9s ease-in-out -1.15s infinite;
+  transform-origin: center bottom;
+}
+.storybook-game .nurse2-stage-host .nurse2-arm-r {
+  animation: nurse-room-shoulder 5.9s ease-in-out -.82s infinite;
+}
+.storybook-game .nurse2-stage-host .nurse2-forearm-l {
+  animation: nurse-room-clipboard 5.9s ease-in-out -.6s infinite;
+}
+.storybook-game .nurse2-stage-host .is-speaking .nurse-cue {
+  transform-origin: 0 45px;
+  animation: nurse-room-speak .68s ease-in-out both;
+}
+/* In the room, 3 SVG units are about one screen pixel. Keep the feet
+   anchored, let the head turn towards the bed, then glance at the chart.
+   This layer stays mounted while each short speaking gesture restarts. */
+.storybook-game .nurse2-stage-host.is-room .nurse2-breathe {
+  animation: nurse-room-weight 3.8s ease-in-out -.6s infinite;
+}
+.storybook-game .nurse2-stage-host.is-room .nurse2-head-idle {
+  transform-origin: 0 0;
+  animation: nurse-room-attention 7.6s ease-in-out infinite;
+}
+.storybook-game .nurse2-stage-host.is-room .nurse2-arm-r {
+  animation: nurse-room-resting-arm 3.8s ease-in-out -.4s infinite;
+}
+.storybook-game .nurse2-stage-host.is-room .nurse2-forearm-l {
+  animation: nurse-room-check-chart 7.6s ease-in-out infinite;
+}
+.storybook-game .nurse2-stage-host.is-room .is-speaking .nurse-cue {
+  animation: nurse-room-respond .72s ease-in-out both;
+}
+@keyframes nurse-room-weight {
+  0%, 100% { transform: rotate(-.12deg) scale(1, 1); }
+  44% { transform: rotate(.18deg) scale(1.003, 1.009); }
+  78% { transform: rotate(-.03deg) scale(1.001, 1.002); }
+}
+@keyframes nurse-room-attention {
+  0%, 100% { transform: none; }
+  13% { transform: translate(-8px, 1px) rotate(-3.6deg); }
+  25% { transform: translate(-6px, 0) rotate(-2.75deg); }
+  40% { transform: translate(4px, -2px) rotate(1.75deg); }
+  54% { transform: translate(1px, 0) rotate(.6deg); }
+  63% { transform: translate(-6px, 9px) rotate(-3.8deg); }
+  71% { transform: translate(-5px, 8px) rotate(-3.3deg); }
+  84% { transform: translate(1px, -1px) rotate(.7deg); }
+}
+@keyframes nurse-room-resting-arm {
+  0%, 100% { transform: rotate(.44deg); }
+  45% { transform: rotate(-.95deg); }
+}
+@keyframes nurse-room-check-chart {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(2.7deg); }
+  41% { transform: rotate(-.7deg); }
+  54% { transform: rotate(0deg); }
+  61% { transform: rotate(8.9deg); }
+  70% { transform: rotate(7.85deg); }
+  83% { transform: rotate(-.45deg); }
+}
+@keyframes nurse-room-respond {
+  0%, 100% { transform: none; }
+  36% { transform: translateY(6px) rotate(-2deg); }
+  70% { transform: translateY(-1px) rotate(.5deg); }
+}
+@keyframes nurse-room-arrival {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nurse-room-breath {
+  0%, 100% { transform: scale(1,1); }
+  48% { transform: scale(1.002,1.004); }
+  66% { transform: scale(1.001,1.002); }
+}
+@keyframes nurse-room-shoulder {
+  0%, 100% { transform: rotate(0deg); }
+  48% { transform: rotate(.44deg); }
+}
+@keyframes nurse-room-clipboard {
+  0%, 100% { transform: rotate(0deg); }
+  48% { transform: rotate(-.57deg); }
+}
+@keyframes nurse-room-speak {
+  0%, 100% { transform: none; }
+  36% { transform: translateY(1.5px) rotate(-.55deg); }
+  66% { transform: translateY(.4px) rotate(.15deg); }
+}
+.storybook-game .nurse2-stage-host .nurse2-rig[data-still="true"] * {
+  animation-play-state: paused !important;
+}
+.course-reduced .storybook-game .nurse2-stage-host .nurse2-rig * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .storybook-game .nurse2-stage-host .nurse2-rig * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

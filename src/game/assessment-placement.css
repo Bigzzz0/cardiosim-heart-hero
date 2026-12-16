@@ -1,0 +1,61 @@
+/* Placement cues share the tray's ink and glass without changing their hit targets. */
+.storybook-game .hotspot-control-layer[data-tool] .valid-marker .drop-zone-ring {
+  border: 2px solid #365a88;
+  background: radial-gradient(circle, #e4f8ff30 28%, #8ad7f859 77%) !important;
+  box-shadow: 0 0 0 2px #f5fcff, 0 0 0 5px #76c8ee8c, 0 0 16px 4px #5ac4f76b !important;
+}
+.storybook-game .hotspot-control-layer[data-tool] .valid-marker .drop-zone-ring::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed #477eaf;
+  border-radius: inherit;
+}
+.storybook-game .syringe-minigame .ampoule-drop-target {
+  position: relative;
+  isolation: isolate;
+  outline-color: transparent;
+  border-color: #8bb8d9;
+  background: #f3faff;
+}
+.storybook-game .syringe-minigame .ampoule-drop-target::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: 45%;
+  left: 50%;
+  width: min(53px, 86%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid #365a88;
+  background: radial-gradient(circle at 36% 28%, #f6fcff, #bfe9fb);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #a9d9f38c;
+}
+.storybook-game .syringe-minigame .ampoule-drop-target::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: 45%;
+  left: 50%;
+  width: min(44px, 70%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px dashed #518bb5;
+  border-radius: 50%;
+}
+.storybook-game .syringe-minigame .ampoule-drop-target:hover::before,
+.storybook-game .syringe-minigame .ampoule-drop-target:focus-visible::before {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #79c6eea6, 0 0 14px 4px #72c9f680;
+}
+.storybook-game .syringe-minigame .ampoule-drop-target:focus-visible {
+  outline: 2px solid #254a75;
+  outline-offset: 2px;
+}
+.storybook-game .syringe-minigame .ampoule-drop-target.contacted {
+  border-color: #719bc3;
+  background: #edf4ff;
+  box-shadow: inset 0 0 0 2px #dce8fe;
+}

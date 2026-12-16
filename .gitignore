@@ -23,5 +23,20 @@ dist-ssr
 *.sln
 *.sw?
 
-# graft's local graph cache — regenerable, not committed (run `graft build`).
+# trail / graft local graph cache — regenerable, not committed
 /graft/
+/.trail/cache/
+
+# Local QA captures and rendered source-document previews
+/screenshots/
+/tmp/
+/.playwright-mcp/
+
+# Personal local work plan (not committed)
+/PERSONAL_WORK_PLAN.md
+
+# Supplied source packs stay local; ship only the assets embedded in this game.
+/DEMO_Cozy_UI_Pack_doboui/
+/FREE Healthcare Character/
+/\[AR\] Hospital Assets - FREE/
+__pycache__/

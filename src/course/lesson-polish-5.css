@@ -1,0 +1,170 @@
+/* Lesson 5: a labelled specimen viewer. Reuse the two original photographs. */
+[data-polished-lesson='5'] .hub-summary-card {
+  border: 1px solid #ebcd94;
+  border-inline-start: 5px solid #e7a338;
+  background: linear-gradient(110deg, #fff5da, #fffdf7);
+  padding: 12px 14px;
+}
+[data-polished-lesson='5'] .hub-summary-card h4 {
+  color: #804805;
+  margin-bottom: 4px;
+}
+[data-polished-lesson='5'] .lesson-art {
+  --tray-padding: clamp(10px, 1.5vw, 16px);
+  background: #f1f6fb;
+  border: 2px solid #234a68;
+  box-shadow: 0 4px #b5ccdc;
+  border-radius: 18px;
+  padding: 0;
+  gap: 0;
+}
+[data-polished-lesson='5'] .lesson-media-header {
+  border-radius: 15px 15px 0 0;
+  padding: 10px var(--tray-padding);
+  background: linear-gradient(110deg, #173a56, #265b7c);
+}
+[data-polished-lesson='5'] .lesson-media-book {
+  background: linear-gradient(#ffedb4, #ffcf6d);
+  color: #193b57;
+  width: 38px;
+  height: 38px;
+  border-color: #fff0ba;
+  box-shadow: 0 2px #ae7127;
+}
+[data-polished-lesson='5'] .lesson-media-header h4 {
+  margin: 0;
+  color: white;
+}
+[data-polished-lesson='5'] .lesson-media-header p {
+  color: #d9f1ff;
+}
+[data-polished-lesson='5'] .lesson-media-content {
+  padding: var(--tray-padding);
+  gap: var(--tray-padding);
+}
+[data-polished-lesson='5'] .lesson-media-stage {
+  background: #fff;
+  padding: 6px;
+  border: 1px solid #b2c9da;
+  box-shadow: 0 2px 0 #d6e4ed;
+  position: relative;
+}
+[data-polished-lesson='5'] .lesson-media-stage::before,
+[data-polished-lesson='5'] .lesson-media-stage::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 8px auto auto 8px;
+  width: 16px;
+  height: 16px;
+  border: solid #cf8b24;
+  border-width: 3px 0 0 3px;
+  border-radius: 6px 0 0;
+}
+[data-polished-lesson='5'] .lesson-media-stage::after {
+  inset: auto 8px 8px auto;
+  transform: rotate(180deg);
+}
+[data-polished-lesson='5'] .lesson-media-stage img {
+  max-height: 266px;
+}
+[data-polished-lesson='5'] .lesson-media-controls {
+  padding: 0;
+  border: none;
+  background: none;
+  gap: 9px;
+}
+[data-polished-lesson='5'] .lesson-media-caption {
+  color: #193e58;
+  font-size: 15px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #a6c1d6;
+}
+[data-polished-lesson='5'] .lesson-media-caption span {
+  text-wrap: balance;
+}
+[data-polished-lesson='5'] .lesson-media-caption svg {
+  color: #89510f;
+}
+[data-polished-lesson='5'] .lesson-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+}
+[data-polished-lesson='5'] .lesson-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: #fff;
+  border: 2px solid #b3ccdf;
+  border-radius: 13px;
+  color: #25435c;
+  box-shadow: 0 2px #c8dbe9;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+[data-polished-lesson='5'] .lesson-tabs button::before {
+  content: '';
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: white center / contain no-repeat;
+  box-shadow: inset 0 0 0 1px #d6e4ee;
+  border-radius: 8px;
+}
+[data-polished-lesson='5'] .lesson-tabs button:first-child::before {
+  background-image: url('/assets/bedside-media/lasix.jpg');
+}
+[data-polished-lesson='5'] .lesson-tabs button:last-child::before {
+  background-image: url('/assets/bedside-media/amiodarone.jpg');
+}
+[data-polished-lesson='5'] .lesson-tabs button[aria-pressed='true'] {
+  color: #173a56;
+  border-color: #264c69;
+  background: linear-gradient(115deg,#ffedba,#ffdb88);
+  box-shadow: 0 3px #214664;
+}
+[data-polished-lesson='5'] .lesson-tabs button:hover {
+  border-color: #235477;
+}
+[data-polished-lesson='5'] .hub-skills-grid {
+  background: #fff;
+  border: 1px solid #bfd4e3;
+  border-radius: 15px;
+  gap: 0;
+}
+[data-polished-lesson='5'] .hub-skill-card {
+  margin-inline: 10px;
+  padding: 10px 0;
+  background: none;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+}
+[data-polished-lesson='5'] .hub-skill-card + .hub-skill-card {
+  border-block-start: 1px dashed #c7d9e6;
+}
+[data-polished-lesson='5'] .hub-skill-idx {
+  background: #fff2d1;
+  border-color: #efc777;
+  color: #7e4b0a;
+}
+@media (min-width: 1100px) {
+  [data-polished-lesson='5'] .lesson-tabs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  [data-polished-lesson='5'] .lesson-tabs button {
+    flex-direction: row;
+    text-align: start;
+    gap: 8px;
+    padding: 7px;
+  }
+}
+@media (max-width: 360px) {
+  [data-polished-lesson='5'] .lesson-tabs button {
+    font-size: 13px;
+    padding: 4px 2px;
+  }
+}

@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { BookOpenCheck, BookmarkCheck } from 'lucide-react';
+import { stageNames } from './stages';
+import type { Results } from '../types/courseProgress';
+import { average, cases, completedCaseKeys } from '../types/courseProgress';
+import { starsFor } from '../game/systems/ScoreSystem';
+
+export function StageReport({
+  results,
+  retry,
+  playOptional,
+}: {
+  results: Results;
+  retry?: (key: string, stage: number) => void;
+  playOptional?: (key: string) => void;
+}) {
+  const completed = completedCaseKeys(results);
+  const [active, choose] = useState(completed[0]);
+  const optional = completed.length === 1 ? cases.find(key => !completed.includes(key)) : undefined;
+  const score = completed.length === 2 ? average(results) : completed[0] ? results[completed[0]]?.demoScore ?? null : null;
+  return (
+    <div className="stage-report">
+      <h2><BookOpenCheck size={24} aria-hidden /> สมุดภารกิจ · {score ?? '—'} / 100</h2>
+      <p>{completed.length === 2 ? 'คะแนนเฉลี่ยจากสองเคส' : 'คะแนนจากเคสที่เล่นจบ'} · คะแนนรายด่านใช้ทบทวนจุดที่ควรฝึก</p>
+      <div className="journal-index" role="group" aria-label="เปิดสมุดรายเคส">
+        {cases.map((key, i) => {
+          const score = results[key]?.demoScore;
+          return <button type="button" key={key} aria-pressed={key === active} disabled={!results[key]} onClick={() => choose(key)}>
+            เคส {i+1} · {score ?? '—'}/100
+            {score != null && <span aria-label={starsFor(score)+' ดาว'}>{'★'.repeat(starsFor(score))}</span>}
+          </button>;
+        })}
+        {optional && playOptional && (
+          <button className="blue-course" type="button" onClick={() => playOptional(optional)}>
+            ลองเล่นเคส {cases.indexOf(optional) + 1} (ไม่บังคับ)
+          </button>
+        )}
+      </div>
+      {cases.map((key, i) => {
+        const result = results[key];
+        if (!result) return null;
+        return (
+          <section key={key} className="journal-page" hidden={active !== key} aria-label={'ด่านของเคส '+(i+1)}>
+            {result.stages?.map((s) => (
+              <div key={s.stage} className="stage-row" data-review={!!(s.mistakes || s.hints)}>
+                <div>
+                  <strong>
+                    {s.stage}. {stageNames[s.stage - 1]}
+                  </strong>
+                  <small>
+                    {s.mistakes || s.hints ? <>ตอบผิด {s.mistakes} · ใบ้ {s.hints}</> : <><BookmarkCheck size={15} aria-hidden/> ผ่านโดยไม่ใช้คำใบ้</>}
+                  </small>
+                </div>
+                <b>{s.score}%</b>
+                {retry && result.starts?.[s.stage - 1] && (
+                  <button
+                    className="blue-course"
+                    onClick={() => retry(key, s.stage)}
+                    aria-label={'เล่นแก้เคส ' + (i + 1) + ' ด่าน ' + s.stage}
+                  >
+                    เล่นแก้
+                  </button>
+                )}
+              </div>
+            )) ?? <p>รอบเดิมไม่มีคะแนนรายด่าน</p>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

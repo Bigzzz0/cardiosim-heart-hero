@@ -1,0 +1,775 @@
+import { electrodeArt } from './electrodeArt';
+import '../course/feedback';
+import {preferences,setPreference} from '../course/preferences';
+import '../course/motion.css';
+import {retryStart,replaceStage} from '../course/stages';
+import {backup,loadRound,saveRound,update,nextStep,runKey} from '../course/session';
+import {stageResults} from '../course/stages';
+import {storageOwner} from '../types/cardioGameBridge';
+import { skillMedals } from './rewards';
+import { hasCompletedCase, readResults, saveResults, type Results } from '../types/courseProgress';
+import { ASSETS } from '../constants/assets';
+import { EmergencyArt } from './components/EmergencyArt';
+import { AnimatedNurse2 } from './components/AnimatedNurse2';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createRoot } from 'react-dom/client';
+import Phaser from 'phaser';
+import { ArrowLeft, Bug, Check, ClipboardList, HeartPulse, Pause, Play, X } from 'lucide-react';
+import { PlayableCaseEngine } from './core/PlayableCaseEngine';
+import { clearCheckpoint, readCheckpoint, saveCheckpoint as storeCheckpoint } from './core/checkpoint';
+import { getGameCase } from './cases';
+import { readGameReturn, writeGameReturn } from '../types/cardioGameBridge';
+import { AudioSystem } from './systems/AudioSystem';
+import { PatientRoomScene } from './scenes/PatientRoomScene';
+import type { ChartSection, MedicalTool, VitalSigns } from './types';
+import type { GameResult } from '../types/game';
+import { ECGMobileProcedure } from './components/ECGMobileProcedure';
+import { GameHud } from './components/GameHud';
+import { FluidDragArt } from './components/FluidArt';
+import { MissionPanel } from './components/MissionPanel';
+import { RecoveryPlaque } from './components/RecoveryPlaque';
+import { presentationFor, primaryActionFor } from './presentation';
+import { MedicalToolTray, NurseToolNote } from './components/MedicalToolTray';
+import { ToolCustomArt } from './components/ToolCustomArt';
+import { PatientChartModal } from './components/PatientChartModal';
+import { PatientHotspotLayer } from './components/PatientHotspotLayer';
+import { PatientMonitor } from './components/PatientMonitor';
+import { toolIcons } from './components/gameIcons';
+import './styles.css';
+import './layout.css';
+import './gameplay.css';
+import './storybook.css';
+import './bedside.css';
+import './instrument-ui.css';
+import './care-ui.css';
+import './ecg-art.css';
+import './supplied-bedside.css';
+import './supplied-care.css';
+import './supplied-only.css';
+import './game-polish.css';
+import './game-skin.css';
+import './blue-room.css';
+import './ward.css';
+import './cinematic.css';
+import './assessment-placement.css';
+import { Playback, type Clip } from './components/RhythmVideo';
+import { Interview } from './components/Interview';
+
+const activeCase = getGameCase(new URLSearchParams(location.search).get('case'));
+const launchedFromWeb = new URLSearchParams(location.search).get('from') === 'web';
+const app = new PlayableCaseEngine(activeCase);
+const launchInfo=launchedFromWeb?readGameReturn():null;
+const currentKey=activeCase.scenarios[0].id as 'case-01'|'case-02';
+const previous=launchInfo?.telemetry.caseResults?.[currentKey];
+const retry=launchInfo?.roundId && previous?.starts ? launchInfo.retryStage : undefined;
+if(retry && previous){
+  app.retryStage=retry;
+  const checkpoint=readCheckpoint(activeCase);
+  app.restore(checkpoint && checkpoint.mission!=='CASE_SUMMARY'?checkpoint:retryStart(previous,retry));
+}
+const sound = new AudioSystem();
+sound.setVolume(preferences().volume);
+const debug = new URLSearchParams(location.search).get('debug') === 'true';
+function fmtTime(ms: number) { const seconds = Math.floor(ms / 1000); return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; }
+function fmtVital(value: number | null, unit = '') { return value === null ? '—' : `${Math.round(value)}${unit}`; }
+function fmtVitals(value: VitalSigns) { return `BP ${fmtVital(value.bpSystolic)}/${fmtVital(value.bpDiastolic)} · HR ${fmtVital(value.hr)} · RR ${fmtVital(value.rr)} · SpO₂ ${fmtVital(value.spo2, '%')}`; }
+function useGame() { useSyncExternalStore(app.subscribe, app.snapshot, app.snapshot); }
+
+function capturePointer(event: React.PointerEvent<HTMLElement>) {
+  try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Synthetic browser-test pointers are not active DOM pointers. */ }
+}
+
+function leadCurve(start: {x:number; y:number}, x:number, y:number) {
+  const bend = Math.min(start.y, y) + Math.abs(start.y - y) * .65 + 40;
+  return `M${start.x} ${start.y} C${start.x} ${bend},${x} ${bend},${x} ${y}`;
+}
+
+function App() {
+  useGame();
+  const host = useRef<HTMLDivElement>(null);
+  const game = useRef<Phaser.Game | null>(null);
+  const drag = useRef<{ id: string; x: number; y: number; pointerId: number } | null>(null);
+  const answerDrag = useRef<{ id: string; x: number; y: number; pointerId: number } | null>(null);
+  const leadDrag = useRef<{ id: string; x: number; y: number; pointerId: number } | null>(null);
+  const stationDrag = useRef<{ kind: 'medication-step' | 'io-item' | 'syringe-tool'; id: string; x: number; y: number; pointerId: number } | null>(null);
+  const skipAnswerClick = useRef(false);
+  const skipLeadClick = useRef(false);
+  const skipStationClick = useRef(false);
+  const capturedTarget = useRef<{ element: HTMLElement; pointerId: number } | null>(null);
+  const toolGhostRef = useRef<HTMLDivElement | null>(null);
+  const answerGhostRef = useRef<HTMLDivElement | null>(null);
+  const cable = useRef<SVGPathElement>(null);
+  const leadGhostRef = useRef<HTMLDivElement | null>(null);
+  const stationGhostRef = useRef<HTMLDivElement | null>(null);
+  const audioManuallyToggled = useRef(preferences().muted);
+  const activityProgressSaveTimer = useRef<number | null>(null);
+  const [checkpointError,setCheckpointError]=useState(false);
+  const saveCheckpoint=(value:ReturnType<typeof app.checkpoint>)=>{
+    // The briefing must never replace a saved round before Start or Resume.
+    if (value.mission === 'CASE_INTRO' || restarting.current) return false;
+    const ok=storeCheckpoint(value);
+    setCheckpointError(!ok);
+    return ok;
+  };
+  function downloadDraft(){
+    if(!confirm('ดาวน์โหลดจุดเล่นต่อและข้อมูลรอบเรียนซึ่งมีข้อมูลส่วนบุคคลหรือไม่'))return;
+    const draft={round:readGameReturn(),checkpoint:app.checkpoint()};
+    const href=URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=href;link.download='CardioSim-draft.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(href),1000);
+  }
+  const [chartOpen, setChartOpen] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [hidden, setHidden] = useState(document.hidden);
+  useEffect(() => {
+    const sync = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
+  const [unlocked, setUnlocked] = useState(false);
+  const [results, setResults] = useState<Results>(() => {
+    const bridge = launchedFromWeb && readGameReturn();
+    return bridge ? readResults(storageOwner(bridge),bridge.telemetry) : {};
+  });
+  const [audio, setAudio] = useState(false);
+  const [volume, setVolume] = useState(sound.volume);
+  const [resumeAvailable, setResumeAvailable] = useState(() => Boolean(readCheckpoint(activeCase)));
+  const [answerGhost, setAnswerGhost] = useState<{ label: string; x: number; y: number } | null>(null);
+  const [leadGhost, setLeadGhost] = useState<{ label: string; x: number; y: number; art?: string } | null>(null);
+  const [stationGhost, setStationGhost] = useState<{ label: string; x: number; y: number } | null>(null);
+  const [toolGhost, setToolGhost] = useState<{ id: string; name: string; sprite?: string; x: number; y: number } | null>(null);
+  const [selectedActivityItemId, setSelectedActivityItemId] = useState<string | null>(null);
+  const [missionPanelPreference, setMissionPanelPreference] = useState<{ missionId: string; open: boolean } | null>(null);
+  const [interactionToast, setInteractionToast] = useState<{ id: number; success: boolean; text: string } | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [monitorPing, setMonitorPing] = useState(false);
+  const [patientSpeech, setPatientSpeech] = useState<string | null>(null);
+
+  useEffect(() => {
+    setResumeAvailable(Boolean(readCheckpoint(activeCase)));
+    let dragMoveHandler: ((event: PointerEvent) => void) | null = null;
+    let dragUpHandler: ((event: PointerEvent) => void) | null = null;
+    let dragDownHandler: ((event: PointerEvent) => void) | null = null;
+    let interactionToastTimer: number | undefined;
+    let monitorPingTimer: number | undefined;
+    let speechTimer: number | undefined;
+    let interactionToastSequence = 0;
+    const captureDragDown = (event: PointerEvent) => dragDownHandler?.(event);
+    const captureDragMove = (event: PointerEvent) => dragMoveHandler?.(event);
+    const captureDragUp = (event: PointerEvent) => dragUpHandler?.(event);
+    // Register before Phaser so its canvas-level pointer handling cannot swallow a drag release.
+    window.addEventListener('pointerdown', captureDragDown, true);
+    window.addEventListener('pointermove', captureDragMove, true);
+    window.addEventListener('pointerup', captureDragUp, true);
+    const instance = new Phaser.Game({ type: Phaser.AUTO, parent: host.current!, width: 1000, height: 720, backgroundColor: '#e0e7df', scene: [new PatientRoomScene(app, sound, debug)], scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.NO_CENTER }, audio: { noAudio: true }, render: { antialias: true, pixelArt: false, roundPixels: true } });
+    game.current = instance;
+    const scene = () => instance.scene.getScene('PatientRoomScene') as unknown as PatientRoomScene;
+    const onMove = (event: PointerEvent) => {
+      const heldLead = leadDrag.current;
+      if (heldLead && heldLead.pointerId === event.pointerId) {
+        if (Math.hypot(event.clientX - heldLead.x, event.clientY - heldLead.y) > 8) {
+          if (leadGhostRef.current) {
+            cable.current?.setAttribute('d', leadCurve(heldLead, event.clientX, event.clientY));
+            leadGhostRef.current.style.left = `${event.clientX}px`;
+            leadGhostRef.current.style.top = `${event.clientY}px`;
+          } else {
+            const lead = activeCase.ecg.targets.find(item => item.id === heldLead.id);
+            if (lead) { setLeadGhost({ label: lead.label, x: event.clientX, y: event.clientY, art: lead.art && electrodeArt(lead.art.color) }); }
+          }
+          document.body.classList.add('dragging');
+        }
+        return;
+      }
+      const heldAnswer = answerDrag.current;
+      if (heldAnswer && heldAnswer.pointerId === event.pointerId) {
+        if (Math.hypot(event.clientX - heldAnswer.x, event.clientY - heldAnswer.y) > 8) {
+          if (answerGhostRef.current) {
+            answerGhostRef.current.style.left = `${event.clientX}px`;
+            answerGhostRef.current.style.top = `${event.clientY}px`;
+          } else {
+            const option = app.mission.current.decision?.options.find(item => item.id === heldAnswer.id);
+            if (option) { setAnswerGhost({ label: option.label, x: event.clientX, y: event.clientY }); }
+          }
+          document.body.classList.add('dragging');
+        }
+        return;
+      }
+      const heldStationItem = stationDrag.current;
+      if (heldStationItem && heldStationItem.pointerId === event.pointerId) {
+        if (Math.hypot(event.clientX - heldStationItem.x, event.clientY - heldStationItem.y) > 8) {
+          if (stationGhostRef.current) {
+            stationGhostRef.current.style.left = `${event.clientX}px`;
+            stationGhostRef.current.style.top = `${event.clientY}px`;
+          } else {
+            const activity = app.mission.current.activity;
+            const label = heldStationItem.kind === 'medication-step'
+              ? activity?.steps?.find(step => step.id === heldStationItem.id)?.equipmentLabel
+              : heldStationItem.kind === 'io-item' ? activity?.items?.find(item => item.id === heldStationItem.id)?.label : 'Syringe';
+            if (label) { setStationGhost({ label, x: event.clientX, y: event.clientY }); }
+          }
+          document.body.classList.add('dragging');
+        }
+        return;
+      }
+      const start = drag.current;
+      if (!start || start.pointerId !== event.pointerId) return;
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) document.body.classList.add('dragging');
+      if (toolGhostRef.current) {
+        toolGhostRef.current.style.left = `${event.clientX}px`;
+        toolGhostRef.current.style.top = `${event.clientY}px`;
+      } else {
+        setToolGhost(current => current ? { ...current, x: event.clientX, y: event.clientY } : current);
+      }
+      scene().setToolDragPoint(scene().screenPoint(event.clientX, event.clientY));
+    };
+    const releaseCapture = () => {
+      const held = capturedTarget.current;
+      capturedTarget.current = null;
+      if (!held) return;
+      try {
+        if (held.element.isConnected && held.element.hasPointerCapture(held.pointerId)) {
+          held.element.releasePointerCapture(held.pointerId);
+        }
+      } catch { /* Ignore already-released capture. */ }
+    };
+    const onUp = (event: PointerEvent) => {
+      releaseCapture();
+      const heldLead = leadDrag.current;
+      if (heldLead && heldLead.pointerId === event.pointerId) {
+        const didDrag = Math.hypot(event.clientX - heldLead.x, event.clientY - heldLead.y) > 8;
+        leadDrag.current = null; setLeadGhost(null); document.body.classList.remove('dragging');
+        if (didDrag) {
+          skipLeadClick.current = true;
+          window.setTimeout(() => { skipLeadClick.current = false; }, 120);
+          const element = document.elementFromPoint(event.clientX, event.clientY);
+          // The letter buttons are enlarged proxies for the same anatomical anchors.
+          const label = element?.closest<HTMLElement>('[data-mobile-ecg-target]')?.dataset.mobileEcgTarget;
+          const anchor = label && activeCase.ecg.targets.find(target => target.id === label);
+          if (anchor) {
+            app.placeLead(heldLead.id, { x: anchor.x, y: anchor.y });
+            return;
+          }
+          const board = element?.closest<HTMLElement>('.ecg-mobile-map');
+          const imageElement = board?.querySelector('img');
+          const imageBounds = imageElement?.getBoundingClientRect();
+          if (imageBounds && event.clientX >= imageBounds.left && event.clientY >= imageBounds.top && event.clientX <= imageBounds.right && event.clientY <= imageBounds.bottom) {
+            const layout = activeCase.ecg.layout.image;
+            app.placeLead(heldLead.id, {
+              x: layout.x + (event.clientX - imageBounds.left) / imageBounds.width * layout.width,
+              y: layout.y + (event.clientY - imageBounds.top) / imageBounds.height * layout.height,
+            });
+          } else { app.ecg.selected = null; app.refresh(); }
+        }
+        return;
+      }
+      const heldAnswer = answerDrag.current;
+      if (heldAnswer && heldAnswer.pointerId === event.pointerId) {
+        const didDrag = Math.hypot(event.clientX - heldAnswer.x, event.clientY - heldAnswer.y) > 8;
+        answerDrag.current = null; setAnswerGhost(null); document.body.classList.remove('dragging');
+        if (didDrag) {
+          skipAnswerClick.current = true;
+          window.setTimeout(() => { skipAnswerClick.current = false; }, 120);
+          const slot = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-answer-slot]');
+          if (slot?.dataset.answerSlot) app.chooseForSlot(slot.dataset.answerSlot, heldAnswer.id);
+        }
+        return;
+      }
+      const heldStationItem = stationDrag.current;
+      if (heldStationItem && heldStationItem.pointerId === event.pointerId) {
+        const didDrag = Math.hypot(event.clientX - heldStationItem.x, event.clientY - heldStationItem.y) > 8;
+        stationDrag.current = null; setStationGhost(null); document.body.classList.remove('dragging');
+        if (didDrag) {
+          skipStationClick.current = true;
+          window.setTimeout(() => { skipStationClick.current = false; }, 120);
+          const element = document.elementFromPoint(event.clientX, event.clientY);
+          if (heldStationItem.kind === 'medication-step') {
+            const target = element?.closest<HTMLElement>('[data-activity-step-target]')?.dataset.activityStepTarget;
+            if (target) app.completeActivityStep(target);
+          } else if (heldStationItem.kind === 'syringe-tool') {
+            const target = element?.closest<HTMLElement>('[data-syringe-ampoule-target]')?.dataset.syringeAmpouleTarget;
+            if (target) app.placeActivityStepTool(heldStationItem.id, target);
+          } else {
+            const zone = element?.closest<HTMLElement>('[data-activity-zone]')?.dataset.activityZone;
+            if (zone) app.placeActivityItem(heldStationItem.id, zone);
+          }
+        }
+        return;
+      }
+      const start = drag.current;
+      if (!start || start.pointerId !== event.pointerId) return;
+      drag.current = null; setToolGhost(null); document.body.classList.remove('dragging');
+      const didDrag = Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8;
+      const room = scene();
+      room.setToolDragPoint(null);
+      if (didDrag) app.endToolDrag(room.screenPoint(event.clientX, event.clientY));
+      else {
+        app.cancelToolDrag();
+        app.selectTool(start.id);
+      }
+    };
+    const onDown = (event: PointerEvent) => {
+      if (event.button !== 0 || app.mission.current.kind !== 'decision' || app.mission.decisionConfirmed) return;
+      const option = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLButtonElement>('[data-answer-option]');
+      const id = option?.dataset.answerOption;
+      if (!option || !id) return;
+      event.preventDefault();
+      try { option.setPointerCapture(event.pointerId); capturedTarget.current = { element: option, pointerId: event.pointerId }; } catch { /* Synthetic browser-test pointers are not active DOM pointers. */ }
+      // A previous Phaser-owned pointer may have left a lead/tool drag ref behind after a scene transition.
+      leadDrag.current = null; setLeadGhost(null);
+      if (drag.current) { drag.current = null; setToolGhost(null); scene().setToolDragPoint(null); app.cancelToolDrag(); }
+      skipAnswerClick.current = false;
+      answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    };
+    const onCancel = () => { releaseCapture(); drag.current = null; answerDrag.current = null; leadDrag.current = null; stationDrag.current = null; setToolGhost(null); setAnswerGhost(null); setLeadGhost(null); setStationGhost(null); document.body.classList.remove('dragging'); scene().setToolDragPoint(null); app.cancelToolDrag(); };
+    const onLostCapture = () => { if (drag.current || answerDrag.current || leadDrag.current || stationDrag.current) onCancel(); };
+    dragDownHandler = onDown; dragMoveHandler = onMove; dragUpHandler = onUp;
+    window.addEventListener('pointercancel', onCancel); window.addEventListener('lostpointercapture', onLostCapture, true); window.addEventListener('blur', onCancel);
+    const unsubscribe = app.bus.subscribe(event => {
+      if (['QUESTION_ASKED','DECISION_RECORDED_UNSCORED','MISSION_CHANGED', 'ASSESSMENT_RECORDED', 'ECG_LEAD_PLACED', 'ECG_CONFIRMED', 'ECG_LEAD_REMOVED', 'DECISION_SELECTED', 'DECISION_REMOVED', 'DECISION_CORRECT', 'WRONG_ACTION', 'HINT_REVEALED', 'ACTIVITY_OBJECT_CHANGED', 'ACTIVITY_STEP_TOOL_PLACED', 'ACTIVITY_STEP_COMPLETED', 'ACTIVITY_ITEM_PLACED', 'ACTIVITY_CONFIRMED', 'ACTIVITY_DRAFT_SAVED'].includes(event.type)) { saveCheckpoint(app.checkpoint()); setResumeAvailable(true); }
+      if (event.type === 'MISSION_CHANGED') {
+        if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer);
+        setInteractionToast(null);
+        setPatientSpeech(null);
+        setSelectedActivityItemId(null);
+        if (event.detail === 'CASE_SUMMARY') sound.cue('reward');
+        if (event.detail === 'PATIENT_STABILIZED') {
+          setMonitorPing(true);
+          if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer);
+          monitorPingTimer = window.setTimeout(() => setMonitorPing(false), 2400);
+        }
+      }
+      if (event.interaction && event.interaction.phase !== 'started') {
+        const success = event.interaction.phase === 'completed';
+        if (navigator.vibrate) navigator.vibrate(success ? 18 : [14, 34, 14]);
+        const id = ++interactionToastSequence;
+        const rawText = success ? event.interaction.message ?? 'บันทึกผลการประเมินแล้ว' : event.interaction.reason ?? 'ตรวจตำแหน่งนี้ไม่ได้ ลองใหม่ได้';
+        const text = rawText.replace(/^[✓✕×↺]\s*/, '');
+        const room = host.current?.parentElement;
+        const bounds = room?.getBoundingClientRect();
+        const screenPoint = event.interaction.point ? scene().worldToClient(event.interaction.point) : null;
+        const anchor = bounds && screenPoint ? {
+          left: Phaser.Math.Clamp(screenPoint.x - bounds.left, window.innerWidth <= 760
+            ? Math.min(124, bounds.width * .4)
+            : 190, bounds.width - (window.innerWidth <= 760 ? 124 : 190)),
+          top: Phaser.Math.Clamp(screenPoint.y - bounds.top - 18, 72, bounds.height - 146),
+        } : undefined;
+        if (room && anchor) {
+          room.style.setProperty('--interaction-toast-left', `${anchor.left}px`);
+          room.style.setProperty('--interaction-toast-top', `${anchor.top}px`);
+        }
+        setInteractionToast({ id, success, text });
+        if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer);
+        interactionToastTimer = window.setTimeout(() => setInteractionToast(current => current?.id === id ? null : current), success ? 1850 : 2450);
+      }
+      if (event.type === 'QUESTION_ASKED') sound.cue('tool-contact');
+      if (event.type === 'TOOL_DRAG_STARTED') sound.cue('tool-pickup');
+      if (event.type === 'INTERACTION_STARTED') { sound.cue('tool-contact'); if (event.detail === 'auscultation') sound.cue('auscultation'); }
+      if (event.type === 'ASSESSMENT_RECORDED') {
+        if (app.mission.current.id === 'ASSESSMENT') sound.cue(app.mission.interactionComplete() ? 'seal-folder' : 'file-result');
+        else sound.cue('success');
+        setStreak(value => value + 1);
+        if (event.detail === 'history') {
+          setPatientSpeech(activeCase.scenarios[0].id === 'case-02' ? '“ใจสั่นแล้วก็เหนื่อยหอบครับ”' : '“เมื่อคืนเหนื่อยหอบ นอนราบไม่ได้เลยค่ะ ขาก็บวมมากขึ้นด้วย...”');
+          if (speechTimer !== undefined) window.clearTimeout(speechTimer);
+          speechTimer = window.setTimeout(() => setPatientSpeech(null), 4600);
+        }
+        if (event.detail === 'bp' || event.detail === 'oxygen') {
+          setMonitorPing(true);
+          if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer);
+          monitorPingTimer = window.setTimeout(() => setMonitorPing(false), 1850);
+        }
+      }
+      if (event.type === 'ACTIVITY_STEP_TOOL_PLACED' || event.type === 'ACTIVITY_ITEM_PLACED') sound.cue('tool-contact');
+      if (event.type === 'ACTIVITY_STEP_COMPLETED' || event.type === 'ACTIVITY_CONFIRMED' || event.type === 'ACTIVITY_DRAFT_SAVED') {
+        sound.cue('success');
+        if (event.type === 'ACTIVITY_CONFIRMED') setStreak(value => value + 1);
+      }
+      if (event.type === 'WRONG_ACTION') { sound.cue('error'); setStreak(0); }
+      if (event.type === 'DECISION_SELECTED' || event.type === 'ACTIVITY_OBJECT_CHANGED') sound.cue('tool-contact');
+      if (event.type === 'ECG_LEAD_PLACED') sound.cue('tool-contact');
+      if (event.type === 'ECG_CONFIRMED' || event.type === 'DECISION_CORRECT') { sound.cue('success'); setStreak(value => value + 1); }
+      if (event.type === 'MISSION_CHANGED' && event.detail === 'EMERGENCY_TRANSITION') {
+        scene().playEmergencyImpact();
+        if (navigator.vibrate) navigator.vibrate([160, 100, 160]);
+      }
+    });
+    const ticker = window.setInterval(() => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);
+    const onKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { onCancel(); app.selectTool(null); setChartOpen(false); setPaused(false); }
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'f' || event.key === 'F') {
+        event.preventDefault();
+        setChartOpen(prev => prev ? false : !app.paused);
+        return;
+      }
+      if (event.key === 'h' || event.key === 'H') {
+        event.preventDefault();
+        if (app.mission.current.id !== 'CASE_INTRO') app.hint();
+        return;
+      }
+      const currentMission = app.mission.current;
+      const activeToolIds = new Set(currentMission.kind === 'interaction'
+        ? currentMission.objectives?.filter(objective => !app.mission.completed.has(objective.id)).map(objective => objective.tool) ?? []
+        : []);
+      const activeTools = activeCase.tools.filter(tool => activeToolIds.has(tool.id));
+      const index = Number(event.key) - 1; if (index >= 0 && index < activeTools.length) app.selectTool(activeTools[index].id);
+    };
+    window.addEventListener('keydown', onKeys);
+    return () => { unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('lostpointercapture', onLostCapture, true); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
+  }, []);
+  useEffect(() => { app.paused = chartOpen || paused || hidden; app.refresh(); }, [chartOpen, paused, hidden]);
+  useEffect(() => {
+    if (!chartOpen && !paused) return;
+    const dialog = document.querySelector<HTMLElement>(chartOpen ? '.chart-modal' : '.pause-card');
+    if (!dialog) return;
+    const restoreTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const closeButton = dialog.querySelector<HTMLButtonElement>(chartOpen ? '.chart-header button' : '.primary');
+    closeButton?.focus();
+    const containFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const focusable = [...dialog.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')];
+      if (focusable.length === 0) { event.preventDefault(); dialog.focus(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    dialog.addEventListener('keydown', containFocus);
+    return () => {
+      dialog.removeEventListener('keydown', containFocus);
+      if (restoreTarget?.isConnected) restoreTarget.focus();
+    };
+  }, [chartOpen, paused]);
+
+  const mission = app.mission.current;
+  const presentation = presentationFor(mission);
+  const defaultPanelOpen = presentation !== 'field' && presentation !== 'procedure';
+  const missionPanelOpen = missionPanelPreference?.missionId === mission.id ? missionPanelPreference.open : defaultPanelOpen;
+  const nextObjective = mission.objectives?.find(objective => !app.mission.completed.has(objective.id));
+  const nextTool = nextObjective ? activeCase.tools.find(tool => tool.id === nextObjective.tool) : undefined;
+  const nextHotspot = nextObjective ? activeCase.hotspots.find(hotspot => hotspot.id === nextObjective.target) : undefined;
+  const emergency = app.emergency.alarm;
+  useEffect(() => {
+    const sync = () => sound.scene(emergency, paused || chartOpen || document.hidden || !audio);
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [emergency, paused, chartOpen, audio]);
+  const second = activeCase.scenarios[0].id === 'case-02';
+  const clip: Clip | undefined = app.patient.state.condition === 'stable' ? (second ? 'af' : 'nsr')
+    : app.patient.state.condition === 'critical' ? (second ? 'vt' : 'st') : undefined;
+  const monitorTrace = activeCase.monitorTraces?.[app.patient.state.condition];
+  const availableToolIds = new Set(mission.kind === 'interaction'
+    ? mission.objectives?.filter(objective => !app.mission.completed.has(objective.id)).map(objective => objective.tool) ?? []
+    : []);
+  const availableTools = activeCase.tools.filter(tool => availableToolIds.has(tool.id));
+  const firstInteractionMission = activeCase.missions.find(candidate => candidate.kind === 'interaction' && candidate.objectives?.length);
+  const onboardingObjective = firstInteractionMission?.objectives?.[0];
+  const onboardingActive = firstInteractionMission?.id === mission.id
+    && Boolean(onboardingObjective && !app.mission.completed.has(onboardingObjective.id));
+  const onboardingTool = onboardingActive && onboardingObjective
+    ? activeCase.tools.find(tool => tool.id === onboardingObjective.tool)
+    : undefined;
+  const onboardingTarget = onboardingActive && onboardingObjective
+    ? activeCase.hotspots.find(hotspot => hotspot.id === onboardingObjective.target)
+    : undefined;
+  const tutorial = onboardingTool && onboardingTarget
+    ? { toolId: onboardingTool.id, toolName: onboardingTool.name, targetName: onboardingTarget.label }
+    : undefined;
+  const startDrag = (tool: MedicalTool, event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || mission.kind !== 'interaction') return;
+    event.preventDefault();
+    capturePointer(event);
+    capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId };
+    if (!app.beginToolDrag(tool.id)) {
+      capturedTarget.current = null;
+      return;
+    }
+    drag.current = { id: tool.id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    setToolGhost({ id: tool.id, name: tool.name, sprite: tool.sprite, x: event.clientX, y: event.clientY });
+    const room = game.current?.scene.getScene('PatientRoomScene') as unknown as PatientRoomScene | undefined;
+    room?.setToolDragPoint(room.screenPoint(event.clientX, event.clientY));
+  };
+  const mainAction = () => {
+    if (mission.kind === 'intro') unlockAudioOnStart();
+    if (mission.kind === 'decision' && app.mission.decisionConfirmed) { app.next(); return; }
+    if (mission.kind === 'decision' && mission.activity?.allowMissingDataAcknowledgement) { app.confirmActivity(); return; }
+    if (mission.kind === 'decision' && (mission.activity?.kind === 'medication' || mission.activity?.kind === 'text-response')) { app.confirmActivity(); return; }
+    if (mission.kind === 'decision') { app.confirmDecision(); return; }
+    app.next();
+  };
+  const primaryAction = primaryActionFor(mission, app.mission.decisionConfirmed, app.ecg.confirmed);
+  const primaryLabel = primaryAction.label;
+  const startAnswerDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipAnswerClick.current = false; answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  };
+  const startActivityStepDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipStationClick.current = false;
+    stationDrag.current = { kind: 'medication-step', id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  };
+  const startActivityItemDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipStationClick.current = false;
+    stationDrag.current = { kind: 'io-item', id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  };
+  const startSyringeToolDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipStationClick.current = false;
+    stationDrag.current = { kind: 'syringe-tool', id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  };
+  const placeSyringeTool = (stepId: string, targetId: string) => {
+    if (skipStationClick.current) { skipStationClick.current = false; return; }
+    app.placeActivityStepTool(stepId, targetId);
+  };
+  const setSyringeAmount = (stepId: string, amount: number) => {
+    app.setActivityStepAmount(stepId, amount);
+    if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current);
+    activityProgressSaveTimer.current = window.setTimeout(() => { saveCheckpoint(app.checkpoint()); setResumeAvailable(true); activityProgressSaveTimer.current = null; }, 250);
+  };
+  const completeActivityStep = (id: string) => {
+    if (skipStationClick.current) { skipStationClick.current = false; return; }
+    app.completeActivityStep(id);
+  };
+  const selectActivityItem = (id: string) => {
+    if (skipStationClick.current) { skipStationClick.current = false; return; }
+    setSelectedActivityItemId(id);
+  };
+  const placeActivityItem = (id: string, zoneId: string) => {
+    if (app.placeActivityItem(id, zoneId)) setSelectedActivityItemId(null);
+  };
+  const acknowledgeMissingActivity = () => app.acknowledgeMissingActivity();
+  const clickAnswer = (optionId: string, slotId?: string) => {
+    if (skipAnswerClick.current) { skipAnswerClick.current = false; return false; }
+    return app.chooseAnswer(optionId, slotId);
+  };
+  const startLeadDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || mission.kind !== 'placement' || app.ecg.validated.has(id)) return;
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipLeadClick.current = false; app.ecg.selected = id; app.refresh();
+    leadDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  };
+  const clickLead = (id: string) => {
+    if (skipLeadClick.current) { skipLeadClick.current = false; return; }
+    if (app.ecg.validated.has(id)) return;
+    app.ecg.selected = id; app.refresh();
+  };
+  const clickLeadTarget = (id: string) => {
+    const lead = app.ecg.selected;
+    const target = activeCase.ecg.targets.find(item => item.id === id);
+    if (lead && target) app.placeLead(lead, { x: target.x, y: target.y });
+  };
+  const toggleAudio = async (manual = true) => {
+    if (manual) audioManuallyToggled.current = true;
+    try {
+      await sound.toggle();
+      setAudio(!sound.muted);
+      if(manual)setPreference({muted:sound.muted});
+    } catch { /* Ignore blocked autoplay audio context in headless mode. */ }
+  };
+  const unlockAudioOnStart = () => {
+    if (!audioManuallyToggled.current && sound.muted) void toggleAudio(false);
+  };
+  const restarting = useRef(false);
+  const trySave=useRef<()=>Promise<void>>(async()=>{});
+  const saving=useRef(Promise.resolve(true));
+  const [saveFailed,setSaveFailed]=useState(false);
+  useEffect(() => {
+    const save = () => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); };
+    window.addEventListener('pagehide',save);
+    return () => window.removeEventListener('pagehide',save);
+  }, []);
+  const restart = () => { restarting.current = true; clearCheckpoint(activeCase.id); window.location.reload(); };
+  const resume = () => { const checkpoint = readCheckpoint(activeCase); if (checkpoint) app.restore(checkpoint); setResumeAvailable(false); };
+  useEffect(() => {
+    if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb) return;
+    let result: GameResult = {
+      ...stageResults(app.checkpoint()),
+      caseId: activeCase.scenarios[0]?.id ?? activeCase.id,
+      medals: skillMedals(app.chart).filter(item => item.done).map(item => item.id),
+      patientComparison: {before:{...activeCase.initialVitals}, after:{...app.vitals.current}},
+      completedAt: new Date().toISOString(),
+      durationMs: app.score.data.completionTime ?? app.elapsed,
+      attempts: app.score.data.attempts,
+      mistakes: app.score.data.mistakeCount,
+      hints: app.score.data.hintCount,
+      findings: app.chart.map(entry => entry.id), practiceAnswers: [...app.practiceAnswers],
+      clinicalStatus: activeCase.clinicalStatus,
+      demoScore: activeCase.gradable ? app.score.total : null,
+      scoreStatus: activeCase.gradable ? 'demo' : 'unscored',
+    };
+    const bridge = readGameReturn();
+    if (!bridge) return;
+    if(retry&&previous)result=replaceStage(previous,retry,app.checkpoint(),result.completedAt);
+    const owner=bridge.roundId?runKey(bridge.roundId):bridge.student.studentId;
+    const combined = {...readResults(owner,bridge.telemetry), [result.caseId]:result};
+    if (!hasCompletedCase(results) && hasCompletedCase(combined)) setUnlocked(true);
+    setResults(combined);
+    const telemetry={...bridge.telemetry,gameResult:result,caseResults:combined};
+    const write=async()=>{
+      if(bridge.roundId){
+        const saved=await loadRound(bridge.roundId);
+        if(!saved || saved.owner!==bridge.student.studentId)throw Error('Missing round');
+        const updated=update(saved,{telemetry:{...telemetry,totalTimeSeconds:saved.telemetry.totalTimeSeconds+app.elapsed/1000}});
+        updated.step=nextStep(updated);
+        try{await saveRound(updated)}catch(err){backup(updated);throw err}
+      }
+      saveResults(owner,combined);
+      if(retry){restarting.current=true;clearCheckpoint(activeCase.id)}
+      writeGameReturn({...bridge,retryStage:undefined,telemetry});
+      if(retry)window.location.replace('/?stage=RESULTS_DASHBOARD');
+    };
+    trySave.current=async()=>{
+      saving.current=write().then(()=>{setSaveFailed(false);return true},()=>{setSaveFailed(true);return false});
+      await saving.current;
+    };
+    void trySave.current();
+    try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* In-memory summary remains available. */ }
+  }, [mission.id]);
+  const returnToPostTest = async () => {
+    if(!await saving.current)return;
+    const stage = hasCompletedCase(results) ? 'POSTTEST' : 'SCENARIO_SELECT';
+    window.location.assign('/?stage=' + stage);
+  };
+
+  const skinStyle = {
+    '--skin-btn-idle': `url("${ASSETS.ui.caseButtonIdle}")`,
+    '--skin-btn-hover': `url("${ASSETS.ui.caseButtonHover}")`,
+    '--skin-btn-pressed': `url("${ASSETS.ui.caseButtonPressed}")`,
+    '--skin-gold-banner': `url("${ASSETS.handover.bannerGold}")`,
+    '--skin-gold-fill': `url("${ASSETS.handover.progressBarGold}")`,
+    '--skin-card-sky': `url("${ASSETS.ui.caseCards.card1}")`,
+    '--skin-card-aqua': `url("${ASSETS.ui.caseCards.card4}")`,
+    '--skin-cert-frame': `url("${ASSETS.ui.certificateFrame}")`,
+  } as React.CSSProperties;
+
+  const showNurse2Host = (mission.kind === 'intro' || mission.kind === 'interaction' || mission.id === 'PATIENT_STABILIZED') && !debug;
+  const nurse2Mood = emergency || interactionToast?.success === false
+    ? 'alert'
+    : interactionToast?.success || app.patient.state.animation === 'recovering'
+      ? 'celebrate'
+      : app.tools.dragging || Boolean(app.interaction.pending)
+        ? 'focused'
+        : 'calm';
+  const nurse2Pose: 'greet' | 'consult' | 'vitals' | 'careplan' =
+    mission.kind === 'intro'
+      ? 'greet'
+      : emergency || mission.id.startsWith('ABC')
+        ? 'vitals'
+        : app.tools.dragging || Boolean(app.interaction.pending)
+          ? 'consult'
+          : 'careplan';
+  const activeToolId = app.interaction.pending?.objective.tool ?? app.tools.selected ?? nextTool?.id;
+  const nurseTool = availableTools.find(tool => tool.id === activeToolId);
+  const nurse2Speaking = Boolean(
+    interactionToast ||
+    app.patient.state.animation === 'recovering' ||
+    (mission.kind === 'interaction' && app.feedback.text && app.feedback.text !== mission.description),
+  );
+  const nurse2HintText =
+    mission.id === 'PATIENT_STABILIZED' ? (second ? 'ผู้ป่วยพูดคุยได้ดีขึ้นแล้วค่ะ ลองเทียบชีพจรกับตอนแรกรับนะคะ' : 'ผู้ป่วยหอบน้อยลงแล้วค่ะ ลองเทียบค่าออกซิเจนก่อนและหลังดูแลนะคะ') :
+    mission.kind === 'intro'
+      ? 'รับช่วงต่อเวรแล้วค่ะ! ตรวจสอบสัญญาณชีพแรกรับแล้วกดเริ่มดูแลผู้ป่วยได้เลยค่ะ'
+      : mission.kind === 'interaction' &&
+          !patientSpeech &&
+          !interactionToast &&
+          app.feedback.text === mission.description &&
+          !onboardingActive
+        ? app.patient.state.condition === 'critical'
+          ? 'สัญญาณชีพทรุดลง รีบประเมินตามขั้นตอน ABC ค่ะ'
+          : 'แตะเครื่องมือแล้วแตะจุดตรวจ หรือลากไปที่ผู้ป่วยได้ค่ะ'
+        : undefined;
+  const savedCheckpoint = resumeAvailable && mission.id === 'CASE_INTRO' ? readCheckpoint(activeCase) : null;
+  const savedMissionTitle = savedCheckpoint
+    ? activeCase.missions.find(item => item.id === savedCheckpoint.mission)?.title.replace(/\n/g, ' ') ?? 'จุดบันทึกล่าสุด'
+    : '';
+
+  return <Playback.Provider value={{clip,paused:paused || chartOpen || hidden}}><div className="app-shell storybook-game" style={skinStyle}>
+    {checkpointError&&!saveFailed&&<div className="resume-banner" role="alert">บันทึกจุดเล่นต่อไม่ได้ โปรดตรวจพื้นที่ว่าง <button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    {saveFailed&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} onTogglePause={() => setPaused(value => !value)} onFullscreen={() => void document.documentElement.requestFullscreen?.()} />
+    <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
+    <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer completedSpot={interactionToast?.success ? mission.objectives?.find(o=>o.id===Array.from(app.mission.completed).pop())?.target : undefined} visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} pendingProgress={app.interaction.pending ? { targetId: app.interaction.pending.objective.target, progress: app.interaction.pending.total > 0 ? Math.min(1, Math.max(0, 1 - app.interaction.pending.remaining / app.interaction.pending.total)) : 1 } : null} onActivate={point => app.useAt(point)} />{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{mission.id === 'PATIENT_STABILIZED' && (
+      <RecoveryPlaque
+        measure={second ? 'ชีพจร' : 'ออกซิเจนในเลือด'}
+        comparison={second ? `${fmtVital(activeCase.initialVitals.hr)} → ${fmtVital(app.vitals.current.hr)} bpm` : `${fmtVital(activeCase.initialVitals.spo2, '%')} → ${fmtVital(app.vitals.current.spo2, '%')}`}
+        duration={mission.minDuration ?? 0}
+        elapsed={app.mission.phaseElapsed}
+        ready={app.canContinue}
+        label={primaryLabel}
+        onContinue={mainAction}
+      />
+    )}<PatientMonitor emergency={emergency} gradable={activeCase.gradable} pulse={monitorPing} trace={monitorTrace} vitals={app.vitals.current} />{mission.kind === 'intro' && <div className="room-caption"><span className="caption-icon"><HeartPulse size={18} /></span><div><b>{app.patient.state.condition === 'critical' ? 'ผู้ป่วยมีอาการทรุดลง' : app.patient.state.condition === 'stable' ? 'ผู้ป่วยตอบสนองต่อการดูแล' : 'ผู้ป่วยพร้อมรับการประเมิน'}</b><span>ดูข้อมูลภารกิจเพื่อเริ่มดูแล</span></div></div>}<span className="room-watermark">CARDIOSIM / ORIGINAL SIMULATION ART</span>{mission.kind === 'transition' && app.patient.state.animation !== 'recovering' && <div className="room-alert" role="status"><EmergencyArt /><span><strong>ฉุกเฉิน · ผู้ป่วยทรุดลง</strong>
+        {second?'ชีพจรเร็วขึ้น ความดันกำลังลดลง':'ผู้ป่วยหอบมากขึ้น สังเกตค่าออกซิเจน'}
+        <small>พี่พยาบาล · ดูสัญญาณชีพแล้วเตรียมประเมิน ABC กันค่ะ</small></span></div>}{debug && <div className="debug-panel"><b><Bug size={12} /> LIVE DEBUG</b><span>MISSION · {mission.id}</span><span>PATIENT · {app.patient.state.condition} / {app.patient.state.breathing}</span><span>TOOL · {app.tools.selected ?? 'none'}</span><span>VITAL · HR {fmtVital(app.vitals.current.hr)} · SpO₂ {fmtVital(app.vitals.current.spo2, '%')}</span>{app.bus.logs.slice(0, 4).map((event, index) => <small key={`${event.at}-${index}`}>{event.type} · {event.detail}</small>)}</div>}</div>
+      {mission.kind === 'interaction' && <MedicalToolTray onOpenChart={() => setChartOpen(true)} engine={app} findingsCount={app.chart.length} tools={availableTools} selectedId={app.tools.selected} dragging={app.tools.dragging} interactive={true} tutorial={tutorial} onPointerDown={startDrag} onClick={(tool, event) => { if (event.detail === 0) app.selectTool(tool.id); }} />}
+      {showNurse2Host && <div className={`nurse2-stage-host ${mission.kind === 'intro' ? 'is-intro' : 'is-room'}`} aria-hidden="true">
+        {nurseTool && <NurseToolNote key={nurseTool.id} tool={nurseTool} />}
+        {nurse2HintText && <div className="nurse2-vn-bubble"><span>พยาบาลผู้ช่วย</span><p>{nurse2HintText}</p></div>}
+        <AnimatedNurse2 mood={nurse2Mood} pose={nurse2Pose} speaking={Boolean(nurse2HintText) || nurse2Speaking} line={nurse2HintText ?? interactionToast?.text ?? app.feedback.text} />
+      </div>}</section>
+      {mission.kind === 'placement' && <ECGMobileProcedure hintsVisible={app.hints.visible} targets={activeCase.ecg.targets} image={activeCase.ecg.layout.image} imageSrc={activeCase.assets.ecgChest} placements={app.ecg.placements} validated={app.ecg.validated} confirmed={app.ecg.confirmed} onRemove={id => app.removeLead(id)} placed={app.ecg.placed} selected={app.ecg.selected} feedback={app.feedback} canContinue={app.canContinue} onDragStart={startLeadDrag} onSelect={clickLead} onTarget={clickLeadTarget} onHint={() => app.hint()} onChart={() => setChartOpen(true)} onConfirm={mainAction} />}
+      {mission.id === 'PATIENT_INFORMATION' && app.mission.completed.has('history') &&
+        <Interview engine={app} onFinish={mainAction} />}
+      <MissionPanel
+        engine={app}
+        presentation={presentation}
+        isOpen={missionPanelOpen}
+        interactionToastActive={Boolean(interactionToast)}
+        emergency={emergency}
+        elapsedLabel={fmtTime(app.score.data.completionTime ?? app.elapsed)}
+        emergencyElapsedLabel={fmtTime(app.emergency.elapsed)}
+        primaryLabel={primaryLabel}
+        nextObjective={nextObjective}
+        nextTool={nextTool}
+        nextHotspot={nextHotspot}
+        nextToolIcon={nextTool ? toolIcons[nextTool.icon] : undefined}
+        onToggle={() => setMissionPanelPreference({ missionId: mission.id, open: !missionPanelOpen })}
+        onMainAction={mainAction}
+        onHint={() => app.hint()}
+        onOpenChart={() => setChartOpen(true)}
+        onRestart={restart}
+        savedRound={savedCheckpoint ? { title: savedMissionTitle, onResume: resume } : undefined}
+        unlocked={unlocked} results={results}
+        onPostTest={launchedFromWeb ? returnToPostTest : undefined}
+        onStartNormal={() => { unlockAudioOnStart(); app.next(); }}
+        onStartEmergency={() => app.startEmergencyStage()}
+        onStartAnswerDrag={startAnswerDrag}
+        onClickAnswer={clickAnswer}
+        activitySteps={app.activitySteps}
+        activityStepProgress={app.activityStepProgress}
+        activityPlacements={app.activityPlacements}
+        selectedActivityItemId={selectedActivityItemId}
+        onAcknowledgeMissing={acknowledgeMissingActivity}
+        onStartActivityStepDrag={startActivityStepDrag}
+        onStepAction={(stepId, objectId, targetId) => app.performActivityStepAction(stepId, objectId, targetId)}
+        onCompleteActivityStep={completeActivityStep}
+        onPlaceSyringeTool={placeSyringeTool}
+        onStartSyringeToolDrag={startSyringeToolDrag}
+        onSetSyringeAmount={setSyringeAmount}
+        onStartActivityItemDrag={startActivityItemDrag}
+        onSelectActivityItem={selectActivityItem}
+        onPlaceActivityItem={placeActivityItem}
+      />{paused && !chartOpen && <div className="pause-overlay"><section className="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title" tabIndex={-1}><Pause size={28} /><span className="eyebrow">SIMULATION PAUSED</span><h2 id="pause-title">พักภารกิจชั่วคราว</h2><p>ผู้ป่วยและเวลาในภารกิจหยุดไว้แล้ว</p><label className="pause-volume">ระดับเสียง
+          <input type="range" min="0" max="1" step="0.01" value={volume}
+            onChange={event => { const next=Number(event.target.value); setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} />
+        </label><div className="pause-actions"><button className="primary" onClick={() => setPaused(false)}><Play size={16} /> กลับไปเล่น</button><a className="pause-change-case" href="/?stage=SCENARIO_SELECT"><ArrowLeft size={15} /> เปลี่ยนเคส (กลับหน้าเลือกเคส)</a></div></section></div>}</main>
+    <footer><span><span className="live-dot" /> ห้องจำลองพร้อมใช้งาน</span><span>PHASER 3 <i /> MOUSE & TOUCH <i /> {debug ? 'DEBUG ENABLED' : 'DEMO BUILD 0.1'}</span></footer>
+    {toolGhost && <div ref={toolGhostRef} className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true"><ToolCustomArt toolId={toolGhost.id} sprite={toolGhost.sprite} /><span>{toolGhost.name}</span></div>}
+    {leadGhost && leadDrag.current && <svg className="lead-cable" aria-hidden="true" style={{stroke: activeCase.ecg.targets.find(lead => lead.id === leadDrag.current?.id)?.art?.color}}>
+      <path ref={cable} d={leadCurve(leadDrag.current, leadGhost.x, leadGhost.y)} />
+    </svg>}
+    {leadGhost && <div ref={leadGhostRef} className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div ref={answerGhostRef} className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div ref={stationGhostRef} className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}><FluidDragArt item={stationDrag.current?.kind === 'io-item' ? app.mission.current.activity?.items?.find(item => item.id === stationDrag.current?.id) : undefined}/>{stationGhost.label}</div>}
+    {chartOpen && (
+      <PatientChartModal
+        caseId={currentKey}
+        entries={app.chart}
+        sources={activeCase.sources}
+        formatVitals={fmtVitals}
+        onClose={() => setChartOpen(false)}
+      />
+    )}
+  </div></Playback.Provider>;
+}
+createRoot(document.getElementById('root')!).render(<App />);
