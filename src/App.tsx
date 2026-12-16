@@ -1,3 +1,4 @@
+import {CertificateModal} from './components/common/CertificateModal';
 import {Stage15Results} from './components/stages/Stage15Results';
 import {Stage16Survey} from './components/stages/Stage16Survey';
 import {StageReport} from './course/StageReport';
@@ -98,7 +99,9 @@ export function App(){
    {(step==='before'||step==='after')&&<Confidence round={round} patch={patch} finish={finish}/>}
    {step==='report'&&<section className="course-sheet report-sheet"><StageReport results={t.caseResults??{}}/><button className="primary-course" onClick={()=>finish()}>ไปแบบทดสอบหลังเรียน</button></section>}
    {step==='survey'&&<Stage16Survey round={round} patch={patch} finish={finish}/>}
-   {step==='results'&&<Stage15Results round={round} retry={launch}/>}
+   {step==='results'&&<Stage15Results round={round} retry={launch}>
+    <div className="end-actions"><CertificateModal round={round} saved={status==='saved'} issue={date=>commit(update(round,{telemetry:{certificateDates:[...(t.certificateDates??[]),date]}}))}/></div>
+   </Stage15Results>}
    </main>
  </div>
 }
