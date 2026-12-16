@@ -28,14 +28,29 @@ export function AnimatedNurse2({
   className = '',
 }: AnimatedNurse2Props) {
   const {paused} = useContext(Playback);
+  const [reduce, setReduce] = useState(reducedMotion);
+  const hold = paused || reduce;
   const hostRef = useRef<HTMLDivElement>(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [blinking, setBlinking] = useState(false);
   const [mouthStep, setMouthStep] = useState(0);
 
+  // Match the CSS immediately when either motion preference changes mid-scene.
   useEffect(() => {
-    if (paused || typeof window === 'undefined') return;
-    if (reducedMotion()) return;
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduce(reducedMotion());
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    media?.addEventListener('change', sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      media?.removeEventListener('change', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hold) return;
 
     let rafId = 0;
     let targetX = 0;
@@ -78,11 +93,10 @@ export function AnimatedNurse2({
       window.removeEventListener('pointermove', handlePointerMove);
       window.cancelAnimationFrame(rafId);
     };
-  }, [paused]);
+  }, [hold]);
 
   useEffect(() => {
-    if (paused || typeof window === 'undefined') return;
-    if (reducedMotion()) return;
+    if (hold) return;
 
     let closeTimer = 0;
     let loopTimer = 0;
@@ -103,7 +117,7 @@ export function AnimatedNurse2({
       window.clearTimeout(loopTimer);
       window.clearTimeout(closeTimer);
     };
-  }, [paused, mood]);
+  }, [hold, mood]);
 
   // A new line starts a short phrase. A pause holds the current syllable.
   const syllable = useRef(0);
@@ -112,7 +126,7 @@ export function AnimatedNurse2({
     setMouthStep(0);
   }, [line,speaking]);
   useEffect(() => {
-    if (!speaking || paused || reducedMotion()) return;
+    if (!speaking || hold) return;
     const steps = line ? Math.min(40, Math.max(12, Math.ceil(line.length * .58))) : MOUTH_SEQUENCE.length;
     if (syllable.current >= steps) return;
     const interval = window.setInterval(() => {
@@ -122,10 +136,11 @@ export function AnimatedNurse2({
       } else setMouthStep(syllable.current % MOUTH_SEQUENCE.length);
     }, 105);
     return () => window.clearInterval(interval);
-  }, [speaking,paused,line]);
+  }, [speaking, hold, line]);
 
   const n2 = ASSETS.nurse2;
-  const mouthIndex = speaking ? MOUTH_SEQUENCE[mouthStep] : 0;
+  const mouthIndex = speaking && !reduce ? MOUTH_SEQUENCE[mouthStep] : 0;
+  const eyesClosed = blinking && !reduce;
   const irisOffsetX = (look.x * 4.5).toFixed(2);
   const irisOffsetY = (look.y * 3.0).toFixed(2);
   const headRotate = (look.x * 2.2 + (mood === 'alert' ? -4 : mood === 'celebrate' ? 4 : mood === 'focused' ? -2 : 0)).toFixed(2);
@@ -184,6 +199,8 @@ export function AnimatedNurse2({
           <g
             transform={`translate(${(272 + Number(headShiftX)).toFixed(2)}, ${(345 + Number(headShiftY)).toFixed(2)}) rotate(${headRotate})`}
           >
+            {/* Keep idle weight shifts independent of the keyed speech/gesture cue. */}
+            <g className="nurse2-head-idle">
             <g key={pose + mood + (speaking ? "speech" : "idle") + (line ?? "")} className="nurse-cue"><g className="nurse-gesture">
               <g transform="translate(-272, -345)">
                 <g transform="translate(280, 155)">
@@ -231,7 +248,7 @@ export function AnimatedNurse2({
 
                 <image href={n2.nose} x={209} y={217} width={41} height={81} />
 
-                <g className={blinking ? 'nurse-gaze closing' : 'nurse-gaze'}>
+                <g className={eyesClosed ? 'nurse-gaze closing' : 'nurse-gaze'}>
                 <g transform="translate(278, 236)">
                   <image href={n2.eyewhiteL} x={-28} y={-15} width={56} height={31} />
                 </g>
@@ -241,13 +258,13 @@ export function AnimatedNurse2({
 
                 <g
                   transform={`translate(${280 + Number(irisOffsetX)}, ${235 + Number(irisOffsetY)})`}
-                  opacity={blinking ? 0 : 1}
+                  opacity={eyesClosed ? 0 : 1}
                 >
                   <image href={n2.iridesL} x={-16} y={-14} width={33} height={27} />
                 </g>
                 <g
                   transform={`translate(${207 + Number(irisOffsetX)}, ${233 + Number(irisOffsetY)})`}
-                  opacity={blinking ? 0 : 1}
+                  opacity={eyesClosed ? 0 : 1}
                 >
                   <image href={n2.iridesR} x={-13} y={-12} width={26} height={24} />
                 </g>
@@ -255,7 +272,7 @@ export function AnimatedNurse2({
                 </g>
                 <g transform="translate(196, 234)">
                   <image
-                    href={blinking ? n2.closedLashR : n2.eyelashR}
+                    href={eyesClosed ? n2.closedLashR : n2.eyelashR}
                     x={-24}
                     y={-24}
                     width={48}
@@ -264,7 +281,7 @@ export function AnimatedNurse2({
                 </g>
                 <g transform="translate(278, 236)">
                   <image
-                    href={blinking ? n2.closedLashL : n2.eyelashL}
+                    href={eyesClosed ? n2.closedLashL : n2.eyelashL}
                     x={-37}
                     y={-24}
                     width={77}
@@ -287,7 +304,8 @@ export function AnimatedNurse2({
                 </g>
               </g>
             </g>
-          </g></g>
+            </g></g>
+          </g>
 
           {/* A. Front Left Arm + Clipboard */}
           <g className="nurse2-arm-l" transform="translate(415, 465)">
