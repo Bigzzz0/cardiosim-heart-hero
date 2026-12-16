@@ -31,7 +31,7 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   }
   await case2Page.waitForFunction(()=>document.querySelectorAll('.objective.done').length===3);
   if(await case2Page.locator('.feedback.error').count())throw new Error('Case 2 assessment should record actions as ungraded practice');
-  await case2Page.getByRole('button',{name:'บันทึกการประเมิน'}).click();
+  await case2Page.getByRole('button',{name:'ส่งผลตรวจ',exact:true}).click();
   const diagnosisAnswers=['output','gas','fluid','electrolyte'].flatMap((id,index)=>[[`diagnosis-${index+1}`,`diagnosis-${id}`],[`evidence-${index+1}`,`evidence-${id}`]]);
   const careAnswers=[['care-gas','care-oxygen'],['care-output','care-monitoring'],['care-fluid','care-diuresis'],['care-electrolyte','care-labs']];
   for(const answers of [diagnosisAnswers,careAnswers]){
@@ -101,7 +101,7 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.getByRole('button',{name:'Confirm · บันทึก ECG'}).click();
   await case2Page.locator('img.rhythm-review').waitFor();
   await case2Page.waitForFunction(()=>document.querySelector('img.rhythm-review')?.naturalWidth>0);
-  await case2Page.locator('.activity-card select').selectOption({label:'Ventricular tachycardia'});
+  await case2Page.locator('.ecg-answer-dock select').selectOption({label:'Ventricular tachycardia'});
   await case2Page.getByRole('button',{name:'บันทึกการอ่าน ECG'}).click();
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
   await case2Page.locator('[data-answer-slot=response]').waitFor();
@@ -114,8 +114,9 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.getByRole('button',{name:'ยืนยันคำตอบ'}).click();
   if(await case2Page.locator('.feedback.error').count())throw new Error('Case 2 treatment choice must be recorded without a clinical judgment');
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
-  await case2Page.waitForTimeout(6600); await case2Page.getByRole('button',{name:'ดูผลภารกิจ'}).click();
-  await case2Page.getByRole('heading',{name:'ดูแลครบ จบภารกิจจำลอง',level:1}).waitFor();
+  await case2Page.locator('.recovery-plaque').getByRole('button',{name:'ดูผลภารกิจ',exact:true}).click();
+  await case2Page.locator('main[data-mission="CASE_SUMMARY"]').waitFor();
+  await case2Page.locator('.results-complete').getByText('จบภารกิจ',{exact:true}).waitFor();
   await case2Page.locator('[data-course-results]').waitFor();
   await case2Page.screenshot({path:'screenshots/game-case-02-result.png',fullPage:true});
   await case2Page.locator('.result-posttest').click();

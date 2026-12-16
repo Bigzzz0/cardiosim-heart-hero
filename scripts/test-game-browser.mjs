@@ -55,7 +55,13 @@ try {
   if(await page.getByRole('progressbar',{name:'ความคืบหน้าภารกิจ'}).getAttribute('aria-valuenow')!=='1')throw new Error('Mission progress should be exposed to assistive technology');
   await page.getByRole('button',{name:'เปิดเสียง'}).click();
   await page.getByRole('button',{name:'ปิดเสียง'}).waitFor();
-  await page.getByLabel('ระดับเสียง').waitFor();
+  const volumeToggle=page.getByRole('button',{name:'ปรับระดับเสียง',exact:true});
+  const volume=page.getByRole('slider',{name:'ระดับเสียง',exact:true});
+  if(await volume.isVisible())throw new Error('Volume slider must stay hidden until its control is opened');
+  await volumeToggle.click();
+  await volume.waitFor();
+  await volume.press('Escape');
+  await volume.waitFor({state:'hidden'});
   await page.getByRole('button',{name:'ปิดเสียง'}).click();
   await page.getByRole('button',{name:'เปิดเสียง'}).waitFor();
   await page.getByRole('button',{name:'ย่อภารกิจ'}).click();
@@ -213,10 +219,10 @@ try {
   await page.getByRole('button',{name:/Patient chart/}).click();
   const chartClose=page.getByRole('button',{name:'ปิด Chart'});
   await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='ปิด Chart');
-  await page.keyboard.press('Tab');
-  if(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label'))!=='ปิด Chart')throw new Error('Patient Chart should keep keyboard focus inside its dialog');
-  await page.keyboard.press('Shift+Tab');
-  if(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label'))!=='ปิด Chart')throw new Error('Shift+Tab should remain inside the Patient Chart dialog');
+  for(const key of ['Tab','Shift+Tab','Shift+Tab','Tab']){
+    await page.keyboard.press(key);
+    if(!await page.evaluate(()=>document.querySelector('.chart-modal')?.contains(document.activeElement)))throw new Error(`${key} should remain inside the Patient Chart dialog`);
+  }
   await page.keyboard.press('Escape');
   await page.locator('.chart-modal').waitFor({state:'detached'});
   if(!await page.evaluate(()=>document.activeElement instanceof HTMLElement&&document.activeElement.classList.contains('chart-button')))throw new Error('Closing Patient Chart should restore focus to its opener');
@@ -234,8 +240,9 @@ try {
   await drag(tool('Stethoscope'),{x:550,y:395});
   await page.locator('.interaction-toast.success').getByText(/fine crackles/i).waitFor();
   if((await page.locator('.interaction-toast.success').innerText()).includes('✓'))throw new Error('Success feedback should use one confirmation icon instead of duplicating check marks in its message');
-  await page.waitForTimeout(1650);
-  await page.locator('.mission-panel .feedback').getByText(/fine crackles/i).waitFor();
+  await page.locator('.interaction-toast.success').waitFor({state:'detached'});
+  await page.locator('.mission-panel [data-result-slot="lungs"][data-received="true"]').waitFor();
+  if(await page.locator('.mission-panel .feedback').getByText(/fine crackles/i).isVisible())throw new Error('Collected findings should not duplicate the success message in the mission tracker');
   await page.screenshot({path:'screenshots/game-interaction-desktop.png',fullPage:true});
   await page.keyboard.press('1');
   const armTarget=page.locator('[data-patient-hotspot="arm"]');
@@ -243,7 +250,7 @@ try {
   if(await page.locator('.objective.done').count()!==2)throw new Error('Keyboard selection and focused hotspot activation should perform the same configured patient interaction');
   await drag(tool('SpO₂'),{x:526,y:575}); await page.waitForTimeout(1000);
   await page.screenshot({path:'screenshots/game-assessment.png',fullPage:true});
-  await page.getByRole('button',{name:'บันทึกการประเมิน'}).click();
+  await page.getByRole('button',{name:'ส่งผลตรวจ',exact:true}).click();
   await page.locator('[data-answer-slot=diagnosis-1]').waitFor();
   if(!await missionPanel.evaluate(element=>element.classList.contains('mode-bedside-clipboard'))||await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed'))||!await page.locator('[data-room-surface="bedside-clipboard"]').isVisible())throw new Error('Diagnosis and nursing answers should open on the in-room bedside clipboard');
   const decisionBoardLayout=await page.locator('.matching-board').evaluate(element=>({columns:getComputedStyle(element).gridTemplateColumns.split(' ').length,box:element.getBoundingClientRect().toJSON()}));
@@ -356,7 +363,7 @@ try {
   await page.screenshot({path:'screenshots/game-ecg.png',fullPage:true});
   await page.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
   await page.getByRole('button',{name:'Confirm · บันทึก ECG'}).click();
-  await page.locator('.activity-surface-instruction b').getByText('อ่านผล ECG และบันทึกคำตอบ').waitFor();
+  await page.getByRole('dialog',{name:'จอทบทวนคลื่น ECG'}).waitFor();
   const rhythmSelect=page.locator('.ecg-review-console select');
   const trace=page.locator('video.rhythm-review');
   await trace.waitFor();
@@ -392,10 +399,12 @@ try {
   await page.getByRole('button',{name:'ต่อไป'}).click();
   await page.getByRole('heading',{name:'ผู้ป่วยตอบสนอง ต่อการดูแล',level:1}).waitFor();
   if(!await page.locator('.room-stage.recovery-room').isVisible()||await page.locator('.room-stage.emergency-room').count())throw new Error('Patient recovery should shift the room out of emergency mode and acknowledge stabilization in-scene');
-  await page.waitForTimeout(6600);
+  const recoveryResult=page.locator('.recovery-plaque').getByRole('button',{name:'ดูผลภารกิจ',exact:true});
+  await recoveryResult.waitFor();
   await page.screenshot({path:'screenshots/game-recovery.png'});
-  await page.getByRole('button',{name:'ดูผลภารกิจ'}).click();
-  await page.getByRole('heading',{name:'ดูแลครบ จบภารกิจจำลอง',level:1}).waitFor();
+  await recoveryResult.click();
+  await page.locator('main[data-mission="CASE_SUMMARY"]').waitFor();
+  await page.locator('.results-complete').getByText('จบภารกิจ',{exact:true}).waitFor();
   for(const [width,height] of [[1440,900],[1280,720],[1024,768],[390,844]]){
     await page.setViewportSize({width,height});await page.waitForTimeout(100);
     const resultLayout=await page.locator('.mission-panel.mode-result').evaluate(element=>{const rect=element.getBoundingClientRect();return{left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,width:rect.width,height:rect.height,scrollHeight:element.scrollHeight,clientHeight:element.clientHeight};});
@@ -459,7 +468,7 @@ try {
       throw new Error(`Mobile touch drag failed: ${name}; feedback=${await mobile.locator('.feedback').innerText()}; tool=${await mobile.locator('.toolbar button').filter({hasText:name}).getAttribute('aria-pressed')}; canvas=${JSON.stringify(await mobile.locator('canvas').boundingBox())}`);
     }
   }
-  await mobile.getByRole('button',{name:'บันทึกการประเมิน'}).click();
+  await mobile.getByRole('button',{name:'ส่งผลตรวจ',exact:true}).click();
   await mobile.locator('[data-answer-slot=diagnosis-1]').waitFor();
   if(await mobile.locator('.matching-board').evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length)!==2)throw new Error('Touch answer board needs adjacent scrollable columns');
   await touchDrag(mobile.locator('[data-answer-option=diagnosis-output]'),{slot:'diagnosis-1'});
@@ -472,7 +481,7 @@ try {
   await mobileActivity.addInitScript(checkpoint=>localStorage.setItem('cardiosim.phaser.checkpoint.cardiosim-vertical-slice.v2',JSON.stringify(checkpoint)),mobileMedicationCheckpoint);
   mobileActivity.on('pageerror',error=>errors.push(error.message));
   await mobileActivity.goto(`http://127.0.0.1:${port}/game.html`);await mobileActivity.locator('.phaser-host canvas').waitFor();
-  await mobileActivity.locator('.resume-banner').waitFor();await mobileActivity.getByRole('button',{name:'เล่นต่อ'}).tap();
+  await mobileActivity.getByRole('button',{name:'เล่นต่อจากจุดบันทึก',exact:true}).tap();
   await mobileActivity.locator('[data-room-surface="medication-station"]').waitFor();
   const mobileWorkbenchDrag=async(source,target)=>{
     const a=await source.boundingBox(),b=await target.boundingBox();if(!a||!b)throw Error('Workbench objects missing');
@@ -494,7 +503,7 @@ try {
   await mobileECG.addInitScript(checkpoint=>localStorage.setItem('cardiosim.phaser.checkpoint.cardiosim-vertical-slice.v2',JSON.stringify(checkpoint)),mobileECGCheckpoint);
   mobileECG.on('pageerror',error=>errors.push(error.message));
   await mobileECG.goto(`http://127.0.0.1:${port}/game.html`); await mobileECG.locator('.phaser-host canvas').waitFor();
-  await mobileECG.getByRole('button',{name:'เล่นต่อ'}).click(); await mobileECG.locator('.ecg-mobile-procedure').waitFor();
+  await mobileECG.getByRole('button',{name:'เล่นต่อจากจุดบันทึก',exact:true}).tap(); await mobileECG.locator('.ecg-mobile-procedure').waitFor();
   const mobileLeadDrag=async(id)=>{
     const source=mobileECG.locator('.ecg-mobile-lead').filter({hasText:id});const from=await source.boundingBox();
     const end=await mobileECG.evaluate(leadId=>{
@@ -514,7 +523,7 @@ try {
   }
   await mobileECG.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
   await mobileECG.getByRole('button',{name:'บันทึก ECG',exact:true}).click();
-  await mobileECG.locator('.activity-surface-instruction b').getByText('อ่านผล ECG และบันทึกคำตอบ').waitFor();
+  await mobileECG.getByRole('dialog',{name:'จอทบทวนคลื่น ECG'}).waitFor();
   if(!await mobileECG.locator('.phaser-host canvas').isVisible())throw new Error('Mobile ECG confirmation should remain in the PatientRoomScene');
   if(errors.length)throw new Error(`Mobile ECG browser errors:\n${errors.join('\n')}`);
 
