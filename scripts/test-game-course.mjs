@@ -31,7 +31,7 @@ try{
    const key=checkpointKey(config.id,student.studentId);
    await page.evaluate(({key,save})=>localStorage.setItem(key,JSON.stringify(save)),{key,save});
    await page.goto(base+'/game.html?from=web&case='+id);
-   await page.locator('.resume-banner button').first().click();
+   await page.locator('.saved-round-resume').click();
    await page.getByRole('button',{name:'ดูผลภารกิจ'}).click();
    const results=page.locator('[data-course-results]');
    await results.waitFor();
@@ -43,20 +43,16 @@ try{
    assert.deepEqual(current.caseResults[id].patientComparison.before,config.initialVitals);
    assert.deepEqual(current.caseResults[id].patientComparison.after,config.missions.find(m=>m.id==='PATIENT_STABILIZED').onEnter.vitals);
    assert.ok(Array.isArray(current.caseResults[id].medals));
-   assert.equal(await page.locator('.course-unlock').count(),Number(index===1));
+   assert.equal(await page.locator('.course-unlock').count(),Number(index===0));
    if(index>0){
     assert.equal(current.caseResults[order[1]].demoScore,97);
     assert((await results.innerText()).includes(index===1?'98.5':'95.5'));
     await page.screenshot({path:'screenshots/game-course-'+id+'.png'});
    }
    await page.locator('.result-posttest').click();
-   const stage=index===0?'SCENARIO_SELECT':'POSTTEST';
-   await page.waitForURL(url=>url.searchParams.get('stage')===stage);
-   if(!index){
-    await page.locator('.scenario-stage').waitFor();
-    await page.goto(base+'/?stage=POSTTEST');
-    await page.locator('.scenario-stage').waitFor();
-   }else await page.getByText(/แบบทดสอบหลังเรียน|POST.TEST/i).first().waitFor();
+    const stage='POSTTEST';
+    await page.waitForURL(url=>url.searchParams.get('stage')===stage);
+    await page.getByText(/แบบทดสอบหลังเรียน|POST.TEST/i).first().waitFor();
    console.log(student.studentId, id, stage);
   }
  }

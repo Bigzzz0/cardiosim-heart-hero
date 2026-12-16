@@ -2,6 +2,22 @@ import type { GameResult, GameTelemetry } from './game';
 
 export type Results = NonNullable<GameTelemetry['caseResults']>;
 export const cases = ['case-01','case-02'] as const;
+type CaseKey = typeof cases[number];
+
+function isCompletedResult(key: CaseKey, entry?: GameResult) {
+  return !!entry && entry.caseId === key && Number.isFinite(Date.parse(entry.completedAt)) &&
+    entry.scoreStatus === 'demo' && typeof entry.demoScore === 'number' &&
+    Number.isFinite(entry.demoScore) && entry.demoScore >= 0 && entry.demoScore <= 100 &&
+    Array.isArray(entry.findings) && [entry.attempts, entry.mistakes, entry.hints, entry.durationMs]
+      .every(value => Number.isFinite(value) && value >= 0);
+}
+
+export function completedCaseKeys(results: Results) {
+  return cases.filter(key => isCompletedResult(key, results[key]));
+}
+
+export const hasCompletedCase = (results: Results) => completedCaseKeys(results).length > 0;
+
 const player = (studentId: string) => encodeURIComponent(studentId.trim());
 export function checkpointKey(caseId: string, studentId = '') {
   return studentId ? `cardiosim.player.${player(studentId)}.checkpoint.${caseId}.v3` : `cardiosim.phaser.checkpoint.${caseId}.v2`;
@@ -12,10 +28,9 @@ export function readResults(id: string, current?: GameTelemetry): Results {
   if (!id) return {};
   const results: Results = {};
   const collect = (entry?: GameResult) => {
-    if (!entry || !cases.some(key => key === entry.caseId) || !Number.isFinite(Date.parse(entry.completedAt)) ||
-        entry.scoreStatus !== 'demo' || typeof entry.demoScore !== 'number' || entry.demoScore < 0 || entry.demoScore > 100 ||
-        !Array.isArray(entry.findings) || ![entry.attempts,entry.mistakes,entry.hints,entry.durationMs].every(v => Number.isFinite(v) && v >= 0)) return;
-    const key = entry.caseId as typeof cases[number];
+    if (!entry) return;
+    const key = cases.find(caseId => caseId === entry.caseId);
+    if (!key || !isCompletedResult(key, entry)) return;
     if (!results[key] || Date.parse(results[key]!.completedAt) <= Date.parse(entry.completedAt)) results[key] = entry;
   };
   try {

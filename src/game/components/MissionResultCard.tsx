@@ -1,5 +1,5 @@
 import {reducedMotion} from '../../course/preferences';
-import { average, type Results } from '../../types/courseProgress';
+import { average, hasCompletedCase, type Results } from '../../types/courseProgress';
 import {useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import { SkillArt, StarArt, TrophyArt } from './MissionRewardIllustrations';
 import './reward-art.css';
@@ -175,7 +175,7 @@ export function MissionResultCard(props: MissionResultCardProps) {
     </div>
     {gradable && <div className="care-stars" aria-label={stars + ' จาก 3 ดาว'}>{[0,1,2].map(i =>
       <span key={i} style={{width:32,height:32,animationDelay:`${i * 160}ms`}}><StarArt earned={i < stars}/></span>)}</div>}
-    {props.unlocked && <div className="course-unlock" role="status"><LockKeyholeOpen size={18}/> จบครบสองเคส · ปลดล็อก Post-test แล้ว</div>}
+    {props.unlocked && <div className="course-unlock" role="status"><LockKeyholeOpen size={18}/> จบเคสที่เลือกแล้ว · ทำแบบทดสอบหลังเรียนต่อได้</div>}
     <strong className="result-success">ภารกิจดูแลผู้ป่วยเสร็จสิ้น</strong>
     <p className="result-status">{gradable ? 'คะแนนเดโม · รอตรวจรับรองทางคลินิก' : 'รอบฝึก · ไม่ให้คะแนนทางคลินิก'}</p>
 
@@ -187,7 +187,7 @@ export function MissionResultCard(props: MissionResultCardProps) {
     </div>
 
     {onPostTest && <p className="review-list" data-course-results>
-      เคส 1 · {results['case-01']?.demoScore ?? 'ยังไม่จบ'}　เคส 2 · {results['case-02']?.demoScore ?? 'ยังไม่จบ'}
+      เคส 1 · {results['case-01']?.demoScore ?? 'ยังไม่ได้เล่นจบ'}　เคส 2 · {results['case-02']?.demoScore ?? 'ยังไม่จบ'}
       {mean !== null && <b>　เฉลี่ย {mean}/100</b>}
     </p>}
     <ResultMedals findings={findings}/>
@@ -206,6 +206,6 @@ export function MissionResultCard(props: MissionResultCardProps) {
       <div className="result-findings">{findings.map(entry => <article key={entry.id}><b>{entry.title}</b><p>{entry.captureVitals && entry.vitals ? `HR ${formatVital(entry.vitals.hr)} · BP ${formatVital(entry.vitals.bpSystolic)}/${formatVital(entry.vitals.bpDiastolic)} · RR ${formatVital(entry.vitals.rr)} · SpO₂ ${formatVital(entry.vitals.spo2,'%')}` : entry.text}</p></article>)}</div>
     </details>
     <small className="result-clinical-status">{clinicalStatus}</small>
-    <div className="result-actions"><button className="restart-button" onClick={onRestart}><RotateCcw size={16}/> เล่นซ้ำ</button>{onPostTest && <button className="primary result-posttest" onClick={onPostTest}>{mean === null ? 'ไปเลือกเคสที่เหลือ' : 'ไปทำ Post-test'} <span aria-hidden="true">›</span></button>}</div>
+    <div className="result-actions"><button className="restart-button" onClick={onRestart}><RotateCcw size={16}/> เล่นซ้ำ</button>{onPostTest && <button className="primary result-posttest" onClick={onPostTest}>{hasCompletedCase(results) ? 'ไปทำแบบทดสอบหลังเรียน' : 'กลับหน้าเลือกเคส'} <span aria-hidden="true">›</span></button>}</div>
   </div>;
 }

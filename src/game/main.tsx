@@ -7,7 +7,7 @@ import {backup,loadRound,saveRound,update,nextStep,runKey} from '../course/sessi
 import {stageResults} from '../course/stages';
 import {storageOwner} from '../types/cardioGameBridge';
 import { skillMedals } from './rewards';
-import { average, readResults, saveResults, type Results } from '../types/courseProgress';
+import { hasCompletedCase, readResults, saveResults, type Results } from '../types/courseProgress';
 import { ASSETS } from '../constants/assets';
 import { EmergencyArt } from './components/EmergencyArt';
 import { AnimatedNurse2 } from './components/AnimatedNurse2';
@@ -607,7 +607,7 @@ function App() {
     if(retry&&previous)result=replaceStage(previous,retry,app.checkpoint(),result.completedAt);
     const owner=bridge.roundId?runKey(bridge.roundId):bridge.student.studentId;
     const combined = {...readResults(owner,bridge.telemetry), [result.caseId]:result};
-    if (average(results) === null && average(combined) !== null) setUnlocked(true);
+    if (!hasCompletedCase(results) && hasCompletedCase(combined)) setUnlocked(true);
     setResults(combined);
     const telemetry={...bridge.telemetry,gameResult:result,caseResults:combined};
     const write=async()=>{
@@ -632,7 +632,7 @@ function App() {
   }, [mission.id]);
   const returnToPostTest = async () => {
     if(!await saving.current)return;
-    const stage = average(results) === null ? 'SCENARIO_SELECT' : 'POSTTEST';
+    const stage = hasCompletedCase(results) ? 'POSTTEST' : 'SCENARIO_SELECT';
     window.location.assign('/?stage=' + stage);
   };
 

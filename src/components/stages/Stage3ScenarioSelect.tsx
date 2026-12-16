@@ -119,7 +119,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
   const vnDialogue = useMemo(() => {
     if (focusedCase === 'case-01') return scenarios[0].nurseTip;
     if (focusedCase === 'case-02') return scenarios[1].nurseTip;
-    return 'เลือกเล่นเคสไหนก่อนก็ได้ค่ะ เมื่อจบทั้งสองเคสแล้วจะเปิดแบบทดสอบหลังเรียน';
+    return 'เลือกเล่นเคสไหนก็ได้ค่ะ จบหนึ่งเคสก็ไปทำแบบทดสอบหลังเรียนได้ อีกเคสเลือกฝึกเพิ่มได้ตามต้องการ';
   }, [focusedCase]);
 
   const { typedText, isTyping } = useVnDialogue(vnDialogue, {
@@ -211,7 +211,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                 <span>ขั้นตอนที่ 4 · เลือกเคสผู้ป่วย</span>
               </span>
               <h1 id="scenario-heading">เลือกเคสผู้ป่วย</h1>
-              <p>เลือกสถานการณ์จำลองที่ต้องการฝึกปฏิบัติการพยาบาลหัวใจ</p>
+              <p>เล่นให้จบหนึ่งเคสเพื่อเรียนต่อ อีกเคสเป็นแบบฝึกเสริม</p>
             </div>
             <div className="case-trail" aria-label="แผนที่ภารกิจ">
               {(['case-01','case-02'] as const).map((id,i)=><span key={id} className={results?.[id]?'cleared':''}>{results?.[id]?'✓':i+1}</span>)}

@@ -17,7 +17,7 @@ test('research format distinguishes blank from zero and protects spreadsheet tex
   assert.equal(researchRow(s).change_1, null);
   assert.equal(JSON.parse(asJSON([s]))[0].telemetry.feedbackText, s.telemetry.feedbackText);
 });
-test('award requires both cases, actual assessment answers and unrounded average', () => {
+test('award requires actual assessment answers, independent of recorded demo score', () => {
   const s = start({ studentId: '9', name: 'ผู้เล่น' });
   const fill = (n: number, v: string | number, prefix = '') =>
     Object.fromEntries(Array.from({ length: n }, (_, i) => [prefix + (i + 1), v]));
@@ -44,7 +44,7 @@ test('award requires both cases, actual assessment answers and unrounded average
   });
   for (const score of [0, 69, 69.99, 70, 71, 100]) {
     s.telemetry.caseResults = { 'case-01': result('case-01', 70), 'case-02': result('case-02', score) };
-    assert.equal(eligible(s), score >= 70);
+    assert.equal(eligible(s), true);
   }
   assert.equal(researchRow(s).change_mean, 10);
   for (const field of [

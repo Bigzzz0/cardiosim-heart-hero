@@ -4,7 +4,7 @@ import { ExportButtons } from '../../course/Research';
 import { Guide } from '../../course/Quiz';
 import { StageReport } from '../../course/StageReport';
 import type { CourseSession } from '../../course/session';
-import { average, cases } from '../../types/courseProgress';
+import { average, cases, completedCaseKeys } from '../../types/courseProgress';
 import { confidenceSummary, domains } from '../../data/confidence';
 import { computeSurveySummary } from '../../data/surveyData';
 import { stageNames } from '../../course/stages';
@@ -30,15 +30,18 @@ function Compare({ title, before, after }: { title: string; before: number | nul
 export function Stage15Results({
   round,
   retry,
+  playOptional,
   children,
 }: {
   round: CourseSession;
   retry: (key: string, stage: number) => void;
+  playOptional: (key: string) => void;
   children?: ReactNode;
 }) {
   const t = round.telemetry,
     results = t.caseResults ?? {};
-  const score = average(results);
+  const completed = completedCaseKeys(results);
+  const score = completed.length === 2 ? average(results) : completed[0] ? results[completed[0]]?.demoScore ?? null : null;
   const before = confidenceSummary(t.confidenceBefore),
     after = confidenceSummary(t.confidenceAfter);
   const survey = computeSurveySummary(t.surveyScores);
@@ -49,23 +52,23 @@ export function Stage15Results({
         .map((s) => 'เคส ' + (i + 1) + ' · ' + stageNames[s.stage - 1]) ?? [],
   );
   const [settled, settle] = useState(false);
-  const passed = score != null && score >= 70;
+  const finished = completed.length > 0;
   useEffect(() => {
-    if (passed) clinicalAudio.playSuccessChime();
-  }, [passed]);
+    if (finished) clinicalAudio.playSuccessChime();
+  }, [finished]);
   return (
     <div className="end-stage">
       <Guide
-        happy={passed}
+        happy={finished}
         text={
-          passed
-            ? 'ดูแลผู้ป่วยครบทั้งสองเคสแล้วค่ะ มาดูทักษะที่ฝึกไปด้วยกันนะคะ'
+          finished
+            ? 'จบรอบเรียนแล้วค่ะ มาดูทักษะที่ฝึกไปด้วยกันนะคะ'
             : 'ทบทวนด่านที่ใช้คำใบ้หรือตอบผิด แล้วเลือกเล่นแก้จากรายการด้านล่างได้ค่ะ'
         }
       />
-      <article className="end-panel" data-celebrate={passed} data-settled={settled}>
+      <article className="end-panel" data-celebrate={finished} data-settled={settled}>
         <div className="end-hero" onPointerDown={() => settle(true)} onKeyDown={() => settle(true)}>
-          {passed && <div className="end-sparkles" aria-hidden="true">
+          {finished && <div className="end-sparkles" aria-hidden="true">
             {Array.from({length:16},(_,i) => <i key={i} style={{left: (i*37%98)+'%',top:(i*67%87)+'%',animationDelay:(i%5*.12)+'s'}}>✦</i>)}
           </div>}
           <div className="reward-stars">
@@ -73,19 +76,13 @@ export function Stage15Results({
             <Medal />
             <Star />
           </div>
-          <h1>{passed ? 'ภารกิจสำเร็จ!' : 'ฝึกอีกนิด ใกล้ถึงเป้าหมายแล้ว'}</h1>
+          <h1>{finished ? 'จบรอบเรียนแล้ว!' : 'สรุปผลการเรียน'}</h1>
           <div className="reward-score">
             {score ?? '—'}
             <small> / 100</small>
             {score != null && <span className="reward-gauge" aria-hidden><i style={{width:score+'%'}} /></span>}
           </div>
-          <p>
-            {passed
-              ? 'คะแนนเฉลี่ยผ่านเกณฑ์ 70%'
-              : score === null
-                ? 'รอผลทั้งสองเคส'
-                : 'อีก ' + Number((70 - score).toFixed(2)) + ' คะแนนเฉลี่ย จะถึงเกณฑ์ 70%'}
-          </p>
+          <p>{completed.length === 2 ? 'คะแนนเฉลี่ยจากสองเคส' : finished ? 'คะแนนจากเคสที่เล่นจบ' : 'ยังไม่พบผลการเล่น'}</p>
           {children}
         </div>
         <div className="medals">
@@ -101,7 +98,7 @@ export function Stage15Results({
             <b>แนะนำให้ทบทวน</b> {review.join(' • ')}
           </p>
         )}
-        <StageReport results={results} retry={retry} />
+        <StageReport results={results} retry={retry} playOptional={playOptional} />
         <h2>พัฒนาการของคุณ</h2>
         <Compare title="แบบทดสอบ · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />
         <p>Learning Gain {t.learningGain == null ? '— คะแนนก่อนเรียนเต็ม' : t.learningGain.toFixed(2)}</p>

@@ -2,21 +2,26 @@ import { useState } from 'react';
 import { BookOpenCheck, BookmarkCheck } from 'lucide-react';
 import { stageNames } from './stages';
 import type { Results } from '../types/courseProgress';
-import { average, cases } from '../types/courseProgress';
+import { average, cases, completedCaseKeys } from '../types/courseProgress';
 import { starsFor } from '../game/systems/ScoreSystem';
 
 export function StageReport({
   results,
   retry,
+  playOptional,
 }: {
   results: Results;
   retry?: (key: string, stage: number) => void;
+  playOptional?: (key: string) => void;
 }) {
-  const [active, choose] = useState(cases.find(key => results[key]));
+  const completed = completedCaseKeys(results);
+  const [active, choose] = useState(completed[0]);
+  const optional = completed.length === 1 ? cases.find(key => !completed.includes(key)) : undefined;
+  const score = completed.length === 2 ? average(results) : completed[0] ? results[completed[0]]?.demoScore ?? null : null;
   return (
     <div className="stage-report">
-      <h2><BookOpenCheck size={24} aria-hidden /> สมุดภารกิจ · {average(results) ?? '—'} / 100</h2>
-      <p>คะแนนรวมเฉลี่ยจากสองเคส คะแนนรายด่านใช้ทบทวนจุดที่ควรฝึก</p>
+      <h2><BookOpenCheck size={24} aria-hidden /> สมุดภารกิจ · {score ?? '—'} / 100</h2>
+      <p>{completed.length === 2 ? 'คะแนนเฉลี่ยจากสองเคส' : 'คะแนนจากเคสที่เล่นจบ'} · คะแนนรายด่านใช้ทบทวนจุดที่ควรฝึก</p>
       <div className="journal-index" role="group" aria-label="เปิดสมุดรายเคส">
         {cases.map((key, i) => {
           const score = results[key]?.demoScore;
@@ -25,6 +30,11 @@ export function StageReport({
             {score != null && <span aria-label={starsFor(score)+' ดาว'}>{'★'.repeat(starsFor(score))}</span>}
           </button>;
         })}
+        {optional && playOptional && (
+          <button className="blue-course" type="button" onClick={() => playOptional(optional)}>
+            ลองเล่นเคส {cases.indexOf(optional) + 1} (ไม่บังคับ)
+          </button>
+        )}
       </div>
       {cases.map((key, i) => {
         const result = results[key];

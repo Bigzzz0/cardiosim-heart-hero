@@ -1,6 +1,6 @@
 import type { GameTelemetry, StudentProfile } from '../types/game';
 import { instruments } from '../data/confidence';
-import { average } from '../types/courseProgress';
+import { hasCompletedCase } from '../types/courseProgress';
 
 export const path = [
   'pre',
@@ -68,7 +68,7 @@ export function update(s: CourseSession, patch: SessionPatch): CourseSession {
 export function nextStep(s: CourseSession): Step {
   return (
     path.find((step) =>
-      step === 'cases' ? average(s.telemetry.caseResults ?? {}) === null : !s.sent[step],
+      step === 'cases' ? !hasCompletedCase(s.telemetry.caseResults ?? {}) : !s.sent[step],
     ) ?? 'results'
   );
 }

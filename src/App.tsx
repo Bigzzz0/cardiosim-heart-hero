@@ -27,7 +27,7 @@ import {
 import { Confidence } from './course/Confidence';
 import { TrailBar } from './course/TrailBar';
 import { readGameReturn, writeGameReturn, GAME_RETURN_KEY } from './types/cardioGameBridge';
-import { readResults, average } from './types/courseProgress';
+import { hasCompletedCase, readResults } from './types/courseProgress';
 import './course/course.css';
 
 export function App() {
@@ -105,6 +105,8 @@ function Course() {
           saved.telemetry.caseResults = { ...saved.telemetry.caseResults, ...results };
           saved.step = nextStep(saved);
         }
+        // Older rounds could be waiting here even after completing one case.
+        if (saved.step === 'cases' && hasCompletedCase(saved.telemetry.caseResults ?? {})) saved.step = nextStep(saved);
         await commit(saved);
         sessionStorage.removeItem(GAME_RETURN_KEY);
       }
@@ -127,7 +129,7 @@ function Course() {
     const requested = new URLSearchParams(location.search).get('stage');
     if (bridge && !bridge.roundId && requested) {
       const results = readResults(bridge.student.studentId, bridge.telemetry);
-      if (requested === 'POSTTEST' && average(results) !== null)
+      if (requested === 'POSTTEST' && hasCompletedCase(results))
         return (
           <div>
             <h1>แบบทดสอบหลังเรียน · รอบเดิม</h1>
@@ -151,7 +153,8 @@ function Course() {
         )}
         <Stage0Landing
           onResume={(s) => {
-            void commit(s);
+            const step = s.step === 'cases' && hasCompletedCase(s.telemetry.caseResults ?? {}) ? nextStep(s) : s.step;
+            void commit(step === s.step ? s : update(s, { step }));
           }}
           onStartGame={(profile) => {
             void commit(start(profile));
@@ -211,7 +214,7 @@ function Course() {
         )}
         {step === 'report' && (
           <section className="course-sheet report-sheet">
-            <StageReport results={t.caseResults ?? {}} />
+            <StageReport results={t.caseResults ?? {}} playOptional={launch} />
             <button className="primary-course" onClick={() => finish()}>
               ไปแบบทดสอบหลังเรียน
             </button>
@@ -219,7 +222,7 @@ function Course() {
         )}
         {step === 'survey' && <Stage16Survey round={round} patch={patch} finish={finish} />}
         {step === 'results' && (
-          <Stage15Results round={round} retry={launch}>
+          <Stage15Results round={round} retry={launch} playOptional={launch}>
             <div className="end-actions">
               <CertificateModal
                 round={round}
