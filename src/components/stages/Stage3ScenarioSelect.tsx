@@ -54,7 +54,8 @@ const scenarios = [
     cardVariant: 'blue' as const,
     ctaVariant: 'blue' as const,
     status: 'ภารกิจ 1',
-    vitalsChip: 'HR 108 · ~5 นาที',
+    vitalsChip: 'HR 108',
+    duration: '~5 นาที',
     avatar: ASSETS.patients.patientCase02,
     avatarMode: 'patient' as const,
     title: 'หัวใจล้มเหลวกำเริบร่วมกับภาวะน้ำเกิน',
@@ -73,7 +74,8 @@ const scenarios = [
     cardVariant: 'pink' as const,
     ctaVariant: 'pink' as const,
     status: 'ภารกิจ 2',
-    vitalsChip: 'AF w/ RVR 144 · ~7 นาที',
+    vitalsChip: 'AF w/ RVR 144',
+    duration: '~7 นาที',
     avatar: ASSETS.patients.patientCase02,
     avatarMode: 'urgent' as const,
     title: 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ',
@@ -101,6 +103,10 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
     return () => clearTimeout(timeout);
   }, [brief, enter]);
   const [focusedCase, setFocusedCase] = useState<'case-01' | 'case-02' | null>(null);
+  function previewCase(id: 'case-01' | 'case-02') {
+    // The mobile briefing sits above the cards. Keep it stable while a tap or keyboard focus targets a case.
+    if (!window.matchMedia('(max-width: 680px)').matches) setFocusedCase(id);
+  }
 
   const progressMap = useMemo(
     () => ({
@@ -213,6 +219,22 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
             </div>
           </header>
 
+          <nav className="case-jump" aria-label="ไปที่แฟ้มเคส">
+            {scenarios.map(({ id, number, cardVariant, duration }) => {
+              const progress = progressMap[id as keyof typeof progressMap];
+              const status = progress === 'cleared' ? 'จบแล้ว' : progress === 'in_progress' ? 'เล่นค้างไว้' : 'ยังไม่เริ่ม';
+              return (
+                <a key={id} className={`case-jump__link case-jump__link--${cardVariant}`} href={`#case-file-${id}`}>
+                  <ClipboardList className="case-jump__icon" size={19} aria-hidden="true" />
+                  <span>
+                    <strong>เคส {number}</strong>
+                    <small>{duration} · {status}</small>
+                  </span>
+                </a>
+              );
+            })}
+          </nav>
+
           <div className="scenario-cards-grid">
             {scenarios.map(scenario => {
               const caseProgress = progressMap[scenario.id as 'case-01' | 'case-02'];
@@ -220,11 +242,14 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
               return (
                 <article
                   key={scenario.id}
+                  id={`case-file-${scenario.id}`}
+                  tabIndex={-1}
+                  aria-labelledby={`case-title-${scenario.id}`}
                   data-highlight={focusedCase === scenario.id}
                   className={`scenario-card scenario-card--${scenario.cardVariant}`}
-                  onMouseEnter={() => setFocusedCase(scenario.id as 'case-01' | 'case-02')}
+                  onMouseEnter={() => previewCase(scenario.id as 'case-01' | 'case-02')}
                   onMouseLeave={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
-                  onFocus={() => setFocusedCase(scenario.id as 'case-01' | 'case-02')}
+                  onFocus={() => previewCase(scenario.id as 'case-01' | 'case-02')}
                   onBlur={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
                 >
                   <div className="scenario-card-paper">
@@ -341,11 +366,11 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                         ) : (
                           <Activity size={11} />
                         )}
-                        <span>{scenario.vitalsChip}</span>
+                        <span>{scenario.vitalsChip} · {scenario.duration}</span>
                       </span>
                     </div>
 
-                    <h2>{scenario.title}</h2>
+                    <h2 id={`case-title-${scenario.id}`}>{scenario.title}</h2>
 
                     <div className="scenario-patient-line">
                       <UserRound size={14} aria-hidden="true" />

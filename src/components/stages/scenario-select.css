@@ -1043,7 +1043,7 @@
 .case-trail span+span:before{content:'';width:10px;height:4px;background:#72beed;position:absolute;left:-14px}
 .case-trail span.cleared{background:linear-gradient(#ffe18d,#ffbd41);color:#674003}
 .scenario-stage .scenario-progress-badge.is-cleared{background:#fff1c9;color:#78501d;border-color:#edbe61}
-@media(max-width:650px){.scenario-brief-card{flex-wrap:wrap}.case-trail{margin:6px auto}}
+
 
 .scenario-stage .scenario-card {animation:page-arrival .35s ease-out}
 .scenario-stage .scenario-card+.scenario-card {animation-delay:.08s;animation-fill-mode:backwards}
@@ -1063,3 +1063,84 @@
 .open-case strong {font-size:clamp(19px,4vw,26px)}
 .open-case b {color:#a63573}
 @keyframes file-open {from {opacity:0;transform:perspective(700px) rotateX(-25deg) translateY(60px)}}
+
+/* Both files remain available; these mobile shortcuts only jump to a file. */
+.case-jump {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .case-trail {
+    font-size: 12px;
+    justify-self: start;
+  }
+
+  .case-trail span {
+    display: none;
+  }
+
+  .case-jump {
+    position: sticky;
+    top: max(5px, env(safe-area-inset-top));
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+    background: #edf8ff;
+    border: 1px solid #91bbdb;
+    border-radius: 15px;
+    box-shadow: 0 4px 9px #234a6a25;
+  }
+
+  .case-jump__link {
+    display: grid;
+    min-height: 47px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    padding: 4px 7px;
+    border: 1px solid #6ca5d1;
+    border-radius: 10px;
+    background: linear-gradient(#fff, #dbf0ff);
+    box-shadow: inset 0 1px white, 0 2px #98c2e1;
+    color: #1c4f7b;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+
+  .case-jump__link--pink {
+    color: #7e2e56;
+    background: linear-gradient(#fff, #ffe4f3);
+    border-color: #cd83ad;
+    box-shadow: inset 0 1px white, 0 2px #d5a4c1;
+  }
+
+  .case-jump__link strong,
+  .case-jump__link small {
+    display: block;
+  }
+
+  .case-jump__link strong {
+    font-size: 14px;
+  }
+
+  .case-jump__link small {
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  .case-jump__link:focus-visible {
+    outline: 2px solid #173a65;
+    outline-offset: 1px;
+  }
+
+  .scenario-card {
+    scroll-margin-block-start: calc(85px + env(safe-area-inset-top, 0px));
+  }
+
+  .scenario-card:target {
+    outline: 2px solid #345d94;
+    outline-offset: 3px;
+  }
+}
