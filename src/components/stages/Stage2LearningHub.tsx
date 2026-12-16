@@ -136,7 +136,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
             <div>
               <span className="knowledge-eyebrow">
                 <Sparkles size={12} aria-hidden="true" />
-                <span>ขั้นตอนที่ 2 · คลังความรู้</span>
+                <span>ขั้นตอนที่ 3 · คลังความรู้</span>
               </span>
               <h2>ใบความรู้ก่อนเริ่มสถานการณ์</h2>
               <p>เลือกอ่านสรุปทั้ง 6 หัวข้อ แล้วบันทึกหัวข้อที่ทบทวนแล้ว</p>

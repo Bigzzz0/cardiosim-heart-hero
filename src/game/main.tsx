@@ -15,7 +15,7 @@ import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
 import { ArrowLeft, Bug, Check, ClipboardList, HeartPulse, Pause, Play, X } from 'lucide-react';
 import { CaseEngine } from './core/CaseEngine';
-import { clearCheckpoint, readCheckpoint, saveCheckpoint } from './core/checkpoint';
+import { clearCheckpoint, readCheckpoint, saveCheckpoint as storeCheckpoint } from './core/checkpoint';
 import { getGameCase } from './cases';
 import { readGameReturn, writeGameReturn } from '../types/cardioGameBridge';
 import { AudioSystem } from './systems/AudioSystem';
@@ -97,6 +97,19 @@ function App() {
   const stationGhostRef = useRef<HTMLDivElement | null>(null);
   const audioManuallyToggled = useRef(preferences().muted);
   const activityProgressSaveTimer = useRef<number | null>(null);
+  const [checkpointError,setCheckpointError]=useState(false);
+  const saveCheckpoint=(value:ReturnType<typeof app.checkpoint>)=>{
+    const ok=storeCheckpoint(value);
+    setCheckpointError(!ok);
+    return ok;
+  };
+  function downloadDraft(){
+    if(!confirm('ดาวน์โหลดจุดเล่นต่อและข้อมูลรอบเรียนซึ่งมีข้อมูลส่วนบุคคลหรือไม่'))return;
+    const draft={round:readGameReturn(),checkpoint:app.checkpoint()};
+    const href=URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=href;link.download='CardioSim-draft.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(href),1000);
+  }
   const [chartOpen, setChartOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -547,6 +560,7 @@ function App() {
     if (!audioManuallyToggled.current && sound.muted) void toggleAudio(false);
   };
   const restarting = useRef(false);
+  const trySave=useRef<()=>Promise<void>>(async()=>{});
   const saving=useRef(Promise.resolve(true));
   const [saveFailed,setSaveFailed]=useState(false);
   useEffect(() => {
@@ -594,7 +608,11 @@ function App() {
       writeGameReturn({...bridge,retryStage:undefined,telemetry});
       if(retry)window.location.replace('/?stage=RESULTS_DASHBOARD');
     };
-    saving.current=write().then(()=>true,()=>{setSaveFailed(true);return false});
+    trySave.current=async()=>{
+      saving.current=write().then(()=>{setSaveFailed(false);return true},()=>{setSaveFailed(true);return false});
+      await saving.current;
+    };
+    void trySave.current();
     try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* In-memory summary remains available. */ }
   }, [mission.id]);
   const returnToPostTest = async () => {
@@ -673,7 +691,8 @@ function App() {
     : '';
 
   return <Playback.Provider value={{clip,paused:paused || chartOpen}}><div className="app-shell storybook-game" style={skinStyle}>
-    {saveFailed&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>location.reload()}>โหลดใหม่</button></div>}
+    {checkpointError&&!saveFailed&&<div className="resume-banner" role="alert">บันทึกจุดเล่นต่อไม่ได้ โปรดตรวจพื้นที่ว่าง <button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    {saveFailed&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
     <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} onTogglePause={() => setPaused(value => !value)} onFullscreen={() => void document.documentElement.requestFullscreen?.()} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
     {savedCheckpoint && <div className="resume-banner"><span>พบข้อมูลค้างไว้ · <b>{savedMissionPhase}</b></span><button type="button" onClick={resume}>เล่นต่อ</button><button type="button" className="start-fresh" onClick={restart}>เริ่มใหม่</button></div>}

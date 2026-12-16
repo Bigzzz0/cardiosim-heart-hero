@@ -36,7 +36,7 @@ export function Stage15Results({round,retry,children}:{round:CourseSession;retry
    {review.length>0&&<p className="review-note"><b>แนะนำให้ทบทวน</b> {review.join(' • ')}</p>}
    <StageReport results={results} retry={retry}/>
    <h2>พัฒนาการของคุณ</h2>
-   <Compare title="แบบทดสอบ · เต็ม 10" before={t.preTestScore} after={t.postTestScore}/>
+   <Compare title="แบบทดสอบ · เต็ม 10" before={t.preTestScore??null} after={t.postTestScore??null}/>
    <p>Learning Gain {t.learningGain==null?'— คะแนนก่อนเรียนเต็ม':t.learningGain.toFixed(2)}</p>
    <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall}/>
    {domains.map((name,i)=><Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]}/>)}

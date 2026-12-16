@@ -29,10 +29,20 @@ function Course(){
  const live=useRef<CourseSession>();
  const revision=useRef(0);
  const clock=useRef(Date.now());
+ const away=useRef(false);
+ useEffect(()=>{
+   const visibility=()=>{
+     if(document.hidden){
+       if(!away.current && live.current && live.current.step!=='results')void commit(live.current);
+     }else clock.current=Date.now();
+   };
+   document.addEventListener('visibilitychange',visibility);
+   return ()=>document.removeEventListener('visibilitychange',visibility);
+ },[]);
  const queued=useRef(Promise.resolve());
  function commit(next:CourseSession){
    const token=++revision.current;
-   if(live.current?.id===next.id) {
+   if(live.current?.id===next.id && live.current.step!=='results') {
      next=update(next,{telemetry:{totalTimeSeconds:next.telemetry.totalTimeSeconds+Math.max(0,Date.now()-clock.current)/1000}});
    }
    clock.current=Date.now();
@@ -69,6 +79,7 @@ function Course(){
          saved.step=nextStep(saved);
        }
        await commit(saved);
+       sessionStorage.removeItem(GAME_RETURN_KEY);
      }
    })().catch(()=>setStatus('error')).finally(()=>{if(!cancelled)setReady(true)});
    return ()=>{cancelled=true};
@@ -84,13 +95,14 @@ function Course(){
      if(requested==='POSTTEST' && average(results)!==null)return <div><h1>แบบทดสอบหลังเรียน · รอบเดิม</h1><button onClick={home}>กลับหน้าหลัก</button></div>;
      return <Stage3ScenarioSelect studentId={bridge.student.studentId} results={results} onSelectScenario={key=>location.assign('/game.html?case='+key+'&from=web')}/>;
    }
-   return <Stage0Landing onResume={s=>{void commit(s)}} onStartGame={profile=>{void commit(start(profile))}}/>;
+   return <>{status==='error'&&<p className="course-alert" role="alert">เปิดแฟ้มไม่ได้ โปรดตรวจสิทธิ์เก็บข้อมูลของเบราว์เซอร์</p>}<Stage0Landing onResume={s=>{void commit(s)}} onStartGame={profile=>{void commit(start(profile))}}/></>;
  }
  const {step,telemetry:t}=round;
  async function launch(key:string,retryStage?:number){
    try {
      await commit(round!);
      if(!writeGameReturn({student:t.student,telemetry:t,roundId:round!.id,retryStage}))throw Error();
+     away.current=true;
      location.assign('/game.html?case='+encodeURIComponent(key)+'&from=web');
    }catch{setStatus('error')}
  }

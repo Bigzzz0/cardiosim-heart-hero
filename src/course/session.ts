@@ -26,7 +26,7 @@ export function start(student:StudentProfile): CourseSession {
     created:now, updated:now, step:'pre', cursor:0, reviewed:[], selectedLesson:1, sent:{},
     telemetry:{ student, preTestAnswers:{}, postTestAnswers:{}, surveyScores:{}, feedbackText:'',
       confidenceBefore:{}, confidenceAfter:{}, caseResults:{}, totalTimeSeconds:0,
-      discoveredHotspots:[], preTestScore:0, postTestScore:0,  }
+      discoveredHotspots:[],  }
   };
 }
 export function update(s:CourseSession,patch:SessionPatch): CourseSession {

@@ -1,4 +1,4 @@
-import {useRef,type ReactNode} from 'react';
+import {useEffect,useRef,type ReactNode} from 'react';
 import {ArrowLeft,ArrowRight,Check,ClipboardList,ZoomIn,X} from 'lucide-react';
 import {AnimatedNurse2} from '../game/components/AnimatedNurse2';
 import {clinicalAudio} from '../services/clinicalAudioEngine';
@@ -24,13 +24,18 @@ export function Cards({round,patch,total,done,submit,title,label,children}:FormP
  const i=round.cursor;
  const ids=Array.from({length:total},(_,idx)=>idx+1);
  const count=ids.filter(done).length;
+ const indexBar=useRef<HTMLElement>(null);
+ useEffect(()=>{
+   const current=indexBar.current?.querySelector<HTMLElement>('[aria-current=step]');
+   if(current && indexBar.current)indexBar.current.scrollTop=current.offsetTop-4;
+ },[i]);
  const go=(cursor:number)=>{clinicalAudio.playHeartBeep(680,.05);patch({cursor})};
  return <div className="card-stage">
   <Guide happy={count===total} text={count===total?'ครบทุกข้อแล้วค่ะ ตรวจคำตอบอีกครั้งก่อนส่งนะคะ':round.step==='pre'||round.step==='post'?'เลือกคำตอบที่เหมาะสมที่สุด แล้วแตะหมายเลขข้อเพื่อกลับมาทบทวนได้ค่ะ':'เลือกตามความรู้สึกจริงของคุณนะคะ คำตอบไม่มีผลต่อคะแนนเกมค่ะ'}/>
   <section className="course-sheet">
    <div className="card-title"><ClipboardList/><h1>{title}</h1><b>{count} / {total}</b></div>
    <progress value={count} max={total} aria-label="จำนวนข้อที่ตอบแล้ว"/>
-   <nav className="card-index" aria-label="เลือกข้อ">{ids.map(n=><button key={n} onClick={()=>go(n-1)} aria-label={'ข้อ '+n+(done(n)?' ตอบแล้ว':' ยังไม่ตอบ')} aria-current={n===i+1?'step':undefined} className={done(n)?'answered':''}>{n}</button>)}</nav>
+   <nav ref={indexBar} className="card-index" aria-label="เลือกข้อ">{ids.map(n=><button key={n} onClick={()=>go(n-1)} aria-label={'ข้อ '+n+(done(n)?' ตอบแล้ว':' ยังไม่ตอบ')} aria-current={n===i+1?'step':undefined} className={done(n)?'answered':''}>{n}</button>)}</nav>
    <div className="page-turn" key={i}>
     <div className="card-label">{label}</div>{children}
    </div>
@@ -53,7 +58,7 @@ export function Quiz({questions,...props}:FormProps&{questions:QuizQuestion[]}){
   if(!questions.every(q=>answers[q.id]))return;
   const score=questions.filter(q=>q.correctAnswer===answers[q.id]).length;
   const prior=round.telemetry.preTestScore;
-  finish(pre?{preTestScore:score}:{postTestScore:score,learningGain:prior===10?undefined:(score-prior)/(10-prior)});
+  finish(pre?{preTestScore:score}:{postTestScore:score,learningGain:prior==null||prior===10?undefined:(score-prior)/(10-prior)});
  }
  return <Cards {...props} title={pre?'แบบทดสอบก่อนเรียน':'แบบทดสอบหลังเรียน'} label={'ข้อที่ '+q.id} total={questions.length} done={id=>!!answers[id]} submit={submit}>
   <h2>{q.question}</h2>

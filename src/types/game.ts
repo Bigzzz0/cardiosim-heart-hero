@@ -182,9 +182,9 @@ export interface GameTelemetry {
   confidenceAfter?: Record<number,number>;
   certificateDates?: string[];
   student: StudentProfile;
-  preTestScore: number;
+  preTestScore?: number;
   preTestAnswers: Record<number, string>;
-  postTestScore: number;
+  postTestScore?: number;
   postTestAnswers: Record<number, string>;
   learningGain?: number; // Hake's gain
   discoveredHotspots: string[];
