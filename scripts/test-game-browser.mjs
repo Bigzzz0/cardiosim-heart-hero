@@ -323,7 +323,15 @@ try {
   if(!await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed')))throw new Error('ECG placement should start with a compact mission tracker');
   for(const [width,height,path] of [[1440,900,'screenshots/game-ecg-1440x900.png'],[1280,720,'screenshots/game-ecg-1280x720.png'],[1024,768,'screenshots/game-ecg-1024x768.png'],[390,844,'screenshots/game-ecg-390x844.png']])await checkLeadLayout(width,height,path);
   await page.setViewportSize({width:1440,height:1100}); await page.waitForFunction(()=>Math.abs(document.querySelector('.app-shell').getBoundingClientRect().height-innerHeight)<1);await page.waitForTimeout(120);
-  await page.waitForTimeout(350);
+  // Wait for the Phaser backing canvas and its camera to finish the portrait-to-desktop change.
+  // CSS can reach its final size several frames before the world coordinates match.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.phaser-host canvas');
+    const view = JSON.parse(document.querySelector('.room-stage')?.dataset.worldView ?? 'null');
+    if (!canvas || !view || canvas.width !== innerWidth || canvas.height !== innerHeight) return false;
+    return Math.abs(view.width / view.height - innerWidth / innerHeight) < .001 &&
+      Math.abs(canvas.getBoundingClientRect().width - innerWidth) < 1;
+  });
   const ecgLayout=JSON.parse(await page.locator('main').getAttribute('data-ecg-layout')??'{}');
   const configuredLeads=JSON.parse(await page.locator('main').getAttribute('data-ecg-targets')??'[]');
   const starts=configuredLeads.map((_,index)=>({x:ecgLayout.tray.x+index*ecgLayout.tray.spacing,y:ecgLayout.tray.y}));
