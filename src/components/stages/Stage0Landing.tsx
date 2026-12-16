@@ -217,9 +217,9 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
     : validationError?.field === 'name'
       ? 'อย่าลืมกรอกชื่อ–นามสกุลบนบัตรประจำตัวก่อนเข้าเวรนะคะ!'
       : isFormReady
-        ? 'บัตรประจำตัวพร้อมแล้วค่ะ! กดปุ่มหัวใจ Login เข้าเวร Ward 01 ได้เลย! ♡'
+        ? 'บัตรพร้อมแล้วค่ะ กดหัวใจเพื่อเริ่มเข้าเวรได้เลย! ♡'
         : focusedField === 'id'
-          ? 'กรอกรหัสนักศึกษาให้ครบ เพื่อสร้างรหัสผ่านเข้าเวรนะคะ!'
+          ? 'ใช้รหัสนักศึกษานี้เพื่อกลับมาเล่นต่อบนเครื่องเดิมค่ะ'
           : focusedField === 'name'
             ? 'ระบุชื่อ–นามสกุลสำหรับพิมพ์บนบัตรประจำตัวและใบรับรองค่ะ!'
             : focusedField === 'institution'
@@ -491,7 +491,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                       <div className="login-duty-top">
                         <span className="login-roster-title">
                           <HeartPulse size={14} aria-hidden="true" />
-                          <span>บัตรนักศึกษาพยาบาล</span>
+                          <span title={name.trim()}>{name.trim() || 'บัตรนักศึกษาพยาบาล'}</span>
                         </span>
                         <span className={`login-level-pill ${isFormReady ? 'is-ready' : ''}`} aria-hidden="true">
                           {isFormReady ? 'พร้อมแล้ว ♥' : 'WARD 01'}

@@ -12,7 +12,7 @@ import {
   ChartColumn,
 } from 'lucide-react';
 import { path, type Step } from './session';
-const names = [
+export const names = [
   'ก่อนเรียน',
   'ความมั่นใจ',
   'บทเรียน',

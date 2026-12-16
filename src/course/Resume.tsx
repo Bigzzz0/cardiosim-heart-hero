@@ -3,7 +3,8 @@ import { FolderOpen, ArrowRight, X } from 'lucide-react';
 import { rounds, type CourseSession } from './session';
 import { readResults, checkpointKey } from '../types/courseProgress';
 import { writeGameReturn } from '../types/cardioGameBridge';
-import { start } from './session';
+import { names } from './TrailBar';
+import { path, start } from './session';
 export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [id, setId] = useState(''),
@@ -71,7 +72,11 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
         </div>
         {found?.map((s) => (
           <button className="round-link" key={s.id} onClick={() => resume?.(s)}>
-            {new Date(s.created).toLocaleString('th-TH')} · {s.step === 'results' ? 'ดูผล' : 'เล่นต่อ'}{' '}
+            <span className="round-ticket">
+              <strong>{s.telemetry.student?.name} · {s.step === 'results' ? 'ดูผล' : 'เล่นต่อ'}</strong>
+              <span>{path.indexOf(s.step)+1}/{path.length} · {names[path.indexOf(s.step)]} · {new Date(s.updated).toLocaleString('th-TH')}</span>
+              <progress value={path.indexOf(s.step)+1} max={path.length} aria-label="ขั้นตอนปัจจุบัน" />
+            </span>
             <ArrowRight size={18} />
           </button>
         ))}
