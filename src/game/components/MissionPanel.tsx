@@ -1,3 +1,5 @@
+import { AssessmentQuestFolder } from './AssessmentQuestFolder';
+import './assessment-next.css';
 import { reviewTips } from '../rewards';
 import React from 'react';
 import { Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, X } from 'lucide-react';
@@ -69,6 +71,13 @@ export function MissionPanel({
   const showFeedback = (!hasWorkbench || engine.feedback.kind !== 'info' || engine.hints.visible || engine.mission.decisionConfirmed) && !(mission.kind === 'intro' && engine.feedback.text === mission.description);
   const objectiveCount = mission.objectives?.length ?? 0;
   const objectiveDone = mission.objectives?.filter(item => engine.mission.completed.has(item.id)).length ?? 0;
+  const assessmentReady = mission.id === 'ASSESSMENT' && mission.kind === 'interaction'
+    && objectiveCount > 0 && objectiveDone === objectiveCount && engine.canContinue;
+  const assessment = mission.id === 'ASSESSMENT' && mission.kind === 'interaction' && Boolean(mission.objectives?.length);
+  const folder = (variant: 'compact' | 'full') => <AssessmentQuestFolder objectives={mission.objectives ?? []}
+    completed={engine.mission.completed} ready={assessmentReady} variant={variant} onSubmit={onMainAction}/>;
+  const actionButton = (variant: 'compact' | 'full') => <button type="button" className={`primary ${variant}-primary`}
+    onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel}<ChevronRight size={18}/></button>;
   const compactProgress = mission.objectives
     ? `${objectiveDone}/${mission.objectives.length} จุดตรวจ · ${mission.objectives.find(item => !engine.mission.completed.has(item.id))?.label ?? 'ครบแล้ว'}`
     : mission.kind === 'placement'
@@ -107,6 +116,7 @@ export function MissionPanel({
 
   return <aside
     data-presentation={presentation}
+    data-assessment-ready={assessmentReady || undefined}
     data-initial-feedback={engine.feedback.text === mission.description}
     data-toast-active={interactionToastActive}
     className={`mission-panel mode-${presentation} ${isOpen ? '' : 'mission-collapsed'}`}
@@ -134,11 +144,11 @@ export function MissionPanel({
       </span>:nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</b></span>
     </div>}
     <div className="mission-compact">
-      <p>{compactProgress}</p>
-      {mission.objectives && <div className="objective-pips" role="progressbar" aria-label="ความคืบหน้าจุดตรวจ" aria-valuemin={0} aria-valuemax={objectiveCount} aria-valuenow={objectiveDone}>
+      {!assessment && <p>{compactProgress}</p>}
+      {mission.objectives && !assessment && <div className="objective-pips" role="progressbar" aria-label="ความคืบหน้าจุดตรวจ" aria-valuemin={0} aria-valuemax={objectiveCount} aria-valuenow={objectiveDone}>
         {mission.objectives.map(objective => <i key={objective.id} className={engine.mission.completed.has(objective.id) ? 'done' : objective.id === nextObjective?.id ? 'current' : ''}/>)}
       </div>}
-      {mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && <button className="primary compact-primary" onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel}<ChevronRight size={18}/></button>}
+      {assessment ? (!isOpen && folder('compact')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('compact')}
     </div>
     <p>{mission.description}</p>
     {mission.objectives && <div className="objectives">
@@ -247,7 +257,7 @@ export function MissionPanel({
     {mission.kind === 'decision' && mission.activity && !(mission.activity.kind === 'matching' && decision?.slots) && (mission.activity.presentation
       ? <InRoomActivitySurface presentation={mission.activity.presentation} missionTitle={mission.title} instruction={mission.description}>{worksheet}</InRoomActivitySurface>
       : worksheet)}
-    {mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && <button className="primary full-primary" onClick={onMainAction} disabled={!engine.canContinue}>{primaryLabel} <ChevronRight size={18}/></button>}
+    {assessment ? (isOpen && folder('full')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('full')}
     {mission.id === 'ECG_INTERPRETATION' && <span className="clinical-pending"><ShieldAlert size={13}/> สื่อจำลองเพื่อการศึกษา</span>}
     {mission.id === 'EMERGENCY_TREATMENT' && <span className="clinical-pending">⚑ สถานการณ์ฝึกจำลอง · ห้ามใช้เป็นแนวทางรักษา</span>}
     {emergency && <div className="response-timer"><Clock3 size={14}/> EMERGENCY RESPONSE <b>{emergencyElapsedLabel}</b></div>}

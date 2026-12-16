@@ -1,0 +1,92 @@
+.storybook-game main[data-mission="ASSESSMENT"] .mode-field .assessment-quest { min-width:0; display:grid; gap:6px; }
+.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed > .assessment-quest-full { display:none!important; }
+.storybook-game main[data-mission="ASSESSMENT"] .mode-field[data-assessment-ready="true"] > .feedback.success { display:none!important; }
+.storybook-game main[data-mission="ASSESSMENT"] .mode-field .current-task-banner { display:none!important; }
+.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed {
+  max-height:none!important;
+}
+.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed:not([data-assessment-ready="true"]) > .feedback.success { display:none!important; }
+.quest-folder {
+  position:relative; isolation:isolate; overflow:hidden;
+  color:#203f66; border:1.5px solid #45688f; border-radius:12px;
+  padding:5px 6px 5px;
+  background:linear-gradient(#fbf6e6 0,#fffdfa 29%,#e6f1ff 62%,#d5e5fa 100%);
+  box-shadow:inset 0 1px #fff,0 2px 0 #7e9bb7;
+}
+.quest-folder-tab { display:flex; align-items:center; gap:5px; padding:0 3px 4px; line-height:1; }
+.quest-folder-tab b { font-size:12px; letter-spacing:.015em; }
+.quest-folder-emblem {
+  width:17px; height:17px; display:grid; place-items:center;
+  border-radius:5px; background:linear-gradient(#e5f8ff,#aed4f2); border:1px solid #6487b2;
+  color:#32598a; box-shadow: inset 0 1px #ffffffa8; font:bold 15px/1 Arial,sans-serif;
+}
+.quest-folder-count {
+  margin-inline-start:auto; padding:3px 6px; border-radius:8px;
+  background:#f8fbff; border:1px solid #9ab7d5; color:#275285; font:800 11px/1 Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.quest-result-slots { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.quest-result-slot { display:grid; justify-items:center; gap:2px; min-width:0; }
+.quest-slot-pocket {
+  position:relative; width:100%; height:31px; display:grid; place-items:center; border-radius:7px;
+  border:1px dashed #86a0c1; background:#f3f6fb; box-shadow:inset 0 1px 3px #7995b92e;
+}
+.quest-slot-pocket .quest-result-token { width:25px; height:27px; color:#335479; }
+.quest-result-slot:not(.is-collected) .quest-result-token { opacity:.39; filter:grayscale(.75); }
+.quest-result-slot.is-collected .quest-slot-pocket {
+  border:1px solid #6d96c6; background:linear-gradient(#fff,#d2e9fb); box-shadow:0 1px 0 #a3bddc;
+}
+.quest-result-slot.is-arriving .quest-result-token,.quest-result-slot.is-arriving .quest-slot-check { visibility:hidden; }
+.quest-slot-label { font-size:10px; font-weight:750; line-height:1.2; padding-bottom:1px; white-space:nowrap; }
+.quest-slot-check {
+  position:absolute; top:0; right:1px; border:1px solid #f6fcff; border-radius:50%; padding:1px;
+  color:#fff; background:#3a6398; filter:drop-shadow(0 1px #43649055);
+}
+.quest-folder-flap {
+  position:absolute; left:0; right:0; bottom:0; height:11px; pointer-events:none;
+  background:linear-gradient(#eff5ff,#94bae7); border-top:1px solid #6e95c2; border-radius:50% 50% 0 0 / 25% 25% 0 0;
+  translate:0 118%; transition:translate .2s ease-out;
+}
+.quest-folder.is-sealed .quest-folder-flap { translate:0 0; }
+.quest-folder.is-sealed .quest-result-slots { padding-bottom:11px; }
+.quest-folder.is-sealed .quest-folder-count { background:#e8e4ff; border-color:#9d93c2; }
+.quest-folder-clip {
+  position:absolute; left:50%; bottom:2px; transform:translateX(-50%); display:grid; place-items:center;
+  width:22px; height:17px; border-radius:6px; border:1px solid #49679c;
+  background:linear-gradient(#fff,#d8d0f5); box-shadow:0 1px 0 #7d91b4; color:#294c79;
+}
+.quest-token-flight {
+  position:fixed; width:47px; height:51px; z-index:70; pointer-events:none;
+  filter:drop-shadow(0 4px 5px #31598766);
+}
+.quest-token-flight .quest-result-token { width:100%; height:100%; }
+.storybook-game main[data-mission="ASSESSMENT"] .mode-field .quest-submit { min-height:44px; margin:0; }
+@media (max-width:760px) {
+  .quest-folder { padding:4px 5px; }
+  .quest-slot-pocket { height:29px; }
+  .quest-slot-pocket .quest-result-token { width:22px; height:25px; }
+}
+@media (prefers-reduced-motion: reduce) { .quest-folder-flap { transition:none; } }
+
+.quest-result-slots { padding-bottom:11px; }
+.quest-folder.is-sealed { border-color:#304e82; background:linear-gradient(#fff4d5 0,#fffcf4 26%,#e5e9ff 79%,#c2d4f2); }
+.storybook-game main[data-mission="ASSESSMENT"] .mode-field .quest-submit { margin-top:-4px; }
+@media (prefers-reduced-motion:no-preference) {
+  .quest-folder.is-sealed .quest-folder-clip { animation: quest-clip-snap .27s cubic-bezier(.21,.8,.32,1) both; }
+  .quest-folder.is-sealed + .assessment-next-announcement + .quest-submit { animation: quest-submit-settle .25s ease-out both; }
+  @keyframes quest-clip-snap {
+    0% { transform:translate(-50%,-5px) scale(1.18); filter:brightness(1.15); }
+    68% { transform:translate(-50%,1px) scale(.93); }
+    100% { transform:translate(-50%,0) scale(1); filter:none; }
+  }
+  @keyframes quest-submit-settle {
+    0% { filter:brightness(1.1); transform:translateY(-2px); }
+    100% { filter:none; transform:none; }
+  }
+}
+.quest-folder:not(.is-sealed) .quest-folder-clip { visibility:hidden; }
+@media (min-width:761px) {
+  .storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed[data-assessment-ready="true"] {
+    padding-top:43px!important;
+  }
+}
