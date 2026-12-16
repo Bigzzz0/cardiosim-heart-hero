@@ -5,6 +5,7 @@ import { clinicalAudio } from '../services/clinicalAudioEngine';
 import type { QuizQuestion, GameTelemetry } from '../types/game';
 import type { CourseSession, SessionPatch } from './session';
 import './cards.css';
+import './quiz-answer.css';
 
 export interface FormProps {
   round: CourseSession;
@@ -34,6 +35,7 @@ export function Cards({
   title,
   label,
   children,
+  selectedChoice,
 }: FormProps & {
   total: number;
   done: (id: number) => boolean;
@@ -41,6 +43,7 @@ export function Cards({
   title: string;
   label: ReactNode;
   children: ReactNode;
+  selectedChoice?: string;
 }) {
   const i = round.cursor;
   const ids = Array.from({ length: total }, (_, idx) => idx + 1);
@@ -97,11 +100,16 @@ export function Cards({
           <div className="card-label">{label}</div>
           {children}
         </div>
-        <div className="card-nav">
+        <div className={selectedChoice ? "card-nav quiz-answer-dock" : "card-nav"}>
           <button className="blue-course" disabled={i === 0} onClick={() => go(i - 1)}>
             <ArrowLeft size={18} />
             ย้อนกลับ
           </button>
+          {selectedChoice && (
+            <span role="status" className="quiz-current-choice">
+              เลือก <b>{selectedChoice}</b>
+            </span>
+          )}
           {count === total ? (
             <button className="primary-course" onClick={submit}>
               ยืนยันและส่ง <Check size={18} />
@@ -147,6 +155,7 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
       title={pre ? 'แบบทดสอบก่อนเรียน' : 'แบบทดสอบหลังเรียน'}
       label={'ข้อที่ ' + q.id}
       total={questions.length}
+      selectedChoice={answers[q.id]}
       done={(id) => !!answers[id]}
       submit={submit}
     >
@@ -174,9 +183,13 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
               patch({ telemetry: { [field]: { ...answers, [q.id]: o.key } } });
             }}
           >
-            <b>{o.key}</b>
+            <b>
+              {o.key}
+              {answers[q.id] === o.key && (
+                <Check className="quiz-pick-mark" size={16} strokeWidth={3.5} aria-hidden="true" />
+              )}
+            </b>
             {o.image ? <img src={o.image} alt={o.text} /> : <span>{o.text}</span>}
-            {answers[q.id] === o.key && <Check size={20} />}
           </button>
         ))}
       </div>
