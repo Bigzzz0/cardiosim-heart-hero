@@ -27,6 +27,7 @@ import '../../illustrated-entry.css';
 import {Resume} from '../../course/Resume';
 import type {CourseSession} from '../../course/session';
 import '../../course/entry.css';
+import '../../course/entry-fit.css';
 interface Stage0LandingProps { onResume?:(s:CourseSession)=>void; onStartGame: (profile: StudentProfile) => void; }
 
 export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResume }) => {
@@ -220,7 +221,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
     : validationError?.field === 'name'
       ? 'อย่าลืมกรอกชื่อ–นามสกุลบนบัตรประจำตัวก่อนเข้าเวรนะคะ!'
       : isFormReady
-        ? 'บัตรพร้อมแล้วค่ะ กดหัวใจเพื่อเริ่มเข้าเวรได้เลย! ♡'
+        ? 'บัตรพร้อมแล้วค่ะ กด Login เพื่อเข้าสู่บทเรียนได้เลย ♡'
         : focusedField === 'id'
           ? 'ใช้รหัสนักศึกษานี้เพื่อกลับมาเล่นต่อบนเครื่องเดิมค่ะ'
           : focusedField === 'name'
@@ -674,7 +675,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                         </span>
                         <small className={isFormReady ? 'is-ready-hint' : ''}>
                           {isFormReady
-                            ? 'พร้อมแล้ว! กดปุ่มหัวใจ Login →'
+                            ? 'พร้อมแล้ว! กด Login →'
                             : 'Pre-Test → ใบความรู้ → ดูแล 2 เคสผู้ป่วย'}
                         </small>
                       </div>
