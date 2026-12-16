@@ -3,7 +3,7 @@ import './interview-polish.css';
 import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
 import { PatientBadge } from './PatientBadge';
-import { ChevronDown, NotebookPen } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronRight, MessageCircleMore, NotebookPen, RotateCcw, Star } from 'lucide-react';
 import React, { useState } from 'react';
 import type { CaseEngine } from '../core/CaseEngine';
 
@@ -52,24 +52,39 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   }, [engine.config, questions.length, syncCue]);
   if (!questions.length) return null;
   return <section {...gestures} className="interview-sheet" style={paused ? {visibility:'hidden'} : undefined} aria-hidden={paused} aria-label="ซักประวัติผู้ป่วย">
-    <header><b>ซักประวัติ</b><strong>ประเด็นสำคัญ {count} / {total}</strong></header>
+    <header>
+      <b><MessageCircleMore size={21} aria-hidden="true"/>ซักประวัติ</b>
+      <strong aria-live="polite">
+        <span className="interview-stars" aria-hidden="true">
+          {Array.from({length:total}, (_, i) => <Star key={i} size={16} data-lit={i < count}/>)}
+        </span>
+        <span>ประเด็นสำคัญ {count} / {total}</span>
+      </strong>
+    </header>
     <Reply key={current?.id ?? 'welcome'} second={engine.config.id.includes('case-02')}
       text={current?.text} relevant={current?.interview === 'relevant'}/>
-    <div className="interview-choices" ref={list} onScroll={syncCue} role="region" aria-label="รายการคำถาม" aria-describedby={moreBelow ? cue : undefined}>{questions.map(q => {
+    <div className="interview-choices" ref={list} onScroll={syncCue} role="region" aria-label="รายการคำถาม" aria-describedby={moreBelow ? cue : undefined}>{questions.map((q, index) => {
       const answered = asked.some(entry => entry.id === q.id);
+      const Marker = q.interview === 'other' ? RotateCcw : Check;
       return <button type="button" key={q.id} data-question={q.id} aria-pressed={answered}
+        aria-current={current?.id === q.id ? 'true' : undefined}
         onClick={() => { engine.askPatient(q.id); setReading(q.id); }}>
-        {answered ? (q.interview === 'other' ? '↺ ' : '✓ ') : ''}{q.title}
+        <span className="interview-marker" aria-hidden="true">
+          {answered ? <Marker size={16} strokeWidth={3}/> : index + 1}
+        </span>
+        <span>{q.title}</span>
+        <ChevronRight className="interview-next" size={16} aria-hidden="true"/>
       </button>;
     })}</div>
     <p id={cue} className="interview-scroll-cue" hidden={!moreBelow}><ChevronDown size={14} aria-hidden="true"/>เลื่อนลงเพื่อดูคำถามเพิ่มเติม</p>
-    {count === total && <button className="primary" onClick={onFinish}>เริ่มประเมิน</button>}
+    {count === total && <button className="primary" onClick={onFinish}>เริ่มประเมิน <ArrowRight size={19} aria-hidden="true"/></button>}
   </section>;
 }
 
 function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:boolean}) {
   const {paused} = React.useContext(Playback);
   const [count,setCount]=useState(0);
+  const speakerId=React.useId();
   const full=text ?? 'เลือกคำถามเพื่อเริ่มคุยกับผู้ป่วย';
   // Keep Thai vowels and tone marks attached to the base character.
   const glyphs = React.useMemo(() => typeof Intl.Segmenter === 'function'
@@ -81,13 +96,25 @@ function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:bool
     const timer=window.setInterval(()=>setCount(n=>n+2),32);
     return ()=>window.clearInterval(timer);
   },[typing,paused]);
-  return <div className="vn-patient">
-    <div className="speaker"><PatientBadge second={second}/>{second?'ผู้ป่วยชาย · 68 ปี':'ผู้ป่วยหญิง · 65 ปี'}</div>
-    <button type="button" className="interview-reply" onClick={()=>setCount(full.length)}
-      aria-label={text ? 'ผู้ป่วยตอบ: ' + full : full} aria-live="polite">
-      {text && <span className="interview-reply-speaker" aria-hidden="true">ผู้ป่วยตอบ</span>}
-      <span aria-hidden="true">{typing ? glyphs.slice(0,count).join('')+'▏' : full}</span>
-    </button>
-    {text && <small><NotebookPen size={15}/>{relevant?'บันทึกลงแฟ้มแล้ว':'ยังไม่ตรงกับอาการหลัก ลองถามเรื่องอื่น'}{typing?' · แตะเพื่ออ่านทันที':''}</small>}
+  return <div className="vn-patient" data-talking={typing}>
+    <div className="interview-portrait" aria-hidden="true"><PatientBadge second={second}/></div>
+    <div className="interview-speech">
+      <div id={speakerId} className="interview-speaker">
+        <b className="speaker">{second?'ผู้ป่วยชาย · 68 ปี':'ผู้ป่วยหญิง · 65 ปี'}</b>
+        {text && <span>ผู้ป่วยตอบ</span>}
+      </div>
+      <button type="button" className="interview-reply" onClick={()=>setCount(full.length)}
+        aria-label={full} aria-describedby={speakerId} aria-live="polite">
+        {/* Reserve the complete reply so the questions stay still as it types. */}
+        <span className="interview-line" aria-hidden="true" data-line={full}>
+          <span>{typing ? glyphs.slice(0,count).join('') : full}</span>
+        </span>
+      </button>
+    </div>
+    {text && <small>
+      <NotebookPen size={15} aria-hidden="true"/>
+      <span>{relevant?'บันทึกลงแฟ้มแล้ว':'ยังไม่ตรงกับอาการหลัก ลองถามเรื่องอื่น'}</span>
+      {typing && <span className="interview-skip">แตะเพื่ออ่านทันที</span>}
+    </small>}
   </div>;
 }
