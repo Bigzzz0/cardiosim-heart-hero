@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Medal, Star, HeartPulse, ClipboardCheck, Pill, Siren } from 'lucide-react';
+import { ExportButtons } from '../../course/Research';
 import { Guide } from '../../course/Quiz';
 import { StageReport } from '../../course/StageReport';
 import type { CourseSession } from '../../course/session';
@@ -109,6 +110,10 @@ export function Stage15Results({
           <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} />
         ))}
         <p>ความพึงพอใจเฉลี่ย {survey.overallMean?.toFixed(2) ?? '—'} / 5</p>
+        <details className="personal-record">
+          <summary>ข้อมูลการเรียน · ดาวน์โหลดสำเนา</summary>
+          <ExportButtons data={[round]} />
+        </details>
         <small>เกมจำลองเพื่อการศึกษา · ผลการฝึกใช้ทบทวนการเรียนรู้</small>
       </article>
     </div>

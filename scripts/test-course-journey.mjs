@@ -163,6 +163,7 @@ try {
     assert.match(await page.locator('.reward-score').innerText(), /98\.5/);
     page.on('dialog', (dialog) => dialog.accept());
     const event = page.waitForEvent('download');
+    await click('.personal-record summary');
     await page.getByText('ดาวน์โหลด JSON').click();
     const file = await event;
     const [record] = JSON.parse((await import('node:fs')).readFileSync(await file.path(), 'utf8'));

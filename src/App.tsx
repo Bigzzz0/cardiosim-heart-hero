@@ -1,6 +1,6 @@
 import './course/feedback';
 import './course/motion.css';
-import { Research, ExportButtons } from './course/Research';
+import { Research } from './course/Research';
 import { CertificateModal } from './components/common/CertificateModal';
 import { Stage15Results } from './components/stages/Stage15Results';
 import { Stage16Survey } from './components/stages/Stage16Survey';
@@ -231,7 +231,6 @@ function Course() {
                 }
               />
             </div>
-            <ExportButtons data={[round]} />
           </Stage15Results>
         )}
       </main>
