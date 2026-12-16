@@ -105,6 +105,8 @@ function App() {
   const activityProgressSaveTimer = useRef<number | null>(null);
   const [checkpointError,setCheckpointError]=useState(false);
   const saveCheckpoint=(value:ReturnType<typeof app.checkpoint>)=>{
+    // The briefing must never replace a saved round before Start or Resume.
+    if (value.mission === 'CASE_INTRO' || restarting.current) return false;
     const ok=storeCheckpoint(value);
     setCheckpointError(!ok);
     return ok;
@@ -403,7 +405,7 @@ function App() {
       }
       if (event.key === 'h' || event.key === 'H') {
         event.preventDefault();
-        app.hint();
+        if (app.mission.current.id !== 'CASE_INTRO') app.hint();
         return;
       }
       const currentMission = app.mission.current;
