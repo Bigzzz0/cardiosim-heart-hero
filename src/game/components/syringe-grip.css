@@ -1,0 +1,93 @@
+.storybook-game .syringe-minigame .syringe-volume-track::before {
+  background: #c5ddeb;
+  box-shadow: inset 0 1px 2px #1a476653, 0 1px #fff;
+}
+.storybook-game .syringe-minigame .syringe-liquid-volume {
+  background: linear-gradient(#64dbf7, #269ddb 52%, #2273b4);
+  box-shadow: inset 0 1px #2079ab, inset 0 2px #b0f5ff;
+}
+
+/* Keep the pointer and the measurement aligned with the actual slider.
+   The visible grip is also the full 44px touch target. */
+.storybook-game .syringe-minigame .syringe-direct-grip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  overflow: visible;
+  border: 2px solid #214a71;
+  border-radius: 12px;
+  background: linear-gradient(#f0fdff, #a2e1ff 54%, #5aaadf);
+  box-shadow: inset 0 1px #fff, 0 2px 0 #285c87, 0 4px 5px #15436529;
+  transition: none;
+}
+.storybook-game .syringe-minigame .syringe-direct-grip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-top: 7px solid #214a71;
+  pointer-events: none;
+}
+.storybook-game .syringe-minigame .syringe-direct-grip:focus-visible {
+  outline: 3px solid #1872b9;
+  outline-offset: 3px;
+}
+.storybook-game .syringe-minigame .syringe-direct-grip:active {
+  background: #6ed1f4;
+  box-shadow: inset 0 2px 3px #1d679f, 0 1px #285c87;
+}
+.storybook-game .syringe-minigame .syringe-grip-display {
+  display: grid;
+  position: relative;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: linear-gradient(#214469, #215c87);
+  box-shadow: inset 0 1px 2px #142e4b;
+  font: 700 16px/17px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  pointer-events: none;
+}
+.storybook-game .syringe-minigame .syringe-grip-display b {
+  color: inherit;
+  font: inherit;
+}
+.storybook-game .syringe-minigame .syringe-grip-display small {
+  color: #c9f4ff;
+  font: 700 10px/12px system-ui, sans-serif;
+}
+.storybook-game .syringe-grip-display::before,
+.storybook-game .syringe-grip-display::after {
+  content: "";
+  position: absolute;
+  bottom: 7px;
+  width: 5px;
+  height: 5px;
+  border: solid #9ae8ff;
+  border-width: 0 2px 2px 0;
+}
+.storybook-game .syringe-grip-display::before { left: 4px; transform: rotate(135deg); }
+.storybook-game .syringe-grip-display::after { right: 4px; transform: rotate(-45deg); }
+.storybook-game .syringe-minigame .syringe-scale > span {
+  border-left: 0;
+  text-align: center;
+  line-height: 32px;
+}
+.storybook-game .syringe-minigame .syringe-scale > span::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 8px;
+  background: #466a80;
+}
+.storybook-game .syringe-minigame .syringe-scale > span:empty::before {
+  height: 4px;
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Check, Droplets, Minus, Plus, Syringe } from 'lucide-react';
 import { Ampoule, SyringeArt } from './MedicationArt';
+import './syringe-grip.css';
 import type { SyringeInteraction, ActivityStepProgress } from '../types';
 
 interface SyringeWithdrawalMinigameProps {
@@ -66,7 +67,11 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
         <div className="syringe-volume-track" data-syringe-track="true">
         <div className="syringe-liquid-volume" style={{width:`${ratio*100}%`}} aria-hidden="true"/>
         <div className="syringe-scale" aria-hidden="true">{ticks.map(tick=><span key={tick} style={{left:`${tick/interaction.scaleMax*100}%`}}>{Number.isInteger(tick)?tick:''}</span>)}</div>
-        <button type="button" role="slider" className="syringe-direct-grip" data-syringe-plunger="true" aria-label="ปรับปริมาณยาใน syringe" aria-valuemin={0} aria-valuemax={interaction.scaleMax} aria-valuenow={amount} aria-valuetext={`${amount.toFixed(1)} ${interaction.unit}`} style={{left:`${ratio*100}%`}} onPointerDown={beginPull} onPointerMove={movePull} onPointerUp={event=>endPull(event)} onPointerCancel={event=>endPull(event,true)} onLostPointerCapture={()=>{pull.current=null;}} onKeyDown={event=>{const delta=event.key==='ArrowRight'||event.key==='ArrowUp' ? .1 : event.key==='ArrowLeft'||event.key==='ArrowDown'?-.1:0;if(delta){event.preventDefault();adjust(amount+delta);}else if(event.key==='Home'||event.key==='End'){event.preventDefault();adjust(event.key==='Home'?0:interaction.scaleMax);}}} disabled={confirmed}><span className="grip-dots" aria-hidden="true">⠿</span></button>
+        <button type="button" role="slider" className="syringe-direct-grip" data-syringe-plunger="true" aria-label="ปรับปริมาณยาใน syringe" aria-valuemin={0} aria-valuemax={interaction.scaleMax} aria-valuenow={amount} aria-valuetext={`${amount.toFixed(1)} ${interaction.unit}`} style={{left:`${ratio*100}%`}} onPointerDown={beginPull} onPointerMove={movePull} onPointerUp={event=>endPull(event)} onPointerCancel={event=>endPull(event,true)} onLostPointerCapture={()=>{pull.current=null;}} onKeyDown={event=>{const delta=event.key==='ArrowRight'||event.key==='ArrowUp' ? .1 : event.key==='ArrowLeft'||event.key==='ArrowDown'?-.1:0;if(delta){event.preventDefault();adjust(amount+delta);}else if(event.key==='Home'||event.key==='End'){event.preventDefault();adjust(event.key==='Home'?0:interaction.scaleMax);}}} disabled={confirmed}>
+          <span className="syringe-grip-display" aria-hidden="true">
+            <b>{amount.toFixed(1)}</b><small>{interaction.unit}</small>
+          </span>
+        </button>
         </div>
       </div>}
     </div>
