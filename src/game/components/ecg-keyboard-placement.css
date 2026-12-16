@@ -1,0 +1,107 @@
+/* Desktop keyboard equivalent; the Phaser tray remains the default desktop surface. */
+.ecg-keyboard-launch { display: none; }
+@media (min-width: 761px) {
+  .storybook-game .ecg-keyboard-launch {
+    position: fixed;
+    inset: auto auto max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    z-index: 18;
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border: 2px solid #365b76;
+    border-radius: 16px;
+    background: linear-gradient(#f6feff, #dcecf6);
+    color: #153e5d;
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 3px 0 #53758b;
+  }
+}
+.storybook-game .ecg-keyboard-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(490px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow: auto;
+  padding: 14px 16px;
+  border: 3px solid #365b76;
+  border-radius: 19px;
+  background: linear-gradient(#f9fdff, #e9f6fe);
+  color: #163e5d;
+  box-shadow: 0 8px 0 #27456180;
+}
+.storybook-game .ecg-keyboard-dialog::backdrop { background: #173455a3; }
+.ecg-keyboard-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ecg-keyboard-dialog > header span { font-weight: 800; font-size: 10px; letter-spacing: .12em; }
+.ecg-keyboard-dialog h2 { margin: 0; font-size: 18px; line-height: 1.3; }
+.ecg-keyboard-dialog header > button { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border: 1.5px solid #84a7c0; border-radius: 50%; color: inherit; background: #ecf7fe; }
+.ecg-keyboard-tips { margin: 7px 0; font-size: 13px; line-height: 1.4; }
+.storybook-game .ecg-keyboard-dialog .ecg-keyboard-procedure {
+  position: static;
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0 !important;
+  background: none;
+  box-shadow: none !important;
+}
+.ecg-keyboard-progress { font-size: 13px; font-weight: 700; }
+.ecg-keyboard-progress b { font-variant-numeric: tabular-nums; color: #145278; }
+.storybook-game .ecg-keyboard-dialog .ecg-mobile-tray { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; }
+.storybook-game .ecg-keyboard-dialog .ecg-mobile-lead {
+  display: grid;
+  min-width: 0;
+  min-height: 48px;
+  place-items: center;
+  border: 1.5px solid #8da9bd;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #24486a;
+  line-height: 1.15;
+}
+.storybook-game .ecg-keyboard-dialog .ecg-mobile-lead.selected { border-color: #146398; background: #cceefe; }
+.storybook-game .ecg-keyboard-dialog .ecg-mobile-lead.placed { background: #d9edf9; }
+.ecg-keyboard-dialog .ecg-mobile-lead small { font-size: 10px; }
+.storybook-game .ecg-keyboard-dialog .ecg-mobile-map {
+  position: relative;
+  width: min(300px, 100%);
+  height: auto;
+  justify-self: center;
+  border: 1px solid #9db9cf;
+  border-radius: 8px;
+  background: #edf7fc;
+}
+.ecg-keyboard-dialog .ecg-mobile-map > img { display: block; width: 100%; height: 100%; }
+.storybook-game .ecg-keyboard-dialog .ecg-mobile-leaders { display: block; }
+.ecg-keyboard-dialog .ecg-mobile-targets { position: absolute; inset: 0; pointer-events: none; }
+.storybook-game .ecg-keyboard-dialog .ecg-mobile-target {
+  position: absolute;
+  transform: translate(-50%,-50%);
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 2px solid #5c839e;
+  border-radius: 50%;
+  background: #f3fbff;
+  color: #173f5d;
+  font-weight: 800;
+  pointer-events: auto;
+}
+.ecg-keyboard-dialog .ecg-target-anchor:has(+ .ecg-mobile-target:focus-visible) {
+  z-index: 6;
+  outline: 2px solid #15476b;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px white;
+}
+.storybook-game :is(.ecg-keyboard-dialog button,.ecg-keyboard-launch):focus-visible { outline: 3px solid #075889; outline-offset: 2px; }
+.ecg-keyboard-dialog .lead-status { display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center; color: #254866; }
+.ecg-keyboard-dialog .ecg-mobile-feedback { min-height: 22px; font-size: 12px; line-height: 1.35; }
+.ecg-keyboard-dialog .ecg-mobile-feedback.error { color: #8f243d; }
+.ecg-keyboard-dialog .ecg-mobile-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.ecg-keyboard-dialog .ecg-mobile-actions button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; min-height: 44px; border-radius: 12px; }
+.ecg-keyboard-dialog .ecg-mobile-actions button:disabled { opacity: .65; cursor: not-allowed; }
