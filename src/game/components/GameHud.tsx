@@ -64,7 +64,18 @@ export function GameHud(props: GameHudProps) {
     {label:'ฉุกเฉิน', Icon:HeartPulse, end:'EMERGENCY_TREATMENT'},
   ];
 
-  return <header className={`game-hud${emergency ? ' is-emergency' : ''}`}>
+  const summary = missions[missionIndex]?.kind === 'summary';
+  return <header className={`game-hud${summary ? ' result-hud' : emergency ? ' is-emergency' : ''}`}>
+    {summary ? <>
+      <div className="results-complete" role="status">
+        <Check size={17} strokeWidth={3} aria-hidden="true"/>
+        <span className="results-complete-label">จบภารกิจ</span>
+        <span className="hud-step-count">{missionIndex + 1} / {missions.length}</span>
+      </div>
+      <div className="result-route" aria-hidden="true">
+        {milestones.map(({Icon, end}) => <span key={end}><Icon size={16} strokeWidth={2.4}/></span>)}
+      </div>
+    </> : <>
     <a className="brand" href="/game.html" aria-label={`CardioSim · ${caseId}`}>
       <span className="brand-mark"><Activity size={23}/></span>
       <span className="brand-name">cardio<span>sim</span></span>
@@ -138,6 +149,7 @@ export function GameHud(props: GameHudProps) {
       </div>
       <span className="hud-clock"><ChartHudArt kind="clock"/>{elapsedLabel}</span>
     </div>
+    </>}
     <div className="hud-utilities">
       <HudAudioControls {...{audioEnabled, paused, volume, onToggleAudio, onTogglePause, onVolumeChange}}/>
       <button onClick={onFullscreen} aria-label="เต็มจอ" title="เต็มจอ"><Expand size={17}/></button>

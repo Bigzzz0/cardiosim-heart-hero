@@ -1,11 +1,12 @@
 import {reducedMotion} from '../../course/preferences';
 import { average, type Results } from '../../types/courseProgress';
-import {useContext, useEffect, useRef} from 'react';
+import {useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import { SkillArt, StarArt, TrophyArt } from './MissionRewardIllustrations';
 import './reward-art.css';
-import { skillMedals } from '../rewards';
+import { findingsForSkill, skillMedals } from '../rewards';
+import './result-ceremony.css';
 import { Playback } from './RhythmVideo';
-import { LockKeyholeOpen } from 'lucide-react';
+import { ChevronDown, LockKeyholeOpen } from 'lucide-react';
 import { Award, HeartPulse, Radio, RotateCcw } from 'lucide-react';
 import type { ChartEntry, PatientState, VitalSigns } from '../types';
 import { starsFor } from '../systems/ScoreSystem';
@@ -69,13 +70,92 @@ function getRank(score: number): { grade: 'S' | 'A' | 'B'; title: string; tone: 
   return { grade: 'B', title: 'COMPLETED', tone: 'rank-b' };
 }
 
+// The four HUD milestones and medals share the same order. Only earned
+// milestones travel. A resize or scroll immediately settles any in flight.
+function ResultMedals({ findings }: Pick<MissionResultCardProps, 'findings'>) {
+  const pillars = skillMedals(findings);
+  const [open, setOpen] = useState<typeof pillars[number] | null>(null);
+  const panelId = useId();
+  const row = useRef<HTMLDivElement>(null);
+
+  // On shorter phones keep the activated medal and its new findings in view.
+  useLayoutEffect(() => {
+    if (!open || !row.current) return;
+    const footer = row.current.closest('.result-card')?.querySelector('.result-actions');
+    if (footer && row.current.getBoundingClientRect().bottom + 112 > footer.getBoundingClientRect().top) {
+      row.current.scrollIntoView({ block: 'start' });
+    }
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const container = row.current;
+    const card = container?.closest('.result-card');
+    const route = card?.closest('.storybook-game')?.querySelector('.result-route');
+    if (!container || !card || !route || reducedMotion()) return;
+    const flights: HTMLElement[] = [];
+    const finish = () => flights.forEach(el => el.classList.remove('medal-flight', 'medal-arrival'));
+    const area = card.getBoundingClientRect();
+    const footer = card.querySelector('.result-actions')?.getBoundingClientRect();
+    const targets = container.querySelectorAll<HTMLElement>('.result-pillar i');
+    route.querySelectorAll<HTMLElement>('span').forEach((token, i) => {
+      const badge = targets[i];
+      if (!badge?.closest('.is-done')) return;
+      const from = token.getBoundingClientRect();
+      const to = badge.getBoundingClientRect();
+      if (!from.width || to.bottom > (footer?.top ?? area.bottom) || to.top < area.top) return;
+      const dx = to.left - from.left + (to.width - from.width) / 2;
+      const dy = to.top - from.top + (to.height - from.height) / 2;
+      token.style.setProperty('--land-x', dx + 'px');
+      token.style.setProperty('--land-y', dy + 'px');
+      token.style.setProperty('--launch', i * 90 + 'ms');
+      badge.style.setProperty('--launch', i * 90 + 'ms');
+      token.classList.add('medal-flight');
+      badge.classList.add('medal-arrival');
+      flights.push(token, badge);
+    });
+    card.addEventListener('pointerdown', finish, {once:true});
+    card.addEventListener('keydown', finish, {once:true});
+    card.addEventListener('scroll', finish, {once:true});
+    window.addEventListener('resize', finish, {once:true});
+    return () => {
+      finish();
+      card.removeEventListener('pointerdown', finish);
+      card.removeEventListener('keydown', finish);
+      card.removeEventListener('scroll', finish);
+      window.removeEventListener('resize', finish);
+    };
+  }, []);
+
+  return <>
+    <div ref={row} className="result-pillars" aria-label="สรุปทักษะรายด้าน">
+      {pillars.map(pillar => {
+        const active = open?.id === pillar.id;
+        return <button key={pillar.id} type="button" className={`result-pillar ${pillar.done ? 'is-done' : ''}`}
+          disabled={!pillar.done} aria-expanded={pillar.done ? active : undefined}
+          aria-controls={pillar.done ? panelId : undefined} onClick={() => setOpen(active ? null : pillar)}>
+          <i><span className="result-skill-art" aria-hidden="true"><SkillArt skill={pillar.id}/></span></i>
+          <span>{pillar.label}</span>
+          {pillar.done && <ChevronDown size={14} aria-hidden="true"/>}
+        </button>;
+      })}
+    </div>
+    <section id={panelId} className="result-skill-notes" hidden={!open} aria-label={open?.label}>
+      {open && findingsForSkill(open.id, findings).map(item => <article key={item.id}>
+        <b>{item.title}</b>
+        <p>{item.captureVitals && item.vitals
+          ? comparison.map(([name, format]) => name + ' ' + format(item.vitals!)).join(' · ')
+          : item.text}</p>
+      </article>)}
+    </section>
+  </>;
+}
+
 export function MissionResultCard(props: MissionResultCardProps) {
   const { gradable, clinicalStatus, vitals, findings, patientCondition, score, timeLabel, attempts, mistakes, hints, onRestart, onPostTest } = props;
   const rank = getRank(score);
   const results = props.results ?? {};
   const mean = average(results);
   const stars = starsFor(score);
-  const pillars = skillMedals(findings);
 
   const coachMessage = gradable
     ? rank.grade === 'S'
@@ -110,13 +190,7 @@ export function MissionResultCard(props: MissionResultCardProps) {
       เคส 1 · {results['case-01']?.demoScore ?? 'ยังไม่จบ'}　เคส 2 · {results['case-02']?.demoScore ?? 'ยังไม่จบ'}
       {mean !== null && <b>　เฉลี่ย {mean}/100</b>}
     </p>}
-    <div className="result-pillars" aria-label="สรุปทักษะรายด้าน">
-      {pillars.map(pillar => (
-        <span key={pillar.label} className={`result-pillar ${pillar.done ? 'is-done' : ''}`}>
-          <i style={{width:34,height:34,boxSizing:"border-box",padding:4,filter:pillar.done ? undefined : "grayscale(1)",boxShadow:pillar.done ? "inset 0 0 0 2px #ffef9c, inset 0 0 0 3px #d79627, 0 2px 0 #a86720" : undefined}}><span className="result-skill-art" aria-hidden="true"><SkillArt skill={pillar.id}/></span></i>{pillar.label}
-        </span>
-      ))}
-    </div>
+    <ResultMedals findings={findings}/>
 
     {props.review.length > 0 && <p className="review-list">ทบทวนอีกครั้ง · {props.review.join(' · ')}</p>}
     <details className="result-details"><summary>ทบทวนการดูแล · {findings.length} รายการที่ค้นพบ</summary>

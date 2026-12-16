@@ -1,0 +1,176 @@
+/* Keep a dedicated rail above the certificate, even while its review is open. */
+.storybook-game .game-hud.result-hud {
+  top: 8px !important;
+  left: 12px !important;
+  right: 12px !important;
+  height: 50px !important;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px !important;
+}
+.storybook-game .game-hud.result-hud .hud-utilities {
+  position: static !important;
+  flex: none;
+  margin-left: auto;
+}
+.result-hud .results-complete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(#fff, #e2f4ff);
+  color: #163e58;
+  font-size: 14px;
+  font-weight: 800;
+  border: 2px solid #3c4b52;
+  border-radius: 999px;
+  padding: 8px 13px;
+  box-shadow: inset 0 0 0 2px #fff, 0 3px #26455a33;
+}
+.result-hud .results-complete svg {
+  border-radius: 50%;
+  background: #2d749d;
+  color: #fff;
+  padding: 2px;
+}
+.storybook-game .game-hud.result-hud .hud-step-count {
+  display: inline;
+  min-width: 0;
+  color: #245678 !important;
+  font-size: 14px;
+  white-space: nowrap;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.storybook-game main[data-mission="CASE_SUMMARY"] .mission-panel.mode-result {
+  top: calc(50% + 29px) !important;
+  max-height: calc(100dvh - 84px) !important;
+}
+.storybook-game main[data-mission="CASE_SUMMARY"] .result-card {
+  grid-template-columns: minmax(0,1fr);
+  max-height: calc(100dvh - 116px);
+  scroll-padding-bottom: 65px;
+}
+.storybook-game .result-card .result-pillars .result-pillar {
+  width: auto;
+  min-width: 0;
+  min-height: 46px;
+  gap: 5px;
+  padding: 5px 6px;
+  color: #385873;
+  font-weight: 750;
+  font-size: 12px;
+  white-space: normal;
+  box-shadow: none;
+  text-align: left;
+}
+.storybook-game .result-pillars .result-pillar.is-done {
+  cursor: pointer;
+  box-shadow: 0 2px #ca9149;
+}
+.storybook-game .result-card .result-pillars .result-pillar[aria-expanded=true] {
+  border-color: #8d5919;
+  background: linear-gradient(#fff9de, #ffdf85);
+  box-shadow: inset 0 2px 3px #97541326;
+}
+.result-card .result-pillars .result-pillar > span {
+  min-width: 0;
+  text-wrap: balance;
+  word-break: normal;
+  line-break: auto;
+  overflow-wrap: normal;
+}
+.result-card .result-pillar > svg {
+  flex: none;
+  margin-left: auto;
+  width: 14px;
+  height: 14px;
+}
+.result-card .result-pillar[aria-expanded=true] > svg { transform: rotate(180deg); }
+.result-card .result-pillar i {
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 4px;
+  filter: grayscale(1);
+}
+.storybook-game .result-card .result-pillar.is-done i {
+  filter: none;
+  box-shadow: inset 0 0 0 2px #ffef9c, inset 0 0 0 3px #d79627, 0 2px 0 #a86720;
+  animation: none;
+}
+.result-skill-notes {
+  border: 1px solid #d9bd82;
+  border-radius: 12px;
+  text-align: left;
+  background: #fffaf0;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #284962;
+}
+.result-skill-notes article + article { border-top: 1px solid #e5d6b7; padding-top: 6px; }
+.result-skill-notes p { margin: 2px 0 6px; overflow-wrap: anywhere; }
+
+/* Flight sources stay in the HUD above the scrolling, clipped result card. */
+.result-route {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  pointer-events: none;
+}
+.result-route span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #795015;
+  background: linear-gradient(#fffbdc, #ffce54);
+  border: 1.5px solid #bc761a;
+  box-shadow: inset 0 0 0 2px #fff1a8, 0 2px 0 #936226;
+  opacity: 0;
+}
+@keyframes reward-flight {
+  0%, 12% { opacity: 1; transform: translate(0,0); }
+  50% { opacity: 1; transform: translate(calc(var(--land-x) * .65),calc(var(--land-y) * .3)) scale(1.25) rotate(-10deg); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--land-x),var(--land-y)) scale(.9); }
+}
+@keyframes reward-settle {
+  0% { transform: scale(.65); opacity: .15; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .result-route span.medal-flight {
+    animation: reward-flight 530ms var(--launch) ease-in-out backwards;
+  }
+  html:not(.course-reduced) .storybook-game .result-card .result-pillar.is-done i.medal-arrival {
+    animation: reward-settle 230ms calc(var(--launch) + 460ms) ease-out backwards;
+  }
+}
+@media (max-width: 760px) {
+  .result-hud .results-complete-label { display: none; }
+  .result-hud .results-complete { padding: 8px 10px; gap: 4px; }
+  .result-route { left: calc(50% - 24px); }
+  .result-route span { width: 23px; height: 23px; }
+  .result-route span svg { width: 14px; height: 14px; }
+}
+@media (max-width: 460px) {
+  .result-route { top: 50px; left: 50%; }
+  .storybook-game .game-hud.result-hud .hud-step-count { font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .storybook-game .result-card .result-pillars .result-pillar { padding: 5px 4px; gap: 3px; }
+  .storybook-game .result-card .result-hero-row { gap: 4px; }
+  .storybook-game .mode-result .result-hero-row .result-rank-pill {
+    font-size: 12px;
+    padding-inline: 12px !important;
+  }
+  .storybook-game .result-hero-row .result-rank-pill svg { display: none; }
+  .storybook-game .result-card .result-success { font-size: 19px !important; }
+}

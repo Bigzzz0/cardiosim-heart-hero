@@ -12,6 +12,11 @@ export function skillMedals(findings: readonly Pick<ChartEntry, 'id'>[]) {
   return skills.map(({id,label,entries}) => ({id,label,done:entries.some(key => ids.has(key))}));
 }
 
+export function findingsForSkill(skill: typeof skills[number]['id'], findings: readonly ChartEntry[]) {
+  const ids: readonly string[] = skills.find(item => item.id === skill)?.entries ?? [];
+  return findings.filter(entry => ids.includes(entry.id));
+}
+
 export const reviewTips: Record<string,string> = {
   PATIENT_INFORMATION:'ทวนคำตอบจากผู้ป่วยในแฟ้ม',
   ASSESSMENT:'จับคู่เครื่องมือกับจุดที่ตรวจอีกครั้ง',
