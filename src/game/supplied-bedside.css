@@ -29,7 +29,7 @@
 .storybook-game .vital-small span {line-height:10px;}
 .storybook-game .monitor-footer {line-height:8px;}
 .storybook-game .supplied-toolbar {border:0;background:var(--supplied-tray) center/100% 100% no-repeat;box-shadow:0 6px 16px #20384d30;}
-.storybook-game .tray-utility .tool-art {max-width:29px;max-height:34px;object-fit:contain;}
+.storybook-game .tray-utility .tool-art {max-width:100%;max-height:100%;object-fit:contain;}
 @media(max-width:760px) {
  .storybook-game .monitor {width:136px;}
  .storybook-game .monitor-screen {padding:3px;gap:0 3px;}
