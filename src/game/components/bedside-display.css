@@ -1,0 +1,165 @@
+/* Keep the illustrated bezel and the monitor's live data in separate layers.
+   Size the instrument typography from the glass, not the viewport: the
+   housing changes size between the briefing, ward, and touch layouts. */
+.storybook-game .monitor .monitor-screen {
+  container-type: inline-size;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 12fr 28fr 24fr 23fr 9fr;
+  gap: 2% 1.8%;
+  padding: 1.65%;
+  background: linear-gradient(145deg, #16334a, #081a2c 45%, #071523);
+  border-radius: 1.5% / 2.25%;
+}
+
+.storybook-game .monitor:not(.monitor-ping) .monitor-screen {
+  box-shadow: 0 0 0 1px #071625, 0 1px 0 1px #fff, inset 0 1px 3px #020b15aa;
+}
+
+.storybook-game .monitor .monitor-title {
+  display: flex;
+  gap: 2cqi;
+  min-height: 0;
+  color: #e0f2ff;
+  font: 700 5cqi/1 Arial, sans-serif;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+
+.storybook-game .monitor .monitor-title svg {
+  display: block;
+  width: 7cqi;
+  height: 7cqi;
+  color: #88e6ff;
+}
+
+.storybook-game .monitor .monitor-title > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.4cqi;
+  padding: .7cqi 2.4cqi;
+  border: 0;
+  border-radius: 1em;
+  background: #12463f;
+  color: #92ffd2;
+  font-size: 4.5cqi;
+}
+
+.storybook-game .monitor .monitor-title > span::before {
+  content: '';
+  width: .58em;
+  height: .58em;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 .6em currentColor;
+}
+
+.storybook-game .monitor.monitor-alarm .monitor-screen .monitor-title > span {
+  background: #842e36;
+  color: #fff1e8;
+}
+
+/* Preserve the original trace and video framing. Override the fixed
+   heights in supplied-bedside.css, including its canvas rule. */
+.storybook-game .monitor :is(.monitor-trace, .monitor-trace canvas, .monitor-no-trace) {
+  width: 100%;
+  height: 100% !important;
+  min-width: 0;
+}
+
+.storybook-game .monitor .monitor-no-trace {
+  display: grid;
+  place-items: center;
+  background: #081321;
+  font-size: 5cqi;
+  line-height: 1.2;
+}
+
+.storybook-game .monitor .vital-small { display: contents; }
+.storybook-game .monitor .vital-hr { --channel: #76ffc0; }
+.storybook-game .monitor .vital-spo2 { --channel: #76dcff; }
+.storybook-game .monitor .vital-nibp { --channel: #ffbcbf; }
+.storybook-game .monitor .vital-rr { --channel: #ffdf79; }
+
+.storybook-game .monitor-screen :is(.vital-large, .vital-small > div) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  padding: 0 1.8cqi;
+  border-radius: 2cqi;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--channel) 12%, transparent), #cde7ff0b);
+  box-shadow: inset 0 0 0 .45cqi color-mix(in srgb, var(--channel) 22%, transparent);
+}
+
+.storybook-game .monitor-screen :is(.vital-large, .vital-small) span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .65cqi;
+  font: 700 5.5cqi/1 Arial, sans-serif;
+  color: var(--channel);
+}
+
+.storybook-game .monitor-screen :is(.vital-large, .vital-small) small {
+  display: block;
+  font: 400 4.3cqi/1 Arial, sans-serif;
+  color: #cddeef;
+}
+
+.storybook-game .monitor-screen :is(.vital-large, .vital-small) b {
+  font: 700 12cqi/1 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--channel);
+  white-space: nowrap;
+}
+
+.storybook-game .monitor-screen .vital-spo2 b { font-size: 10.5cqi; }
+.storybook-game .monitor-screen .vital-nibp b { font-size: 8cqi; color: #fff; }
+.storybook-game .monitor-screen .vital-nibp span { font-size: 5cqi; }
+
+.storybook-game .monitor .monitor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  color: #abc6db;
+  font-size: 4.3cqi;
+  line-height: 1;
+  letter-spacing: .04em;
+}
+
+.storybook-game .monitor.monitor-alarm .monitor-footer { color: #ffbcbf; }
+
+/* Keep the existing zoom control on the bezel, off the LIVE badge. */
+@media (min-width: 761px) {
+  .storybook-game .monitor:not(.is-extended) .monitor-zoom-btn {
+    top: auto;
+    bottom: 92.5%;
+  }
+}
+
+@media (max-width: 760px) {
+  .storybook-game .monitor .monitor-zoom-btn { bottom: 32%; }
+  .storybook-game .monitor.is-extended .monitor-zoom-btn { bottom: 37%; }
+
+  .storybook-game .monitor:not(.is-extended) .monitor-screen {
+    grid-template-rows: 1fr 1fr 1fr;
+  }
+
+  .storybook-game .monitor:not(.is-extended) :is(.monitor-title, .monitor-footer) {
+    display: none;
+  }
+
+  /* Preserve the single-tap summary bar; the complete panel is in zoom. */
+  .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-screen {
+    gap: 0;
+    background: linear-gradient(#132e42, #081a2c);
+  }
+
+  .storybook-game .presentation-field .monitor:not(.is-extended) :is(.vital-large, .vital-small > div) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+}

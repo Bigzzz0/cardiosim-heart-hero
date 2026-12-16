@@ -1,5 +1,6 @@
 import React from 'react';
 import { ASSETS } from '../../constants/assets';
+import './bedside-display.css';
 
 /** Supplied artwork beneath live, accessible readings, anchored to a bedside wall bracket. */
 export function MonitorHousing({ emergency }: { emergency: boolean }) {
