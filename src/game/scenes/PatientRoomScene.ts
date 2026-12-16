@@ -66,6 +66,8 @@ export class PatientRoomScene extends Phaser.Scene {
   constructor(readonly engine: CaseEngine, readonly gameAudio: AudioSystem, readonly debug: boolean) { super('PatientRoomScene'); }
 
   preload() {
+    // Reuse the page's image preloads instead of requesting each asset as an XHR blob.
+    this.load.imageLoadType = 'HTMLImageElement';
     const assets = this.engine.config.assets;
     this.load.image('room', assets.room);
     this.load.image('clinic-sky', ASSETS.clinicMotion.bgSkyClouds);
@@ -223,7 +225,12 @@ export class PatientRoomScene extends Phaser.Scene {
       if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame);
     });
     this.queueResize();
-    this.applyCameraFrame();
+    // The camera guard requires RUNNING, which Phaser sets only after create() returns.
+    this.events.once(Phaser.Scenes.Events.CREATE, () => this.applyCameraFrame());
+    // Only the first fully drawn room may expose the HUD, monitor and start controls.
+    this.events.once(Phaser.Scenes.Events.RENDER, () => {
+      this.game.canvas.closest('#root')?.removeAttribute('inert');
+    });
   }
 
   /**
