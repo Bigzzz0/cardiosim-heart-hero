@@ -1,4 +1,4 @@
-import { electrodeArt } from '../electrodeArt';
+import { electrodeArt, leadSocketArt } from '../electrodeArt';
 import React from 'react';
 import { Check, ChevronRight, ClipboardList, Lightbulb } from 'lucide-react';
 import type { ECGTarget, Feedback } from '../types';
@@ -43,6 +43,7 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
             <path pathLength={1} d={wire} stroke="#24486a" style={{strokeWidth: 12}}/>
             <path pathLength={1} d={wire} stroke={lead?.art?.color ?? '#587d96'}/>
             <path pathLength={1} d={wire} transform="translate(-1.6 0)" stroke="white" style={{strokeWidth: 2, opacity: .48}}/>
+            <image className="ecg-wire-port" x={end-42} y={952} width={84} height={60} href={leadSocketArt(lead?.art?.color)}/>
           </g>;})}
       </svg>
       {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={()=>onSelect(id)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={electrodeArt(lead.art.color)} alt="" draggable="false"/>}<b style={{top:targets.findIndex(t=>t.id===id)%2?'100%':'-14px'}}>{id}</b></button>;})}

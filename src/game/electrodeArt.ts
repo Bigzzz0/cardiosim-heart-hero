@@ -29,3 +29,28 @@ export function electrodeArt(color: string) {
   discs.set(color, uri);
   return uri;
 }
+
+// A lead is plugged in, not necessarily correct. Never encode the answer in the port.
+const sockets = new Map<string, string>();
+export function leadSocketArt(color = '#587d96') {
+  const cached = sockets.get(color);
+  if (cached) return cached;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="72" viewBox="0 0 30 18">
+    <defs>
+      <linearGradient id="plate" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#c4e5f8"/><stop offset="1" stop-color="#79a6c9"/></linearGradient>
+      <linearGradient id="pin"><stop stop-color="#8da8c5"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#7792a6"/></linearGradient>
+    </defs>
+    <g stroke="#193f60" stroke-width="1.4">
+      <rect x="1" y="6" width="28" height="11" rx="5" fill="#487299"/>
+      <rect x="1" y="4" width="28" height="11" rx="5" fill="url(#plate)"/>
+      <rect x="9" y="3" width="12" height="10" rx="4" fill="#133757"/>
+      <path d="M11 1h8v7h-8z" fill="url(#pin)"/>
+      <rect x="9.5" y="5" width="11" height="6" rx="2" fill="${color}"/>
+    </g>
+    <path d="M12 6.6h5" stroke="white" stroke-opacity=".76" stroke-linecap="round"/>
+    <circle cx="5.4" cy="9.5" r="1.3" fill="#365e82"/><circle cx="24.6" cy="9.5" r="1.3" fill="#365e82"/>
+  </svg>`;
+  const uri = 'data:image/svg+xml;base64,' + btoa(svg);
+  sockets.set(color, uri);
+  return uri;
+}

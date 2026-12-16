@@ -20,3 +20,12 @@
   .storybook-game .ecg-mobile-lead small { font-size: 10px; }
   .storybook-game .ecg-mobile-procedure { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
 }
+
+@keyframes ecg-port-seat { from { transform: scale(.72); opacity: 0; } 70% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .ecg-connection-wires .ecg-wire-port {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ecg-port-seat .18s .15s ease-out backwards;
+  }
+}

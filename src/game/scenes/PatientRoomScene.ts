@@ -1,4 +1,4 @@
-import { electrodeArt } from '../electrodeArt';
+import { electrodeArt, leadSocketArt } from '../electrodeArt';
 import { toolIllustrationTexture } from '../toolIllustrationTexture';
 import {reducedMotion} from '../../course/preferences';
 import { BedsideMotion, blinkAt } from '../bedsideMotion';
@@ -53,6 +53,7 @@ export class PatientRoomScene extends Phaser.Scene {
   private ecgBoard?: Phaser.GameObjects.Container;
   private leadLayer?: Phaser.GameObjects.Container;
   private leads = new Map<string, Phaser.GameObjects.Container>();
+  private leadPorts = new Map<string, Phaser.GameObjects.Container>();
   private leadWires?: Phaser.GameObjects.Graphics;
   private activeInteraction: InteractionEventData | null = null;
   private unsubscribeBus?: () => void;
@@ -101,7 +102,10 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     this.load.image('ecg-leads', assets.ecgLeads);
     this.load.image('ecg-chest', assets.ecgChest);
-    for (const target of this.engine.config.ecg.targets) if (target.art) this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
+    for (const target of this.engine.config.ecg.targets) {
+      if (target.art) this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
+      this.load.image(`ecg-socket-${target.id}`, leadSocketArt(target.art?.color));
+    }
     for (const item of ecgPreparationArt) this.load.image(`ecg-prep-${item.id}`, item.sprite);
     for (const tool of this.engine.config.tools) {
       const illustration = toolIllustrationTexture(tool.id);
@@ -817,6 +821,13 @@ export class PatientRoomScene extends Phaser.Scene {
     this.engine.ecg.targets.forEach((target, index) => {
       const placed = this.engine.ecg.placed.has(target.id);
       const tray = this.engine.config.ecg.layout.tray;
+      const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18);
+      const socketId = this.add.text(0, 10, target.label, {
+        fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#234768',
+      }).setOrigin(.5);
+      const port = this.add.container(tray.x + index * tray.spacing, tray.y, [socket, socketId]).setVisible(false);
+      this.leadPorts.set(target.id, port);
+      this.leadLayer?.addAt(port, 0);
       const disc = this.add.image(0, 0, target.art ? `ecg-electrode-${target.id}` : 'ecg-leads').setDisplaySize(24, 27);
       const labelOffsets: Record<string, [number, number]> = {
         V1: [-2, -21],
@@ -844,6 +855,15 @@ export class PatientRoomScene extends Phaser.Scene {
     this.engine.ecg.targets.forEach((lead,index)=>{
       const object=this.leads.get(lead.id);if(!object)return;
       const target=this.engine.ecg.targets.find(t=>t.id===this.engine.ecg.placements[lead.id]);
+      const port = this.leadPorts.get(lead.id);
+      if (port && port.visible !== !!target) {
+        this.tweens.killTweensOf(port);
+        port.setVisible(!!target).setScale(1);
+        if (target && animate && !reducedMotion()) {
+          port.setScale(.72);
+          this.tweens.add({targets: port, scale: 1, duration: 200, ease: 'Back.Out'});
+        }
+      }
       this.tweens.killTweensOf(object);
       const x=target?.x??tray.x+index*tray.spacing,y=target?.y??tray.y;
       if (animate && !this.reduceMotion && (object.x !== x || object.y !== y)) {
@@ -861,6 +881,7 @@ export class PatientRoomScene extends Phaser.Scene {
     this.ecgBoard = undefined;
     this.leadLayer = undefined;
     this.leads.clear();
+    this.leadPorts.clear();
   }
 
   /** Keep Phaser's camera and ECG hit targets in step with React mission UI. */
