@@ -117,10 +117,13 @@
       height: 100%;
       min-height: 0;
       grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr) !important;
-      grid-template-areas: "heading heading" "slots options" !important;
-      grid-template-rows: auto minmax(0, 1fr);
+      /* Keep the visible desktop help in an explicit row. An implicit help
+         column can otherwise claim half the board width on tall screens. */
+      grid-template-areas: "heading heading" "slots options" "help help" !important;
+      grid-template-rows: auto minmax(0, 1fr) auto;
       gap: 6px 10px !important;
     }
+    .matching-board.has-multi-slots > .drag-help { grid-area: help; }
     .matching-board.has-multi-slots :is(.answer-slots, .answer-options) {
       align-content: start;
       min-height: 0;
