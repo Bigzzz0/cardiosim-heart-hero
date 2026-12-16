@@ -1,4 +1,5 @@
 import { electrodeArt } from '../electrodeArt';
+import { toolIllustrationTexture } from '../toolIllustrationTexture';
 import {reducedMotion} from '../../course/preferences';
 import { BedsideMotion, blinkAt } from '../bedsideMotion';
 import Phaser from 'phaser';
@@ -101,6 +102,8 @@ export class PatientRoomScene extends Phaser.Scene {
     for (const target of this.engine.config.ecg.targets) if (target.art) this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
     for (const item of ecgPreparationArt) this.load.image(`ecg-prep-${item.id}`, item.sprite);
     for (const tool of this.engine.config.tools) {
+      const illustration = toolIllustrationTexture(tool.id);
+      if (illustration) this.load.image(`tool-illustrated-${tool.id}`, illustration);
       if (tool.sprite) this.load.image(`tool-${tool.id}`, tool.sprite);
       if (tool.visual?.contactSprite) this.load.image(`tool-contact-${tool.id}`, tool.visual.contactSprite);
     }
@@ -1029,7 +1032,8 @@ export class PatientRoomScene extends Phaser.Scene {
     const pending = this.engine.interaction.pending;
     const actionToolId = pending ? this.activeInteraction?.toolId : this.engine.tools.selected;
     const activeTool = actionToolId ? this.engine.tools.get(actionToolId) : undefined;
-    const texture = pending && activeTool?.visual?.contactSprite ? `tool-contact-${activeTool.id}` : activeTool && this.textures.exists(`tool-${activeTool.id}`) ? `tool-${activeTool.id}` : '';
+    const illustration = activeTool && `tool-illustrated-${activeTool.id}`;
+    const texture = illustration && this.textures.exists(illustration) ? illustration : pending && activeTool?.visual?.contactSprite ? `tool-contact-${activeTool.id}` : activeTool && this.textures.exists(`tool-${activeTool.id}`) ? `tool-${activeTool.id}` : '';
     const dragPoint = this.toolDragPoint === undefined ? this.gamePointToWorld(pointer.x, pointer.y) : this.toolDragPoint;
     const pendingTarget = pending && this.activeInteraction?.targetId ? this.engine.hotspots.definitions.find(item => item.id === this.activeInteraction?.targetId) : undefined;
     const toolPoint = pendingTarget ? { x: pendingTarget.x, y: pendingTarget.y } : dragPoint;

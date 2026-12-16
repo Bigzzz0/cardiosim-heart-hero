@@ -111,6 +111,8 @@ function Stethoscope({ blue, pearl, pink }: Paints) {
 
 const tools = { stethoscope: Stethoscope, bp: PressureCuff, spo2: Oximeter, interview: Interview, ehr: Chart, hint: Hint };
 
+export function hasToolCustomArt(toolId: string) { return Object.prototype.hasOwnProperty.call(tools, toolId); }
+
 export function ToolCustomArt({ toolId, sprite }: { toolId: string; sprite?: string }) {
   const Art = tools[toolId as keyof typeof tools];
   if (!Art) return sprite ? <img className="tool-art" src={sprite} alt="" draggable={false}/> : <span className="tool-text-symbol">{toolId}</span>;

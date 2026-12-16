@@ -51,6 +51,7 @@ import './game-skin.css';
 import './blue-room.css';
 import './ward.css';
 import './cinematic.css';
+import './assessment-placement.css';
 import { Playback, type Clip } from './components/RhythmVideo';
 import { Interview } from './components/Interview';
 
