@@ -58,3 +58,16 @@
 .storybook-game .care-outcome > p:nth-of-type(2){animation-delay:.1s}
 .storybook-game .care-outcome > p:nth-of-type(n+3){animation-delay:.18s}
 @keyframes place-slip {from {translate:0 -5px;rotate:-2deg;opacity:.3}70%{translate:0 2px;rotate:.6deg}}
+
+
+.storybook-game .medication-station-card .med-pack {background:linear-gradient(120deg,#fff,#f4faff);box-shadow:inset 0 0 0 3px white,0 3px #abcce3}
+.storybook-game .med-pack[aria-expanded=true] img {animation:open-photo .32s ease-out}
+.storybook-game .med-quest-node.is-current {outline:3px solid #96d7ff7a;outline-offset:1px}
+.storybook-game .med-quest-node.is-done,.storybook-game .equipment-ready,.storybook-game .medication-step.complete .step-number {animation:chart-stamp .3s ease-out}
+.storybook-game .medication-step.current .step-number {box-shadow:0 0 0 4px #a0dcff80}
+.storybook-game .io-item-token.selected .io-token-art {animation:tool-ready .26s ease-out}
+.storybook-game .io-zone.has-items .ward-glass i {transition:height .55s cubic-bezier(.25,.8,.35,1);background-image:linear-gradient(100deg,#ffffff80,transparent 45%)}
+.storybook-game .io-zone-items .placed-slip {animation:place-slip .3s ease-out}
+.storybook-game .fluid-check .fluid-share i {transform-origin:left;animation:balance-in .64s ease-out}
+@keyframes balance-in {from{scale:0 1}}
+@keyframes open-photo {from {opacity:.5;scale:.93;rotate:-1deg}}
