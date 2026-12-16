@@ -359,11 +359,12 @@ function App() {
         if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer);
         interactionToastTimer = window.setTimeout(() => setInteractionToast(current => current?.id === id ? null : current), success ? 1850 : 2450);
       }
-      if (event.type === 'QUESTION_ASKED') sound.cue('success');
+      if (event.type === 'QUESTION_ASKED') sound.cue('tool-contact');
       if (event.type === 'TOOL_DRAG_STARTED') sound.cue('tool-pickup');
       if (event.type === 'INTERACTION_STARTED') { sound.cue('tool-contact'); if (event.detail === 'auscultation') sound.cue('auscultation'); }
       if (event.type === 'ASSESSMENT_RECORDED') {
-        sound.cue('success');
+        if (app.mission.current.id === 'ASSESSMENT') sound.cue(app.mission.interactionComplete() ? 'seal-folder' : 'file-result');
+        else sound.cue('success');
         setStreak(value => value + 1);
         if (event.detail === 'history') {
           setPatientSpeech(activeCase.scenarios[0].id === 'case-02' ? '“ใจสั่นแล้วก็เหนื่อยหอบครับ”' : '“เมื่อคืนเหนื่อยหอบ นอนราบไม่ได้เลยค่ะ ขาก็บวมมากขึ้นด้วย...”');
@@ -376,7 +377,7 @@ function App() {
           monitorPingTimer = window.setTimeout(() => setMonitorPing(false), 1850);
         }
       }
-      if (event.type === 'ACTIVITY_STEP_TOOL_PLACED') sound.cue('tool-contact');
+      if (event.type === 'ACTIVITY_STEP_TOOL_PLACED' || event.type === 'ACTIVITY_ITEM_PLACED') sound.cue('tool-contact');
       if (event.type === 'ACTIVITY_STEP_COMPLETED' || event.type === 'ACTIVITY_CONFIRMED' || event.type === 'ACTIVITY_DRAFT_SAVED') {
         sound.cue('success');
         if (event.type === 'ACTIVITY_CONFIRMED') setStreak(value => value + 1);
