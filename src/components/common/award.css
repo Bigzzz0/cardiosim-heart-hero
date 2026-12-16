@@ -84,3 +84,19 @@
     display: none !important;
   }
 }
+
+.award-envelope {display:none}
+@media screen {
+  .award-dialog[open]{background:linear-gradient(135deg,#fffdf5,#e4f6ff);border:3px solid #f2cc77;box-shadow:0 6px #b88447,0 25px 80px #102a4d77}
+  .award-dialog[open] #certificate-canvas{box-shadow:0 4px 18px #35517129}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ html:not(.course-reduced) .award-dialog[open][data-revealed=false] .award-envelope{
+   display:grid;place-items:center;position:absolute;inset:20% 10% 12%;pointer-events:none;z-index:1;
+   background:linear-gradient(32deg,transparent 49%,#a0c4df 50%,transparent 51%) left/50% 100% no-repeat,linear-gradient(-32deg,transparent 49%,#a0c4df 50%,transparent 51%) right/50% 100% no-repeat,linear-gradient(#fff,#cfeaff);
+   color:#bf8035;border:3px solid #fff;border-radius:15px;box-shadow:0 4px 20px #1d4e8240;animation:unseal .75s both}
+ .award-envelope svg{background:#ffedaf;box-shadow:0 3px #c89446;padding:6px;border-radius:100%}
+ html:not(.course-reduced) .award-dialog[open][data-revealed=false] #certificate-canvas{animation:unfold .68s .15s ease-out both}
+}
+@keyframes unseal{0%,22% {scale:.94}100%{opacity:0;translate:0 18%;visibility:hidden}}
+@keyframes unfold{from{opacity:0;scale:.84;translate:0 10%}to{opacity:1;scale:1;translate:0}}

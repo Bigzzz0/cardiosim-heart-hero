@@ -17,6 +17,7 @@ export function CertificateModal({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [ready, setReady] = useState(false);
+  const [revealed, reveal] = useState(false);
   const [failed, setFailed] = useState(false);
   const history = round.telemetry.certificateDates ?? [];
   const issued = history[history.length - 1];
@@ -36,6 +37,7 @@ export function CertificateModal({
       } catch {
         return;
       }
+    reveal(Boolean(issued));
     dialog.current?.showModal();
   }
   return (
@@ -46,7 +48,7 @@ export function CertificateModal({
       </button>
       {issued && <small>ออกเมื่อ {date(issued)}</small>}
       {createPortal(
-        <dialog ref={dialog} className="award-dialog" aria-label="เกียรติบัตร CardioSim">
+        <dialog ref={dialog} className="award-dialog" data-revealed={revealed} onPointerDown={() => reveal(true)} onKeyDown={() => reveal(true)} aria-label="เกียรติบัตร CardioSim">
           <div className="award-tools">
             <button
               className="primary-course"
@@ -64,6 +66,7 @@ export function CertificateModal({
             </button>
           </div>
           {failed && <p role="alert">เปิดต้นฉบับไม่ได้ โปรดโหลดหน้าอีกครั้ง</p>}
+          <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>
           <div id="certificate-canvas">
             <img
               src={template}
