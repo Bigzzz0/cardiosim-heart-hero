@@ -4,6 +4,7 @@ import { EmergencyArt } from './EmergencyArt';
 import { PatientBadge } from './PatientBadge';
 import React from 'react';
 import { Activity, Bug, ClipboardCheck, Expand, Flame, Check, Pill, Stethoscope, HeartPulse } from 'lucide-react';
+import './play-hud.css';
 import type { MissionDefinition, PatientState } from '../types';
 
 type GameHudProps = {

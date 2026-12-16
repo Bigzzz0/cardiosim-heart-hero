@@ -1,0 +1,44 @@
+/* Let the mission capsule share the row with the actual width of the
+   audio group, including its expanded volume slider. Results have their own HUD. */
+@media (max-width: 760px) {
+  .storybook-game:has(.presentation-field) .game-hud:not(.result-hud) > .hud-utilities {
+    position: static !important;
+    flex: none;
+  }
+
+  .storybook-game:has(.presentation-field) .game-hud:not(.result-hud) > .header-actions {
+    display: contents;
+  }
+
+  .storybook-game:has(.presentation-field) .game-hud:not(.result-hud) > .header-center {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    container: mission / inline-size;
+  }
+
+  .storybook-game:has(.presentation-field) .game-hud .hud-step-count {
+    display: block;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .storybook-game:has(.presentation-field) .game-hud .hud-steps {
+    gap: clamp(1px, 1.4cqi, 4px);
+  }
+
+  .storybook-game:has(.presentation-field) .game-hud .hud-steps span {
+    min-width: 0;
+  }
+
+  @container mission (max-width: 175px) {
+    .storybook-game .game-hud .hud-avatar-badge {
+      display: none;
+    }
+
+    .storybook-game .game-hud .header-center > :is(.hud-objective, .hud-step-count, .hud-steps) {
+      grid-column: 1 / -1 !important;
+      text-align: center;
+      letter-spacing: 0;
+    }
+  }
+}
