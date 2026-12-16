@@ -1,0 +1,88 @@
+/* During the first interaction, the regular feedback panel is hidden by design.
+   Give the tray its own anchored note, not a second, truncated copy of the hint. */
+.storybook-game .toolbar.tutorial-active:has(.tray-hint-toggle[aria-expanded="true"]) .tool-tutorial-tip,
+.storybook-game main:has(.tray-hint-toggle[data-hint-feedback]) .mission-panel.mode-field > .feedback.info {
+  display: none !important;
+}
+.storybook-game .toolbar .tray-hint-toggle[aria-expanded="true"] .tool-pad {
+  outline: 3px solid #ffbf43;
+  outline-offset: 2px;
+}
+.tray-hint-note {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 72;
+  display: grid;
+  grid-template-columns: 42px minmax(0,1fr) 44px;
+  align-items: start;
+  gap: 8px;
+  width: min(370px, calc(100vw - 20px));
+  border: 2px solid #274d73;
+  border-radius: 21px;
+  padding: 10px 7px 10px 11px;
+  background: linear-gradient(165deg, #fff7cd, #fffcf1 53%, #fff7db);
+  box-shadow: inset 0 3px white, 0 4px #d9a04a, 0 10px 19px #12396338;
+  color: #193f63;
+  text-align: left;
+  line-height: 1.48;
+  letter-spacing: normal;
+}
+.tray-hint-note::after {
+  content: '';
+  position: absolute;
+  left: var(--bulb-x);
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #fff7db;
+  border: solid #274d73;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 4px;
+  box-shadow: 3px 3px #d9a04a;
+}
+.tray-hint-light {
+  display: grid;
+  place-items: center;
+  margin-top: 2px;
+  height: 42px;
+  background: linear-gradient(#ffedab,#ffc552);
+  border: 1.5px solid #ac651e;
+  box-shadow: inset 0 2px #fff8db;
+  border-radius: 15px;
+}
+.tray-hint-light svg { width: 36px; height: 34px; }
+.tray-hint-copy { max-height: var(--card-room); overflow-y: auto; overscroll-behavior: contain; }
+.tray-hint-copy strong { display: block; font-size: 14px; font-weight: 800; color: #86440f; }
+.tray-hint-copy p { margin: 2px 0 0; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+.tray-hint-note .tray-hint-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: #fffef5;
+  border: 1.5px solid #d7bd87;
+  border-radius: 15px;
+  color: #264b6f;
+  cursor: pointer;
+}
+.tray-hint-close:focus-visible { outline: 3px solid #1e67c2; outline-offset: 1px; }
+.tray-hint-note .tray-hint-close:hover { background: #fbe7af; }
+/* On phones the quest folder also docks above the tray. Move it with the note. */
+@media (max-width: 760px) {
+  .storybook-game main:has(.tray-hint-toggle[aria-expanded="true"]) .mode-field.mission-collapsed {
+    translate: 0 calc(-1 * var(--tray-hint-offset, 0px));
+  }
+}
+@media (max-width: 400px) {
+  .tray-hint-note { gap: 6px; padding-left: 9px; grid-template-columns: 34px minmax(0,1fr) 44px; }
+  .tray-hint-light { height: 34px; border-radius: 12px; }
+  .tray-hint-light svg { width: 30px; height: 28px; }
+  .tray-hint-copy p { font-size: 15px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .tray-hint-note { transform-origin: var(--bulb-x) bottom; animation: tray-hint-unfold .19s ease-out; }
+  @keyframes tray-hint-unfold { from { transform: translateY(6px) scale(.96); opacity: .3; } }
+}

@@ -3,6 +3,8 @@ import { BookOpen, GripHorizontal, Package } from 'lucide-react';
 import { ASSETS } from '../../constants/assets';
 import type { MedicalTool } from '../types';
 import { ToolCustomArt } from './ToolCustomArt';
+import type { CaseEngine } from '../core/CaseEngine';
+import { TrayHint } from './TrayHint';
 
 const compactLabels: Record<string, string> = {
   interview: 'ซักประวัติ',
@@ -22,7 +24,7 @@ export function NurseToolNote({ tool }: { tool: MedicalTool }) {
 
 type MedicalToolTrayProps = {
   onOpenChart: () => void;
-  onHint: () => void;
+  engine: CaseEngine;
   findingsCount: number;
   tools: readonly MedicalTool[];
   selectedId: string | null;
@@ -33,7 +35,7 @@ type MedicalToolTrayProps = {
   onClick: (tool: MedicalTool, event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
-export function MedicalToolTray({ tools, selectedId, dragging, interactive, tutorial, onPointerDown, onClick, onOpenChart, onHint, findingsCount }: MedicalToolTrayProps) {
+export function MedicalToolTray({ tools, selectedId, dragging, interactive, tutorial, onPointerDown, onClick, onOpenChart, engine, findingsCount }: MedicalToolTrayProps) {
 
   return <div className={`toolbar supplied-toolbar tool-count-${tools.length} ${tutorial ? 'tutorial-active' : ''}`} style={{ ['--tool-count' as string]: Math.max(1, tools.length), ['--supplied-tray' as string]: `url("${ASSETS.handover.playToolbar}")` }} role="group" aria-label="ถาดอุปกรณ์สำหรับตรวจผู้ป่วย">
     <div className="toolbar-guide"><b>ถาดอุปกรณ์</b><span>กดค้างเพื่อหยิบ · ลากไปยังผู้ป่วย</span></div>
@@ -55,7 +57,7 @@ export function MedicalToolTray({ tools, selectedId, dragging, interactive, tuto
     <div className="tray-utilities" role="group" aria-label="ข้อมูลและตัวช่วย (คลิกเปิดดู)">
       <span className="utilities-dock-tag" aria-hidden="true"><BookOpen size={11} /> ข้อมูล & ตัวช่วย</span>
       <button type="button" className="tray-utility" onClick={onOpenChart} aria-label="เปิดแฟ้มผู้ป่วย" aria-keyshortcuts="F" title="เปิดแฟ้มผู้ป่วย [F]"><span className="tool-pad"><ToolCustomArt toolId="ehr" />{findingsCount > 0 && <i key={findingsCount} className="tray-count tray-count-pop">{findingsCount}</i>}</span><span className="tool-slot-label"><span className="tool-name-full">แฟ้มผู้ป่วย</span><span className="tool-name-compact">แฟ้ม</span></span><kbd>F</kbd></button>
-      <button type="button" className="tray-utility" onClick={onHint} aria-label="ขอคำแนะนำ" aria-keyshortcuts="H" title="ขอคำแนะนำ [H]"><span className="tool-pad"><ToolCustomArt toolId="hint" /></span><span className="tool-slot-label"><span className="tool-name-full">คำแนะนำ</span><span className="tool-name-compact">คำใบ้</span></span><kbd>H</kbd></button>
+      <TrayHint engine={engine} />
     </div>
   </div>;
 }
