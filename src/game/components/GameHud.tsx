@@ -1,8 +1,9 @@
+import { HudAudioControls } from './HudAudioControls';
 import { ChartHudArt } from './ChartHudArt';
 import { EmergencyArt } from './EmergencyArt';
 import { PatientBadge } from './PatientBadge';
 import React from 'react';
-import { Activity, Bug, ClipboardCheck, Expand, Flame, Check, Pill, Stethoscope, HeartPulse, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Activity, Bug, ClipboardCheck, Expand, Flame, Check, Pill, Stethoscope, HeartPulse } from 'lucide-react';
 import type { MissionDefinition, PatientState } from '../types';
 
 type GameHudProps = {
@@ -138,22 +139,7 @@ export function GameHud(props: GameHudProps) {
       <span className="hud-clock"><ChartHudArt kind="clock"/>{elapsedLabel}</span>
     </div>
     <div className="hud-utilities">
-      <button onClick={onToggleAudio} aria-label={audioEnabled ? 'ปิดเสียง' : 'เปิดเสียง'} title={audioEnabled ? 'ปิดเสียง' : 'เปิดเสียง'}>
-        {audioEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}
-      </button>
-      {audioEnabled && <input
-        aria-label="ระดับเสียง"
-        className="volume"
-        type="range"
-        min="0"
-        max="1"
-        step=".01"
-        value={volume}
-        onChange={event => onVolumeChange(Number(event.target.value))}
-      />}
-      <button onClick={onTogglePause} aria-label={paused ? 'เล่นต่อ' : 'พักเกม'} title={paused ? 'เล่นต่อ' : 'พักเกม'}>
-        {paused ? <Play size={16}/> : <Pause size={16}/>}
-      </button>
+      <HudAudioControls {...{audioEnabled, paused, volume, onToggleAudio, onTogglePause, onVolumeChange}}/>
       <button onClick={onFullscreen} aria-label="เต็มจอ" title="เต็มจอ"><Expand size={17}/></button>
       {debug && <span className="debug-pill"><Bug size={13}/> DEBUG</span>}
     </div>
