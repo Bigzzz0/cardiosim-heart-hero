@@ -1,3 +1,4 @@
+import {Stage15Results} from './components/stages/Stage15Results';
 import {Stage16Survey} from './components/stages/Stage16Survey';
 import {StageReport} from './course/StageReport';
 import React,{useState,useRef,useEffect} from 'react';
@@ -97,7 +98,7 @@ export function App(){
    {(step==='before'||step==='after')&&<Confidence round={round} patch={patch} finish={finish}/>}
    {step==='report'&&<section className="course-sheet report-sheet"><StageReport results={t.caseResults??{}}/><button className="primary-course" onClick={()=>finish()}>ไปแบบทดสอบหลังเรียน</button></section>}
    {step==='survey'&&<Stage16Survey round={round} patch={patch} finish={finish}/>}
-   {!['survey','report','pre','post','before','after','lessons','cases'].includes(step)&&<button className="primary-course" onClick={()=>finish()}>ไปต่อ</button>}
+   {step==='results'&&<Stage15Results round={round} retry={launch}/>}
    </main>
  </div>
 }
