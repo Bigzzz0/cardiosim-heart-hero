@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Medal, Star, HeartPulse, ClipboardCheck, Pill, Siren } from 'lucide-react';
 import { Guide } from '../../course/Quiz';
 import { StageReport } from '../../course/StageReport';
@@ -47,6 +47,7 @@ export function Stage15Results({
         ?.filter((s) => s.mistakes || s.hints)
         .map((s) => 'เคส ' + (i + 1) + ' · ' + stageNames[s.stage - 1]) ?? [],
   );
+  const [settled, settle] = useState(false);
   const passed = score != null && score >= 70;
   useEffect(() => {
     if (passed) clinicalAudio.playSuccessChime();
@@ -61,8 +62,11 @@ export function Stage15Results({
             : 'ทบทวนด่านที่ใช้คำใบ้หรือตอบผิด แล้วเลือกเล่นแก้จากรายการด้านล่างได้ค่ะ'
         }
       />
-      <article className="end-panel">
-        <div className="end-hero">
+      <article className="end-panel" data-celebrate={passed} data-settled={settled}>
+        <div className="end-hero" onPointerDown={() => settle(true)} onKeyDown={() => settle(true)}>
+          {passed && <div className="end-sparkles" aria-hidden="true">
+            {Array.from({length:16},(_,i) => <i key={i} style={{left: (i*37%98)+'%',top:(i*67%87)+'%',animationDelay:(i%5*.12)+'s'}}>✦</i>)}
+          </div>}
           <div className="reward-stars">
             <Star />
             <Medal />
@@ -72,6 +76,7 @@ export function Stage15Results({
           <div className="reward-score">
             {score ?? '—'}
             <small> / 100</small>
+            {score != null && <span className="reward-gauge" aria-hidden><i style={{width:score+'%'}} /></span>}
           </div>
           <p>
             {passed
@@ -85,7 +90,7 @@ export function Stage15Results({
         <div className="medals">
           {[HeartPulse, ClipboardCheck, Pill, Siren].map((Icon, i) => (
             <div key={i}>
-              <Icon />
+              <Icon style={{animationDelay:(.34+i*.13)+'s'}} />
               {['การประเมิน', 'วางแผน', 'ยาและสารน้ำ', 'ภาวะฉุกเฉิน'][i]}
             </div>
           ))}
