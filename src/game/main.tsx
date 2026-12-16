@@ -765,7 +765,7 @@ function App() {
             onChange={event => { const next=Number(event.target.value); setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} />
         </label><div className="pause-actions"><button className="primary" onClick={() => setPaused(false)}><Play size={16} /> กลับไปเล่น</button><a className="pause-change-case" href="/?stage=SCENARIO_SELECT"><ArrowLeft size={15} /> เปลี่ยนเคส (กลับหน้าเลือกเคส)</a></div></section></div>}</main>
     <footer><span><span className="live-dot" /> ห้องจำลองพร้อมใช้งาน</span><span>PHASER 3 <i /> MOUSE & TOUCH <i /> {debug ? 'DEBUG ENABLED' : 'DEMO BUILD 0.1'}</span></footer>
-    {toolGhost && <div ref={toolGhostRef} className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true">{toolGhost.sprite ? <img src={toolGhost.sprite} alt="" draggable={false} /> : <ToolCustomArt toolId={toolGhost.id} />}<span>{toolGhost.name}</span></div>}
+    {toolGhost && <div ref={toolGhostRef} className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true"><ToolCustomArt toolId={toolGhost.id} sprite={toolGhost.sprite} /><span>{toolGhost.name}</span></div>}
     {leadGhost && leadDrag.current && <svg className="lead-cable" aria-hidden="true">
       <path ref={cable} d={leadCurve(leadDrag.current, leadGhost.x, leadGhost.y)} />
     </svg>}

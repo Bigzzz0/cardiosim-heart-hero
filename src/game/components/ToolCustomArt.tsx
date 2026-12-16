@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { GameArt, type Paints } from './GameArt';
 
 const ink = '#22496b';
 const heart = 'M0 11C-3 8-13 3-13-4C-13-12-4-14 0-8C4-14 13-12 13-4C13 3 3 8 0 11Z';
@@ -92,32 +92,29 @@ function Hint({ gold, pearl }: Paints) {
   </>;
 }
 
-const tools = { bp: PressureCuff, spo2: Oximeter, interview: Interview, ehr: Chart, hint: Hint };
-const finishes = {
-  blue: ['#b5eeff', '#62bef5', '#3986d0'],
-  pearl: ['#ffffff', '#edf8ff', '#a3c8e6'],
-  pink: ['#ffbcd0', '#ff779f', '#e64e83'],
-  gold: ['#ffffd1', '#ffe674', '#ffb22e'],
-};
-type Paints = Record<keyof typeof finishes, string>;
+function Stethoscope({ blue, pearl, pink }: Paints) {
+  return <>
+    <path d="M29 44C28 89 89 80 76 41" strokeWidth="12"/>
+    <path d="M29 44C28 89 89 80 76 41" stroke="#3d97de" strokeWidth="5.8"/>
+    <path d="M32 51C36 71 59 73 68 63" stroke="#9ce9ff" strokeWidth="2.5"/>
+    <path d="M19 10C2 6 8 42 28 44C47 44 56 8 40 10" strokeWidth="10"/>
+    <path d="M19 10C2 6 8 42 28 44C47 44 56 8 40 10" stroke="#d9f4ff" strokeWidth="4"/>
+    <path d="M14 33Q28 58 43 33" strokeWidth="12"/>
+    <path d="M14 33Q28 58 43 33" stroke="#55b9f5" strokeWidth="5"/>
+    <rect x="15" y="4" width="10" height="14" rx="5" fill={blue}/>
+    <rect x="33" y="4" width="10" height="14" rx="5" fill={blue}/>
+    <circle cx="73" cy="28" r="18.5" fill={blue}/>
+    <circle cx="73" cy="26" r="14" fill={pearl} strokeWidth="3"/>
+    <path d={heart} transform="translate(73 26) scale(.64)" fill={pink} strokeWidth="2"/>
+  </>;
+}
 
-export function ToolCustomArt({ toolId }: { toolId: string }) {
-  // The tray and drag preview can display the same illustration simultaneously.
-  const id = useId();
+const tools = { stethoscope: Stethoscope, bp: PressureCuff, spo2: Oximeter, interview: Interview, ehr: Chart, hint: Hint };
+
+export function ToolCustomArt({ toolId, sprite }: { toolId: string; sprite?: string }) {
   const Art = tools[toolId as keyof typeof tools];
-  if (!Art) return <span className="tool-text-symbol">{toolId}</span>;
-  const paint = (name: keyof Paints) => `url(#${id}-${name})`;
-  return (
-    <svg className="tool-art tool-custom-svg" viewBox="0 0 96 80" fill="none"
-      stroke={ink} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <defs>
-        {Object.entries(finishes).map(([name, [light, mid, dark]]) => (
-          <linearGradient key={name} id={`${id}-${name}`} x1="25%" y1="0%" x2="48%" y2="100%">
-            <stop stopColor={light} /><stop offset=".56" stopColor={mid} /><stop offset="1" stopColor={dark} />
-          </linearGradient>
-        ))}
-      </defs>
-      <Art blue={paint('blue')} pearl={paint('pearl')} pink={paint('pink')} gold={paint('gold')} />
-    </svg>
-  );
+  if (!Art) return sprite ? <img className="tool-art" src={sprite} alt="" draggable={false}/> : <span className="tool-text-symbol">{toolId}</span>;
+  return <GameArt className="tool-art tool-custom-svg" viewBox="0 0 96 80">
+    {paints => <g strokeWidth="4"><Art {...paints}/></g>}
+  </GameArt>;
 }
