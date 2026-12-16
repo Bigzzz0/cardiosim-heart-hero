@@ -71,3 +71,14 @@
   border-radius: 50%;
   box-shadow: 0 0 0 5px #51bafa55;
 }
+
+.lesson-art[data-topic] {background:radial-gradient(ellipse at 50% 25%,white 15%,#e7f6ff 100%);box-shadow:inset 0 0 0 4px #fff,0 4px 0 #c0dff4}
+.lesson-art video {border:6px solid #335377;border-radius:16px;box-shadow:0 4px #19385d,0 6px 10px #4974a139}
+.lesson-patient button[aria-pressed=true]{outline:3px solid white;box-shadow:0 0 0 7px #5dc0ff73,0 2px 20px #349eeb}
+.lesson-art .sequence-pockets,.lesson-ribbon,.fluid-demo {display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+.lesson-art .sequence-pockets span,.lesson-ribbon span {display:grid;place-items:center;width:36px;height:42px;border:2px dashed #8fbddd;color:#467498;background:#f6fcff;border-radius:12px;font-weight:bold}
+.lesson-ribbon span,.lesson-art .sequence-pockets [data-filled=true]{background:linear-gradient(#75ceff,#287fc5);color:white;border:2px solid white;box-shadow:0 3px #21699c;animation:unlock-node .32s ease-out}
+.fluid-demo i {height:50px;width:34px;border:3px solid #7cbbe6;border-top:0;border-radius:0 0 9px 9px;background:linear-gradient(#c1ecff,#64bcf1) bottom/100% 65% no-repeat;animation:fill-glass .75s ease-out}
+.fluid-demo i+i {background-size:100% 40%}
+@keyframes fill-glass {from {background-size:100% 0%}}
+.knowledge-topic-status.is-done {animation:badge-in .3s ease-out}

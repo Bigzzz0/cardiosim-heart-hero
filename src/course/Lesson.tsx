@@ -54,7 +54,7 @@ export function Lesson({ id, video }: { id: number; video?: string }) {
     select(i);
   }
   return (
-    <section className="lesson-art">
+    <section className="lesson-art" data-topic={id}>
       {id === 1 && (
         <svg
           viewBox="0 0 240 130"
@@ -114,14 +114,22 @@ export function Lesson({ id, video }: { id: number; video?: string }) {
       {id === 4 && (
         <div aria-live="polite">
           <b>แตะเรียงลำดับ ABC · แตะซ้ำเพื่อนำออก</b>
-          <p>{order.map((i) => labels[i][0]).join(' → ') || '○ → ○ → ○'}</p>
+          <p className="sequence-pockets">{[0,1,2].map(slot => (
+            <span key={slot} data-filled={order[slot] !== undefined}>
+              {labels[order[slot]]?.[0] ?? slot+1}
+            </span>
+          ))}</p>
           {order.length === 3 &&
             (order.join('') === '012' ? '✓ เรียงครบตามลำดับ ABC' : 'ลองเรียงอีกครั้ง')}{' '}
           <button onClick={() => setOrder([])}>เริ่มใหม่</button>
         </div>
       )}
       {id === 5 && <img src={media + (idx ? 'amiodarone' : 'lasix') + '.jpg'} alt={labels[idx]} />}
-      {id === 6 && <Icon key={idx} size={68} className="page-turn" color="#328fce" />}
+      {id === 6 && <div className="lesson-ribbon" key={idx} aria-hidden>
+        <Icon size={54} color="#328fce" />
+        {idx === 2 ? Array.from('ISBAR').map(letter => <span key={letter}>{letter}</span>) :
+          <div className="fluid-demo"><i/><i/></div>}
+      </div>}
       {id !== 4 && <strong aria-live="polite">{labels[idx]}</strong>}
       <div className="lesson-tabs">
         {buttons.map((i) => (
