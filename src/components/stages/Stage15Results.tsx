@@ -1,47 +1,111 @@
-import {useEffect,type ReactNode} from 'react';
-import {Medal,Star,HeartPulse,ClipboardCheck,Pill,Siren} from 'lucide-react';
-import {Guide} from '../../course/Quiz';
-import {StageReport} from '../../course/StageReport';
-import type {CourseSession} from '../../course/session';
-import {average,cases} from '../../types/courseProgress';
-import {confidenceSummary,domains} from '../../data/confidence';
-import {computeSurveySummary} from '../../data/surveyData';
-import {stageNames} from '../../course/stages';
-import {clinicalAudio} from '../../services/clinicalAudioEngine';
+import { useEffect, type ReactNode } from 'react';
+import { Medal, Star, HeartPulse, ClipboardCheck, Pill, Siren } from 'lucide-react';
+import { Guide } from '../../course/Quiz';
+import { StageReport } from '../../course/StageReport';
+import type { CourseSession } from '../../course/session';
+import { average, cases } from '../../types/courseProgress';
+import { confidenceSummary, domains } from '../../data/confidence';
+import { computeSurveySummary } from '../../data/surveyData';
+import { stageNames } from '../../course/stages';
+import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import './outcome.css';
 
-function Compare({title,before,after}:{title:string;before:number|null;after:number|null}){
- return <div className="compare-row"><b>{title}</b>{[before,after].map((n,i)=>
-  <div key={i}><span>{i?'หลัง':'ก่อน'}</span><i><em style={{width:(n??0)*10+'%'}}/></i><strong>{n==null?'—':Number(n.toFixed(2))}</strong></div>)}</div>
+function Compare({ title, before, after }: { title: string; before: number | null; after: number | null }) {
+  return (
+    <div className="compare-row">
+      <b>{title}</b>
+      {[before, after].map((n, i) => (
+        <div key={i}>
+          <span>{i ? 'หลัง' : 'ก่อน'}</span>
+          <i>
+            <em style={{ width: (n ?? 0) * 10 + '%' }} />
+          </i>
+          <strong>{n == null ? '—' : Number(n.toFixed(2))}</strong>
+        </div>
+      ))}
+    </div>
+  );
 }
-export function Stage15Results({round,retry,children}:{round:CourseSession;retry:(key:string,stage:number)=>void;children?:ReactNode}){
- const t=round.telemetry, results=t.caseResults??{};
- const score=average(results);
- const before=confidenceSummary(t.confidenceBefore),after=confidenceSummary(t.confidenceAfter);
- const survey=computeSurveySummary(t.surveyScores);
- const review=cases.flatMap((key,i)=>results[key]?.stages?.filter(s=>s.mistakes||s.hints).map(s=>'เคส '+(i+1)+' · '+stageNames[s.stage-1])??[]);
- const passed=score!=null&&score>=70;
- useEffect(()=>{if(passed)clinicalAudio.playSuccessChime()},[passed]);
- return <div className="end-stage">
-  <Guide happy={passed} text={passed?'ดูแลผู้ป่วยครบทั้งสองเคสแล้วค่ะ มาดูทักษะที่ฝึกไปด้วยกันนะคะ':'ทบทวนด่านที่ใช้คำใบ้หรือตอบผิด แล้วเลือกเล่นแก้จากรายการด้านล่างได้ค่ะ'}/>
-  <article className="end-panel">
-   <div className="end-hero">
-    <div className="reward-stars"><Star/><Medal/><Star/></div>
-    <h1>{passed?'ภารกิจสำเร็จ!':'ฝึกอีกนิด ใกล้ถึงเป้าหมายแล้ว'}</h1>
-    <div className="reward-score">{score??'—'}<small> / 100</small></div>
-    <p>{passed?'คะแนนเฉลี่ยผ่านเกณฑ์ 70%':score===null?'รอผลทั้งสองเคส':'อีก '+Number((70-score).toFixed(2))+' คะแนนเฉลี่ย จะถึงเกณฑ์ 70%'}</p>
-    {children}
-   </div>
-   <div className="medals">{[HeartPulse,ClipboardCheck,Pill,Siren].map((Icon,i)=><div key={i}><Icon/>{['การประเมิน','วางแผน','ยาและสารน้ำ','ภาวะฉุกเฉิน'][i]}</div>)}</div>
-   {review.length>0&&<p className="review-note"><b>แนะนำให้ทบทวน</b> {review.join(' • ')}</p>}
-   <StageReport results={results} retry={retry}/>
-   <h2>พัฒนาการของคุณ</h2>
-   <Compare title="แบบทดสอบ · เต็ม 10" before={t.preTestScore??null} after={t.postTestScore??null}/>
-   <p>Learning Gain {t.learningGain==null?'— คะแนนก่อนเรียนเต็ม':t.learningGain.toFixed(2)}</p>
-   <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall}/>
-   {domains.map((name,i)=><Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]}/>)}
-   <p>ความพึงพอใจเฉลี่ย {survey.overallMean?.toFixed(2)??'—'} / 5</p>
-   <small>เกมจำลองเพื่อการศึกษา · ผลการฝึกใช้ทบทวนการเรียนรู้</small>
-  </article>
- </div>
+export function Stage15Results({
+  round,
+  retry,
+  children,
+}: {
+  round: CourseSession;
+  retry: (key: string, stage: number) => void;
+  children?: ReactNode;
+}) {
+  const t = round.telemetry,
+    results = t.caseResults ?? {};
+  const score = average(results);
+  const before = confidenceSummary(t.confidenceBefore),
+    after = confidenceSummary(t.confidenceAfter);
+  const survey = computeSurveySummary(t.surveyScores);
+  const review = cases.flatMap(
+    (key, i) =>
+      results[key]?.stages
+        ?.filter((s) => s.mistakes || s.hints)
+        .map((s) => 'เคส ' + (i + 1) + ' · ' + stageNames[s.stage - 1]) ?? [],
+  );
+  const passed = score != null && score >= 70;
+  useEffect(() => {
+    if (passed) clinicalAudio.playSuccessChime();
+  }, [passed]);
+  return (
+    <div className="end-stage">
+      <Guide
+        happy={passed}
+        text={
+          passed
+            ? 'ดูแลผู้ป่วยครบทั้งสองเคสแล้วค่ะ มาดูทักษะที่ฝึกไปด้วยกันนะคะ'
+            : 'ทบทวนด่านที่ใช้คำใบ้หรือตอบผิด แล้วเลือกเล่นแก้จากรายการด้านล่างได้ค่ะ'
+        }
+      />
+      <article className="end-panel">
+        <div className="end-hero">
+          <div className="reward-stars">
+            <Star />
+            <Medal />
+            <Star />
+          </div>
+          <h1>{passed ? 'ภารกิจสำเร็จ!' : 'ฝึกอีกนิด ใกล้ถึงเป้าหมายแล้ว'}</h1>
+          <div className="reward-score">
+            {score ?? '—'}
+            <small> / 100</small>
+          </div>
+          <p>
+            {passed
+              ? 'คะแนนเฉลี่ยผ่านเกณฑ์ 70%'
+              : score === null
+                ? 'รอผลทั้งสองเคส'
+                : 'อีก ' + Number((70 - score).toFixed(2)) + ' คะแนนเฉลี่ย จะถึงเกณฑ์ 70%'}
+          </p>
+          {children}
+        </div>
+        <div className="medals">
+          {[HeartPulse, ClipboardCheck, Pill, Siren].map((Icon, i) => (
+            <div key={i}>
+              <Icon />
+              {['การประเมิน', 'วางแผน', 'ยาและสารน้ำ', 'ภาวะฉุกเฉิน'][i]}
+            </div>
+          ))}
+        </div>
+        {review.length > 0 && (
+          <p className="review-note">
+            <b>แนะนำให้ทบทวน</b> {review.join(' • ')}
+          </p>
+        )}
+        <StageReport results={results} retry={retry} />
+        <h2>พัฒนาการของคุณ</h2>
+        <Compare title="แบบทดสอบ · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />
+        <p>Learning Gain {t.learningGain == null ? '— คะแนนก่อนเรียนเต็ม' : t.learningGain.toFixed(2)}</p>
+        <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall} />
+        {domains.map((name, i) => (
+          <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} />
+        ))}
+        <p>ความพึงพอใจเฉลี่ย {survey.overallMean?.toFixed(2) ?? '—'} / 5</p>
+        <small>เกมจำลองเพื่อการศึกษา · ผลการฝึกใช้ทบทวนการเรียนรู้</small>
+      </article>
+    </div>
+  );
 }

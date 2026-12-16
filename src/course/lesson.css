@@ -1,8 +1,73 @@
-.lesson-art{display:grid;justify-items:center;gap:10px;padding:14px;text-align:center;line-height:1.65;background:linear-gradient(135deg,#e1f3ff,#fff5fb);border:2px solid #c4e7fc;border-radius:22px;margin:14px 0;color:#195883}
-.lesson-art>svg[viewBox^="0 0 240"]{height:132px;max-width:100%}.heart-art{transform-origin:120px 90px;animation:heart-art 1.5s ease-in-out infinite}
-@keyframes heart-art{30%,55%{transform:scale(1.07)}45%,80%{transform:scale(1)}}
-.lesson-art img,.lesson-art video{max-width:100%;height:auto;max-height:240px;object-fit:contain;border-radius:15px}
-.lesson-tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-.lesson-art button{background:#fff;border:1px solid #83bce7;box-shadow:0 3px #93c8eb;color:#155e97;font-weight:600;padding:6px 11px;min-width:44px;min-height:44px;border-radius:16px}
-.lesson-art [aria-pressed=true]{background:linear-gradient(#4fbaf5,#2382d0);color:white}
-.lesson-patient{position:relative;width:min(100%,370px)}.lesson-patient img{width:100%}.lesson-patient button{position:absolute;border:3px solid white;border-radius:50%;box-shadow:0 0 0 5px #51bafa55}
+.lesson-art {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px;
+  text-align: center;
+  line-height: 1.65;
+  background: linear-gradient(135deg, #e1f3ff, #fff5fb);
+  border: 2px solid #c4e7fc;
+  border-radius: 22px;
+  margin: 14px 0;
+  color: #195883;
+}
+.lesson-art > svg[viewBox^='0 0 240'] {
+  height: 132px;
+  max-width: 100%;
+}
+.heart-art {
+  transform-origin: 120px 90px;
+  animation: heart-art 1.5s ease-in-out infinite;
+}
+@keyframes heart-art {
+  30%,
+  55% {
+    transform: scale(1.07);
+  }
+  45%,
+  80% {
+    transform: scale(1);
+  }
+}
+.lesson-art img,
+.lesson-art video {
+  max-width: 100%;
+  height: auto;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 15px;
+}
+.lesson-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lesson-art button {
+  background: #fff;
+  border: 1px solid #83bce7;
+  box-shadow: 0 3px #93c8eb;
+  color: #155e97;
+  font-weight: 600;
+  padding: 6px 11px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 16px;
+}
+.lesson-art [aria-pressed='true'] {
+  background: linear-gradient(#4fbaf5, #2382d0);
+  color: white;
+}
+.lesson-patient {
+  position: relative;
+  width: min(100%, 370px);
+}
+.lesson-patient img {
+  width: 100%;
+}
+.lesson-patient button {
+  position: absolute;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #51bafa55;
+}
