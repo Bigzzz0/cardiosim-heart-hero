@@ -82,3 +82,13 @@
 .storybook-game .ecg-mobile-tray .ecg-mobile-lead.selected {outline:2px solid #268bce;outline-offset:-2px;box-shadow:inset 0 0 0 4px #e9f6ff,0 0 8px #68c9ff88}
 .storybook-game .ecg-review-console .ecg-console-bezel {box-shadow:inset 0 0 0 2px #466891,0 4px #b6d3e8,0 8px 14px #43729922}
 @keyframes attach-sensor {from {scale:1.28;opacity:.4}66%{scale:.9}}
+
+
+.storybook-game main[data-mission=PATIENT_STABILIZED] .mission-panel .current-task-banner,
+.storybook-game main[data-mission=PATIENT_STABILIZED] .mission-panel .primary:disabled {display:none!important}
+.storybook-game .room-stage.recovery-room .phaser-host::after {animation:ward-calm 2.2s ease-out both}
+.storybook-game .room-stage.recovery-room .recovery-celebration {animation:brief-slide .44s ease-out;box-shadow:0 4px 0 #92cdef,0 0 22px #c2efff}
+.storybook-game .recovery-celebration>svg {color:#e1538d;animation:heart-return 1.1s ease-in-out 3}
+.storybook-game .recovery-celebration strong {font-variant-numeric:tabular-nums}
+@keyframes ward-calm {from {box-shadow:inset 0 0 80px #e970704f}to{box-shadow:inset 0 0 85px #abddff78}}
+@keyframes heart-return {20%,43% {scale:1.26} 30%,60%{scale:1}}
