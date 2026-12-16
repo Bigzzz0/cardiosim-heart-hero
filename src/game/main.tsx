@@ -11,7 +11,6 @@ import { average, readResults, saveResults, type Results } from '../types/course
 import { ASSETS } from '../constants/assets';
 import { EmergencyArt } from './components/EmergencyArt';
 import { AnimatedNurse2 } from './components/AnimatedNurse2';
-import { AnimatedClinicProp, type ClinicPropKind } from './components/AnimatedClinicProp';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
@@ -30,7 +29,7 @@ import { FluidDragArt } from './components/FluidArt';
 import { MissionPanel } from './components/MissionPanel';
 import { RecoveryPlaque } from './components/RecoveryPlaque';
 import { presentationFor, primaryActionFor } from './presentation';
-import { MedicalToolTray } from './components/MedicalToolTray';
+import { MedicalToolTray, NurseToolNote } from './components/MedicalToolTray';
 import { ToolCustomArt } from './components/ToolCustomArt';
 import { PatientChartModal } from './components/PatientChartModal';
 import { PatientHotspotLayer } from './components/PatientHotspotLayer';
@@ -661,25 +660,8 @@ function App() {
         : app.tools.dragging || Boolean(app.interaction.pending)
           ? 'consult'
           : 'careplan';
-  const activeToolId = app.tools.selected ?? nextTool?.id;
-  const nurse2FloatingProp: ClinicPropKind | null =
-    mission.kind !== 'interaction'
-      ? null
-      : emergency
-        ? activeToolId === 'hand' || activeToolId === 'cpr'
-          ? 'firstaid'
-          : activeToolId === 'stethoscope'
-            ? 'stethoscope'
-            : 'firstaid'
-        : activeToolId === 'stethoscope'
-          ? 'stethoscope'
-          : activeToolId === 'hand' || activeToolId === 'edema-check' || activeToolId === 'perfusion-check'
-            ? 'edema'
-            : activeToolId === 'bp'
-              ? 'lab'
-              : activeToolId === 'interview' || activeToolId === 'spo2' || activeToolId === 'history-interview'
-                ? 'chart'
-                : null;
+  const activeToolId = app.interaction.pending?.objective.tool ?? app.tools.selected ?? nextTool?.id;
+  const nurseTool = availableTools.find(tool => tool.id === activeToolId);
   const nurse2Speaking = Boolean(
     interactionToast ||
     app.patient.state.animation === 'recovering' ||
@@ -724,11 +706,7 @@ function App() {
         <small>พี่พยาบาล · ดูสัญญาณชีพแล้วเตรียมประเมิน ABC กันค่ะ</small></span></div>}{debug && <div className="debug-panel"><b><Bug size={12} /> LIVE DEBUG</b><span>MISSION · {mission.id}</span><span>PATIENT · {app.patient.state.condition} / {app.patient.state.breathing}</span><span>TOOL · {app.tools.selected ?? 'none'}</span><span>VITAL · HR {fmtVital(app.vitals.current.hr)} · SpO₂ {fmtVital(app.vitals.current.spo2, '%')}</span>{app.bus.logs.slice(0, 4).map((event, index) => <small key={`${event.at}-${index}`}>{event.type} · {event.detail}</small>)}</div>}</div>
       {mission.kind === 'interaction' && <MedicalToolTray onOpenChart={() => setChartOpen(true)} onHint={() => app.hint()} findingsCount={app.chart.length} tools={availableTools} selectedId={app.tools.selected} dragging={app.tools.dragging} interactive={true} tutorial={tutorial} onPointerDown={startDrag} onClick={(tool, event) => { if (event.detail === 0) app.selectTool(tool.id); }} />}
       {showNurse2Host && <div className={`nurse2-stage-host ${mission.kind === 'intro' ? 'is-intro' : 'is-room'}`} aria-hidden="true">
-        {nurse2FloatingProp && (
-          <div className="nurse2-prop-badge">
-            <AnimatedClinicProp kind={nurse2FloatingProp} />
-          </div>
-        )}
+        {nurseTool && <NurseToolNote key={nurseTool.id} tool={nurseTool} />}
         {nurse2HintText && <div className="nurse2-vn-bubble"><span>พยาบาลผู้ช่วย</span><p>{nurse2HintText}</p></div>}
         <AnimatedNurse2 mood={nurse2Mood} pose={nurse2Pose} speaking={Boolean(nurse2HintText) || nurse2Speaking} line={nurse2HintText ?? interactionToast?.text ?? app.feedback.text} />
       </div>}</section>

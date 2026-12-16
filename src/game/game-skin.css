@@ -693,7 +693,8 @@
   z-index: 7;
   right: clamp(12px, 2vw, 34px);
   bottom: 44px;
-  width: clamp(195px, 18vw, 265px);
+  --nurse-stage-width: clamp(195px, 18vw, 265px);
+  width: var(--nurse-stage-width);
   height: clamp(275px, 44vh, 415px);
   pointer-events: none;
   display: flex;
@@ -2629,43 +2630,69 @@
   animation-duration: 5.4s;
 }
 
+/* A quiet speech tag belongs to the nurse, not the clickable tool tray. */
 .storybook-game .nurse2-prop-badge {
   position: absolute;
-  right: 8px;
-  bottom: 56%;
-  width: 62px;
-  height: 62px;
-  padding: 6px;
-  border-radius: 50%;
-  border: 2px solid #3c4b52;
-  background: #fffefb;
-  box-shadow:
-    inset 0 0 0 2px #ffffff,
-    inset 0 0 0 4.5px #cceafc,
-    3px 4px 0 rgba(59, 75, 82, 0.22);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 8;
-  animation: nurse2-prop-float 3.2s ease-in-out infinite;
+  /* Follow the bottom-aligned 530 x 900 rig even when its width limits the fit. */
+  bottom: calc(min(100%, var(--nurse-stage-width) * 1.68) + 6px);
+  right: 4%;
+  width: clamp(70px, 6.1vw, 86px);
+  padding: 5px 3px 3px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  border: 2px solid #244d72;
+  border-radius: 18px 18px 18px 11px;
+  background: linear-gradient(#fff 0%, #f0faff 68%, #cce8fc);
+  box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #608caf, 0 6px 9px #21496b24;
+  color: #183f62;
+  font-size: clamp(13px, 1vw, 15px);
+  line-height: 1.4;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
 }
 
-@media (max-width: 1080px) {
+.storybook-game .nurse2-prop-badge::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: #d9edff;
+  border: solid #244d72;
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 3px;
+  transform: rotate(-45deg);
+}
+
+.storybook-game .nurse2-prop-badge .tool-art {
+  width: 82%;
+  height: clamp(40px, 3.55vw, 50px);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 1px #22496b24);
+}
+
+@media (max-width: 1080px), (max-height: 500px) {
   .storybook-game .nurse2-prop-badge {
     display: none;
   }
 }
 
-@keyframes nurse2-prop-float {
-
-  0%,
-  100% {
-    transform: translateY(0px);
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .storybook-game main[data-game-paused="false"] .nurse2-prop-badge {
+    transform-origin: 25% bottom;
+    animation: nurse2-note-in 250ms ease-out;
   }
+}
 
-  50% {
-    transform: translateY(-5px);
-  }
+@keyframes nurse2-note-in {
+  from { opacity: 0; transform: translateY(4px) scale(.88); }
+  65% { opacity: 1; transform: scale(1.04); }
+  to { transform: none; }
 }
 
 /* 5b. Embedded Clinic Prop Layout Containers */

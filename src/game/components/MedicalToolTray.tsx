@@ -12,6 +12,14 @@ const compactLabels: Record<string, string> = {
   hand: 'ประเมิน',
 };
 
+// This non-interactive cue mirrors the tray, including its compact localized names.
+export function NurseToolNote({ tool }: { tool: MedicalTool }) {
+  return <div className="nurse2-prop-badge" data-nurse-tool={tool.id} aria-hidden="true">
+    <ToolCustomArt toolId={tool.id} sprite={tool.sprite} />
+    <span>{compactLabels[tool.id] ?? tool.name}</span>
+  </div>;
+}
+
 type MedicalToolTrayProps = {
   onOpenChart: () => void;
   onHint: () => void;
