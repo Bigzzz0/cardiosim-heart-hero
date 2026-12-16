@@ -775,6 +775,7 @@ function App() {
     {leadGhost && <div ref={leadGhostRef} className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div ref={answerGhostRef} className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div ref={stationGhostRef} className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}><FluidDragArt item={stationDrag.current?.kind === 'io-item' ? app.mission.current.activity?.items?.find(item => item.id === stationDrag.current?.id) : undefined}/>{stationGhost.label}</div>}
     {chartOpen && (
       <PatientChartModal
+        caseId={currentKey}
         entries={app.chart}
         sources={activeCase.sources}
         formatVitals={fmtVitals}

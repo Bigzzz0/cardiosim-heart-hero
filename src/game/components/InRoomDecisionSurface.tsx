@@ -1,6 +1,8 @@
 import { DocumentArt } from '../../components/ui/DocumentArt';
 import React from 'react';
-import { ClipboardCheck, Monitor } from 'lucide-react';
+import { ChevronDown, ClipboardCheck, Monitor } from 'lucide-react';
+import { ChartHudArt } from './ChartHudArt';
+import { FindingCard } from './FindingCard';
 import type { ChartEntry, DecisionPresentation } from '../types';
 import { AnimatedPatientBed, type BedPostureMode } from './AnimatedPatientBed';
 
@@ -50,11 +52,11 @@ export function InRoomDecisionSurface({
         />
       </div>
     )}
-    {presentation==='bedside-clipboard' && <details className="evidence-strip" aria-label="หลักฐานที่ค้นพบแล้ว">
-      <summary>เปิดแฟ้มผลตรวจและข้อมูลสนับสนุน</summary>
+    {presentation==='bedside-clipboard' && <details className="evidence-strip dossier-evidence" aria-label="หลักฐานที่ค้นพบแล้ว">
+      <summary><ChartHudArt kind="folder" />เปิดแฟ้มผลตรวจและข้อมูลสนับสนุน<ChevronDown size={18} aria-hidden="true" /></summary>
       <div className="evidence-reading">
-        {labs && <p><b>{labs.title}</b> · {labs.text}</p>}
-        {evidence.map(entry => <p key={entry.id}><b>{entry.title}</b> · {entry.text}</p>)}
+        {labs && <FindingCard entry={labs} compact />}
+        {evidence.map(entry => <FindingCard key={entry.id} entry={entry} compact />)}
       </div>
     </details>}
     <div className="surface-content">{children}</div>
