@@ -58,8 +58,19 @@
 
 .storybook-game .drag-onboarding-path,
 .storybook-game .hotspot-control-layer:not([data-tool]) .tutorial-target .patient-marker { display:none !important }
-.storybook-game .hotspot-control-layer[data-tool=interview] .valid-marker .drop-zone-ring {
-  inset:-10% !important; background:transparent !important; border:3px dashed #298dcc !important; box-shadow:0 0 0 4px #fffd,0 0 0 9px #93d8ff95 !important;
+/* The talk label and one ring frame the actual head hit area, without a second magnifier. */
+.storybook-game .hotspot-control-layer[data-tool=interview] .valid-marker .talk-target + .drop-zone-ring {
+  inset: -4px;
+  width: auto;
+  height: auto;
+  transform: none;
+  background: transparent !important;
+  border: 3px dashed #197ab6;
+  box-shadow: 0 0 0 2px #fffe, 0 0 12px 3px #6fc7f491 !important;
+}
+.storybook-game .hotspot-control-layer[data-tool=interview] .valid-marker .drop-zone-ring::after,
+.storybook-game .hotspot-control-layer[data-tool=interview] .valid-marker .patient-marker {
+  display: none !important;
 }
 .talk-target {position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:9px 15px;border:2px solid #569fc9;background:linear-gradient(white,#dbf2ff);border-radius:25px;color:#18527e;font-weight:700;white-space:nowrap;box-shadow:0 3px #60809680;pointer-events:auto}
 .storybook-game .toolbar button:active .tool-pad {transform:translateY(3px)}

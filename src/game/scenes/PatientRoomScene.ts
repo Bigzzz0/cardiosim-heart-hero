@@ -1081,7 +1081,9 @@ export class PatientRoomScene extends Phaser.Scene {
         const validDrop = (this.engine.tools.dragging || Boolean(this.engine.tools.selected)) && candidate.outcome === 'valid';
         const hinted = this.engine.hints.visible && Boolean(this.engine.tools.selected) && candidate.outcome === 'valid';
         const hovered = Boolean(this.engine.tools.dragging && pointerPreview?.targetId === hotspot.id);
-        if (hovered && validDrop && !this.reduceMotion) {
+        // PatientHotspotLayer owns the interview target until the timed interaction begins.
+        const talkTarget = validDrop && actionToolId === 'interview';
+        if (hovered && validDrop && !talkTarget && !this.reduceMotion) {
           graphics.lineStyle(3.5, 0x45b4e8, 0.78).strokeCircle(hotspot.x, hotspot.y, hotspot.radius + 9 + Math.sin(time / 120) * 2.5);
         }
         const name = this.hotspotLabels.get(hotspot.id);
@@ -1102,7 +1104,7 @@ export class PatientRoomScene extends Phaser.Scene {
           name.setPosition(Phaser.Math.Clamp(preferredX, minX, maxX), Phaser.Math.Clamp(hotspot.y, minY, maxY));
           name.setVisible(showName).setAlpha(pending ? .55 : hovered ? 1 : .92);
         }
-        if (this.debug || pending || (this.engine.tools.dragging && showFocus)) {
+        if (this.debug || pending || (this.engine.tools.dragging && showFocus && !talkTarget)) {
           const passiveNext = isNextTarget && !focused && !pending;
           const color = pending || validDrop || (isNextTarget && !hovered) ? 0x79c7ed : hovered && pointerPreview?.outcome !== 'valid' ? 0xf07c70 : 0x9ad9ba;
           if (passiveNext) {
@@ -1123,7 +1125,7 @@ export class PatientRoomScene extends Phaser.Scene {
         const target = this.engine.hotspots.definitions.find(item => item.id === currentPending.objective.target);
         if (target) {
           const progress = currentPending.total > 0 ? Phaser.Math.Clamp(1 - currentPending.remaining / currentPending.total, 0, 1) : 1;
-          if (!this.reduceMotion) {
+          if (!this.reduceMotion && currentPending.objective.tool !== 'interview') {
             const wavePhase = (time % 900) / 900;
             graphics.lineStyle(2.5, 0x74cdfb, (1 - wavePhase) * 0.72).strokeCircle(target.x, target.y, target.radius + 7 + wavePhase * 20);
           }
