@@ -1057,3 +1057,9 @@
 .scenario-stage .scenario-progress-badge.is-cleared {background:#fff4ce;color:#805516;border:1px solid #ecc159}
 .scenario-stage .scenario-cta {min-height:46px}
 @media(min-width:960px) and (min-height:780px){.scenario-stage .scenario-portrait-stage{height:clamp(142px,19vh,215px)}}
+
+.scenario-stage .open-case {position:fixed;inset:0;z-index:120;display:grid;place-items:center;background:#27476c91;border:none;width:100%;cursor:pointer;backdrop-filter:blur(5px)}
+.open-case span {width:min(88vw,420px);display:grid;justify-items:center;gap:12px;padding:30px 20px;background:linear-gradient(170deg,#e2f4ff,white);color:#22507c;border:5px solid white;border-top:12px solid #4c9cda;border-radius:26px;box-shadow:0 6px #77beec,0 16px 40px #22486f50;animation:file-open .42s ease-out}
+.open-case strong {font-size:clamp(19px,4vw,26px)}
+.open-case b {color:#a63573}
+@keyframes file-open {from {opacity:0;transform:perspective(700px) rotateX(-25deg) translateY(60px)}}

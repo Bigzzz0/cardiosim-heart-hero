@@ -1,3 +1,4 @@
+import { reducedMotion } from '../../course/preferences';
 import {starsFor} from '../../game/systems/ScoreSystem';
 import { checkpointKey, type Results } from '../../types/courseProgress';
 import React, { useMemo, useState } from 'react';
@@ -87,6 +88,18 @@ const scenarios = [
 ];
 
 export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario, studentId, results }) => {
+  const [brief, openFile] = useState<(typeof scenarios)[number]>();
+  const launched = React.useRef(false);
+  const enter = React.useCallback((id:string) => {
+    if (launched.current) return;
+    launched.current = true;
+    onSelectScenario(id);
+  }, [onSelectScenario]);
+  React.useEffect(() => {
+    if (!brief) return;
+    const timeout = window.setTimeout(() => enter(brief.id), 900);
+    return () => clearTimeout(timeout);
+  }, [brief, enter]);
   const [focusedCase, setFocusedCase] = useState<'case-01' | 'case-02' | null>(null);
 
   const progressMap = useMemo(
@@ -135,7 +148,14 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
         <span className="scenario-sparkle scenario-sparkle--3">✦</span>
       </div>
 
-      <div className="scenario-stage-grid">
+      {brief && <button autoFocus className="open-case" onClick={() => enter(brief.id)}>
+        <span><ClipboardList size={40} /> CASE 0{brief.number}
+          <strong>{brief.title}</strong>
+          <small>{brief.patient}</small>
+          <b>เปิดแฟ้มผู้ป่วย · แตะเพื่อข้าม</b>
+        </span>
+      </button>}
+      <div className="scenario-stage-grid" aria-hidden={brief ? true : undefined}>
         {/* Left Column: Consistent Nurse Host + VN Dialogue matching Login, Pre-Test & Learning Hub */}
         <div className="scenario-host-col" aria-hidden="true">
           <div className="scenario-mini-brand">
@@ -347,10 +367,12 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
 
                     <button
                       type="button"
+                      disabled={!!brief}
                       className={`scenario-cta scenario-cta--${scenario.ctaVariant}`}
                       onClick={() => {
                         clinicalAudio.playHeartBeep(880, 0.1);
-                        onSelectScenario(scenario.id);
+                        if (caseProgress === 'in_progress' || reducedMotion()) enter(scenario.id);
+                        else openFile(scenario);
                       }}
                     >
                       <span>{caseProgress === 'in_progress' ? 'เล่นต่อ' : caseProgress === 'cleared' ? 'เล่นซ้ำ' : 'เริ่มเล่น'}สถานการณ์ที่ {scenario.number}</span>
