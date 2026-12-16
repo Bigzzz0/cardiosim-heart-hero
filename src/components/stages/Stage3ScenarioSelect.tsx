@@ -200,6 +200,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
               return (
                 <article
                   key={scenario.id}
+                  data-highlight={focusedCase === scenario.id}
                   className={`scenario-card scenario-card--${scenario.cardVariant}`}
                   onMouseEnter={() => setFocusedCase(scenario.id as 'case-01' | 'case-02')}
                   onMouseLeave={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
@@ -290,7 +291,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                           />
                           {scenario.id === 'case-02' ? (
                             <div className="scenario-monitor-nostrip">
-                              <span>ECG · VIDEO</span>
+                              <img className="case-wave" src="/assets/bedside-media/af.jpg" alt="" />
                               <i />
                             </div>
                           ) : (

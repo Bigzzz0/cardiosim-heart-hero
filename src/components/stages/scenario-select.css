@@ -1044,3 +1044,16 @@
 .case-trail span.cleared{background:linear-gradient(#ffe18d,#ffbd41);color:#674003}
 .scenario-stage .scenario-progress-badge.is-cleared{background:#fff1c9;color:#78501d;border-color:#edbe61}
 @media(max-width:650px){.scenario-brief-card{flex-wrap:wrap}.case-trail{margin:6px auto}}
+
+.scenario-stage .scenario-card {animation:page-arrival .35s ease-out}
+.scenario-stage .scenario-card+.scenario-card {animation-delay:.08s;animation-fill-mode:backwards}
+.scenario-stage .scenario-monitor-nostrip {overflow:hidden;background:#111;left:19%;height:39%;top:13%}
+.scenario-stage .scenario-monitor-nostrip img.case-wave {width:100%;height:100%;object-fit:cover;position:static}
+.scenario-stage .scenario-monitor-nostrip i {position:absolute;inset:0 auto 0 0;height:100%;width:12%;border:0;background:linear-gradient(to right,transparent,#c5edff88);animation:wave-scan 2.4s linear infinite}
+@keyframes wave-scan {to {translate:850% 0}}
+.scenario-stage .scenario-bed-composite {scale:1.09;transform-origin:50% 40%;transition:scale .42s ease-out}
+.scenario-stage [data-highlight=true] .scenario-bed-composite {scale:1.16}
+.scenario-stage .scenario-card[data-highlight=true] .scenario-portrait-stage {box-shadow:0 0 0 3px #fff,0 0 0 5px #73bff2}
+.scenario-stage .scenario-progress-badge.is-cleared {background:#fff4ce;color:#805516;border:1px solid #ecc159}
+.scenario-stage .scenario-cta {min-height:46px}
+@media(min-width:960px) and (min-height:780px){.scenario-stage .scenario-portrait-stage{height:clamp(142px,19vh,215px)}}
