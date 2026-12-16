@@ -22,17 +22,24 @@ export function SyringeArt({ ratio, className = 'workbench-prop-art', scaleMax =
       <path d="M3 50H54" strokeWidth={compact ? 6 : 3}/>
       <path d="M39 44L66 37V63L39 56Z" fill={blue}/>
       <rect x="53" y="35" width="12" height="30" rx="4" fill={pearl}/>
-      <rect x="62" y="23" width="214" height="54" rx="8" fill={pearl}/>
+      <rect x="62" y="27" width="214" height="54" rx="9" fill="#234669" fillOpacity=".16" stroke="none"/>
+      <rect x="62" y="23" width="214" height="54" rx="9" fill={pearl}/>
       <rect x={70+level} y="41" width={handle-70-level} height="18" rx="4" fill={steel}/>
       <rect x={handle} y="25" width="15" height="50" rx="7" fill={blue}/>
       <path d={`M${handle+6} 32v16`} stroke="white" strokeWidth="3"/>
-      <rect x="65" y="26" width="204" height="48" rx="5" fill="#e8f7ff" fillOpacity=".79" stroke="none"/>
-      <rect x="65" y="26" width={level} height="48" rx="3" fill={blue} stroke="none"/>
+      <rect x="65" y="26" width="205" height="48" rx="5" fill="#e8f7ff" fillOpacity=".48" stroke="none"/>
+      <rect x="65" y="27" width={level} height="46" rx="3" fill={blue} fillOpacity=".78" stroke="none"/>
+      {level >= 4 && <path d={`M${63+level} 29q-4 20 0 42`} stroke="#e9fbff" strokeWidth="2" opacity=".72"/>}
       <rect x={65+level} y="25" width="10" height="50" rx="3" fill="#244464" stroke="none"/>
-      <path d="M70 33H260M72 68H258" stroke="white" opacity=".75" strokeWidth="5"/>
+      <path d="M71 30H254M72 69H258" stroke="#fff" opacity=".85" strokeWidth="3"/>
+      <path d="M84 36h24m8 0h9M76 68h21m125 0h27" stroke="#f8fdff" opacity=".76" strokeWidth="2"/>
+      <path d="M74 73H260" stroke="#467ba5" opacity=".34" strokeWidth="2"/>
+      {compact && <g fill="#fff" fillOpacity=".38" stroke="#80b6da" strokeWidth="1.5">
+        <circle cx="124" cy="53" r="5"/><circle cx="139" cy="59" r="2.8"/><circle cx="150" cy="46" r="3.5"/>
+      </g>}
       <rect x="273" y="12" width="14" height="76" rx="6" fill={steel}/>
       {Array.from({length: scaleMax * 2 + 1}, (_, i) =>
-        <path key={i} d={`M${65+i*100/scaleMax} 24v${i%2 ? 9 : 17}`} strokeWidth={compact ? 4 : 2.8}/>)}
+        <path key={i} d={`M${65+i*100/scaleMax} 24v${i%2 ? 9 : 17}`} stroke="#213e61" strokeWidth={compact ? 3.5 : i % 2 ? 1.6 : 2.5}/>)}
     </g>}
   </GameArt>;
 }
