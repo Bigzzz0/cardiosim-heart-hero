@@ -528,5 +528,5 @@ try {
   if(errors.length)throw new Error(`Mobile ECG browser errors:\n${errors.join('\n')}`);
 
   await runCase2Flow(browser,`http://127.0.0.1:${port}`,errors);
-  console.log('Browser flow passed: desktop drag/drop and retry, chart privacy, Case 1 demo worksheets and treatment, emergency and ABC, six ECG leads, mobile touch and ECG layouts, and complete Case 2 through return to case selection.');
+  console.log('Browser flow passed: desktop drag/drop and retry, chart privacy, Case 1 demo worksheets and treatment, emergency and ABC, six ECG leads, mobile touch and ECG layouts, and complete Case 2 through return to the course posttest.');
 } finally { await browser.close(); server.kill(); }

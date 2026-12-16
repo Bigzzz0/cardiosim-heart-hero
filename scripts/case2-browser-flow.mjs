@@ -120,9 +120,10 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.locator('[data-course-results]').waitFor();
   await case2Page.screenshot({path:'screenshots/game-case-02-result.png',fullPage:true});
   await case2Page.locator('.result-posttest').click();
-  await case2Page.waitForURL(url=>url.searchParams.get('stage')==='SCENARIO_SELECT',{waitUntil:'domcontentloaded'});
+  await case2Page.waitForURL(url=>url.searchParams.get('stage')==='POSTTEST',{waitUntil:'domcontentloaded'});
   const returned=await case2Page.evaluate(()=>JSON.parse(sessionStorage.getItem('cardiosim.game.return.v1')??'{}'));
   if(returned.telemetry?.gameResult?.caseId!=='case-02'||!returned.telemetry.caseResults?.['case-02'])throw Error('Missing result');
+  if(returned.telemetry.caseResults?.['case-01'])throw Error('Case 2 handoff must not require or add an unplayed Case 1');
   if(errors.length)throw new Error(`Case 2/browser integration errors:\n${errors.join('\n')}`);
-  console.log('Case 2 passed from web selection through the two-case gate');
+  console.log('Case 2 passed from web selection through the single-case posttest handoff');
 }
