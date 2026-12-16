@@ -1,3 +1,4 @@
+import { electrodeArt } from '../electrodeArt';
 import React from 'react';
 import { Check, ChevronRight, ClipboardList, Lightbulb } from 'lucide-react';
 import type { ECGTarget, Feedback } from '../types';
@@ -37,9 +38,13 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
         })}
       </svg>
       <svg className="ecg-connection-wires" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-        {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;const x=(at.x-image.x)/image.width*1000,y=(at.y-image.y)/image.height*1000,end=(targets.findIndex(t=>t.id===id)+.5)/targets.length*1000;return <path key={id+targetId} pathLength={1} d={`M${x} ${y+18} C${x+45} ${y+150},${end} 860,${end} 1000`} stroke={lead?.art?.color??'#587d96'}/>;})}
+        {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;const x=(at.x-image.x)/image.width*1000,y=(at.y-image.y)/image.height*1000,end=(targets.findIndex(t=>t.id===id)+.5)/targets.length*1000;const wire = `M${x} ${y+18} C${x+45} ${y+150},${end} 860,${end} 1000`;
+          return <g key={id+targetId}>
+            <path pathLength={1} d={wire} stroke="#24486a" style={{strokeWidth: 12}}/>
+            <path pathLength={1} d={wire} stroke={lead?.art?.color ?? '#587d96'}/>
+          </g>;})}
       </svg>
-      {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={()=>onSelect(id)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={lead.art.electrode} alt="" draggable="false"/>}<b style={{top:targets.findIndex(t=>t.id===id)%2?'100%':'-14px'}}>{id}</b></button>;})}
+      {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={()=>onSelect(id)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={electrodeArt(lead.art.color)} alt="" draggable="false"/>}<b style={{top:targets.findIndex(t=>t.id===id)%2?'100%':'-14px'}}>{id}</b></button>;})}
       <div className="ecg-mobile-targets">{targets.map((target,index)=>{
         const complete=validated.has(target.id);
         const left=((target.x-image.x)/image.width)*100;
@@ -50,7 +55,7 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
         </React.Fragment>;
       })}</div>
     </div>
-    <div className="ecg-mobile-tray" aria-label="ถาด ECG leads">{targets.map(target=><button key={target.id} type="button" className={`ecg-mobile-lead ${selected===target.id?'selected':''} ${placed.has(target.id)?'placed':''}`} onPointerDown={event=>onDragStart(target.id,event)} onClick={()=>onSelect(target.id)} disabled={validated.has(target.id)} aria-pressed={selected===target.id} aria-label={`กดค้างแล้วลาก ${target.id} ไปยังตำแหน่งบนผัง`}>{target.art&&<img src={target.art.electrode} alt="" draggable="false"/>}<span>{validated.has(target.id)&&<Check size={12}/>} {target.id}</span><small>{validated.has(target.id)?'ผ่านแล้ว':placed.has(target.id)?'วางแล้ว':'หยิบ'}</small></button>)}</div>
+    <div className="ecg-mobile-tray" aria-label="ถาด ECG leads">{targets.map(target=><button key={target.id} type="button" className={`ecg-mobile-lead ${selected===target.id?'selected':''} ${placed.has(target.id)?'placed':''}`} onPointerDown={event=>onDragStart(target.id,event)} onClick={()=>onSelect(target.id)} disabled={validated.has(target.id)} aria-pressed={selected===target.id} aria-label={`กดค้างแล้วลาก ${target.id} ไปยังตำแหน่งบนผัง`}>{target.art&&<img src={electrodeArt(target.art.color)} alt="" draggable="false"/>}<span>{validated.has(target.id)&&<Check size={12}/>} {target.id}</span><small>{validated.has(target.id)?'ผ่านแล้ว':placed.has(target.id)?'วางแล้ว':'หยิบ'}</small></button>)}</div>
     <div className="lead-status">
     {selected&&placed.has(selected)&&!validated.has(selected)&&<button className="ecg-return-lead" type="button" onClick={()=>onRemove(selected)}>คืน {selected} เข้าถาด</button>}
     <div className={`ecg-mobile-feedback ${feedback.kind}`} role="status" aria-live="polite">{feedback.text}</div></div>

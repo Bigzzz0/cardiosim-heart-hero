@@ -1,3 +1,4 @@
+import { electrodeArt } from '../electrodeArt';
 import {reducedMotion} from '../../course/preferences';
 import { BedsideMotion, blinkAt } from '../bedsideMotion';
 import Phaser from 'phaser';
@@ -97,7 +98,7 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     this.load.image('ecg-leads', assets.ecgLeads);
     this.load.image('ecg-chest', assets.ecgChest);
-    for (const target of this.engine.config.ecg.targets) if (target.art) this.load.image(`ecg-electrode-${target.id}`, target.art.electrode);
+    for (const target of this.engine.config.ecg.targets) if (target.art) this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
     for (const item of ecgPreparationArt) this.load.image(`ecg-prep-${item.id}`, item.sprite);
     for (const tool of this.engine.config.tools) {
       if (tool.sprite) this.load.image(`tool-${tool.id}`, tool.sprite);
@@ -1142,7 +1143,9 @@ export class PatientRoomScene extends Phaser.Scene {
       if (!object) return;
       const tray = this.engine.config.ecg.layout.tray;
       const path = new Phaser.Curves.CubicBezier(new Phaser.Math.Vector2(object.x, object.y + 8), new Phaser.Math.Vector2(object.x + 10, object.y + 85), new Phaser.Math.Vector2(tray.x + index * tray.spacing, tray.y - 45), new Phaser.Math.Vector2(tray.x + index * tray.spacing, tray.y - 4));
-      this.leadWires!.lineStyle(2, Phaser.Display.Color.HexStringToColor(lead.art?.color ?? '#587d96').color, .85);
+      this.leadWires!.lineStyle(4.5, 0x234768, .82);
+      path.draw(this.leadWires!, 30);
+      this.leadWires!.lineStyle(2.7, Phaser.Display.Color.HexStringToColor(lead.art?.color ?? '#587d96').color, 1);
       path.draw(this.leadWires!, 30);
     });
     this.game.canvas.style.cursor = this.engine.tools.dragging ? 'grabbing' : 'default';
