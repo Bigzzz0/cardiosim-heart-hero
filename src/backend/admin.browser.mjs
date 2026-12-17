@@ -1,9 +1,10 @@
 // Focused UI checks. The only API target is a fresh local synthetic server.
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { strFromU8, unzipSync } from 'fflate';
 import { startPrototype } from '../../server/backend-demo.mjs';
 import { createBackendStore } from '../../server/backend-store.mjs';
 
@@ -90,6 +91,19 @@ try {
     }
   });
   await page.route('**/*', r => new URL(r.request().url()).origin === app.origin ? r.continue() : r.abort());
+  async function getWorkbook(control, name, sampleName = name) {
+    const pending = page.waitForEvent('download');
+    await control.click();
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), name);
+    const path = join(directory, name);
+    await download.saveAs(path);
+    if (process.env.CARDIOSIM_EXPORT_QA) {
+      await mkdir(process.env.CARDIOSIM_EXPORT_QA, { recursive: true });
+      await download.saveAs(join(process.env.CARDIOSIM_EXPORT_QA, sampleName));
+    }
+    return Object.fromEntries(Object.entries(unzipSync(await readFile(path))).map(([key, bytes]) => [key, strFromU8(bytes)]));
+  }
   const list = page.getByTestId('admin-player');
   const count = page.getByTestId('admin-mistakes');
   const issue = page.getByTestId('admin-problem');
@@ -166,6 +180,11 @@ try {
   await gmail.waitFor();
   assert.equal(await list.count(), 1);
   await waitCount(0);
+  const exportRoster = page.getByRole('button', { name: 'ดาวน์โหลดรายชื่อผู้เล่น (.xlsx)', exact: true });
+  const filtered = await getWorkbook(exportRoster, 'cardiosim-players.xlsx');
+  const names = filtered['xl/worksheets/sheet1.xml'];
+  assert.match(names, /gmail@example\.invalid/);
+  assert.doesNotMatch(names, /kku@example\.invalid/);
   const kkuFilter = provider.getByRole('button', { name: 'KKU Mail', exact: true });
   await kkuFilter.click();
   assert.equal(await kkuFilter.getAttribute('aria-pressed'), 'true');
@@ -204,6 +223,11 @@ try {
   assert.equal(await wanted.getAttribute('aria-pressed'), 'true');
   const round = page.getByRole('combobox', { name: 'รอบการเล่น' });
   const stage = page.getByRole('combobox', { name: 'กรองเคสและขั้นตอน' });
+  const allRounds = await getWorkbook(page.getByRole('button', { name: 'ดาวน์โหลดทุกรอบ (.xlsx)', exact: true }),
+    'cardiosim-rounds.xlsx', 'CardioSim-Admin-Example.xlsx');
+  assert.match(allRounds['xl/worksheets/sheet1.xml'], /มีเฉพาะเหตุการณ์/);
+  assert.match(allRounds['xl/worksheets/sheet2.xml'], /12\.345/);
+  assert.match(allRounds['xl/worksheets/sheet3.xml'], /ก<\/t>/);
   await round.selectOption('A');
   await stage.selectOption({ label: 'เคส 1 · ติดขั้ว ECG' });
   await waitCount(1);
@@ -299,6 +323,22 @@ try {
   const rosterPages = page.getByRole('group', { name: 'หน้ารายชื่อผู้เล่น' });
   await rosterPages.getByText('1–25 จาก 27', { exact: true }).waitFor();
   await waitRows(25);
+  const backToLoaded = 'กลับหน้าที่ดูล่าสุด';
+  // An ordinary failed page request must not trap the admin at Retry, force
+  // them to edit their search, or refetch the already loaded page.
+  await page.route(isPlayers, route => {
+    assert.equal(route.request().postDataJSON().offset, 25);
+    return route.fulfill({ status: 503 });
+  }, { times: 1 });
+  await rosterPages.getByRole('button', { name: 'ถัดไป' }).click();
+  await page.locator('.ca-roster').getByRole('alert').waitFor();
+  assert.equal(await list.count(), 0, 'Do not show page 1 as if it were page 2');
+  const rosterBeforeBack = reportRequests.length;
+  await page.locator('.ca-roster').getByRole('button', { name: backToLoaded }).click();
+  await rosterPages.getByText('1–25 จาก 27', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('searchbox').inputValue(), 'pager-');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'ค้นหาอีเมล');
+  assert.equal(reportRequests.length, rosterBeforeBack);
   await rosterPages.getByRole('button', { name: 'ถัดไป' }).click();
   await rosterPages.getByText('26–27 จาก 27', { exact: true }).waitFor();
   await waitRows(2);
@@ -373,6 +413,27 @@ try {
   const roundPages = page.getByRole('group', { name: 'หน้ารอบการเล่น' });
   await roundPages.getByRole('button', { name: 'ถัดไป' }).click();
   await roundPages.getByText('26–27 จาก 27', { exact: true }).waitFor();
+  // The same recovery must work in the reverse direction. Page two stays
+  // selected, with the same player's round list, without another report call.
+  await page.route(reportDetail, route => {
+    assert.equal(route.request().postDataJSON().roundOffset, 0);
+    return route.fulfill({ status: 503 });
+  }, { times: 1 });
+  await roundPages.getByRole('button', { name: 'ก่อนหน้า' }).click();
+  const roundPageError = page.getByTestId('admin-player-detail');
+  await roundPageError.getByRole('alert').waitFor();
+  assert.equal(await round.count(), 0);
+  if (shots) {
+    await roundPageError.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await screen(page, 'admin-return-to-loaded-round-page');
+  }
+  const detailBeforeBack = reportRequests.length;
+  await roundPageError.getByRole('button', { name: backToLoaded }).click();
+  await roundPages.getByText('26–27 จาก 27', { exact: true }).waitFor();
+  assert.equal(await page.locator('#ca-inspect').innerText(), 'pager-00@example.invalid');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'รอบการเล่น');
+  assert.equal(reportRequests.length, detailBeforeBack);
+  console.log('PASS failed roster and round paging restores the last loaded page without another report request');
   // The list was loaded when round 27 had only events. A learner sync before
   // selection must appear in the scoped report, not the earlier picker data.
   const round27 = round.locator('option[value="qa-round-26"]');
@@ -393,6 +454,23 @@ try {
   assert.match(await scorePanel.locator('summary').innerText(), /รอบ 27/);
   assert.doesNotMatch(await round27.textContent(), /มีเฉพาะเหตุการณ์/);
   console.log('PASS admin selected later round shows one coherent snapshot after a learner sync, retaining its stable round number');
+  const exportRound = page.getByRole('button', { name: 'ดาวน์โหลดรอบนี้ (.xlsx)', exact: true });
+  if (shots) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await exportRound.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await screen(page, 'excel-export-mobile');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  }
+  const one = await getWorkbook(exportRound, 'cardiosim-rounds.xlsx');
+  assert.match(one['xl/worksheets/sheet1.xml'], /<c r="B2"><v>27<\/v><\/c>/);
+  assert.match(one['xl/worksheets/sheet1.xml'], /<c r="F2"><v>9<\/v><\/c>/);
+  assert.doesNotMatch(one['xl/worksheets/sheet1.xml'], /r="A3"/);
+  assert.match(one['xl/worksheets/sheet3.xml'], /ง<\/t>/);
+  const all = await getWorkbook(exportRoster, 'cardiosim-players.xlsx');
+  assert.match(all['xl/worksheets/sheet1.xml'], /pager-26@example\.invalid/);
+  assert.doesNotMatch(all['xl/worksheets/sheet1.xml'], /gmail@example\.invalid/);
+  console.log('PASS Excel downloads match roster filters across pages and isolate the selected round');
+
   // Revoke the visible report's role via the shared browser cookie without a
   // focus/navigation signal. A periodic session check must remove the old report.
   await page.bringToFront();

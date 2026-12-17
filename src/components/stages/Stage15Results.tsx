@@ -5,16 +5,17 @@ import { Guide } from '../../course/Quiz';
 import { demoScoreCaption, StageReport } from '../../course/StageReport';
 import type { CourseSession } from '../../course/session';
 import { average, completedCaseKeys } from '../../types/courseProgress';
-import { confidenceSummary, domains } from '../../data/confidence';
+import { confidenceCoverage, confidenceSummary, domains } from '../../data/confidence';
 import { computeSurveySummary } from '../../data/surveyData';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import './outcome.css';
 
-function Compare({ title, before, after, selfReported = false }: {
+function Compare({ title, before, after, missingLabels, selfReported = false }: {
   title: string;
   before: number | null;
   after: number | null;
   selfReported?: boolean;
+  missingLabels?: [string, string];
 }) {
   const change = before == null || after == null ? null : Number((after - before).toFixed(2));
   return (
@@ -30,7 +31,7 @@ function Compare({ title, before, after, selfReported = false }: {
       {[before, after].map((n, i) => (
         <div key={i}>
           <span>{i ? 'หลัง' : 'ก่อน'}</span>
-          {n == null ? <strong className="compare-missing">ไม่มีข้อมูล</strong> : (
+          {n == null ? <strong className="compare-missing">{missingLabels?.[i] ?? 'ไม่มีข้อมูล'}</strong> : (
             <>
               <i aria-hidden><em style={{ width: n * 10 + '%' }} /></i>
               <strong>{Number(n.toFixed(2))}</strong>
@@ -65,6 +66,13 @@ export function Stage15Results({
   const score = completed.length === 2 ? average(results) : completed[0] ? results[completed[0]]?.demoScore ?? null : null;
   const before = confidenceSummary(t.confidenceBefore),
     after = confidenceSummary(t.confidenceAfter);
+  const confidenceLabels = (domain?: number): [string, string] => {
+    const label = (values: typeof t.confidenceBefore) => {
+      const { answered, total } = confidenceCoverage(values, domain);
+      return answered ? `ตอบ ${answered} จาก ${total} ข้อ` : 'ไม่มีข้อมูล';
+    };
+    return [label(t.confidenceBefore), label(t.confidenceAfter)];
+  };
   const survey = computeSurveySummary(t.surveyScores);
   const surveyComplete = survey.answeredCount === survey.totalItems;
   const [settled, settle] = useState(false);
@@ -124,10 +132,10 @@ export function Stage15Results({
         </section>
         <section aria-labelledby={confidenceHeading}>
           <h2 id={confidenceHeading}>ความมั่นใจที่ประเมินด้วยตนเอง</h2>
-          <p className="result-comparison-note">มาจากแบบประเมินตนเอง ไม่ใช่คะแนนทดสอบทักษะหรือผลรับรองสมรรถนะ</p>
-          <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall} selfReported />
+          <p className="result-comparison-note">มาจากแบบประเมินตนเอง ไม่ใช่คะแนนทดสอบทักษะหรือผลรับรองสมรรถนะ แสดงค่าเฉลี่ยเมื่อมีคำตอบครบทุกข้อของหัวข้อนั้น</p>
+          <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall} missingLabels={confidenceLabels()} selfReported />
           {domains.map((name, i) => (
-            <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} selfReported />
+            <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} missingLabels={confidenceLabels(i)} selfReported />
           ))}
         </section>
         <section className="result-satisfaction" aria-labelledby={satisfactionHeading}>

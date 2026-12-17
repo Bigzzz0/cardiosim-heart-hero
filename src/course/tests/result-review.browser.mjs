@@ -30,6 +30,7 @@ try {
         round.telemetry.confidenceBefore[item.id] = 0;
         round.telemetry.confidenceAfter[item.id] = 6;
       }
+      round.telemetry.confidenceBefore[6] = 0; // One answer in the second domain; not a complete mean.
       for (const caseId of ['case-01', 'case-02']) {
         const first = caseId === 'case-01';
         round.telemetry.caseResults[caseId] = {
@@ -61,9 +62,12 @@ try {
     assert.equal(await knowledge.locator('.compare-row em').first().evaluate(el => el.style.width), '0%');
     await confidence.getByText(/ไม่ใช่คะแนนทดสอบทักษะ/).waitFor();
     const overall = confidence.locator('.compare-row').first();
-    assert.deepEqual(await overall.locator('strong').allTextContents(), ['ไม่มีข้อมูล', 'ไม่มีข้อมูล']);
+    assert.deepEqual(await overall.locator('strong').allTextContents(), ['ตอบ 6 จาก 17 ข้อ', 'ตอบ 5 จาก 17 ข้อ']);
     assert.equal(await overall.locator('em').count(), 0, 'missing values should not draw zero-valued bars');
     assert.deepEqual(await confidence.locator('.compare-row').nth(1).locator('strong').allTextContents(), ['0', '6']);
+    const partialDomain = confidence.locator('.compare-row').nth(2);
+    assert.deepEqual(await partialDomain.locator('strong').allTextContents(), ['ตอบ 1 จาก 3 ข้อ', 'ไม่มีข้อมูล']);
+    assert.equal(await partialDomain.locator('em, .result-delta').count(), 0, 'partial data must not create a mean or change');
     const mixed = first.locator('.stage-row').nth(3);
     assert.match(await mixed.innerText(), /1 รายการ.*ไม่คิดคะแนน/);
     assert.equal(await mixed.locator('b').innerText(), '100%', 'mixed stage retains its demo score');
@@ -154,6 +158,9 @@ try {
     await page.evaluate(async () => {
       const { activeKey, loadRound, saveRound } = await import('/src/course/session.ts');
       const round = await loadRound(sessionStorage.getItem(activeKey));
+      const { confidenceItems } = await import('/src/data/confidence.ts');
+      round.telemetry.confidenceBefore = Object.fromEntries(confidenceItems.map(({ id }) => [id, 0]));
+      round.telemetry.confidenceAfter = Object.fromEntries(confidenceItems.map(({ id }) => [id, 10]));
       delete round.telemetry.postTestScore;
       round.telemetry.surveyScores = Object.fromEntries(Array.from({ length: 10 }, (_, i) =>
         ['q' + (i + 1), i === 9 ? 5 : 4]));
@@ -161,6 +168,8 @@ try {
     });
     await page.reload();
     await knowledge.getByText(/ต้องมีคะแนนทั้งก่อนและหลังเรียน/).waitFor();
+    assert.deepEqual(await overall.locator('strong').allTextContents(), ['0', '10']);
+    assert.equal(await overall.locator('.result-delta').innerText(), 'เพิ่มขึ้น 10');
     await satisfaction.getByText('ความพึงพอใจเฉลี่ย 4.10 / 5', { exact: true }).waitFor();
     await satisfaction.getByText('มีคำตอบครบ 10 ข้อ', { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

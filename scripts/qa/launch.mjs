@@ -170,6 +170,50 @@ export const launchChecks = [
     },
   },
   {
+    name: 'Course module retry reopens an in-progress pretest on the saved question',
+    options: { viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' },
+    async run(page) {
+      // Start an ordinary local round without writing or seeding its storage ourselves.
+      await page.goto('/');
+      await page.getByRole('button', { name: 'เริ่มเกม START', exact: true }).tap();
+      await page.locator('#entry-student-id').fill('QA-RETRY-02');
+      await page.locator('#entry-name').fill('ผู้เรียนทดสอบ');
+      await page.getByRole('button', { name: 'เข้าสู่บทเรียน', exact: true }).tap();
+      const saved = page.getByText('✓ บันทึกแล้ว', { exact: true });
+      const question = n => page.getByRole('group', { name: 'ข้อที่ ' + n + ' จาก 10', exact: true });
+      const choice = (n, i) => question(n).locator('.quiz-choice').nth(i);
+      const answered = page.getByRole('progressbar', { name: 'จำนวนข้อที่ตอบแล้ว' });
+      await choice(1, 1).tap();
+      await page.getByRole('button', { name: 'ข้อถัดไป', exact: true }).tap();
+      await choice(2, 2).tap();
+      await saved.waitFor();
+      assert.equal(await answered.getAttribute('value'), '2');
+
+      // Only the next attempt to load the shipped course entry fails.
+      await page.route('**/assets/app-*.js', route => route.abort(), { times: 1 });
+      await page.reload();
+      const panel = page.locator('#course-start-recovery');
+      const retry = panel.getByRole('button', { name: 'ลองโหลดใหม่' });
+      await retry.waitFor();
+      await page.keyboard.press('Tab');
+      assert.ok(await retry.evaluate(el => document.activeElement === el));
+      await Promise.all([page.waitForEvent('domcontentloaded'), page.keyboard.press('Enter')]);
+
+      // Verify the user's actual round, not a synthetic storage sentinel.
+      await question(2).waitFor();
+      assert.equal(await panel.isVisible(), false);
+      assert.equal(await answered.getAttribute('value'), '2');
+      assert.equal(await choice(2, 2).getAttribute('aria-pressed'), 'true');
+      await page.getByRole('button', { name: 'ย้อนกลับ', exact: true }).tap();
+      assert.equal(await choice(1, 1).getAttribute('aria-pressed'), 'true');
+      await page.getByRole('button', { name: 'ข้อถัดไป', exact: true }).tap();
+      await page.getByRole('button', { name: 'ข้อถัดไป', exact: true }).tap();
+      await choice(3, 0).tap();
+      await saved.waitFor();
+      assert.equal(await answered.getAttribute('value'), '3');
+    },
+  },
+  {
     name: 'Course without JavaScript explains how to open the lesson',
     options: { javaScriptEnabled: false, viewport: { width: 320, height: 640 } },
     async run(page) {

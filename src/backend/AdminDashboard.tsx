@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Activity, ArrowLeft, ChevronRight, ClipboardList, HeartPulse, History, Layers3, Monitor, RefreshCw, Search, ShieldCheck,
+  Activity, ArrowLeft, ChevronRight, ClipboardList, Download, HeartPulse, History, Layers3, Monitor, RefreshCw, Search, ShieldCheck,
   TriangleAlert, UserRound, UsersRound,
 } from 'lucide-react';
 import { onBackendSessionChange } from './authSignal';
@@ -144,6 +144,9 @@ function useAdminQuery<T>(request: ReportRequest | null, reportFault: (state: Fa
   const key = JSON.stringify([scope, retryVersion]);
   const cached = saved?.scope === scope;
   const failed = failure?.key === key;
+  // Once back on the cached successful page, a later trip to the failed
+  // page is a new navigation, not a request to redisplay its old error.
+  useEffect(() => { if (cached) setFailure(undefined); }, [cached]);
   useEffect(() => {
     if (!path || !body || !owner || !enabled || cached || failed) return;
     const answer = (result: QueryResult<T>) => setFailure({ key, result });
@@ -197,8 +200,22 @@ function useAdminQuery<T>(request: ReportRequest | null, reportFault: (state: Fa
   if (cached && saved) return { status: 'ok', data: saved.data, retry };
   return { ...(failed && failure ? failure.result : { status: 'loading' as const }), retry };
 }
-function RequestState({ status, message, retry }: {
-  status: Exclude<QueryResult<unknown>['status'], 'ok'>; message?: string; retry?: () => void;
+// Only the successful list's pager can move pages. Keep its offset (not its
+// report data) so a failed move can return to the exact cached request, even
+// when the failed move was Back. Filter/owner changes start a new scope.
+function useReportPage() {
+  const [page, setPage] = useState<{ offset: number; previous?: number }>({ offset: 0 });
+  return {
+    offset: page.offset,
+    move: (offset: number) => setPage(current => ({ offset, previous: current.offset })),
+    reset: () => setPage({ offset: 0 }),
+    restore: page.previous === undefined ? undefined : () => setPage(current =>
+      current.previous === undefined ? current : { offset: current.previous }),
+  };
+}
+
+function RequestState({ status, message, retry, backToPage }: {
+  status: Exclude<QueryResult<unknown>['status'], 'ok'>; message?: string; retry?: () => void; backToPage?: () => void;
 }) {
   const { remaining } = useContext(ReportCooldownContext);
   return <div className="ca-fetch-state">
@@ -209,6 +226,8 @@ function RequestState({ status, message, retry }: {
       disabled={remaining > 0} onClick={retry}>
       <RefreshCw size={15} aria-hidden="true" />ลองอีกครั้ง
     </button>}
+    {(status === 'error' || status === 'rateLimited') && backToPage && <button type="button" className="ca-btn"
+      onClick={backToPage}><ArrowLeft size={15} aria-hidden="true" />กลับหน้าที่ดูล่าสุด</button>}
   </div>;
 }
 function Pager({ label, offset, limit, total, onPage, pending = false }: {
@@ -444,15 +463,98 @@ function Timeline({ base, params, reportFault }: {
   </details>;
 }
 
+function ExportExcel({ request, detail, single = false, reportFault }: {
+  request: ReportRequest; detail: boolean; single?: boolean; reportFault: (state: Fault) => void;
+}) {
+  const { owner, status } = useContext(AccessContext);
+  const { remaining, blocked, limit } = useContext(ReportCooldownContext);
+  const active = useRef<AbortController>();
+  const [running, setRunning] = useState(false);
+  const [notice, setNotice] = useState('');
+  const { path, body } = request;
+  useLayoutEffect(() => {
+    setRunning(false);
+    setNotice('');
+    return () => { active.current?.abort(); active.current = undefined; };
+  }, [owner, status, path, body]);
+
+  async function download() {
+    if (status !== 'ready' || !owner || active.current || blocked(owner)) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    active.current = controller;
+    setRunning(true);
+    setNotice('');
+    const timeout = setTimeout(() => {
+      if (active.current === controller) {
+        setNotice('ดาวน์โหลดไม่สำเร็จ กรุณาลองอีกครั้ง');
+        controller.abort();
+      }
+    }, 30_000);
+    try {
+      const res = await fetch(path, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cardiosim-Owner': owner },
+        body, cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+      });
+      if (signal.aborted) return;
+      if (res.status === 401 || res.status === 403) { reportFault(res.status === 401 ? 'signedOut' : 'forbidden'); return; }
+      if (res.status === 429) {
+        limit(owner, res.headers.get('Retry-After'));
+        setNotice('ระบบกำลังจำกัดการเรียกรายงาน กรุณารอก่อนลองอีกครั้ง');
+        return;
+      }
+      if (res.status === 404 || res.status === 413) {
+        setNotice(res.status === 404 ? 'ไม่พบข้อมูลสำหรับดาวน์โหลด' : detail
+          ? 'ข้อมูลเกิน 500 รอบ กรุณาเลือกรอบที่ต้องการ'
+          : 'ผลค้นหาเกิน 1,000 บัญชี กรุณาเพิ่มตัวกรอง');
+        return;
+      }
+      if (!res.ok || res.headers.get('Content-Type') !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+        throw new Error('Invalid workbook response');
+      }
+      const file = await res.blob();
+      if (signal.aborted) return;
+      if (!file.size) throw new Error('Empty workbook');
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = detail ? 'cardiosim-rounds.xlsx' : 'cardiosim-players.xlsx';
+      try { document.body.append(link); link.click(); }
+      finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30_000); }
+      setNotice('สร้างไฟล์ Excel แล้ว');
+    } catch {
+      if (!signal.aborted) setNotice('ดาวน์โหลดไม่สำเร็จ กรุณาลองอีกครั้ง');
+    } finally {
+      clearTimeout(timeout);
+      if (active.current === controller) { active.current = undefined; setRunning(false); }
+    }
+  }
+
+  return <div className="ca-export">
+    <button type="button" className="ca-btn" disabled={status !== 'ready' || running || remaining > 0} onClick={() => void download()}>
+      <Download size={17} aria-hidden="true" />
+      {running ? 'กำลังเตรียมไฟล์…' : detail ? (single ? 'ดาวน์โหลดรอบนี้ (.xlsx)' : 'ดาวน์โหลดทุกรอบ (.xlsx)') : 'ดาวน์โหลดรายชื่อผู้เล่น (.xlsx)'}
+    </button>
+    <p className="ca-note">{detail ? 'ผลการฝึก คะแนน และคำตอบ · ไม่รวมลำดับเหตุการณ์'
+      : 'สรุปผู้เล่นทุกหน้าตามตัวกรอง · มีอีเมลในไฟล์'}</p>
+    {notice && <p className="ca-note" role="status">{notice}</p>}
+  </div>;
+}
+
 function PlayerDetail({ playerId, reportFault }: { playerId: string; reportFault: (state: Fault) => void }) {
   const [round, setRound] = useState('');
-  const [roundOffset, setRoundOffset] = useState(0);
+  const { offset: roundOffset, move: setRoundOffset, restore: restoreRoundPage } = useReportPage();
+  const roundPicker = useRef<HTMLSelectElement>(null);
   const selection = { playerId, roundLimit: pageSize, roundOffset, eventLimit: pageSize, eventOffset: 0, issueLimit: issuePageSize };
   // The round picker is tied to a page of all rounds, regardless of which
   // single round is being examined in the independent report below.
   const listing = useAdminQuery<PlayerReport>(endpoint('player', selection), reportFault);
   const query = useAdminQuery<PlayerReport>(round ? endpoint('player', { ...selection, roundId: round, roundLimit: 1, roundOffset: 0 }) : null, reportFault);
-  if (listing.status !== 'ok') return <section className="ca-card" data-testid="admin-player-detail"><RequestState status={listing.status} retry={listing.retry} /></section>;
+  if (listing.status !== 'ok') return <section className="ca-card" data-testid="admin-player-detail">
+    <RequestState status={listing.status} retry={listing.retry} backToPage={restoreRoundPage && (() => {
+      restoreRoundPage(); requestAnimationFrame(() => roundPicker.current?.focus({ preventScroll: true }));
+    })} />
+  </section>;
   const base = listing.data;
   const report = query.status === 'inactive' ? base : query.status === 'ok' ? query.data : null;
   // The picker still needs the page of all rounds. The scores must instead
@@ -464,7 +566,7 @@ function PlayerDetail({ playerId, reportFault }: { playerId: string; reportFault
   return <>
     <label className="ca-round">
       <Layers3 size={19} aria-hidden="true" /><span>รอบการเล่น</span>
-      <select aria-label="รอบการเล่น" value={round} onChange={e => setRound(e.target.value)}>
+      <select ref={roundPicker} aria-label="รอบการเล่น" value={round} onChange={e => setRound(e.target.value)}>
         <option value="">ทุกรอบ ({base.totals.roundCount})</option>
         {rounds.map(r => <option key={r.roundId} value={r.roundId}>
           รอบ {r.roundNumber} · {r.data ? date(r.updatedAt) : 'มีเฉพาะเหตุการณ์'}
@@ -480,6 +582,8 @@ function PlayerDetail({ playerId, reportFault }: { playerId: string; reportFault
         <div className="ca-panel-top"><span className="ca-icon"><ClipboardList size={21} aria-hidden="true" /></span>
           <h2 id="ca-scores-title">ผลการฝึกและคำตอบ</h2></div>
         <p className="ca-note">คะแนนจากเกมจำลอง ไม่ใช่ผลรับรองอย่างเป็นทางการ</p>
+        {scoreRounds.length > 0 && <ExportExcel request={endpoint('player', { playerId, roundId: round, format: 'xlsx' })}
+          detail single={Boolean(round)} reportFault={reportFault} />}
         {scoreRounds.some(r => r.data && r.data.cases.length > 0) &&
           <p className="ca-note">ผลเคสอาจนับผิดน้อยกว่าจำนวนครั้งที่พลาด เพราะบางกิจกรรมให้ลองใหม่โดยไม่หักคะแนน</p>}
         {scoreRounds.map(r =>
@@ -498,7 +602,7 @@ function PlayerDetail({ playerId, reportFault }: { playerId: string; reportFault
 function ReportView({ reportFault, onBusy }: { reportFault: (state: Fault) => void; onBusy: (busy: boolean) => void }) {
   const [query, setQuery] = useState('');
   const [provider, setProvider] = useState('');
-  const [offset, setOffset] = useState(0);
+  const { offset, move: setOffset, reset: resetPage, restore: restorePage } = useReportPage();
   const [selected, setSelected] = useState('');
   const inspect = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -546,15 +650,17 @@ function ReportView({ reportFault, onBusy }: { reportFault: (state: Fault) => vo
         <label className="ca-input">
           <Search size={19} aria-hidden="true" />
           <input ref={search} type="search" autoComplete="off" spellCheck={false} aria-label="ค้นหาอีเมล" placeholder="ค้นหาอีเมล"
-            maxLength={128} value={query} onChange={e => { setQuery(e.target.value); setSelected(''); setOffset(0); }} />
+            maxLength={128} value={query} onChange={e => { setQuery(e.target.value); setSelected(''); resetPage(); }} />
         </label>
         <div className="ca-chips ca-provider" role="group" aria-label="ประเภทบัญชี">
           {providers.map(({ id, label }) => <button key={id} type="button" aria-pressed={provider === id} onClick={() => {
-            setProvider(id); setSelected(''); setOffset(0);
+            setProvider(id); setSelected(''); resetPage();
           }}>{label}</button>)}
         </div>
         {data && <>
           <p className="ca-note" role="status">{data.total ? `พบ ${data.total} บัญชี` : 'ไม่พบผู้เล่นที่ตรงกับตัวกรอง'}</p>
+          {data.total > 0 && <ExportExcel request={endpoint('players', { q: query.trim(), accountType: provider, format: 'xlsx' })}
+            detail={false} reportFault={reportFault} />}
           <div className="ca-list">
             {data.players.map(p => <button type="button" key={p.id} data-testid="admin-player" aria-pressed={p.id === player?.id} onClick={() => choose(p.id)}>
               <span className={`ca-avatar ca-avatar-${p.accountType}`} aria-hidden="true"><UserRound size={18} /></span>
@@ -569,7 +675,8 @@ function ReportView({ reportFault, onBusy }: { reportFault: (state: Fault) => vo
           <Pager label="หน้ารายชื่อผู้เล่น" offset={offset} limit={data.limit} total={data.total}
             onPage={n => { choose(''); setOffset(n); }} />
         </>}
-        {!data && <RequestState status={response.status === 'ok' ? 'loading' : response.status} retry={response.retry} />}
+        {!data && <RequestState status={response.status === 'ok' ? 'loading' : response.status} retry={response.retry}
+          backToPage={restorePage && (() => { restorePage(); choose(''); })} />}
       </section>
       <section className="ca-focus" aria-labelledby="ca-inspect">
         {player && <button type="button" className="ca-return" onClick={() => choose('')}><ArrowLeft size={17} aria-hidden="true" />กลับไปดูภาพรวม</button>}

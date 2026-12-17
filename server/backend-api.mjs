@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { WriteConflict } from './backend-store.mjs';
+import { buildAdminWorkbook, workbookType } from './admin-workbook.mjs';
 
 const base = '/api/cardiosim/v1';
 const routes = new Map([
@@ -114,7 +115,7 @@ function decodeProgressCursor(cursor) {
   return slug(value) && encodeProgressCursor(value) === cursor ? value : null;
 }
 
-// Live servers share one budget across both admin routes and all actors.
+// Live servers share one budget across report views, exports and all actors.
 // Only authorized, valid requests admitted to the store consume the budget.
 export function createAdminReportLimiter({
   limit = 60, globalLimit = 240, windowMs = 60_000, maxActors = 256,
@@ -202,13 +203,14 @@ export async function handleBackendRequest(req, res, {
   const detail = path === base + '/admin/player';
   const expected = req.headers['x-cardiosim-owner'];
   let auditUser = null;
+  let exportWorkbook = false;
   async function writeAudit(status) {
     const actor = auditUser ? auditActorId(auditUser.id) : null;
     // Never include the path URL, filter values, returned rows or raw subject.
     if (auditUser && (typeof actor !== 'string' || !/^[0-9a-f]{64}$/.test(actor))) {
       throw new Error('Missing audit pseudonym');
     }
-    await auditAdminAccess({ actor, report: detail ? 'player' : 'players', status, at: new Date().toISOString() });
+    await auditAdminAccess({ actor, report: exportWorkbook ? (detail ? 'player_xlsx' : 'players_xlsx') : (detail ? 'player' : 'players'), status, at: new Date().toISOString() });
   }
   function respond(status, body, audit = true) {
     if (admin && audit && auditAdminAccess) {
@@ -274,15 +276,32 @@ export async function handleBackendRequest(req, res, {
     if (current.id !== user.id) return respond(403, { error: 'owner_mismatch' });
     if (admin) {
       if (current.role !== 'admin') return respond(403, { error: 'admin_required' });
-      const query = reportQuery(body, detail);
+      exportWorkbook = record(body) && body.format === 'xlsx';
+      if (exportWorkbook && (!shape(body, detail ? ['format', 'playerId'] : ['format'],
+          detail ? ['roundId'] : ['q', 'accountType']) || expected !== current.id)) {
+        return respond(expected !== current.id ? 403 : 400, { error: 'invalid_export_request' });
+      }
+      const query = reportQuery(exportWorkbook ? Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'format')) : body, detail);
       if (!query) return respond(400, { error: 'invalid_report_query' });
       const retryAfter = limitAdminReport?.(current.id);
       if (retryAfter > 0) {
         res.setHeader('Retry-After', String(retryAfter));
         return respond(429, { error: 'report_rate_limited' });
       }
+      // One bounded, consistent report snapshot; never silently emit a truncated file.
+      const maxPlayers = 1_000, maxRounds = 500;
+      if (exportWorkbook) Object.assign(query, detail
+        ? { roundLimit: query.roundId ? 1 : maxRounds + 1, exportRows: true }
+        : { limit: maxPlayers, exportRows: true });
       const report = detail ? store.player(query) : store.players(query);
       if (!report) return respond(404, { error: 'player_not_found' });
+      if (exportWorkbook && (detail ? report.player.rounds.length > maxRounds : report.total > maxPlayers)) {
+        return respond(413, { error: 'export_too_large' });
+      }
+      if (exportWorkbook && (detail ? !report.player.rounds.length : !report.total)) {
+        return respond(404, { error: 'export_no_rows' });
+      }
+      const bytes = exportWorkbook ? buildAdminWorkbook(report, detail) : undefined;
       if (auditAdminAccess) {
         try {
           await waitForAudit(writeAudit(200), auditTimeoutMs);
@@ -294,6 +313,19 @@ export async function handleBackendRequest(req, res, {
         if (!final) return respond(401, { error: 'authentication_required' });
         if (final.id !== current.id) return respond(403, { error: 'owner_mismatch' });
         if (final.role !== 'admin') return respond(403, { error: 'admin_required' });
+      }
+      if (bytes) {
+        const name = detail ? 'rounds' : 'players';
+        res.writeHead(200, {
+          'Content-Type': workbookType,
+          'Content-Disposition': `attachment; filename="cardiosim-${name}.xlsx"`,
+          'Content-Length': bytes.byteLength,
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+        });
+        res.end(bytes);
+        return true;
       }
       return respond(200, report, false);
     }

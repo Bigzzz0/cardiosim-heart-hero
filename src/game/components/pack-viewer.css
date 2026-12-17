@@ -14,7 +14,7 @@
 .storybook-game .pack-viewer[open] {
   position: fixed;
   display: grid;
-  grid-template-rows: auto minmax(0,1fr);
+  grid-template-rows: auto minmax(0,1fr) auto;
   inset: 0;
   width: min(96vw,1180px);
   height: 92dvh;
@@ -31,3 +31,6 @@
 .pack-viewer button:disabled { opacity: .55; }
 .pack-viewer .pack-pane { min-width: 0; overflow: auto; overscroll-behavior: contain; }
 .pack-viewer .pack-pane img { display: block; max-width: none; max-height: none; object-fit: contain; }
+
+.pack-viewer .pack-pane:focus-visible { outline: 2px solid #19639a; outline-offset: -2px; }
+.pack-viewer .pack-pan-tip { padding-top: 4px; text-align: center; }

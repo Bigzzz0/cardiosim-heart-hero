@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { strFromU8, unzipSync } from 'fflate';
+import { workbookType } from './admin-workbook.mjs';
+import { createAdminAuditWriter } from './backend-audit-writer.mjs';
 import { handleBackendRequest } from './backend-api.mjs';
 import { createBackendStore } from './backend-store.mjs';
 
@@ -37,11 +40,12 @@ const move = {
   kind: 'wrong_target', itemId: 'stethoscope', targetId: 'head', atMs: 1800000000000,
 };
 
-async function fixture(t, file = ':memory:') {
+async function fixture(t, file = ':memory:', config = {}) {
   let origin;
   const options = {
-    store: createBackendStore(file),
+    store: config.store ?? createBackendStore(file),
     authenticate: async req => identities.get(req.headers['x-fixture']) ?? null,
+    ...config,
   };
   const server = createServer(async (req, res) => {
     if (!(await handleBackendRequest(req, res, options))) res.writeHead(404).end();
@@ -66,7 +70,10 @@ async function fixture(t, file = ':memory:') {
       method, headers, body: typeof body === 'string' ? body : JSON.stringify(body),
     });
     assert.match(result.headers.get('cache-control'), /no-store/);
-    return { status: result.status, body: await result.json() };
+    const headersOut = result.headers;
+    const bodyOut = headersOut.get('content-type') === workbookType
+      ? new Uint8Array(await result.arrayBuffer()) : await result.json();
+    return { status: result.status, body: bodyOut, ...(bodyOut instanceof Uint8Array ? { headers: headersOut } : {}) };
   };
   return { send, reopen() { options.store.close(); options.store = createBackendStore(file); } };
 }
@@ -382,4 +389,53 @@ test('An older marked database migrates without changing old events or round con
     assert.deepEqual(player.events.map(withoutNumbers), [move]);
     assert.deepEqual(upgraded.addEvents(identities.get('kku'), [move]), [move.eventId]);
   } finally { upgraded.close(); }
+});
+
+test('Excel export is filtered, scoped to the selected round, numeric, and audited', async t => {
+  const history = [];
+  const { send } = await fixture(t, ':memory:', {
+    auditActorId: () => 'a'.repeat(64),
+    auditAdminAccess: createAdminAuditWriter((line, done) => { history.push(JSON.parse(line)); done(null, line.length); }),
+  });
+  await send('kku', progress, round);
+  await send('kku', progress, { ...round, roundId: 'round-two', data: { ...round.data, preAnswers: { 1: 'ง' }, preScore: 0 } });
+  await send('gmail', progress, round);
+
+  assert.equal((await send('gmail', admin, { format: 'xlsx' })).status, 403);
+  assert.equal((await send('admin', admin, { format: 'xlsx' }, { 'X-Cardiosim-Owner': undefined })).status, 403);
+  assert.equal((await send('admin', admin, { format: 'xlsx', limit: 1 })).status, 400);
+  assert.equal((await send('admin', detail, selection('kku', { format: 'xlsx', roundId: 'absent' }))).status, 404);
+
+  const roster = await send('admin', admin, { format: 'xlsx', accountType: 'kku', q: 'KKU@' });
+  assert.equal(roster.status, 200);
+  assert.equal(roster.headers.get('content-disposition'), 'attachment; filename="cardiosim-players.xlsx"');
+  const rosterXml = strFromU8(unzipSync(roster.body)['xl/worksheets/sheet1.xml']);
+  assert.match(rosterXml, /kku@example\.invalid/);
+  assert.doesNotMatch(rosterXml, /gmail@example\.invalid/);
+  assert.match(rosterXml, /<c r="C2"><v>2<\/v><\/c>/);
+  const detailFile = await send('admin', detail, selection('kku', { format: 'xlsx', roundId: 'round-two' }));
+  assert.equal(detailFile.status, 200);
+  const sheets = unzipSync(detailFile.body);
+  const [summary, cases, answers] = [1, 2, 3].map(i => strFromU8(sheets['xl/worksheets/sheet' + i + '.xml']));
+  assert.match(summary, /<c r="B2"><v>2<\/v><\/c>/);
+  assert.match(summary, /<c r="F2"><v>0<\/v><\/c>/);
+  assert.match(cases, /13\.001/);
+  assert.match(answers, /ง<\/t>/);
+  assert.doesNotMatch(answers, /ก<\/t>/);
+  assert.doesNotMatch(answers, /gmail@example\.invalid/);
+  const accepted = history.filter(r => r.status === 200);
+  assert.deepEqual(accepted.map(r => r.report), ['players_xlsx', 'player_xlsx']);
+  assert.doesNotMatch(JSON.stringify(history), /example\.invalid|round-two/);
+});
+
+test('Excel export never returns a partial result when the bound is exceeded', async t => {
+  let captured;
+  const records = createBackendStore(':memory:');
+  const { send } = await fixture(t, ':memory:', {
+    store: { ...records, players(query) { captured = query; return { players: [], total: 1_001 }; } },
+  });
+  const result = await send('admin', admin, { format: 'xlsx' });
+  assert.deepEqual([result.status, result.body.error], [413, 'export_too_large']);
+  assert.equal(captured.limit, 1_000);
+  assert.equal(captured.exportRows, true);
 });

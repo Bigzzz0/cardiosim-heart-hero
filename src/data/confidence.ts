@@ -26,9 +26,18 @@ export const confidenceItems = [
   'ความมั่นใจโดยรวมต่อความพร้อมในการปฏิบัติการพยาบาลแก่ผู้ป่วยภาวะหัวใจล้มเหลว',
 ].map((text, i) => ({ text, id: i + 1, domain: [5, 8, 11, 13, 17].findIndex((end) => i < end) }));
 
+function validRating(value: number) {
+  return Number.isInteger(value) && value >= 0 && value <= 10;
+}
+
+export function confidenceCoverage(values: Record<number, number> = {}, domain?: number) {
+  const items = domain == null ? confidenceItems : confidenceItems.filter(item => item.domain === domain);
+  return { answered: items.filter(({ id }) => validRating(values[id])).length, total: items.length };
+}
+
 export function confidenceSummary(values: Record<number, number> = {}) {
   const mean = (items: typeof confidenceItems) =>
-    items.every(({ id }) => Number.isInteger(values[id]) && values[id] >= 0 && values[id] <= 10)
+    items.every(({ id }) => validRating(values[id]))
       ? items.reduce((sum, item) => sum + values[item.id], 0) / items.length
       : null;
   return {

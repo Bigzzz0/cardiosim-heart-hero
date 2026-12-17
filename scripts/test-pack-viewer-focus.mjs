@@ -1,0 +1,84 @@
+// CARDIOSIM_CHROMIUM=/path/to/chromium node --import tsx scripts/test-pack-viewer-focus.mjs
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import { CaseEngine } from '../src/game/core/CaseEngine.ts';
+import { getGameCase } from '../src/game/cases/index.ts';
+import { checkpointKey } from '../src/types/courseProgress.ts';
+
+const cacheDir = await mkdtemp(join(tmpdir(), 'cardiosim-pack-focus-'));
+let browser, server;
+try {
+  server = await createServer({ cacheDir, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+  await server.listen();
+  browser = await chromium.launch({ args: ['--disable-webgl'],
+    executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
+  for (const [id, width, height] of [['case-01', 568, 320], ['case-02', 1280, 800]]) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    page.setDefaultTimeout(12_000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('https://fonts.googleapis.com/**', route => route.abort());
+    await page.route('https://fonts.gstatic.com/**', route => route.abort());
+    const engine = new CaseEngine(getGameCase(id));
+    assert(engine.mission.jumpTo('MEDICATION'));
+    const save = engine.checkpoint();
+    await page.addInitScript(({ key, save }) => localStorage.setItem(key, JSON.stringify(save)),
+      { key: checkpointKey(save.caseId), save });
+    await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/game.html?case=' + id,
+      { waitUntil: 'domcontentloaded' });
+    await page.locator('.saved-round-resume').click();
+    const main = page.locator('main[data-mission="MEDICATION"]');
+    const order = main.locator('.medication-order-card');
+    if (!await order.evaluate(node => node.open)) await order.locator('summary').press('Enter');
+    await main.locator('.med-pack').press('Enter');
+    const opener = main.locator('.pack-expand');
+    await opener.press('Enter');
+    const dialog = page.getByRole('dialog', { name: /ภาพบรรจุภัณฑ์/ });
+    const pane = dialog.getByRole('region');
+    const plus = dialog.getByRole('button', { name: 'ขยายภาพ' });
+    const minus = dialog.getByRole('button', { name: 'ย่อภาพ' });
+    const focused = locator => locator.and(page.locator(':focus')).waitFor();
+    await focused(pane);
+    await plus.press('Enter');
+    await focused(plus);
+    await page.keyboard.press('Enter');
+    await focused(pane);
+    assert(await plus.isDisabled());
+    await pane.evaluate(async node => {
+      await node.querySelector('img').decode();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    const beforePan = await pane.evaluate(node => node.scrollTop);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(top => document.querySelector('.pack-pane').scrollTop > top, beforePan);
+    assert.equal(await dialog.getByRole('status').innerText(), '3×');
+    if (id === 'case-01' && process.env.CARDIOSIM_PACK_SCREENSHOT) {
+      await page.screenshot({ path: process.env.CARDIOSIM_PACK_SCREENSHOT });
+    }
+    // Room shortcuts must not process input while the label is under inspection.
+    await page.keyboard.press('f');
+    await focused(pane);
+    assert.equal(await main.getAttribute('data-game-paused'), 'false');
+    await minus.press('Enter');
+    await focused(minus);
+    await page.keyboard.press('Enter');
+    await focused(plus);
+    assert(await minus.isDisabled());
+    assert.equal(await dialog.getByRole('status').innerText(), '1×');
+    await page.keyboard.press('Escape');
+    await focused(opener);
+    assert.equal(await main.getAttribute('data-mistakes'), '0');
+    assert.equal(await main.getAttribute('data-attempts'), '0');
+    assert.deepEqual(errors, []);
+    console.log(id + ' · ' + width + '×' + height + ': zoom bounds, arrow-key panning, room isolation and return focus passed');
+    await page.close();
+  }
+} finally {
+  await browser?.close();
+  await server?.close();
+  await rm(cacheDir, { recursive: true, force: true });
+}

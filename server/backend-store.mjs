@@ -356,6 +356,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
         const { total, ...totals } = db.prepare(stats + totalsResult).get(...countArgs);
         const players = db.prepare(stats + ' SELECT * FROM summary ORDER BY id LIMIT ? OFFSET ?')
           .all(...countArgs, limit, offset);
+        if (options.exportRows) return { players, total };
         return { players, total, totals, limit, offset, ...reportIssues(roster, scopeParams, options) };
       });
     },
@@ -364,6 +365,12 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
       const { playerId, roundId = null, caseId = null, stageId = null, eventLimit, eventOffset, roundLimit, roundOffset } = options;
       const scopeParams = [playerId, roundId, roundId];
       return read(() => {
+        if (options.exportRows) {
+          const account = db.prepare('SELECT id,email,account_type AS accountType FROM players WHERE id=?').get(playerId);
+          if (!account) return null;
+          const rounds = listAdminRounds.all(playerId, playerId, roundId, roundId, roundLimit, 0).map(unpack);
+          return { player: { ...account, rounds } };
+        }
         const summary = db.prepare(single + totalsSql + ' SELECT * FROM summary')
           .get(...scopeParams, caseId, caseId, stageId, stageId);
         if (!summary) return null;

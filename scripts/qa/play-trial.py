@@ -6,6 +6,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+# Browser storage (including the offline course history) belongs to an origin.
+# Changing the port hides earlier rounds even though they have not been deleted.
+DEFAULT_PORT = 4178
 
 
 class TrialFiles(SimpleHTTPRequestHandler):
@@ -17,7 +20,7 @@ class TrialFiles(SimpleHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', type=int, default=0, help='local port (default: choose a free port)')
+    parser.add_argument('--port', type=int, default=DEFAULT_PORT, help=f'local port (default: {DEFAULT_PORT}; 0 selects a temporary port)')
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error('port must be between 0 and 65535')
@@ -26,7 +29,8 @@ def main():
     try:
         server = ThreadingHTTPServer(('127.0.0.1', args.port), partial(TrialFiles, directory=str(ROOT)))
     except OSError:
-        parser.error('Could not start on that port. Retry without --port to choose a free one.')
+        parser.error(f'Could not start on port {args.port}. Close the other listener or use --port N. '
+                     'Use the same port each time to see your saved rounds.')
     with server:
         url = f'http://127.0.0.1:{server.server_port}'
         print(f'CardioSim: {url}/', flush=True)
