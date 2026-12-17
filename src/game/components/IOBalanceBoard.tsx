@@ -133,6 +133,7 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
           <i style={{height:((zone.id==='intake'?intake:output)/capacity)*100+'%'}}/>
         </span>
         <span className="io-zone-heading"><b>{zone.label}</b></span>
+        {zoneItems.length > 0 && <span className="io-compact-zone-count" aria-hidden="true">{zoneItems.length} รายการ</span>}
         {zoneItems.length ? <span className="io-zone-items">{zoneItems.map(item => (
           <i key={item.id} className="placed-slip">
             <FluidArt className="io-collected-art" kind={fluidKind(item)}/>

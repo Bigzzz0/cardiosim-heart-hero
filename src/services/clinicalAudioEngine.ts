@@ -160,6 +160,7 @@ class ClinicalAudioEngine {
   }
 
   public playBgm(src: string) {
+    const returningToSameTrack = !this.bgmDesired && this.bgmSrc === src;
     this.bgmDesired = true;
     if (!this.bgmAudio || this.bgmSrc !== src) {
       this.stopBgm(false);
@@ -172,9 +173,17 @@ class ClinicalAudioEngine {
       audio.volume = 0;
       this.bgmAudio = audio;
     }
-    if (!this.isMuted && this.bgmAudio.paused) {
-      this.attemptBgmPlay();
+    if (this.isMuted || document.hidden) {
+      if (returningToSameTrack) {
+        this.clearBgmFade();
+        this.bgmAudio.pause();
+      }
+      return;
     }
+    if (this.bgmAudio.paused) this.attemptBgmPlay();
+    // Home can reopen the cover before its exit fade pauses the loop. Reuse
+    // that playhead but reverse the fade instead of leaving it running at zero.
+    else if (returningToSameTrack) this.fadeBgmTo(this.getBgmTargetVolume(), 650);
   }
 
   public stopBgm(fadeOut = true) {

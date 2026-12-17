@@ -217,13 +217,35 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
   const popup = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const fitControl = useRef<HTMLButtonElement>(null);
+  const zoomAnchor = useRef<{ x: number; y: number }>();
   const [zoom, setZoom] = useState(1);
+  useLayoutEffect(() => {
+    const anchor = zoomAnchor.current;
+    const view = viewport.current;
+    zoomAnchor.current = undefined;
+    if (anchor && view) {
+      // Recenter the same part of the illustration at the new scale, before paint.
+      view.scrollTo(
+        anchor.x * view.scrollWidth - view.clientWidth / 2,
+        anchor.y * view.scrollHeight - view.clientHeight / 2,
+      );
+    }
+  }, [zoom]);
   function fitImage() {
+    zoomAnchor.current = undefined;
     setZoom(1);
     viewport.current?.scrollTo(0, 0);
   }
   function changeZoom(delta: number) {
     const next = Math.max(1, Math.min(3, zoom + delta));
+    if (next === zoom) return;
+    const view = viewport.current;
+    if (view?.scrollWidth && view.scrollHeight) {
+      zoomAnchor.current = {
+        x: (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth,
+        y: (view.scrollTop + view.clientHeight / 2) / view.scrollHeight,
+      };
+    }
     // The focused zoom button will become disabled at its limit. Move focus
     // before that happens so the learner can pan or reset using the keyboard.
     if (next === 3 && delta > 0) viewport.current?.focus({ preventScroll: true });

@@ -197,7 +197,7 @@ function completionSlot(pending: PendingCaseResult, retryStage?: number) {
   return key + ':retry:' + retryStage;
 }
 
-function hasCaseReceipt(round: CourseSession, pending: PendingCaseResult, retryStage?: number) {
+export function hasCaseReceipt(round: CourseSession, pending: PendingCaseResult, retryStage?: number) {
   const slot = completionSlot(pending, retryStage);
   if (pending.completionId) return round.caseCompletions?.[slot] === pending.completionId;
   // Already-persisted result from an older bridge without a completion ID.

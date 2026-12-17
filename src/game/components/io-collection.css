@@ -116,3 +116,102 @@
   font-weight: 700;
 }
 .storybook-game .io-calculation-panel .io-undo-care:disabled { opacity: .55; }
+
+.io-compact-zone-count {
+  display: none;
+}
+
+/* Keep both ends of a sorting gesture in the paper's first screen. A compact
+   receipt count leaves room for the next drop; full labels stay on the items. */
+@media (orientation: landscape) and (max-height: 330px) and (max-width: 760px) {
+  .storybook-game .in-room-activity-surface.activity-surface-io-board {
+    padding: 3px 4px !important;
+  }
+
+  .storybook-game .activity-surface-io-board .activity-surface-content {
+    padding: 0 !important;
+  }
+
+  .storybook-game .activity-surface-io-board .io-balance-board {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-areas: "source zones" "notice notice" "review review" "calc calc" !important;
+    align-items: start;
+    padding: 3px 4px !important;
+  }
+
+  .storybook-game .activity-surface-io-board .fluid-check { grid-area: review; }
+
+  .storybook-game .io-balance-board .io-source-tray {
+    padding: 2px 4px !important;
+  }
+
+  .storybook-game .io-balance-board .io-module-title,
+  .storybook-game .io-balance-board .io-placement-count {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .storybook-game .io-balance-board .io-item-list {
+    gap: 3px;
+  }
+
+  .storybook-game .io-balance-board .io-item-token {
+    position: relative;
+    min-height: 44px !important;
+    padding: 2px 3px !important;
+    line-height: 1.1;
+  }
+
+  .storybook-game .io-balance-board .io-item-token b { font-size: 11px; }
+  .storybook-game .io-balance-board .io-item-token.placed > small {
+    position: absolute;
+    top: 4px;
+    right: 3px;
+    font-size: 9px;
+  }
+
+  .storybook-game .io-balance-board .io-item-token.placed {
+    padding-top: 19px !important;
+  }
+
+  .storybook-game .io-balance-board .io-item-token.placed .io-token-art {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+  }
+  .storybook-game .activity-surface-io-board .io-balance-board .io-item-list .io-item-token .io-token-art {
+    width: 17px !important;
+    height: 17px !important;
+    margin-block: 0;
+  }
+
+  /* Keep the full receipt and live selection hint available to assistive tech. */
+  .storybook-game .io-balance-board :is(.io-source-tray > small, .io-zone .io-zone-items) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .storybook-game .io-balance-board .io-zones {
+    gap: 4px !important;
+  }
+
+  .storybook-game .io-balance-board .io-zones .io-zone {
+    min-height: 58px !important;
+    grid-template-columns: 13px minmax(0, 1fr);
+    padding: 3px 4px !important;
+    gap: 2px 4px !important;
+  }
+
+  .storybook-game .io-balance-board .io-zone .ward-glass { height: 23px; }
+  .storybook-game .io-balance-board .io-zone-heading { font-size: 11px; }
+  .storybook-game .io-balance-board .io-zone > small,
+  .storybook-game .io-balance-board .io-compact-zone-count {
+    display: block;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+}

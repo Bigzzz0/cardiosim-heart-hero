@@ -476,3 +476,65 @@ audioChecks.push({
     assert.equal(await slider.getAttribute('aria-valuetext'), '7%');
   },
 });
+
+audioChecks.push({
+  name: 'Course audio: a fast return to the title reverses its pending music fade',
+  options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  async run(page) {
+    await page.addInitScript(() => {
+      window.coverLoops = [];
+      window.Audio = class extends window.Audio {
+        constructor(src) {
+          super(src);
+          if (src?.endsWith('/fancy-pop.mp3')) window.coverLoops.push(this);
+        }
+      };
+    });
+    const start = page.getByRole('button', { name: 'เริ่มเกม START', exact: true });
+    const settings = page.getByRole('button', { name: 'เปิด/ปรับระดับเสียงเกม', exact: true });
+    const playingAtLevel = () => page.waitForFunction(() => {
+      const loop = window.coverLoops[0];
+      return loop?.currentTime > 0 && !loop.paused && !loop.muted && loop.volume > .145;
+    }, null, { timeout: 4_000 });
+
+    await page.goto('/');
+    await settings.press('Enter'); // Browser gesture for the native title loop.
+    await playingAtLevel();
+    await page.keyboard.press('Escape');
+    await start.press('Enter');
+    await page.getByLabel('รหัสนักศึกษา').fill('99009514');
+    await page.getByLabel('ชื่อ–นามสกุล').fill('ผู้เล่นทดสอบเสียงหน้าปก');
+    await page.getByLabel('สถาบันการศึกษา / ชั้นปี').fill('ทดสอบระบบ');
+
+    await page.evaluate(() => {
+      // Race the actual Home control, not a mock episode of play()/pause().
+      // Wait for the saved-round button and verify the real exit fade began.
+      const until = performance.now() + 5_000;
+      const homeDuringFade = () => {
+        const home = document.querySelector('button[aria-label="กลับหน้าหลัก"]:enabled');
+        const loop = window.coverLoops[0];
+        if (home && loop && !loop.paused && loop.volume > 0 && loop.volume < .12) {
+          window.coverReturn = { volume: loop.volume, time: loop.currentTime };
+          home.click();
+        } else if (performance.now() < until) {
+          requestAnimationFrame(homeDuringFade);
+        }
+      };
+      requestAnimationFrame(homeDuringFade);
+    });
+    await page.getByRole('button', { name: 'เข้าสู่บทเรียน', exact: true }).press('Enter');
+    await page.waitForFunction(() => Boolean(window.coverReturn));
+    await start.waitFor();
+    assert.ok(await page.evaluate(() => window.coverReturn.volume > 0 && window.coverReturn.volume < .12),
+      'Home returned before fade-out stopped the original stream');
+    await playingAtLevel();
+    assert.equal(await page.evaluate(() => window.coverLoops.length), 1, 'Returning must reuse the same title track');
+    assert.ok(await page.evaluate(() => window.coverLoops[0].currentTime >= window.coverReturn.time),
+      'A quick return must not restart the decoded loop from the beginning');
+
+    await settings.press('Enter');
+    await page.getByRole('button', { name: 'ปิดเสียงประกอบเกม', exact: true }).press('Space');
+    await page.waitForFunction(() => window.coverLoops[0].paused && window.coverLoops[0].muted);
+    await page.getByRole('button', { name: 'เปิดเสียงประกอบเกม', exact: true }).waitFor();
+  },
+});

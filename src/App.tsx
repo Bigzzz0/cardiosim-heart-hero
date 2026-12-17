@@ -16,6 +16,7 @@ import {
   backup,
   backupCaseReturn,
   forgetActiveRound,
+  hasCaseReceipt,
   loadRound,
   nextStep,
   readActiveRoundId,
@@ -40,20 +41,31 @@ export function App() {
   if (new URLSearchParams(location.search).get('research') === '1') return <Research />;
   return <Course />;
 }
+type PendingHandoff = CardioGameReturn & { pendingResult: NonNullable<CardioGameReturn['pendingResult']> };
+
+function samePendingHandoff(current: CardioGameReturn | null, expected: PendingHandoff) {
+  const draft = current?.pendingResult;
+  if (!current || !draft) return false;
+  return current.roundId === expected.roundId && current.student.studentId === expected.student.studentId
+    && current.roundRevision === expected.roundRevision && current.retryStage === expected.retryStage
+    && draft.completionId === expected.pendingResult.completionId && draft.result.caseId === expected.pendingResult.result.caseId
+    && draft.result.completedAt === expected.pendingResult.result.completedAt;
+}
+
 type RoundWriter = {
   id: string;
   expected: number | null;
   stale: boolean;
-  returnDraft?: NonNullable<CardioGameReturn['pendingResult']>;
+  returnDraft?: PendingHandoff;
 };
 
 function Course() {
   const [round, show] = useState<CourseSession>();
-  const courseContent = useRef<HTMLElement>(null);
+  const courseContent = useRef<HTMLElement | null>(null);
   const previousStep = useRef<CourseSession['step']>();
   const courseWasReady = useRef(false);
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState<'saving' | 'saved' | 'error' | 'conflict'>('saved');
+  const [status, setStatus] = useState<'saving' | 'saved' | 'error' | 'conflict' | 'pending'>('saved');
   const [autoResume, setAutoResume] = useState(true);
   const live = useRef<CourseSession>();
   const revision = useRef(0);
@@ -61,10 +73,11 @@ function Course() {
   const [reloadFailed, setReloadFailed] = useState(false);
   const clock = useRef(Date.now());
   const away = useRef(false);
+  const savingPending = useRef(false);
   useEffect(() => {
     const visibility = () => {
       if (document.hidden) {
-        if (!away.current && live.current && live.current.step !== 'results') void commit(live.current);
+        if (!away.current && !writer.current?.returnDraft && live.current && live.current.step !== 'results') void commit(live.current);
       } else clock.current = Date.now();
     };
     document.addEventListener('visibilitychange', visibility);
@@ -90,6 +103,48 @@ function Course() {
     return saved.step === 'cases' && hasCompletedCase(saved.telemetry.caseResults ?? {})
       ? { ...saved, step: nextStep(saved) }
       : saved;
+  }
+  function openSavedRound(saved: CourseSession, bridge: CardioGameReturn | null, clearUnusedHandoff = false) {
+    openRound(courseView(saved));
+    const matching = bridge?.roundId === saved.id && bridge.student.studentId === saved.owner;
+    if (!matching) return;
+    if (bridge.pendingResult) {
+      const draft = { ...bridge, pendingResult: bridge.pendingResult };
+      if (hasCaseReceipt(saved, draft.pendingResult, draft.retryStage)) {
+        if (samePendingHandoff(readGameReturn(), draft)) clearGameReturn();
+        return;
+      }
+      const context = writer.current!;
+      context.returnDraft = draft;
+      context.stale = true; // Keep draft and committed round separate until resolved.
+      setStatus('pending');
+      return context;
+    }
+    if (!clearUnusedHandoff) return;
+    const liveBridge = readGameReturn();
+    if (liveBridge?.roundId === saved.id && liveBridge.student.studentId === saved.owner && !liveBridge.pendingResult)
+      clearGameReturn();
+  }
+  async function savePendingCase(isActive = () => true) {
+    const context = writer.current;
+    const pending = context?.returnDraft;
+    const current = live.current;
+    if (!context || !pending || !current || savingPending.current) return;
+    savingPending.current = true;
+    setStatus('saving');
+    try {
+      if (!samePendingHandoff(readGameReturn(), pending)) throw new Error('Changed result handoff');
+      const saved = await loadRound(current.id);
+      if (!saved || saved.owner !== current.owner) throw new Error('Missing round');
+      const persisted = await saveCaseReturn(saved, pending.pendingResult, pending.roundRevision ?? 0, pending.retryStage);
+      if (!isActive() || writer.current !== context) return;
+      if (samePendingHandoff(readGameReturn(), pending)) clearGameReturn();
+      openRound(courseView(persisted));
+    } catch (error) {
+      if (isActive() && writer.current === context) setStatus(error instanceof RoundConflict ? 'conflict' : 'error');
+    } finally {
+      savingPending.current = false;
+    }
   }
   function commit(next: CourseSession) {
     const token = ++revision.current;
@@ -124,13 +179,16 @@ function Course() {
   async function reloadLatest() {
     const current = live.current;
     const context = writer.current;
-    if (!current || !context || !confirm('โหลดรอบล่าสุดแทนฉบับในแท็บนี้ไหม? ข้อมูลที่ยังไม่บันทึกในแท็บนี้จะหายไป')) return;
+    if (!current || !context || savingPending.current || !confirm(context.returnDraft
+      ? 'ไม่บันทึกผลเคสที่ค้างในแท็บนี้และเปิดรอบล่าสุดใช่ไหม?'
+      : 'โหลดรอบล่าสุดแทนฉบับในแท็บนี้ไหม? ข้อมูลที่ยังไม่บันทึกในแท็บนี้จะหายไป')) return;
     setReloadFailed(false);
     try {
       const saved = await loadRound(current.id);
       if (!saved || saved.owner !== current.owner) throw new Error('Missing round');
       if (current !== live.current || context !== writer.current) return;
-      if (context.returnDraft && !clearGameReturn()) throw new Error('Cannot clear result handoff');
+      if (context.returnDraft && samePendingHandoff(readGameReturn(),context.returnDraft) && !clearGameReturn())
+        throw new Error('Cannot clear result handoff');
       openRound(courseView(saved));
     } catch {
       setReloadFailed(true);
@@ -140,7 +198,7 @@ function Course() {
     const current = live.current;
     if (!current) return;
     const pending = writer.current?.returnDraft;
-    if (pending) backupCaseReturn(current, pending);
+    if (pending) backupCaseReturn(current, pending.pendingResult);
     else backup(current);
   }
   function patch(changes: SessionPatch) {
@@ -154,7 +212,9 @@ function Course() {
   function home() {
     ++revision.current;
     const forgotten = forgetActiveRound();
-    const clearedReturn = clearGameReturn();
+    const handoff = readGameReturn();
+    // Going Home from an unrelated round must not discard another round's draft.
+    const clearedReturn = !handoff || !!handoff.pendingResult || clearGameReturn();
     live.current = undefined;
     writer.current = undefined;
     show(undefined);
@@ -175,27 +235,10 @@ function Course() {
       const saved = gameRound && gameRound.owner === bridge?.student.studentId
         ? gameRound : id ? await loadRound(id) : undefined;
       if (cancelled || !saved) return;
-      const matchingBridge = bridge?.roundId === saved.id && bridge.student.studentId === saved.owner;
-      const pending = matchingBridge ? bridge.pendingResult : undefined;
-      if (pending) {
-        // Uncommitted results from a game tab are also conditional writes.
-        try {
-          const persisted = await saveCaseReturn(saved, pending, bridge?.roundRevision ?? 0, bridge?.retryStage);
-          if (cancelled) return;
-          openRound(courseView(persisted));
-          clearGameReturn();
-        } catch (error) {
-          if (cancelled) return;
-          openRound(courseView(saved));
-          writer.current!.returnDraft = pending;
-          writer.current!.stale = true;
-          setStatus(error instanceof RoundConflict ? 'conflict' : 'error');
-          // Retain the bridge until the learner saves, backs up or discards it.
-        }
-      } else {
-        openRound(courseView(saved));
-        if (matchingBridge) clearGameReturn();
-      }
+      // The explicit game-return route keeps its existing conditional write.
+      // An ordinary reopen or History selection only exposes the pending draft.
+      const context = openSavedRound(saved, bridge, true);
+      if (context && returning) await savePendingCase(() => !cancelled);
     })()
       .catch(() => setStatus('error'))
       .finally(() => {
@@ -254,7 +297,7 @@ function Course() {
           </p>
         )}
         <Stage0Landing
-          onResume={(s) => openRound(courseView(s))}
+          onResume={(s) => openSavedRound(s,readGameReturn())}
           onStartGame={(profile) => {
             const next = start(profile);
             openRound(next, false);
@@ -289,11 +332,22 @@ function Course() {
         home={home}
         status={status}
       />
+      {status === 'pending' && (
+        <section className="course-alert" aria-label="ผลเคสที่ยังไม่ได้บันทึก">
+          <span>มีผลเคสค้างในแท็บนี้ ยังไม่ได้เพิ่มเข้าในรอบเรียน</span>
+          <button type="button" onClick={() => void savePendingCase()}>บันทึกผลที่ค้าง</button>
+          <button type="button" onClick={downloadCurrent}>สำรองผลเคส</button>
+          <button type="button" onClick={() => void reloadLatest()}>ข้ามผลที่ค้าง</button>
+          {reloadFailed && <span role="alert">เปิดรอบล่าสุดไม่ได้ ผลค้างยังอยู่ ลองอีกครั้งหรือสำรองข้อมูล</span>}
+        </section>
+      )}
       {status === 'error' && (
         <div className="course-alert" role="alert">
           ยังบันทึกไม่ได้ ตรวจพื้นที่ว่างและสิทธิ์เบราว์เซอร์
-          <button onClick={() => writer.current?.returnDraft ? location.reload() : void commit(round)}>ลองอีกครั้ง</button>
+          <button onClick={() => writer.current?.returnDraft ? void savePendingCase() : void commit(round)}>ลองอีกครั้ง</button>
           <button onClick={downloadCurrent}>สำรองข้อมูล</button>
+          {writer.current?.returnDraft && <button type="button" onClick={() => void reloadLatest()}>ข้ามผลที่ค้าง</button>}
+          {reloadFailed && <span>เปิดรอบล่าสุดไม่ได้ ผลค้างยังอยู่</span>}
         </div>
       )}
       {status === 'conflict' && (
@@ -310,7 +364,10 @@ function Course() {
           บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้ เลือก “เล่นต่อ · ประวัติ” จากหน้าหลัก แล้วกรอกรหัสเดิม
         </p>
       )}
-      <main key={step} ref={courseContent} data-course={step}>
+      <main key={step} data-course={step} ref={node => {
+        courseContent.current = node;
+        if (node) node.inert = Boolean(writer.current?.returnDraft);
+      }}>
         {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} />}
         {step === 'post' && <Stage14PostTest round={round} patch={patch} finish={finish} />}
         {step === 'lessons' && (

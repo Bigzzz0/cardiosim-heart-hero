@@ -94,6 +94,42 @@
   }
 }
 
+/* Ordered ABC needs a clear lane between the vitals and the radio. Keep the
+   desktop and portrait bedside arrangements, including their hotspots. */
+@media (orientation: landscape) and (max-height: 390px) and (max-width: 760px) {
+  .storybook-game main[data-mission="ABC_ASSESSMENT"] .room-stage:not(:has(.monitor.is-extended)) { overflow: clip; }
+  .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor:not(.is-extended) {
+    width: min(156px, 34vw) !important;
+    height: 76px !important;
+    transition: none;
+  }
+  .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor:not(.is-extended) .monitor-screen {
+    display: grid !important;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+    gap: 0 2px;
+    padding: 2px !important;
+  }
+  .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) b {
+    font-size: 14px !important;
+  }
+  .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor.is-extended {
+    top: 80px !important;
+    transform: scale(1.6) !important;
+  }
+  .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor.is-extended .monitor-zoom-btn {
+    min-height: 28px;
+    min-width: 28px;
+  }
+  .storybook-game main[data-mission="ABC_ASSESSMENT"] .mode-field.mission-collapsed {
+    inset: 80px 10px auto auto !important;
+    width: clamp(130px, 27vw, 164px) !important;
+    max-height: calc(100dvh - 90px);
+  }
+  .storybook-game:has(main[data-mission="ABC_ASSESSMENT"]) .game-hud.is-emergency .hud-emergency {
+    inset: 162px auto auto 10px !important;
+  }
+}
+
 @media (pointer:coarse) {
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .mouse-tip { display:none !important }
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .touch-tip {display:block !important}

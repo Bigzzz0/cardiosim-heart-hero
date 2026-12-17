@@ -74,14 +74,15 @@ export function FindingCard({ entry, latest, compact, formatVitals, missionTitle
           {latest && <span className="finding-seal"><Sparkles size={13} aria-hidden="true" /> ล่าสุด</span>}
         </div>}
         <h3>{entry.title}</h3>
-        {(!snapshot || compact) && <p>{entry.text}</p>}
-        {snapshot && <RecordedVitals sourceId={entry.id} vitals={snapshot} formatVitals={formatVitals} />}
-        {!compact && <div className="finding-phase">
+        {snapshot
+          ? <RecordedVitals sourceId={entry.id} vitals={snapshot} formatVitals={formatVitals} />
+          : <p>{entry.text}</p>}
+        {(!compact || (snapshot && elapsed)) && <div className="finding-phase">
           {elapsed && <span className="finding-time" title="เวลาตั้งแต่เริ่มรอบ">
             <Clock3 size={13} aria-hidden="true" />
             <span className="bedside-sr">เวลาตั้งแต่เริ่มรอบ </span>{elapsed}
           </span>}
-          {missionTitle && <span>พบระหว่าง {missionTitle}</span>}
+          {!compact && missionTitle && <span>พบระหว่าง {missionTitle}</span>}
         </div>}
       </div>
     </article>

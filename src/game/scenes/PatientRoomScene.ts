@@ -169,6 +169,10 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     this.unsubscribeBus = this.engine.bus.subscribe(event => {
       this.showInteractionFeedback(event.interaction);
+      if (event.interaction?.phase === 'completed' && this.engine.mission.current.id === 'ABC_ASSESSMENT') {
+        const { width, height } = this.game.canvas;
+        if (width > height && width <= 760 && height <= 390) this.queueResize();
+      }
       if (!this.reduceMotion && event.type === 'ASSESSMENT_RECORDED' && event.detail === 'history') {
         this.replyMotion.start(this.motion.time, this.engine.config.id.includes('case-02') ? 2100 : 4050);
       }
@@ -619,19 +623,27 @@ export class PatientRoomScene extends Phaser.Scene {
       const safeBottom = height - trayReserve - 14;
       if (Number.isFinite(lowestTarget) && projectedBottom > safeBottom) centerY += (projectedBottom - safeBottom) / appliedZoom;
 
-      if (this.engine.mission.current.id === 'PATIENT_INFORMATION' && width > height && height <= 450 && !this.talkZoom) {
-        const head = targets.find(target => target.id === 'head');
+      const current = this.engine.mission.current;
+      const shortAbc = current.id === 'ABC_ASSESSMENT' && width <= 760 && height <= 390;
+      if ((current.id === 'PATIENT_INFORMATION' || shortAbc) && width > height && height <= 450 && !this.talkZoom) {
+        // ABC is ordered. Keep the next required point (or the last recorded one)
+        // in the bedside opening without moving any hotspot in world space.
+        const steps = current.objectives ?? [];
+        const next = steps.find(objective => !this.engine.mission.completed.has(objective.id)) ?? steps[steps.length - 1];
+        const focus = shortAbc
+          ? targets.find(target => target.id === next?.target)
+          : targets.find(target => target.id === 'head');
         const canvas = this.game.canvas.getBoundingClientRect();
         const dock = root.querySelector('.toolbar')?.getBoundingClientRect();
-        if (head && canvas.width && canvas.height && dock?.height) {
-          const headX = canvas.left + ((head.x - centerX) * appliedZoom + width / 2) * canvas.width / width;
-          const radius = Math.max(22, head.radius * appliedZoom);
+        if (focus && canvas.width && canvas.height && dock?.height) {
+          const targetX = canvas.left + ((focus.x - centerX) * appliedZoom + width / 2) * canvas.width / width;
+          const radius = Math.max(22, focus.radius * appliedZoom);
           const headerBottom = Math.max(canvas.top, ...Array.from(root.querySelectorAll(
             '.game-hud .header-center, .game-hud .hud-utilities, .game-hud .hud-clock, .monitor:not(.is-extended)',
           ), node => {
             const bounds = node.getBoundingClientRect();
             const reach = radius * canvas.width / width;
-            return bounds.height && headX + reach > bounds.left && headX - reach < bounds.right
+            return bounds.height && targetX + reach > bounds.left && targetX - reach < bounds.right
               ? bounds.bottom : canvas.top;
           }));
           const top = (headerBottom - canvas.top) * height / canvas.height;
@@ -639,7 +651,7 @@ export class PatientRoomScene extends Phaser.Scene {
           const paddedRadius = Math.min(radius + 3, (bottom - top) / 2);
           if (paddedRadius >= 22) {
             // Position the whole patient, never a separate hit proxy over the HUD/monitor.
-            const projected = (head.y - centerY) * appliedZoom + height / 2;
+            const projected = (focus.y - centerY) * appliedZoom + height / 2;
             const visible = Phaser.Math.Clamp(projected, top + paddedRadius, bottom - paddedRadius);
             centerY += (projected - visible) / appliedZoom;
           }
