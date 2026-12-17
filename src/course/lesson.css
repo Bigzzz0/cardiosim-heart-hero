@@ -94,6 +94,16 @@
   background: #051420;
   box-shadow: 0 3px #19385d;
 }
+.lesson-clip-error {
+  margin: 6px 0;
+  text-align: center;
+  font-size: 13px;
+}
+.lesson-clip-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
 .lesson-media-controls {
   display: grid;
   gap: 8px;

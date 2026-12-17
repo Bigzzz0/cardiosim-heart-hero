@@ -32,6 +32,7 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
  const held=useRef<{id:string;pointer:number;source:HTMLButtonElement;x:number;y:number}|null>(null);
  const skipClick=useRef<string|null>(null);
  const benchRef=useRef<HTMLElement>(null);
+ const placementTray=useRef<HTMLDivElement>(null);
  const focusAfterDrop=useRef(false);
  const actions=progress?.actions ?? {};
  const [showMissing,setShowMissing]=useState(false);
@@ -66,17 +67,33 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
   onAction(step.id,selected,targetId);
   setSelected(null);
  };
+ const revealPlacement=React.useCallback(()=>{
+  const tray=placementTray.current;
+  const paper=tray?.closest<HTMLElement>('.in-room-activity-surface');
+  // On short screens the entire tray may not fit once it holds several pieces.
+  // In that case ensure the drop control itself can be reached first.
+  const entry=tray && paper && tray.offsetHeight>paper.clientHeight
+   ? tray.querySelector<HTMLButtonElement>('[data-workbench-target]') : tray;
+  entry?.scrollIntoView({block:'nearest',inline:'nearest'});
+ },[]);
+ const dragging=ghost!==null;
  React.useLayoutEffect(()=>{
+  if(selected && !dragging) revealPlacement();
   if(!focusAfterDrop.current) return;
   focusAfterDrop.current=false;
   benchRef.current?.querySelector<HTMLButtonElement>('[data-workbench-object]:not(.reviewed),.workbench-confirm')?.focus();
- },[selected]);
+ },[selected,dragging,revealPlacement]);
+ const returnSelection=(keyboard:boolean)=>{
+  const source=benchRef.current?.querySelector<HTMLButtonElement>('.workbench-object.selected');
+  setSelected(null);
+  if(keyboard) source?.focus();
+  else source?.scrollIntoView({block:'nearest',inline:'nearest'});
+ };
  const cancelSelection=(event:React.KeyboardEvent<HTMLElement>)=>{
   if(event.key!=='Escape' || !selected) return;
   event.preventDefault();
   event.stopPropagation();
-  benchRef.current?.querySelector<HTMLButtonElement>('.workbench-object.selected')?.focus();
-  setSelected(null);
+  returnSelection(true);
  };
  const releaseDrag=React.useCallback((pointer?:number)=>{
   const start=held.current;
@@ -170,11 +187,16 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
     {placed && object.icon==='monitor' && readings && <span className="object-detail">HR {displayVital(readings.hr)} · BP {displayVital(readings.bpSystolic)}/{displayVital(readings.bpDiastolic)} · RR {displayVital(readings.rr)} · SpO₂ {displayVital(readings.spo2)}</span>}
    </button>;
   })}</div>
-  {interaction.targets.length>0 && <div className="workbench-target-tray">{interaction.targets.map(target=><button type="button" key={target.id} data-workbench-target={target.id} data-drop-state={ghost?.over===target.id ? 'over' : ghost || selected ? 'ready' : undefined} className={`workbench-target ${interaction.kind==='label'?'syringe-label-target':''}`} onClick={event=>placeSelection(event,target.id)} aria-keyshortcuts={selected || ghost ? "Escape" : undefined}>
+  {interaction.targets.length>0 && <div className="workbench-target-tray" ref={placementTray}>{interaction.targets.map(target=><button type="button" key={target.id} data-workbench-target={target.id} data-drop-state={ghost?.over===target.id ? 'over' : ghost || selected ? 'ready' : undefined} className={`workbench-target ${interaction.kind==='label'?'syringe-label-target':''}`} onClick={event=>placeSelection(event,target.id)} aria-keyshortcuts={selected || ghost ? "Escape" : undefined}>
    {interaction.kind==='label'&&<SyringeArt/>}<b>{target.label}</b>
    <span>{interaction.objects.filter(object=>actions[object.id]===target.id).map(object=><i key={object.id}><ObjectGraphic object={object}/><span>{object.label}</span></i>)}</span>
-   <small role="status">{ghost?.over===target.id ? 'ปล่อยเพื่อวาง · กด Esc เพื่อยกเลิก' : ghost ? 'ลากมาที่ช่อง · กด Esc เพื่อยกเลิก' : selectedObject ? `แตะเพื่อวาง ${selectedObject.label} · แตะชิ้นเดิมหรือกด Esc เพื่อยกเลิก` : 'ลากอุปกรณ์มาวาง · หรือแตะเลือกแล้วแตะช่อง'}</small>
-  </button>)}</div>}
+   <small role="status">{ghost?.over===target.id ? 'ปล่อยเพื่อวาง · กด Esc เพื่อยกเลิก' : ghost ? 'ลากมาที่ช่อง · กด Esc เพื่อยกเลิก' : selectedObject ? `แตะเพื่อวาง ${selectedObject.label}` : 'ลากอุปกรณ์มาวาง · หรือแตะเลือกแล้วแตะช่อง'}</small>
+  </button>)}
+   {selectedObject && !ghost && <button type="button" className="workbench-cancel-pick"
+    aria-keyshortcuts="Escape" onClick={event=>returnSelection(event.detail===0)}>
+    ยกเลิกการหยิบ
+   </button>}
+  </div>}
   {showMissing && missing.length>0 && <p className="workbench-retry" role="status" id={retryId}>
    ยังเหลือ {missing.length} รายการ · {missing.map(item=>item.label).join(' / ')}
   </p>}

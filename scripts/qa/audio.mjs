@@ -418,3 +418,61 @@ audioChecks.push({
     assert.equal(await choice.getAttribute('aria-pressed'), 'true', 'Changing sound must not replace the course draft');
   },
 });
+
+audioChecks.push({
+  name: 'Bedside audio: a silent reload remembers the chosen level without starting playback',
+  options: { viewport: { width: 390, height: 844 }, hasTouch: true },
+  async run(page) {
+    await page.addInitScript(() => {
+      window.recallLoops = [];
+      window.Audio = class extends window.Audio {
+        constructor(src) { super(src); window.recallLoops.push(this); }
+      };
+    });
+    const button = name => page.getByRole('button', { name, exact: true });
+    const slider = page.getByRole('slider', { name: 'ระดับเสียง', exact: true });
+    const settings = button('ปรับระดับเสียง');
+    const running = () => page.waitForFunction(() =>
+      window.recallLoops.some(loop => loop.loop && !loop.paused && loop.duration > 0 && loop.currentTime > 0));
+    const quiet = () => page.waitForFunction(() => window.recallLoops.every(loop => loop.paused));
+    const room = page.locator('#root:not([inert]) .phaser-host canvas');
+    await page.goto('/game.html?case=case-02');
+    await room.waitFor();
+    await button('เปิดเสียง').tap();
+    await running();
+    await settings.tap();
+    await slider.press('Home');
+    for (let step = 0; step < 7; step++) await slider.press('ArrowRight');
+    assert.equal(await slider.getAttribute('aria-valuetext'), '7%');
+
+    const { x, y, width, height } = await slider.boundingBox();
+    await page.mouse.move(x + width * .07, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + 1, y + height / 2, { steps: 15 });
+    await page.mouse.up();
+    assert.equal(await slider.getAttribute('aria-valuetext'), '0%');
+    await quiet();
+
+    await page.reload();
+    await room.waitFor();
+    await settings.tap();
+    assert.equal(await slider.getAttribute('aria-valuetext'), '0%', 'Reloading should stay at zero');
+    assert.equal(await page.evaluate(() => window.recallLoops.length), 0, 'No loop before an explicit speaker gesture');
+    await button('เปิดเสียง').tap();
+    await running();
+    assert.equal(await slider.getAttribute('aria-valuetext'), '7%', 'The speaker should recall the settled level, not a default or a drag preview');
+
+    // A separately saved mute must still win even after a quiet reload.
+    await button('ปิดเสียง').tap();
+    await quiet();
+    await slider.press('Home');
+    await page.reload();
+    await room.waitFor();
+    await settings.tap();
+    assert.equal(await slider.getAttribute('aria-valuetext'), '0%');
+    assert.equal(await page.evaluate(() => window.recallLoops.length), 0);
+    await button('เปิดเสียง').tap();
+    await running();
+    assert.equal(await slider.getAttribute('aria-valuetext'), '7%');
+  },
+});

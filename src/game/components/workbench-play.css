@@ -41,3 +41,16 @@
   outline-offset: 2px;
   scroll-margin-block: 14px;
 }
+
+.storybook-game .workbench-target-tray > .workbench-cancel-pick {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 4px 12px;
+  border: 1px solid #a4bbcb;
+  border-radius: 11px;
+  background: #f4f9fd;
+  color: #285675;
+  font-size: 13px;
+  font-weight: 700;
+}

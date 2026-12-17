@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Droplets, GlassWater, ClipboardList, BookOpen, MousePointer2, ScanLine } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Droplets, GlassWater, ClipboardList, BookOpen, MousePointer2, RefreshCw, ScanLine } from 'lucide-react';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
 import './lesson.css';
 
@@ -20,23 +20,62 @@ const lessons = [
 ];
 function Clip({ source, poster, title }: { source: string; poster?: string; title: string }) {
   const [failed, setFailed] = useState(false);
-  return failed ? (
+  const [attempt, setAttempt] = useState(0);
+  const [metadataReady, setMetadataReady] = useState(false);
+  const player = useRef<HTMLVideoElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
+  useLayoutEffect(() => {
+    // Leave the selected example or chapter alone when a preload fails.
+    // Only replace focus when the focused player or retry button disappears.
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (failed ? retry.current : player.current)?.focus({ preventScroll: true });
+  }, [failed, attempt]);
+  const retryUrl = attempt ? new URL(source, document.baseURI) : undefined;
+  retryUrl?.searchParams.set('retry', String(attempt));
+  return (
     <>
-      <img src={poster} alt={title} />
-      <p role="status">เล่นคลิปไม่ได้ · ภาพตัวอย่าง {title}</p>
+      {failed ? (poster && <img src={poster} alt={title} />) : (
+        <video
+          ref={player}
+          controls
+          muted
+          playsInline
+          loop
+          preload="metadata"
+          tabIndex={0}
+          src={retryUrl?.href ?? source}
+          poster={poster}
+          aria-label={title}
+          onLoadedMetadata={() => setMetadataReady(true)}
+          onError={(event) => {
+            moveFocus.current = document.activeElement === event.currentTarget;
+            setFailed(true);
+          }}
+        />
+      )}
+      <p className={failed ? 'lesson-clip-error' : 'sr-only'} role="status">
+        {failed
+          ? poster ? `เล่นคลิปไม่ได้ · ภาพตัวอย่าง ${title}` : 'เล่นคลิปไม่ได้'
+          : attempt > 0 ? metadataReady ? 'โหลดคลิปแล้ว · กดเล่นเพื่อดู' : 'กำลังโหลดคลิปอีกครั้ง…' : ''}
+      </p>
+      {failed && (
+        <button
+          ref={retry}
+          className="lesson-clip-retry blue-course"
+          type="button"
+          onClick={(event) => {
+            moveFocus.current = document.activeElement === event.currentTarget;
+            setMetadataReady(false);
+            setAttempt(n => n + 1);
+            setFailed(false);
+          }}
+        >
+          <RefreshCw size={16} aria-hidden /> โหลดคลิปอีกครั้ง
+        </button>
+      )}
     </>
-  ) : (
-    <video
-      controls
-      muted
-      playsInline
-      loop
-      preload="metadata"
-      src={source}
-      poster={poster}
-      aria-label={title}
-      onError={() => setFailed(true)}
-    />
   );
 }
 export function Lesson({ id, video }: { id: number; video?: string }) {

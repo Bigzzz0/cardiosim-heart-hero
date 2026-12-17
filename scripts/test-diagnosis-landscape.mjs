@@ -16,7 +16,10 @@ try {
     args: ['--disable-webgl'],
     executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
-  for (const [caseId, width, height, mobile, reducedMotion] of [
+  for (const [caseId, width, height, mobile, reducedMotion, mission = 'DIAGNOSIS'] of [
+    ['case-02', 480, 280, true, 'reduce', 'NURSING_INTERVENTION'],
+    ['case-01', 568, 320, true, 'no-preference', 'NURSING_INTERVENTION'],
+    ['case-02', 1280, 800, false, 'no-preference', 'NURSING_INTERVENTION'],
     ['case-02', 568, 320, true, 'reduce'],
     ['case-01', 844, 390, true, 'no-preference'],
     ['case-02', 1280, 800, false, 'no-preference'],
@@ -26,20 +29,23 @@ try {
     });
     page.setDefaultTimeout(10_000);
     const game = new CaseEngine(getGameCase(caseId));
-    game.mission.jumpTo('DIAGNOSIS');
+    game.mission.jumpTo(mission);
     const save = game.checkpoint();
     await page.addInitScript(({ key, save }) => localStorage.setItem(key, JSON.stringify(save)),
       { key: checkpointKey(save.caseId), save });
     await page.goto(`http://127.0.0.1:${address.port}/game.html?case=${caseId}`);
     const activate = (button) => mobile ? button.tap() : button.click();
     await activate(page.locator('.saved-round-resume'));
-    const main = page.locator('main[data-mission=DIAGNOSIS]');
+    const main = page.locator(`main[data-mission=${mission}]`);
     const board = main.locator('.matching-board');
     const pocket = board.locator('.answer-slot').first();
     const choice = board.locator('.answer-card').first();
     await main.waitFor();
     if (process.env.CARDIOSIM_DIAGNOSIS_SHOT && width === 568) {
       await page.screenshot({ path: process.env.CARDIOSIM_DIAGNOSIS_SHOT });
+    }
+    if (process.env.CARDIOSIM_CARE_SHOT && width === 480) {
+      await page.screenshot({ path: process.env.CARDIOSIM_CARE_SHOT });
     }
     const layout = await board.evaluate(node => {
       const panel = node.closest('.mission-panel');
@@ -59,11 +65,11 @@ try {
         fixedActions: hits(help) && frame.bottom <= submit.top && submit.bottom <= innerHeight,
         clearHud: utils.bottom <= panel.getBoundingClientRect().top,
         columnsScroll: [...node.querySelectorAll('.answer-slots, .answer-options')].every(
-          list => list.clientHeight >= 60 && list.scrollHeight > list.clientHeight),
+          list => list.clientHeight >= (innerHeight <= 310 ? 44 : 60) && list.scrollHeight > list.clientHeight),
       };
     });
     for (const [check, passed] of Object.entries(layout)) {
-      if (check !== 'columnsScroll' || mobile) assert(passed, `${caseId} ${width}×${height} ${check}`);
+      if (check !== 'columnsScroll' || mobile) assert(passed, `${caseId} ${mission} ${width}×${height} ${check}`);
     }
 
     const evidence = main.locator('.evidence-strip');
@@ -114,7 +120,78 @@ try {
       assert(selectedPocketScroll.position > 0, 'focus moves through the offscreen pockets');
     }
     assert.equal(await lists.last().evaluate(list => list.scrollTop), 0, 'card stack did not move');
-    console.log(`${caseId} ${width}×${height}: ${mobile ? 'touch' : 'keyboard'} assignment, remove/undo and evidence/guide`);
+    if (mission === 'NURSING_INTERVENTION') {
+      async function touchByPaging(target, pager) {
+        for (let n = 0; n < 10; n++) {
+          const point = await target.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            // Filled pockets have a separate 44px remove button at the right.
+            // Tap the visible pocket itself, not an overlapping remove control.
+            for (const dy of [.5, .35, .65]) {
+              for (const dx of [.5, .25, .75]) {
+                const x = box.x + box.width * dx;
+                const y = box.y + box.height * dy;
+                if (node.contains(document.elementFromPoint(x, y))) return { x, y };
+              }
+            }
+            return null;
+          });
+          if (point) {
+            await page.touchscreen.tap(point.x, point.y);
+            return;
+          }
+          await pager.tap();
+        }
+        assert.fail('paging could not reveal the matching control');
+      }
+      const moreSlots = board.getByRole('button', { name: 'ช่องถัดไป', exact: true });
+      const moreCards = board.getByRole('button', { name: 'การ์ดถัดไป', exact: true });
+      if (mobile) {
+        const options = board.locator('.answer-options');
+        const before = await options.evaluate(list => list.scrollTop);
+        const draft = await main.getAttribute('data-decision-count');
+        await moreCards.tap();
+        assert.notEqual(await options.evaluate(list => list.scrollTop), before, 'card pager moves the stack on touch');
+        assert.equal(await main.getAttribute('data-decision-count'), draft, 'paging preserves the draft');
+      }
+      async function setCarePair(id, expected) {
+        const destination = board.locator(`[data-answer-slot="${id}"]`);
+        const card = board.locator(`[data-answer-option="${expected}"]`);
+        if (mobile) {
+          await touchByPaging(destination, moreSlots);
+          await touchByPaging(card, moreCards);
+        } else {
+          await destination.press('Enter');
+          await card.press('Enter');
+        }
+      }
+      const careSlots = game.mission.current.decision.slots;
+      assert.equal(await main.getAttribute('data-mistakes'), '0');
+      if (mobile && width === 480) {
+        for (const [index, { id }] of careSlots.entries()) {
+          await setCarePair(id, careSlots[(index + 1) % careSlots.length].expected);
+        }
+        await activate(main.locator('.full-primary'));
+        const feedback = main.locator('.feedback.error');
+        await feedback.waitFor();
+        assert(Number(await main.getAttribute('data-mistakes')) > 0, 'the wrong confirmation is recorded normally');
+        assert(await feedback.evaluate(note => {
+          const box = note.getBoundingClientRect();
+          const panel = note.closest('.mission-panel').getBoundingClientRect();
+          return box.height >= 44 && box.top >= panel.top && box.bottom <= panel.bottom && note.textContent.trim();
+        }), 'the existing explanation remains visible during retry');
+        assert(await board.locator('.answer-options').evaluate(list => list.clientHeight >= 44),
+          'wrong-answer feedback must leave a full target height to correct a card');
+      }
+      const recordedMistakes = await main.getAttribute('data-mistakes');
+      for (const { id, expected } of careSlots) await setCarePair(id, expected);
+      assert.equal(await main.getAttribute('data-mistakes'), recordedMistakes, 'paging and editing do not score attempts');
+      await activate(main.locator('.full-primary'));
+      await main.and(page.locator('[data-decision-confirmed=true]')).waitFor();
+      await activate(main.locator('.full-primary'));
+      await page.locator('main[data-mission=MEDICATION]').waitFor();
+    }
+    console.log(`${caseId} ${mission} ${width}×${height}: ${mobile ? 'touch' : 'keyboard'} assignment, remove/undo and evidence/guide`);
     await page.close();
   }
 } finally {

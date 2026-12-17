@@ -1,7 +1,7 @@
 import { VnNurseCoach } from './VnNurseCoach';
 import { CareArt } from './CareArt';
 import React,{useState} from 'react';
-import { Check, Undo2, X } from 'lucide-react';
+import { Check, ChevronDown, Undo2, X } from 'lucide-react';
 import { ASSETS } from '../../constants/assets';
 import type { ActivityConfig, Decision } from '../types';
 import { decisionIcons } from './gameIcons';
@@ -168,10 +168,26 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
   const textOnly = decision.presentation === 'monitor-response';
   const multiSlots = decision.slots.length >= 6;
   const bedside = decision.presentation === 'bedside-clipboard';
+  const carePairing = bedside && decision.slots.some(slot => slot.id === 'care-output');
   const pockets = decision.slots.map((slot, index) => ({ ...slot, number: String(index + 1).padStart(2, '0') }));
+  function nextCareItem(selector: '.answer-slots' | '.answer-options') {
+    const stack = board.current?.querySelector<HTMLElement>(selector);
+    if (!stack) return;
+    const top = stack.getBoundingClientRect().top;
+    const limit = stack.scrollHeight - stack.clientHeight;
+    const next = [...stack.children].map(item => stack.scrollTop + item.getBoundingClientRect().top - top)
+      .find(offset => offset - stack.scrollTop > 8);
+    stack.scrollTop = stack.scrollTop >= limit - 2 ? 0 : Math.min(next ?? limit, limit);
+  }
   return <div ref={board} onKeyDown={cancelPocket} className={`matching-board ${decision.rows?.length || activity?.fields?.length ? 'has-order' : ''} ${multiSlots ? 'has-multi-slots' : ''}`}>
     {Boolean(decision.rows?.length || activity?.fields?.length) && <section className="decision-order" aria-label="คำสั่งแพทย์ช่วงฉุกเฉิน"><dl>{decision.rows?.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>{activity && <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>}</section>}
-    <div className="panel-title">{confirmed && !textOnly && <b className="file-stamp">✓ บันทึกแล้ว</b>}{textOnly ? 'จัดการ์ดข้อความลงกรอบ' : 'จัดบัตรลงแฟ้ม'} {!confirmed && <button type="button" className="pocket-undo" disabled={!undo} onClick={undoLast}
+    <div className="panel-title">{confirmed && !textOnly && <b className="file-stamp">✓ บันทึกแล้ว</b>}
+      {carePairing ? <b className="care-stack-heading">จัดบัตรลงแฟ้ม</b> : textOnly ? 'จัดการ์ดข้อความลงกรอบ' : 'จัดบัตรลงแฟ้ม'}
+      {carePairing && <div className="care-stack-nav" role="group" aria-label="เลื่อนรายการจับคู่">
+        <button type="button" onClick={() => nextCareItem('.answer-slots')}>ช่องถัดไป <ChevronDown size={13} aria-hidden="true" /></button>
+        <button type="button" onClick={() => nextCareItem('.answer-options')}>การ์ดถัดไป <ChevronDown size={13} aria-hidden="true" /></button>
+      </div>}
+      {!confirmed && <button type="button" className="pocket-undo" disabled={!undo} onClick={undoLast}
       aria-label="ย้อนการจัดบัตรล่าสุด"><Undo2 size={15} aria-hidden="true"/>ย้อน</button>}
       <span role="status">{selections.length}/{decision.slots.length}</span></div>
     <div className="answer-slots" onKeyDown={event=>focusPlayGrid(event,'.answer-slot')}>{pockets.map(slot => {

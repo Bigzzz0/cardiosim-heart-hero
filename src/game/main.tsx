@@ -18,7 +18,7 @@ import { Bug, Check, ClipboardList, HeartPulse, X } from 'lucide-react';
 import { PlayableCaseEngine } from './core/PlayableCaseEngine';
 import { openCheckpoint, readCheckpoint, type CheckpointWrite, type StoredCheckpoint } from './core/checkpoint';
 import { getGameCase } from './cases';
-import { readGameReturn, writeGameReturn } from '../types/cardioGameBridge';
+import { readGameReturn, writeGameReturn, type PendingCaseResult } from '../types/cardioGameBridge';
 import { AudioSystem } from './systems/AudioSystem';
 import { PatientRoomScene } from './scenes/PatientRoomScene';
 import type { ChartSection, MedicalTool, VitalSigns } from './types';
@@ -61,6 +61,10 @@ const launchedFromWeb = new URLSearchParams(location.search).get('from') === 'we
 const app = new PlayableCaseEngine(activeCase);
 const checkpointSession = openCheckpoint(activeCase);
 const launchInfo=launchedFromWeb?readGameReturn():null;
+function matchesGameLaunch(bridge: ReturnType<typeof readGameReturn>) {
+  return Boolean(bridge && launchInfo && bridge.roundId===launchInfo.roundId
+    && bridge.student.studentId===launchInfo.student.studentId && bridge.retryStage===launchInfo.retryStage);
+}
 const currentKey=activeCase.scenarios[0].id as 'case-01'|'case-02';
 const previous=launchInfo?.telemetry.caseResults?.[currentKey];
 const retry=launchInfo?.roundId && previous?.starts ? launchInfo.retryStage : undefined;
@@ -139,10 +143,14 @@ function App() {
     setCheckpointStatus(status);
     return status === 'saved';
   };
+  const resultDraft=useRef<PendingCaseResult>();
   function downloadDraft(){
     if(!confirm('ดาวน์โหลดจุดเล่นต่อและข้อมูลรอบเรียนซึ่งมีข้อมูลส่วนบุคคลหรือไม่'))return;
     const checkpoint=app.checkpoint();
-    const draft={round:readGameReturn(),checkpoint:legacyReadOnly.current ? checkpoint : checkpointWithReceipt(checkpoint)};
+    const current=readGameReturn();
+    const draft={round:matchesGameLaunch(current) ? current : launchInfo,
+      checkpoint:legacyReadOnly.current ? checkpoint : checkpointWithReceipt(checkpoint),
+      resultDraft:resultDraft.current};
     const href=URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}));
     const link=document.createElement('a');link.href=href;link.download='CardioSim-draft.json';link.click();
     setTimeout(()=>URL.revokeObjectURL(href),1000);
@@ -617,7 +625,7 @@ function App() {
   const trySave=useRef<()=>Promise<void>>(async()=>{});
   const saving=useRef(Promise.resolve(true));
   const savingNow=useRef(false);
-  const [saveFailed,setSaveFailed]=useState<'storage'|'conflict'|null>(null);
+  const [saveFailed,setSaveFailed]=useState<'storage'|'conflict'|'handoff'|null>(null);
   const [handoffPending,setHandoffPending]=useState(false);
   const [restartFailed, setRestartFailed] = useState(false);
   useEffect(() => {
@@ -640,7 +648,8 @@ function App() {
     const checkpoint = checkpointSession.read();
     setCheckpointStatus('saved');
     if (checkpoint) {
-      updateLegacyReview(needsLegacyDecision(checkpoint,readGameReturn()));
+      const bridge=readGameReturn();
+      updateLegacyReview(needsLegacyDecision(checkpoint,matchesGameLaunch(bridge) ? bridge : launchInfo));
       // Resuming an audible room needs the same browser gesture as starting one.
       unlockAudioOnStart();
       completion=checkpoint.completion;
@@ -670,7 +679,6 @@ function App() {
   useEffect(() => {
     if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb || legacyReview || legacyReadOnly.current) return;
     const checkpoint = checkpointWithReceipt(app.checkpoint());
-    saveCheckpoint(checkpoint);
     let result: GameResult = {
       ...stageResults(checkpoint),
       caseId: activeCase.scenarios[0]?.id ?? activeCase.id,
@@ -686,55 +694,66 @@ function App() {
       demoScore: activeCase.gradable ? app.score.total : null,
       scoreStatus: activeCase.gradable ? 'demo' : 'unscored',
     };
-    const bridge = readGameReturn();
-    if (!bridge) {
-      saving.current=Promise.resolve(false);
-      setSaveFailed('storage');
-      return;
-    }
     if(retry&&previous)result=replaceStage(previous,retry,checkpoint,result.completedAt);
-    const owner=bridge.roundId?runKey(bridge.roundId):bridge.student.studentId;
-    const pendingResult=pendingRetry
-      ?? (bridge.pendingResult?.completionId === checkpoint.completion!.id ? bridge.pendingResult
-        : {result,elapsedSeconds:app.elapsed/1000,completionId:checkpoint.completion!.id});
-    result=pendingResult.result;
-    const write=async()=>{
-      let combined=keepPreferredCase(readResults(owner,bridge.telemetry),result);
-      let returned={...bridge,retryStage:undefined,pendingResult:undefined as typeof bridge.pendingResult};
-      if(bridge.roundId){
-        const saved=await loadRound(bridge.roundId);
-        if(!saved || saved.owner!==bridge.student.studentId)throw Error('Missing round');
-        const committed=await saveCaseReturn(saved,pendingResult,bridge.roundRevision ?? 0,bridge.retryStage);
-        combined=committed.telemetry.caseResults ?? {};
-        returned={...returned,roundRevision:committed.writeRevision,telemetry:committed.telemetry};
-      } else {
-        returned={...returned,telemetry:{...bridge.telemetry,gameResult:result,caseResults:combined}};
-      }
-      saveResults(owner,combined);
-      if (!hasCompletedCase(results) && hasCompletedCase(combined)) setUnlocked(true);
-      setResults(combined);
-      if(retry){restarting.current=true;checkpointSession.clear()}
-      writeGameReturn(returned);
-      if(retry)window.location.replace('/?stage=RESULTS_DASHBOARD');
-    };
+    const prepared=pendingRetry ?? {result,elapsedSeconds:checkpoint.elapsed/1000,completionId:checkpoint.completion!.id};
+    resultDraft.current=prepared;
     trySave.current=async()=>{
       if(savingNow.current)return;
+      const bridge=readGameReturn();
+      if(!bridge || !matchesGameLaunch(bridge)) {
+        saving.current=Promise.resolve(false);
+        setHandoffPending(false);
+        setSaveFailed(bridge ? 'handoff' : 'storage');
+        return;
+      }
+      const staged=bridge.pendingResult;
+      const pendingResult=staged && prepared.completionId && staged.completionId===prepared.completionId
+        ? staged : prepared;
+      resultDraft.current=pendingResult;
+      const finished=pendingResult.result;
+      const owner=bridge.roundId?runKey(bridge.roundId):bridge.student.studentId;
+      const write=async()=>{
+        let combined=keepPreferredCase(readResults(owner,bridge.telemetry),finished);
+        let returned={...bridge,retryStage:undefined,pendingResult:undefined as typeof bridge.pendingResult};
+        if(bridge.roundId){
+          const saved=await loadRound(bridge.roundId);
+          if(!saved || saved.owner!==bridge.student.studentId)throw Error('Missing round');
+          // A handoff refreshed while the game is open does not authorize
+          // writing onto a newer course snapshot.
+          const committed=await saveCaseReturn(saved,pendingResult,launchInfo?.roundRevision ?? 0,bridge.retryStage);
+          combined=committed.telemetry.caseResults ?? {};
+          returned={...returned,roundRevision:committed.writeRevision,telemetry:committed.telemetry};
+        } else {
+          returned={...returned,telemetry:{...bridge.telemetry,gameResult:finished,caseResults:combined}};
+        }
+        saveResults(owner,combined);
+        if (!hasCompletedCase(results) && hasCompletedCase(combined)) setUnlocked(true);
+        setResults(combined);
+        if(matchesGameLaunch(readGameReturn())){
+          if(retry){restarting.current=true;checkpointSession.clear()}
+          writeGameReturn(returned);
+          if(retry)window.location.replace('/?stage=RESULTS_DASHBOARD');
+        }
+      };
       savingNow.current=true;
+      // If checkpoint access was previously blocked too, preserve this same
+      // completion before retrying the course write.
+      saveCheckpoint(checkpoint);
       saving.current=write().then(()=>{
         setSaveFailed(null);
         setHandoffPending(false);
         return true;
       },error=>{
-        // Never advertise a committed result on conflict. Keep an owner-scoped
-        // draft for the course page or the learner's downloadable backup.
-        setHandoffPending(Boolean(bridge.roundId && writeGameReturn({...bridge,pendingResult})));
+        // Only stage a pending result against the handoff that launched it.
+        setHandoffPending(Boolean(bridge.roundId && matchesGameLaunch(readGameReturn())
+          && writeGameReturn({...bridge,roundRevision:launchInfo?.roundRevision,pendingResult})));
         setSaveFailed(error instanceof RoundConflict?'conflict':'storage');
         return false;
       }).finally(()=>{savingNow.current=false});
+      try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(finished)); } catch { /* In-memory summary remains available. */ }
       await saving.current;
     };
     void trySave.current();
-    try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* In-memory summary remains available. */ }
   }, [mission.id, legacyReview]);
   const returnToPostTest = async () => {
     if(!await saving.current)return;
@@ -801,7 +820,11 @@ function App() {
       {mission.id !== 'CASE_INTRO' && <button onClick={downloadDraft}>สำรองข้อมูล</button>}
     </div>}
     {checkpointStatus==='unavailable'&&!saveFailed&&<div className="resume-banner" role="alert">บันทึกจุดเล่นต่อไม่ได้ โปรดตรวจพื้นที่ว่าง <button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
-    {saveFailed==='storage'&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    {saveFailed==='storage'&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจสิทธิ์จัดเก็บหรือพื้นที่ว่างแล้วลองอีกครั้ง <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    {saveFailed==='handoff'&&<div className="resume-banner" role="alert">
+      <span>รอบเรียนไม่ตรงกับเคสที่เปิดไว้ จึงไม่ได้บันทึกผลนี้</span>
+      <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button>
+    </div>}
     {saveFailed==='conflict'&&<div className="resume-banner" role="alert">
       <span>รอบเรียนมีข้อมูลใหม่จากอีกแท็บ ผลเคสนี้ยังไม่ได้บันทึก</span>
       <button onClick={downloadDraft}>สำรองข้อมูล</button>

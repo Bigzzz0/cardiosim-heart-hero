@@ -204,7 +204,7 @@ body.dragging .matching-board .answer-remove,
 /* On short landscape screens, put the guide and evidence beside the two play
    stacks. A second toolbar above the stacks would cover their first cards. */
 @media (orientation: landscape) and (max-height: 450px) {
-  .storybook-game main[data-mission="DIAGNOSIS"] .mission-panel.mode-bedside-clipboard {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .mission-panel.mode-bedside-clipboard {
     top: 144px !important;
     bottom: max(8px, var(--game-safe-bottom)) !important;
     height: auto !important;
@@ -214,7 +214,7 @@ body.dragging .matching-board .answer-remove,
     padding: 6px 8px !important;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .surface-bedside-clipboard {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-bedside-clipboard {
     display: grid;
     grid-template-areas: "guide board" "evidence board";
     grid-template-columns: clamp(132px, 23vw, 190px) minmax(0, 1fr);
@@ -225,41 +225,41 @@ body.dragging .matching-board .answer-remove,
     overscroll-behavior: contain;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .surface-bedside-clipboard .surface-hardware {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-bedside-clipboard .surface-hardware {
     grid-area: guide;
     align-self: start;
     padding: 0 !important;
     border: 0;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .surface-hardware :is(.surface-icon, .surface-instruction) {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-hardware :is(.surface-icon, .surface-instruction) {
     display: none;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .surface-guide summary {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-guide summary {
     padding: 0 8px;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .evidence-strip {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .evidence-strip {
     grid-area: evidence;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .evidence-strip summary {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .evidence-strip summary {
     font-size: 13px;
     line-height: 1.3;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .evidence-strip summary .chart-hud-folder {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .evidence-strip summary .chart-hud-folder {
     display: none;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .surface-content {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-content {
     grid-area: board;
     align-self: stretch;
     min-height: 0;
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .surface-content .matching-board.has-multi-slots {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-content .matching-board:not(.has-order) {
     height: 100%;
     grid-template-areas: "heading heading" "slots options" !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -270,7 +270,7 @@ body.dragging .matching-board .answer-remove,
 
   /* The guide gives the visible instructions; keep changing drag feedback
      available to screen readers without taking a row from the stacks. */
-  .storybook-game main[data-mission="DIAGNOSIS"] .matching-board.has-multi-slots .drag-help {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .matching-board:not(.has-order) .drag-help {
     display: block;
     position: absolute;
     width: 1px;
@@ -279,7 +279,7 @@ body.dragging .matching-board .answer-remove,
     clip-path: inset(50%);
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .matching-board.has-multi-slots :is(.answer-slots, .answer-options) {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .matching-board:not(.has-order) :is(.answer-slots, .answer-options) {
     grid-template-columns: minmax(0, 1fr) !important;
     grid-auto-rows: max-content;
     align-content: start;
@@ -292,13 +292,13 @@ body.dragging .matching-board .answer-remove,
   }
 
   /* An open drawer gets reliable scroll space instead of crushing the stacks. */
-  .storybook-game main[data-mission="DIAGNOSIS"] .surface-bedside-clipboard:has(.surface-guide[open], .evidence-strip[open]) {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-bedside-clipboard:has(.surface-guide[open], .evidence-strip[open]) {
     grid-template-areas: "guide evidence" "board board";
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(120px, 1fr);
   }
 
-  .storybook-game main[data-mission="DIAGNOSIS"] .surface-guide[open] p {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-guide[open] p {
     position: static;
     box-sizing: border-box;
     width: auto;
@@ -310,13 +310,82 @@ body.dragging .matching-board .answer-remove,
 }
 
 @media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
-  .storybook-game:has(main[data-mission="DIAGNOSIS"]) .game-hud {
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud {
     padding-inline-end: 146px !important;
   }
-  .storybook-game:has(main[data-mission="DIAGNOSIS"]) .game-hud .hud-utilities {
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud .hud-utilities {
     top: 12px !important;
   }
-  .storybook-game main[data-mission="DIAGNOSIS"] .mission-panel.mode-bedside-clipboard {
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .mission-panel.mode-bedside-clipboard {
     top: 84px !important;
+  }
+}
+
+.care-stack-heading { font-weight: inherit; }
+.care-stack-nav { display: none; }
+
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .care-stack-heading { display: none; }
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .care-stack-nav {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+    gap: 3px;
+  }
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .care-stack-nav button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 3px 5px;
+    background: #eef8ff;
+    color: #1d506f;
+    border: 1px solid #8aafc8;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+}
+
+/* Keep a full card row above the footer at the 480×280 bedside size. */
+@media (orientation: landscape) and (max-height: 310px) and (max-width: 760px) {
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .mission-panel.mode-bedside-clipboard {
+    padding-block: 3px !important;
+    row-gap: 3px !important;
+  }
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .surface-bedside-clipboard {
+    border-top-width: 2px !important;
+    padding-block: 2px !important;
+  }
+  /* An incorrect answer needs both the explanation and editable cards.
+     Use the side rail until editing clears the error, not a fourth row. */
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .mission-panel:has(> .feedback.error) .surface-bedside-clipboard {
+    grid-template-areas: "guide board" "evidence board";
+    grid-template-columns: clamp(132px, 23vw, 190px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .mission-panel:has(> .feedback.error) :is(.surface-hardware, .evidence-strip) {
+    visibility: hidden;
+  }
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .mission-panel > .feedback.error {
+    position: absolute;
+    grid-area: auto;
+    inset: 9px auto 60px 18px;
+    z-index: 2;
+    display: block !important;
+    width: clamp(132px, 23vw, 190px);
+    max-height: none;
+    padding: 6px 8px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .storybook-game main[data-mission="NURSING_INTERVENTION"] .mission-panel > .feedback.error .feedback-symbol {
+    display: none;
   }
 }

@@ -3,7 +3,7 @@ import { Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react';
 import { Playback, RhythmVideo } from './RhythmVideo';
 import type { ActivityConfig } from '../types';
 import { ActivityFields } from './ActivityFields';
-import { reducedMotion } from '../../course/preferences';
+import { observeReducedMotion, reducedMotion } from '../../course/preferences';
 import './ecg-review-monitor.css';
 
 interface ECGReviewConsoleProps {
@@ -33,11 +33,29 @@ function ReviewMonitor() {
   const zoomButton = useRef<HTMLButtonElement>(null);
   const panTip = useId();
   const [held, setHeld] = useState(reducedMotion);
+  const motionWasReduced = useRef(held);
   const [media, setMedia] = useState<'ready' | 'still' | 'retrying'>('ready');
   const [expanded, setExpanded] = useState(false);
   const [canPan, setCanPan] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+
+  useEffect(() => {
+    const syncMotion = () => {
+      const reduced = reducedMotion();
+      const justEnabled = reduced && !motionWasReduced.current;
+      motionWasReduced.current = reduced;
+      // Hold once when the preference turns on. An explicit Play still works,
+      // and turning the preference off never restarts a held frame.
+      if (justEnabled) {
+        if (retrying.current) retrying.current.held = true;
+        setHeld(true);
+      }
+    };
+    const unsubscribe = observeReducedMotion(syncMotion);
+    syncMotion();
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     const area = viewport.current;
@@ -77,6 +95,7 @@ function ReviewMonitor() {
   function recovered(attempt: NonNullable<typeof retrying.current>) {
     if (retrying.current !== attempt || video.current !== attempt.node) return;
     retrying.current = null;
+    if (attempt.held) attempt.node.pause();
     if (document.activeElement === retryButton.current) focusAfterChange.current = 'play';
     updateTime(attempt.node);
     setMedia('ready');
@@ -105,8 +124,15 @@ function ReviewMonitor() {
     node.load();
     if (!held) {
       // Browser gesture checks happen at play(), not in a later React effect.
-      void node.play().then(() => recovered(attempt), () => {
-        if (retrying.current === attempt) failed(node);
+      void node.play().then(() => recovered(attempt), error => {
+        if (retrying.current !== attempt) return;
+        // A new reduced-motion hold can interrupt the retry's play promise.
+        // Keep the recovered frame, or let loadeddata finish the still retry.
+        if (attempt.held && error.name === 'AbortError') {
+          if (node.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) recovered(attempt);
+          return;
+        }
+        failed(node);
       });
     }
   }
