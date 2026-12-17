@@ -16,7 +16,8 @@ try {
     ['case-01', 390, 844, [1, 3, 5, 6, 7], 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ'],
     ['case-02', 1280, 800, [1, 2, 4, 6, 7], 'ตามหน้า 3'],
   ]) {
-    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const touch = width < 760;
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
     page.setDefaultTimeout(10_000);
     const press = key => page.keyboard.press(key);
     const search = page.getByRole('searchbox');
@@ -57,10 +58,36 @@ try {
     await search.fill(hiddenText);
     assert.equal(await cards.count(), 0, 'the original text replaced by a snapshot stays hidden');
     await search.fill('mmHg');
-    await page.locator('.dossier-tab').filter({ hasText: 'ประวัติผู้ป่วย' }).click();
+    const history = page.locator('.dossier-tab').filter({ hasText: 'ประวัติผู้ป่วย' });
+    if (touch) await history.tap();
+    else await history.click();
     assert.equal(await cards.count(), 0, 'a matching snapshot cannot escape the chosen section');
+    if (process.env.CARDIOSIM_SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${process.env.CARDIOSIM_SCREENSHOT_DIR}/chart-scope-${id}.png` });
+    }
+    const widen = page.getByRole('button', { name: /ค้นทุกหมวด/ });
+    assert.equal(await widen.count(), 1, 'a scoped empty result needs a way to reach existing matches');
+    assert.match(await widen.textContent(), /1 บันทึก/);
+    if (touch) {
+      await widen.tap();
+    } else {
+      await search.focus();
+      for (let i = 0; i < 3; i++) await press('Tab');
+      await widen.and(page.locator(':focus')).waitFor();
+      await press('Enter');
+    }
+    await page.getByRole('region', { name: 'ผลที่พบ' }).and(page.locator(':focus')).waitFor();
+    assert.equal(await search.inputValue(), 'mmHg', 'widening the search keeps the entered query');
+    assert.equal(await cards.count(), 1);
+    assert.equal(await cards.getAttribute('data-section'), 'Vital Signs');
+
+    if (touch) await history.tap();
+    else await history.click();
+    await search.fill(hiddenText);
+    assert.equal(await cards.count(), 0);
+    assert.equal(await widen.count(), 0, 'undisplayed text must not offer cross-category matches');
     assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
-    console.log(`${id} · ${width}px: recorded units, compact readings and section isolation passed`);
+    console.log(`${id} · ${width}px: recorded units, section isolation and search recovery passed`);
     await page.close();
   }
 } finally {

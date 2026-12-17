@@ -168,6 +168,12 @@ export class AudioSystem {
     this.setVolume(this.volume);
   }
 
+  mute() {
+    this.unlocking = undefined;
+    this.muted = true;
+    this.setVolume(this.volume);
+  }
+
   async toggle(action?: 'retry') {
     // Muting must never wait for an OS audio interruption to finish. A second
     // tap also cancels an unlock still pending browser approval.
@@ -176,9 +182,7 @@ export class AudioSystem {
       // A stale retry must never toggle a working speaker or undo a mute.
       if (this.muted || this.unlocking || this.suspended || !this.volume || this.context?.state === 'running') return;
     } else if (!this.muted || this.unlocking) {
-      this.unlocking = undefined;
-      this.muted = true;
-      this.setVolume(this.volume);
+      this.mute();
       return;
     }
     if (!this.context || this.context.state === 'closed') {

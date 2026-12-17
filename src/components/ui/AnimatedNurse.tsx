@@ -1,5 +1,5 @@
-import {reducedMotion} from '../../course/preferences';
-import React, { useEffect, useRef } from 'react';
+import { observeReducedMotion, reducedMotion } from '../../course/preferences';
+import React, { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { ASSETS } from '../../constants/assets';
 
 interface AnimatedNurseProps {
@@ -27,6 +27,7 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
   flip = false,
   className = '',
 }) => {
+  const prefersReduced = useSyncExternalStore(observeReducedMotion, reducedMotion, () => true);
   const svgRef = useRef<SVGSVGElement>(null);
 
   // Back & torso rig refs
@@ -64,7 +65,7 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
   const armRForearmRef = useRef<SVGGElement>(null);
   const armRWristRef = useRef<SVGGElement>(null);
 
-  const greetingBoostUntilRef = useRef<number>(0);
+  const greetingTap = useRef(0);
   const excitedRef = useRef(excited);
   excitedRef.current = excited;
   const speakingRef = useRef(speaking);
@@ -77,6 +78,7 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
   const smoothPtr = useRef({ x: -0.25, y: 0.05 });
 
   useEffect(() => {
+    if (prefersReduced) return;
     const onPointerMove = (e: PointerEvent) => {
       const el = svgRef.current;
       if (!el) return;
@@ -99,40 +101,60 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('mouseleave', onPointerLeave);
     };
-  }, []);
+  }, [prefersReduced]);
 
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      reducedMotion();
-
-    if (prefersReduced) {
-      return undefined;
-    }
+  useLayoutEffect(() => {
+    const rig = svgRef.current;
+    if (prefersReduced || !rig) return;
 
     let rafId = 0;
-    let lastTime = performance.now();
-    const startTime = lastTime;
+    let lastTime = 0;
+    let elapsed = 0;
+    let visible = typeof IntersectionObserver === 'undefined';
     let greetBlend = 0;
     let speakBlend = 0;
-    let wavePhase = -Math.PI / 2;
-    let greetOscPhase = 0;
+    let greetTime = Infinity;
+    let speakTime = Infinity;
+    let wasExcited = false;
+    let wasSpeaking = false;
+    let lastTap = greetingTap.current;
     let speakPhase = 0;
 
+    const schedule = () => {
+      if (!visible || document.hidden) {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        rafId = 0;
+        lastTime = 0;
+      } else if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      rafId = 0;
+      if (!visible || document.hidden) return;
+      const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
       lastTime = now;
-      const t = (now - startTime) / 1000;
+      elapsed += dt;
+      const t = elapsed;
 
-      const isGreeting = excitedRef.current || now < greetingBoostUntilRef.current;
-      const blendEase = 1 - Math.exp(-5.0 * dt);
-      greetBlend = lerp(greetBlend, isGreeting ? 1 : 0, blendEase);
-      speakBlend = lerp(speakBlend, speakingRef.current ? 1 : 0, 1 - Math.exp(-16.0 * dt));
-
-      const waveSpeed = lerp((2 * Math.PI) / 3.0, 4.4, greetBlend);
-      wavePhase += waveSpeed * dt;
-      greetOscPhase += 5.2 * dt;
-      if (speakingRef.current) {
+      // A greeting or teaching nod is an accent on entry, not an endless loop under focus.
+      const excitedNow = excitedRef.current;
+      const speakingNow = speakingRef.current;
+      if ((excitedNow && !wasExcited) || greetingTap.current !== lastTap) greetTime = 0;
+      if (speakingNow && !wasSpeaking) speakTime = 0;
+      wasExcited = excitedNow;
+      wasSpeaking = speakingNow;
+      lastTap = greetingTap.current;
+      greetTime += dt;
+      speakTime += dt;
+      const waveProgress = Math.min(greetTime / 1.45, 1);
+      const greetOscPhase = waveProgress * Math.PI * 3;
+      const greeting = Math.sin(waveProgress * Math.PI) ** 2;
+      greetBlend = lerp(greetBlend, greeting, 1 - Math.exp(-13 * dt));
+      const teachingNod = Math.sin(Math.min(speakTime / 0.62, 1) * Math.PI) ** 2;
+      speakBlend = lerp(speakBlend, speakingNow ? 1 : 0, 1 - Math.exp(-16.0 * dt));
+      if (speakingNow) {
         speakPhase += 17.5 * dt;
       }
 
@@ -174,11 +196,13 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
       const headSwayY =
         Math.sin(t * 2.1) * 2.4 +
         greetBlend * (Math.sin(greetOscPhase + 0.6) * -2.6) +
+        teachingNod * 4.5 +
         py * 4.5;
       const headSwayX = px * 8.5;
       const headTiltDeg =
         Math.sin(t * 1.45) * 1.45 +
         greetBlend * (Math.sin(greetOscPhase * 0.85) * 2.1) +
+        teachingNod * 3 +
         px * 2.6;
 
       // Combined Chest -> Head transform so detached background hair matches head 1:1
@@ -309,10 +333,9 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
       );
 
       // 7. Articulated 3-Joint Right Arm Greeting Wave (integrated phase -> zero teleports!)
-      const wWave = easeInOut((Math.sin(wavePhase) + 1) * 0.5);
-      const dShoulderRad = lerp(-0.04, -0.105, wWave) + greetBlend * -0.05;
-      const dElbowRad = lerp(-0.05, 0.165, wWave) + greetBlend * (0.1 * Math.sin(greetOscPhase));
-      const dWristRad = lerp(0.2, -0.14, wWave) + greetBlend * (0.2 * Math.sin(greetOscPhase - 0.5));
+      const dShoulderRad = -0.04 - idlePhase * 0.012 - greetBlend * 0.09;
+      const dElbowRad = -0.05 + idlePhase * 0.016 + greetBlend * (0.18 + 0.15 * Math.sin(greetOscPhase));
+      const dWristRad = 0.2 - idlePhase * 0.025 + greetBlend * (0.35 * Math.sin(greetOscPhase - 0.5) - 0.12);
 
       const shoulderDeg = dShoulderRad * RAD2DEG;
       const elbowDeg = dElbowRad * RAD2DEG;
@@ -353,15 +376,25 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
         `translate(${wristWorldX.toFixed(2)} ${wristWorldY.toFixed(2)}) rotate(${(chestRotDeg + shoulderDeg + elbowDeg + wristDeg).toFixed(2)})`
       );
 
-      rafId = window.requestAnimationFrame(tick);
+      schedule();
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, []);
+    const observer = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRect.width > 0 && entry.intersectionRect.height > 0;
+      schedule();
+    });
+    observer?.observe(rig);
+    document.addEventListener('visibilitychange', schedule);
+    schedule();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', schedule);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [prefersReduced]);
 
   const handleInteractiveTap = () => {
-    greetingBoostUntilRef.current = performance.now() + 2000;
+    greetingTap.current++;
   };
 
   return (
@@ -371,6 +404,7 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
       aria-hidden="true"
     >
       <svg
+        key={prefersReduced ? 'still' : 'animated'}
         ref={svgRef}
         className="animated-nurse-svg"
         viewBox="-24 0 1068 1024"

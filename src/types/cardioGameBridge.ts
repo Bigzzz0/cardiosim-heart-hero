@@ -1,9 +1,17 @@
-import type { GameTelemetry, StudentProfile } from './game';
+import type { GameResult, GameTelemetry, StudentProfile } from './game';
 
 export const GAME_RETURN_KEY = 'cardiosim.game.return.v1';
 
+export interface PendingCaseResult {
+  result: GameResult;
+  elapsedSeconds: number;
+  completionId?: string;
+}
+
 export interface CardioGameReturn {
   roundId?: string;
+  roundRevision?: number;
+  pendingResult?: PendingCaseResult;
   retryStage?: number;
   student: StudentProfile;
   telemetry: GameTelemetry;

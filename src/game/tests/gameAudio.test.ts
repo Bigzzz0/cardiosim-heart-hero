@@ -115,6 +115,26 @@ test('neither a second gesture nor teardown can resurrect pending audio', async 
   a.dispose();
 });
 
+test('an explicit mute command cancels a pending unlock without starting a loop', async t => {
+  let allow!: () => void;
+  const ready = new Promise<void>(resolve => { allow = resolve; });
+  installAudio(t, () => ready);
+  const tracks = installMedia(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene(false, false);
+  const unlocking = sound.toggle();
+  sound.mute();
+  sound.mute();
+  allow();
+  await unlocking;
+  assert.equal(sound.muted, true);
+  assert.equal(tracks.length, 0);
+  await sound.toggle();
+  assert.equal(sound.muted, false);
+  assert.equal(tracks.length, 1);
+});
+
 test('blocked activation leaves controls muted and can be retried', async t => {
   let blocked = true;
   installAudio(t, async () => { if (blocked) throw new Error('blocked'); });

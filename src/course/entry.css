@@ -114,10 +114,16 @@
   box-shadow: 0 3px #abc5dd;
   outline-color: #a9c7df;
 }
-.round-picker .round-status:not(:empty) {
+.round-picker .round-status:not(:empty),
+.round-picker .round-results-heading {
   margin: 10px 0 4px;
   font-size: 14px;
   line-height: 1.6;
+}
+.round-results-heading:focus-visible {
+  outline: 2px solid #184585;
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 .round-picker .round-link {
   border-radius: 18px;

@@ -14,12 +14,16 @@ import { Stage14PostTest } from './components/stages/Stage14PostTest';
 import {
   advance,
   backup,
+  backupCaseReturn,
   forgetActiveRound,
   loadRound,
   nextStep,
   readActiveRoundId,
   rememberActiveRound,
+  RoundConflict,
+  roundVersion,
   runKey,
+  saveCaseReturn,
   saveRound,
   start,
   update,
@@ -28,7 +32,7 @@ import {
 } from './course/session';
 import { Confidence } from './course/Confidence';
 import { TrailBar } from './course/TrailBar';
-import { clearGameReturn, readGameReturn, writeGameReturn } from './types/cardioGameBridge';
+import { clearGameReturn, readGameReturn, writeGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
 import { hasCompletedCase, readResults } from './types/courseProgress';
 import './course/course.css';
 
@@ -36,14 +40,25 @@ export function App() {
   if (new URLSearchParams(location.search).get('research') === '1') return <Research />;
   return <Course />;
 }
+type RoundWriter = {
+  id: string;
+  expected: number | null;
+  stale: boolean;
+  returnDraft?: NonNullable<CardioGameReturn['pendingResult']>;
+};
+
 function Course() {
   const [round, show] = useState<CourseSession>();
-  const [motionKey, redraw] = useState(0);
+  const courseContent = useRef<HTMLElement>(null);
+  const previousStep = useRef<CourseSession['step']>();
+  const courseWasReady = useRef(false);
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState<'saving' | 'saved' | 'error'>('saved');
+  const [status, setStatus] = useState<'saving' | 'saved' | 'error' | 'conflict'>('saved');
   const [autoResume, setAutoResume] = useState(true);
   const live = useRef<CourseSession>();
   const revision = useRef(0);
+  const writer = useRef<RoundWriter>();
+  const [reloadFailed, setReloadFailed] = useState(false);
   const clock = useRef(Date.now());
   const away = useRef(false);
   useEffect(() => {
@@ -56,8 +71,29 @@ function Course() {
     return () => document.removeEventListener('visibilitychange', visibility);
   }, []);
   const queued = useRef(Promise.resolve());
+  function remember(id: string) {
+    const remembered = rememberActiveRound(id);
+    setAutoResume(remembered);
+    if (remembered && history.state?.skipCourseResume) history.replaceState(null, '', location.href);
+  }
+  function openRound(next: CourseSession, exists = true) {
+    ++revision.current;
+    writer.current = { id: next.id, expected: exists ? roundVersion(next) : null, stale: false };
+    clock.current = Date.now();
+    live.current = next;
+    show(next);
+    setReloadFailed(false);
+    if (exists) remember(next.id);
+    setStatus('saved');
+  }
+  function courseView(saved: CourseSession) {
+    return saved.step === 'cases' && hasCompletedCase(saved.telemetry.caseResults ?? {})
+      ? { ...saved, step: nextStep(saved) }
+      : saved;
+  }
   function commit(next: CourseSession) {
     const token = ++revision.current;
+    const active = writer.current;
     if (live.current?.id === next.id && live.current.step !== 'results') {
       next = update(next, {
         telemetry: {
@@ -68,25 +104,51 @@ function Course() {
     clock.current = Date.now();
     live.current = next;
     show(next);
-    setStatus('saving');
+    if (!active?.stale) setStatus('saving');
     const write = queued.current.then(async () => {
-      await saveRound(next);
+      if (!active || active.id !== next.id || active.stale) throw new RoundConflict();
+      const saved = await saveRound(next, active.expected);
+      active.expected = roundVersion(saved);
       if (revision.current === token) {
-        const remembered = rememberActiveRound(next.id);
-        setAutoResume(remembered);
-        if (remembered && history.state?.skipCourseResume) history.replaceState(null, '', location.href);
+        remember(saved.id);
         setStatus('saved');
       }
+      return saved;
     });
-    queued.current = write.catch(() => {
-      if (revision.current === token) setStatus('error');
+    queued.current = write.then(() => {}, (error) => {
+      if (error instanceof RoundConflict && active) active.stale = true;
+      if (revision.current === token) setStatus(error instanceof RoundConflict ? 'conflict' : 'error');
     });
     return write;
   }
+  async function reloadLatest() {
+    const current = live.current;
+    const context = writer.current;
+    if (!current || !context || !confirm('โหลดรอบล่าสุดแทนฉบับในแท็บนี้ไหม? ข้อมูลที่ยังไม่บันทึกในแท็บนี้จะหายไป')) return;
+    setReloadFailed(false);
+    try {
+      const saved = await loadRound(current.id);
+      if (!saved || saved.owner !== current.owner) throw new Error('Missing round');
+      if (current !== live.current || context !== writer.current) return;
+      if (context.returnDraft && !clearGameReturn()) throw new Error('Cannot clear result handoff');
+      openRound(courseView(saved));
+    } catch {
+      setReloadFailed(true);
+    }
+  }
+  function downloadCurrent() {
+    const current = live.current;
+    if (!current) return;
+    const pending = writer.current?.returnDraft;
+    if (pending) backupCaseReturn(current, pending);
+    else backup(current);
+  }
   function patch(changes: SessionPatch) {
+    if (writer.current?.returnDraft) return;
     if (live.current?.step === round?.step && live.current) void commit(update(live.current, changes));
   }
   function finish(changes: SessionPatch['telemetry'] = {}) {
+    if (writer.current?.returnDraft) return;
     if (live.current && live.current.step === round?.step) void commit(advance(live.current, changes));
   }
   function home() {
@@ -94,6 +156,7 @@ function Course() {
     const forgotten = forgetActiveRound();
     const clearedReturn = clearGameReturn();
     live.current = undefined;
+    writer.current = undefined;
     show(undefined);
     // If storage refused to forget, do not reopen the old round on refresh.
     history.replaceState(forgotten && clearedReturn ? null : { skipCourseResume: true }, '', '/');
@@ -111,16 +174,27 @@ function Course() {
       const gameRound = gameId ? await loadRound(gameId) : undefined;
       const saved = gameRound && gameRound.owner === bridge?.student.studentId
         ? gameRound : id ? await loadRound(id) : undefined;
-      if (!cancelled && saved) {
-        if (bridge?.roundId === saved.id && bridge.student.studentId === saved.owner) {
-          const results = readResults(runKey(saved.id), bridge.telemetry);
-          saved.telemetry.caseResults = { ...saved.telemetry.caseResults, ...results };
-          saved.step = nextStep(saved);
+      if (cancelled || !saved) return;
+      const matchingBridge = bridge?.roundId === saved.id && bridge.student.studentId === saved.owner;
+      const pending = matchingBridge ? bridge.pendingResult : undefined;
+      if (pending) {
+        // Uncommitted results from a game tab are also conditional writes.
+        try {
+          const persisted = await saveCaseReturn(saved, pending, bridge?.roundRevision ?? 0, bridge?.retryStage);
+          if (cancelled) return;
+          openRound(courseView(persisted));
+          clearGameReturn();
+        } catch (error) {
+          if (cancelled) return;
+          openRound(courseView(saved));
+          writer.current!.returnDraft = pending;
+          writer.current!.stale = true;
+          setStatus(error instanceof RoundConflict ? 'conflict' : 'error');
+          // Retain the bridge until the learner saves, backs up or discards it.
         }
-        // Older rounds could be waiting here even after completing one case.
-        if (saved.step === 'cases' && hasCompletedCase(saved.telemetry.caseResults ?? {})) saved.step = nextStep(saved);
-        await commit(saved);
-        clearGameReturn();
+      } else {
+        openRound(courseView(saved));
+        if (matchingBridge) clearGameReturn();
       }
     })()
       .catch(() => setStatus('error'))
@@ -132,9 +206,24 @@ function Course() {
     };
   }, []);
   useEffect(() => {
-    // Entering a course stage resets the page; the question deck manages its own focus and scroll.
+    const prior = previousStep.current;
+    const current = round?.step;
+    const wasReady = courseWasReady.current;
+    previousStep.current = current;
+    courseWasReady.current = ready;
+    if (!ready) return;
     window.scrollTo(0, 0);
-  }, [round?.step]);
+    // Don't steal focus on initial load or from a modal. Question-to-question
+    // navigation within a stage remains the deck's responsibility.
+    if (!wasReady || !current || prior === current || document.querySelector('dialog[open]')) return;
+    const heading = courseContent.current?.querySelector<HTMLElement>('[data-course-heading]');
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    const bounds = heading.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      heading.scrollIntoView({ block: 'center' });
+    }
+  }, [ready, round?.step]);
   if (!ready) return <div className="course-loading">กำลังเปิดแฟ้ม…</div>;
   if (!round) {
     const bridge = readGameReturn();
@@ -165,12 +254,11 @@ function Course() {
           </p>
         )}
         <Stage0Landing
-          onResume={(s) => {
-            const step = s.step === 'cases' && hasCompletedCase(s.telemetry.caseResults ?? {}) ? nextStep(s) : s.step;
-            void commit(step === s.step ? s : update(s, { step }));
-          }}
+          onResume={(s) => openRound(courseView(s))}
           onStartGame={(profile) => {
-            void commit(start(profile));
+            const next = start(profile);
+            openRound(next, false);
+            void commit(next);
           }}
         />
       </>
@@ -178,23 +266,24 @@ function Course() {
   }
   const { step, telemetry: t } = round;
   async function launch(key: string, retryStage?: number) {
+    if (writer.current?.returnDraft) return false;
     try {
-      await commit(round!);
-      if (!writeGameReturn({ student: t.student, telemetry: t, roundId: round!.id, retryStage }))
+      const saved = await commit(live.current!);
+      if (!writeGameReturn({ student: saved.telemetry.student, telemetry: saved.telemetry,
+        roundId: saved.id, roundRevision: saved.writeRevision, retryStage }))
         throw Error();
       away.current = true;
       location.assign('/game.html?case=' + encodeURIComponent(key) + '&from=web');
       return true;
-    } catch {
+    } catch (error) {
       away.current = false;
-      setStatus('error');
+      setStatus(error instanceof RoundConflict ? 'conflict' : 'error');
       return false;
     }
   }
   return (
     <div className="course-shell">
       <TrailBar
-        redraw={() => redraw((n) => n + 1)}
         step={step}
         student={t.student.name}
         home={home}
@@ -203,16 +292,25 @@ function Course() {
       {status === 'error' && (
         <div className="course-alert" role="alert">
           ยังบันทึกไม่ได้ ตรวจพื้นที่ว่างและสิทธิ์เบราว์เซอร์
-          <button onClick={() => void commit(round)}>ลองอีกครั้ง</button>
-          <button onClick={() => backup(round)}>สำรองข้อมูล</button>
+          <button onClick={() => writer.current?.returnDraft ? location.reload() : void commit(round)}>ลองอีกครั้ง</button>
+          <button onClick={downloadCurrent}>สำรองข้อมูล</button>
         </div>
       )}
-      {status !== 'error' && !autoResume && (
+      {status === 'conflict' && (
+        <div className="course-alert" role="alert">
+          <span>รอบนี้มีข้อมูลใหม่จากอีกแท็บ แท็บนี้จะไม่บันทึกทับ
+          {writer.current?.returnDraft && ' · ผลจากเคสนี้ยังไม่ได้บันทึกในรอบเรียน'}</span>
+          <button onClick={() => void reloadLatest()}>โหลดรอบล่าสุด</button>
+          <button onClick={downloadCurrent}>สำรองข้อมูลแท็บนี้</button>
+          {reloadFailed && <span>เปิดรอบล่าสุดไม่ได้ ลองอีกครั้งหรือสำรองข้อมูลก่อนออก</span>}
+        </div>
+      )}
+      {status === 'saved' && !autoResume && (
         <p className="course-alert" role="status">
           บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้ เลือก “เล่นต่อ · ประวัติ” จากหน้าหลัก แล้วกรอกรหัสเดิม
         </p>
       )}
-      <main key={step + motionKey} data-course={step}>
+      <main key={step} ref={courseContent} data-course={step}>
         {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} />}
         {step === 'post' && <Stage14PostTest round={round} patch={patch} finish={finish} />}
         {step === 'lessons' && (
@@ -251,7 +349,7 @@ function Course() {
                 issue={(date) =>
                   commit(
                     update(round, { telemetry: { certificateDates: [...(t.certificateDates ?? []), date] } }),
-                  )
+                  ).then(() => {})
                 }
               />
             </div>

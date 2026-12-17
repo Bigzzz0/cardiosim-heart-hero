@@ -14,7 +14,7 @@ function matchesDiagnosisCategory(slotId: string, cardId: string) {
 }
 
 export class PlayableCaseEngine extends CaseEngine {
-  private categoryFeedback(text: string) {
+  private placementFeedback(text: string) {
     // Visible on the compact matching board; no WRONG_ACTION or scoring event.
     this.feedback = { kind: 'error', text };
     this.refresh();
@@ -29,10 +29,13 @@ export class PlayableCaseEngine extends CaseEngine {
         !decision.options.some(option => option.id === optionId)) return false;
 
     if (mission.id === 'DIAGNOSIS' && !matchesDiagnosisCategory(slotId, optionId)) {
-      return this.categoryFeedback(diagnosisCategory(slotId) === 'diagnosis'
+      return this.placementFeedback(diagnosisCategory(slotId) === 'diagnosis'
         ? 'ช่องนี้รับเฉพาะการ์ดข้อวินิจฉัย'
         : 'ช่องนี้รับเฉพาะการ์ดข้อมูลสนับสนุน');
     }
+    // Re-selecting the card already in this pocket is not a draft edit.
+    // Do not emit a replacement event or discard the previous Undo.
+    if (this.mission.decisions.includes(`${slotId}::${optionId}`)) return true;
     super.chooseForSlot(slotId, optionId);
     return true;
   }
@@ -43,15 +46,16 @@ export class PlayableCaseEngine extends CaseEngine {
     const decision = mission.decision;
     const slots = decision?.slots ?? [];
     if (this.paused || mission.kind !== 'decision' || this.mission.decisionConfirmed ||
-        !decision?.options.some(option => option.id === optionId)) return false;
+        !slots.length || !decision?.options.some(option => option.id === optionId)) return false;
     const assigned = new Set(this.mission.decisions.map(value => value.split('::', 1)[0]));
     if (mission.id === 'DIAGNOSIS') {
       const open = slots.find(slot => !assigned.has(slot.id) && matchesDiagnosisCategory(slot.id, optionId));
-      if (!open) return this.categoryFeedback('ช่องสำหรับการ์ดประเภทนี้เต็มแล้ว · เลือกช่องที่ต้องการแก้');
+      if (!open) return this.placementFeedback('ช่องสำหรับการ์ดประเภทนี้เต็มแล้ว · เลือกช่องที่ต้องการแก้');
       return this.chooseForSlot(open.id, optionId);
     }
-    const firstOpen = slots.find(slot => !assigned.has(slot.id)) ?? slots[0];
-    return firstOpen ? this.chooseForSlot(firstOpen.id, optionId) : false;
+    const firstOpen = slots.find(slot => !assigned.has(slot.id));
+    if (!firstOpen) return this.placementFeedback('จัดการ์ดครบทุกช่องแล้ว · เลือกช่องที่ต้องการแก้ก่อนเลือกการ์ด');
+    return this.chooseForSlot(firstOpen.id, optionId);
   }
 
   override restore(checkpoint: Checkpoint) {

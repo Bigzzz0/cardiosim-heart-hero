@@ -52,6 +52,44 @@ export function replyPose(age: number, duration: number) {
   return { nod, mouth };
 }
 
+const restingReply = { nod: 0, mouth: 0 } as const;
+
+/** When a learner asks another question mid-reply, carry the last rendered
+ * pose into the next nod instead of snapping the face back to rest. */
+export class PatientReplyMotion {
+  private at = Number.NEGATIVE_INFINITY;
+  private duration = 0;
+  private pose: Readonly<ReturnType<typeof replyPose>> = restingReply;
+  private from = this.pose;
+
+  start(time: number, duration: number) {
+    this.at = time;
+    this.duration = duration;
+    this.from = this.pose;
+  }
+
+  clear() {
+    this.at = Number.NEGATIVE_INFINITY;
+    this.duration = 0;
+    this.pose = this.from = restingReply;
+  }
+
+  sample(time: number) {
+    const age = time - this.at;
+    if (age >= this.duration) {
+      this.pose = restingReply;
+      return this.pose;
+    }
+    const next = replyPose(age, this.duration);
+    const mix = easeUnit(age / 145);
+    this.pose = {
+      nod: this.from.nod + (next.nod - this.from.nod) * mix,
+      mouth: this.from.mouth + (next.mouth - this.from.mouth) * mix,
+    };
+    return this.pose;
+  }
+}
+
 /** Move decorative light to the background while the user is concentrating.
  * Clinical timers, vital traces and the actual patient breath are independent. */
 export class AmbientMotion {

@@ -112,7 +112,7 @@ export function Cards({
       >
         <div className="card-title">
           <ClipboardList />
-          <h1>{title}</h1>
+          <h1 data-course-heading tabIndex={-1}>{title}</h1>
           <b>
             {count} / {total}
           </b>
@@ -216,10 +216,19 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
   const q = questions[round.cursor];
   const popup = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  const fitControl = useRef<HTMLButtonElement>(null);
   const [zoom, setZoom] = useState(1);
   function fitImage() {
     setZoom(1);
     viewport.current?.scrollTo(0, 0);
+  }
+  function changeZoom(delta: number) {
+    const next = Math.max(1, Math.min(3, zoom + delta));
+    // The focused zoom button will become disabled at its limit. Move focus
+    // before that happens so the learner can pan or reset using the keyboard.
+    if (next === 3 && delta > 0) viewport.current?.focus({ preventScroll: true });
+    if (next === 1 && delta < 0) fitControl.current?.focus({ preventScroll: true });
+    setZoom(next);
   }
   const illustrated = !!q.options[0].image;
   function submit() {
@@ -286,15 +295,16 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
               <X size={17} aria-hidden /> ปิดภาพ
             </button>
             <div role="group" aria-label="ปรับขนาดภาพ">
-              <button disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)} aria-label="ย่อภาพ">
+              <button disabled={zoom <= 1} onClick={() => changeZoom(-0.5)} aria-label="ย่อภาพ">
                 <ZoomOut size={18} aria-hidden />
               </button>
-              <button onClick={fitImage} aria-label="ปรับให้พอดีจอ">
-                <span aria-live="polite">{zoom * 100}%</span>
+              <button ref={fitControl} onClick={fitImage} aria-label="ปรับให้พอดีจอ">
+                <span aria-hidden="true">{zoom * 100}%</span>
               </button>
-              <button disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)} aria-label="ขยายภาพ">
+              <button disabled={zoom >= 3} onClick={() => changeZoom(0.5)} aria-label="ขยายภาพ">
                 <ZoomIn size={18} aria-hidden />
               </button>
+              <span className="sr-only" role="status">ขนาดภาพ {zoom * 100}%</span>
             </div>
           </header>
           <div

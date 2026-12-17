@@ -20,7 +20,14 @@ const record = (value: unknown): value is Record<string, unknown> => typeof valu
 const nonnegative = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
 const vitals = (value: unknown): value is VitalSigns => record(value) && ['hr','bpSystolic','bpDiastolic','rr','spo2'].every(field => value[field] === null || nonnegative(value[field]));
-export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | null {
+// Persistence metadata, not part of the clinical engine snapshot.
+export type StoredCheckpoint = Checkpoint & {
+  attemptId?: string;
+  completion?: { id: string; at: string };
+};
+const attemptId = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= 80;
+export function parseCheckpoint(raw: string, config: GameCase): StoredCheckpoint | null {
   try {
     return parseSnapshot(JSON.parse(raw), config);
   } catch { return null; }
@@ -28,7 +35,7 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
 
 // Each stage is already decoded by the outer JSON.parse. Do not stringify
 // and parse the remaining seven charts again on every resume preview.
-function parseSnapshot(data: unknown, config: GameCase): Checkpoint | null {
+function parseSnapshot(data: unknown, config: GameCase): StoredCheckpoint | null {
     const legacyCase1Content = record(data) && config.id === 'cardiosim-vertical-slice' && config.version === 4 && (data.version === 2 || data.version === 3);
     const legacySecond = record(data) && config.id === 'case-02-acute-decompensated-heart-failure' && data.version === 1;
     const updated = legacyCase1Content || legacySecond;
@@ -124,7 +131,11 @@ function parseSnapshot(data: unknown, config: GameCase): Checkpoint | null {
     if (resetLegacyRhythm) { activitySteps = []; activityPlacements = {}; activityStepProgress = {}; }
     if (data.practiceAnswers !== undefined && (!strings(data.practiceAnswers) ||
         data.practiceAnswers.length > 20 || data.practiceAnswers.some(item => item.length > 512))) return null;
-    return { ...data, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as Checkpoint;
+    const completion = data.mission === 'CASE_SUMMARY' && record(data.completion)
+      && attemptId(data.completion.id)
+      && typeof data.completion.at === 'string' && Number.isFinite(Date.parse(data.completion.at))
+      ? { id: data.completion.id, at: data.completion.at } : undefined;
+    return { ...data, attemptId: attemptId(data.attemptId) ? data.attemptId : undefined, completion, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as StoredCheckpoint;
 }
 
 // Only the per-attempt fields need storage. parseSnapshot rehydrates labels,
@@ -141,7 +152,7 @@ function serializeCheckpoint(value: Checkpoint) {
 type Revision = { slot: string | null; raw: string | null; stale: boolean };
 export type CheckpointWrite = 'saved' | 'conflict' | 'unavailable';
 
-function loadCheckpoint(config: GameCase, revision?: Revision): Checkpoint | null {
+function loadCheckpoint(config: GameCase, revision?: Revision): StoredCheckpoint | null {
   try {
     const slot = checkpointSlot(config.id);
     if (!slot || (revision && revision.slot !== slot)) return null;
@@ -185,7 +196,7 @@ export function openCheckpoint(config: GameCase) {
   };
 }
 
-export function readCheckpoint(config: GameCase): Checkpoint | null {
+export function readCheckpoint(config: GameCase): StoredCheckpoint | null {
   return loadCheckpoint(config);
 }
 

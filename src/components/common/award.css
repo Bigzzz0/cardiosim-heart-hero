@@ -12,10 +12,16 @@
   backdrop-filter: blur(5px);
 }
 .award-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #eff8ff;
   gap: 10px;
   flex-wrap: wrap;
 }

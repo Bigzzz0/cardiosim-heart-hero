@@ -1,22 +1,22 @@
 import { electrodeArt } from './electrodeArt';
 import '../course/feedback';
-import {preferences,setPreference} from '../course/preferences';
+import {observeSharedMute,preferences,setPreference} from '../course/preferences';
 import '../course/motion.css';
 import {retryStart,replaceStage} from '../course/stages';
-import {backup,loadRound,saveRound,update,nextStep,runKey} from '../course/session';
+import {loadRound,RoundConflict,saveCaseReturn,runKey} from '../course/session';
 import {stageResults} from '../course/stages';
 import {storageOwner} from '../types/cardioGameBridge';
 import { skillMedals } from './rewards';
-import { hasCompletedCase, readResults, saveResults, type Results } from '../types/courseProgress';
+import { hasCompletedCase, keepPreferredCase, readResults, saveResults, type Results } from '../types/courseProgress';
 import { ASSETS } from '../constants/assets';
 import { EmergencyArt } from './components/EmergencyArt';
 import { AnimatedNurse2 } from './components/AnimatedNurse2';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
-import { ArrowLeft, Bug, Check, ClipboardList, HeartPulse, Pause, Play, X } from 'lucide-react';
+import { Bug, Check, ClipboardList, HeartPulse, X } from 'lucide-react';
 import { PlayableCaseEngine } from './core/PlayableCaseEngine';
-import { openCheckpoint, readCheckpoint, type CheckpointWrite } from './core/checkpoint';
+import { openCheckpoint, readCheckpoint, type CheckpointWrite, type StoredCheckpoint } from './core/checkpoint';
 import { getGameCase } from './cases';
 import { readGameReturn, writeGameReturn } from '../types/cardioGameBridge';
 import { AudioSystem } from './systems/AudioSystem';
@@ -25,6 +25,7 @@ import type { ChartSection, MedicalTool, VitalSigns } from './types';
 import type { GameResult } from '../types/game';
 import { ECGMobileProcedure } from './components/ECGMobileProcedure';
 import { GameHud } from './components/GameHud';
+import { PauseDialog } from './components/PauseDialog';
 import { FluidDragArt } from './components/FluidArt';
 import { MissionPanel } from './components/MissionPanel';
 import { RecoveryPlaque } from './components/RecoveryPlaque';
@@ -63,10 +64,24 @@ const launchInfo=launchedFromWeb?readGameReturn():null;
 const currentKey=activeCase.scenarios[0].id as 'case-01'|'case-02';
 const previous=launchInfo?.telemetry.caseResults?.[currentKey];
 const retry=launchInfo?.roundId && previous?.starts ? launchInfo.retryStage : undefined;
+const retryCheckpoint=retry && previous ? checkpointSession.read() : null;
+const pendingRetry=retryCheckpoint?.mission==='CASE_SUMMARY' && launchInfo?.pendingResult?.result.caseId===currentKey
+  ? launchInfo.pendingResult : undefined;
+const restoredRetry = retryCheckpoint && (retryCheckpoint.mission!=='CASE_SUMMARY' || pendingRetry) ? retryCheckpoint : null;
 if(retry && previous){
   app.retryStage=retry;
-  const checkpoint=checkpointSession.read();
-  app.restore(checkpoint && checkpoint.mission!=='CASE_SUMMARY'?checkpoint:retryStart(previous,retry));
+  app.restore(restoredRetry ?? retryStart(previous,retry));
+}
+let completion = restoredRetry?.completion;
+let attemptId = completion?.id ?? restoredRetry?.attemptId;
+function checkpointWithReceipt(value: StoredCheckpoint): StoredCheckpoint {
+  if(value.mission==='CASE_INTRO') return value;
+  // The preceding station can be the last durable checkpoint if the larger
+  // summary write hits quota. It must identify the same attempt on recovery.
+  attemptId ??= crypto.randomUUID();
+  if(value.mission!=='CASE_SUMMARY') return { ...value, attemptId };
+  completion ??= { id: attemptId, at: new Date().toISOString() };
+  return { ...value, attemptId, completion };
 }
 const sound = new AudioSystem();
 sound.setVolume(preferences().volume);
@@ -108,19 +123,20 @@ function App() {
   const saveCheckpoint=(value:ReturnType<typeof app.checkpoint>)=>{
     // The briefing must never replace a saved round before Start or Resume.
     if (value.mission === 'CASE_INTRO' || restarting.current) return false;
-    const status=checkpointSession.save(value);
+    const status=checkpointSession.save(checkpointWithReceipt(value));
     setCheckpointStatus(status);
     return status === 'saved';
   };
   function downloadDraft(){
     if(!confirm('ดาวน์โหลดจุดเล่นต่อและข้อมูลรอบเรียนซึ่งมีข้อมูลส่วนบุคคลหรือไม่'))return;
-    const draft={round:readGameReturn(),checkpoint:app.checkpoint()};
+    const draft={round:readGameReturn(),checkpoint:checkpointWithReceipt(app.checkpoint())};
     const href=URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}));
     const link=document.createElement('a');link.href=href;link.download='CardioSim-draft.json';link.click();
     setTimeout(()=>URL.revokeObjectURL(href),1000);
   }
   const [chartOpen, setChartOpen] = useState(false);
   const [paused, setPaused] = useState(false);
+  const pauseOpener = useRef<HTMLButtonElement | null>(null);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const sync = () => setHidden(document.hidden);
@@ -133,7 +149,17 @@ function App() {
     return bridge ? readResults(storageOwner(bridge),bridge.telemetry) : {};
   });
   const [audio, setAudio] = useState(false);
+  useEffect(() => observeSharedMute(() => {
+    audioManuallyToggled.current = true;
+    sound.mute();
+    setAudio(false);
+  }), []);
   const [volume, setVolume] = useState(sound.volume);
+  function changeVolume(next: number) {
+    setVolume(next);
+    sound.setVolume(next);
+    setPreference({ volume: next });
+  }
   const [resumeAvailable, setResumeAvailable] = useState(() => !retry && Boolean(checkpointSession.read()));
   const [answerGhost, setAnswerGhost] = useState<{ label: string; x: number; y: number } | null>(null);
   const [leadGhost, setLeadGhost] = useState<{ label: string; x: number; y: number; art?: string } | null>(null);
@@ -395,7 +421,8 @@ function App() {
     });
     const ticker = window.setInterval(() => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);
     const onKeys = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { onCancel(); app.selectTool(null); setChartOpen(false); setPaused(false); }
+      if (event.defaultPrevented || document.querySelector('.pause-overlay[open]')) return;
+      if (event.key === 'Escape') { onCancel(); app.selectTool(null); setChartOpen(false); }
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'f' || event.key === 'F') {
@@ -420,11 +447,11 @@ function App() {
   }, []);
   useEffect(() => { app.paused = chartOpen || paused || hidden; app.refresh(); }, [chartOpen, paused, hidden]);
   useEffect(() => {
-    if (!chartOpen && !paused) return;
-    const dialog = document.querySelector<HTMLElement>(chartOpen ? '.chart-modal' : '.pause-card');
+    if (!chartOpen) return;
+    const dialog = document.querySelector<HTMLElement>('.chart-modal');
     if (!dialog) return;
     const restoreTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const closeButton = dialog.querySelector<HTMLButtonElement>(chartOpen ? '.chart-header button' : '.primary');
+    const closeButton = dialog.querySelector<HTMLButtonElement>('.chart-header button');
     closeButton?.focus();
     const containFocus = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return;
@@ -440,7 +467,7 @@ function App() {
       dialog.removeEventListener('keydown', containFocus);
       if (restoreTarget?.isConnected) restoreTarget.focus();
     };
-  }, [chartOpen, paused]);
+  }, [chartOpen]);
 
   const mission = app.mission.current;
   const presentation = presentationFor(mission);
@@ -570,12 +597,14 @@ function App() {
     } catch { /* Ignore blocked autoplay audio context in headless mode. */ }
   };
   const unlockAudioOnStart = () => {
-    if (!audioManuallyToggled.current && sound.muted) void toggleAudio(false);
+    if (!audioManuallyToggled.current && !preferences().muted && sound.muted) void toggleAudio(false);
   };
   const restarting = useRef(false);
   const trySave=useRef<()=>Promise<void>>(async()=>{});
   const saving=useRef(Promise.resolve(true));
-  const [saveFailed,setSaveFailed]=useState(false);
+  const savingNow=useRef(false);
+  const [saveFailed,setSaveFailed]=useState<'storage'|'conflict'|null>(null);
+  const [handoffPending,setHandoffPending]=useState(false);
   const [restartFailed, setRestartFailed] = useState(false);
   useEffect(() => {
     const save = () => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); };
@@ -593,15 +622,30 @@ function App() {
     window.location.reload();
     return true;
   };
-  const resume = () => { const checkpoint = checkpointSession.read(); if (checkpoint) app.restore(checkpoint); setCheckpointStatus('saved'); setResumeAvailable(false); setRestartFailed(false); };
+  const resume = () => {
+    const checkpoint = checkpointSession.read();
+    if (checkpoint) {
+      // Resuming an audible room needs the same browser gesture as starting one.
+      unlockAudioOnStart();
+      completion=checkpoint.completion;
+      attemptId=completion?.id ?? checkpoint.attemptId;
+      app.restore(checkpoint);
+      saveCheckpoint(app.checkpoint());
+    }
+    setCheckpointStatus('saved');
+    setResumeAvailable(false);
+    setRestartFailed(false);
+  };
   useEffect(() => {
     if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb) return;
+    const checkpoint = checkpointWithReceipt(app.checkpoint());
+    saveCheckpoint(checkpoint);
     let result: GameResult = {
-      ...stageResults(app.checkpoint()),
+      ...stageResults(checkpoint),
       caseId: activeCase.scenarios[0]?.id ?? activeCase.id,
       medals: skillMedals(app.chart).filter(item => item.done).map(item => item.id),
       patientComparison: {before:{...activeCase.initialVitals}, after:{...app.vitals.current}},
-      completedAt: new Date().toISOString(),
+      completedAt: checkpoint.completion!.at,
       durationMs: app.score.data.completionTime ?? app.elapsed,
       attempts: app.score.data.attempts,
       mistakes: app.score.data.mistakeCount,
@@ -612,28 +656,50 @@ function App() {
       scoreStatus: activeCase.gradable ? 'demo' : 'unscored',
     };
     const bridge = readGameReturn();
-    if (!bridge) return;
-    if(retry&&previous)result=replaceStage(previous,retry,app.checkpoint(),result.completedAt);
+    if (!bridge) {
+      saving.current=Promise.resolve(false);
+      setSaveFailed('storage');
+      return;
+    }
+    if(retry&&previous)result=replaceStage(previous,retry,checkpoint,result.completedAt);
     const owner=bridge.roundId?runKey(bridge.roundId):bridge.student.studentId;
-    const combined = {...readResults(owner,bridge.telemetry), [result.caseId]:result};
-    if (!hasCompletedCase(results) && hasCompletedCase(combined)) setUnlocked(true);
-    setResults(combined);
-    const telemetry={...bridge.telemetry,gameResult:result,caseResults:combined};
+    const pendingResult=pendingRetry
+      ?? (bridge.pendingResult?.completionId === checkpoint.completion!.id ? bridge.pendingResult
+        : {result,elapsedSeconds:app.elapsed/1000,completionId:checkpoint.completion!.id});
+    result=pendingResult.result;
     const write=async()=>{
+      let combined=keepPreferredCase(readResults(owner,bridge.telemetry),result);
+      let returned={...bridge,retryStage:undefined,pendingResult:undefined as typeof bridge.pendingResult};
       if(bridge.roundId){
         const saved=await loadRound(bridge.roundId);
         if(!saved || saved.owner!==bridge.student.studentId)throw Error('Missing round');
-        const updated=update(saved,{telemetry:{...telemetry,totalTimeSeconds:saved.telemetry.totalTimeSeconds+app.elapsed/1000}});
-        updated.step=nextStep(updated);
-        try{await saveRound(updated)}catch(err){backup(updated);throw err}
+        const committed=await saveCaseReturn(saved,pendingResult,bridge.roundRevision ?? 0,bridge.retryStage);
+        combined=committed.telemetry.caseResults ?? {};
+        returned={...returned,roundRevision:committed.writeRevision,telemetry:committed.telemetry};
+      } else {
+        returned={...returned,telemetry:{...bridge.telemetry,gameResult:result,caseResults:combined}};
       }
       saveResults(owner,combined);
+      if (!hasCompletedCase(results) && hasCompletedCase(combined)) setUnlocked(true);
+      setResults(combined);
       if(retry){restarting.current=true;checkpointSession.clear()}
-      writeGameReturn({...bridge,retryStage:undefined,telemetry});
+      writeGameReturn(returned);
       if(retry)window.location.replace('/?stage=RESULTS_DASHBOARD');
     };
     trySave.current=async()=>{
-      saving.current=write().then(()=>{setSaveFailed(false);return true},()=>{setSaveFailed(true);return false});
+      if(savingNow.current)return;
+      savingNow.current=true;
+      saving.current=write().then(()=>{
+        setSaveFailed(null);
+        setHandoffPending(false);
+        return true;
+      },error=>{
+        // Never advertise a committed result on conflict. Keep an owner-scoped
+        // draft for the course page or the learner's downloadable backup.
+        setHandoffPending(Boolean(bridge.roundId && writeGameReturn({...bridge,pendingResult})));
+        setSaveFailed(error instanceof RoundConflict?'conflict':'storage');
+        return false;
+      }).finally(()=>{savingNow.current=false});
       await saving.current;
     };
     void trySave.current();
@@ -704,9 +770,15 @@ function App() {
       {mission.id !== 'CASE_INTRO' && <button onClick={downloadDraft}>สำรองข้อมูล</button>}
     </div>}
     {checkpointStatus==='unavailable'&&!saveFailed&&<div className="resume-banner" role="alert">บันทึกจุดเล่นต่อไม่ได้ โปรดตรวจพื้นที่ว่าง <button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
-    {saveFailed&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    {saveFailed==='storage'&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    {saveFailed==='conflict'&&<div className="resume-banner" role="alert">
+      <span>รอบเรียนมีข้อมูลใหม่จากอีกแท็บ ผลเคสนี้ยังไม่ได้บันทึก</span>
+      <button onClick={downloadDraft}>สำรองข้อมูล</button>
+      {handoffPending&&<button onClick={()=>window.location.assign('/?stage=SCENARIO_SELECT')}>กลับรอบเรียน</button>}
+    </div>}
     {restartFailed && !savedCheckpoint && <div className="resume-banner" role="alert">ลบจุดบันทึกไม่ได้ ตรวจสิทธิ์จัดเก็บข้อมูลแล้วลองเล่นซ้ำอีกครั้ง</div>}
-    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={action => void toggleAudio(true, action)} onVolumeChange={next => { setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} onTogglePause={() => setPaused(value => !value)} />
+    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={action => void toggleAudio(true, action)} onVolumeChange={changeVolume}
+      onTogglePause={trigger => { pauseOpener.current = trigger; setPaused(true); }} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
     <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer completedSpot={interactionToast?.success ? mission.objectives?.find(o=>o.id===Array.from(app.mission.completed).pop())?.target : undefined} visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} pendingProgress={app.interaction.pending ? { targetId: app.interaction.pending.objective.target, progress: app.interaction.pending.total > 0 ? Math.min(1, Math.max(0, 1 - app.interaction.pending.remaining / app.interaction.pending.total)) : 1 } : null} onActivate={point => app.useAt(point)} />{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{mission.id === 'PATIENT_STABILIZED' && (
       <RecoveryPlaque
@@ -750,7 +822,7 @@ function App() {
         onRestart={restart}
         savedRound={savedCheckpoint ? { title: savedMissionTitle, onResume: resume } : undefined}
         unlocked={unlocked} results={results}
-        onPostTest={launchedFromWeb ? returnToPostTest : undefined}
+        onPostTest={launchedFromWeb && !saveFailed ? returnToPostTest : undefined}
         onStartNormal={() => { unlockAudioOnStart(); app.next(); }}
         onStartEmergency={() => app.startEmergencyStage()}
         onStartAnswerDrag={startAnswerDrag}
@@ -769,10 +841,8 @@ function App() {
         onStartActivityItemDrag={startActivityItemDrag}
         onSelectActivityItem={selectActivityItem}
         onPlaceActivityItem={placeActivityItem}
-      />{paused && !chartOpen && <div className="pause-overlay"><section className="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title" tabIndex={-1}><Pause size={28} /><span className="eyebrow">SIMULATION PAUSED</span><h2 id="pause-title">พักภารกิจชั่วคราว</h2><p>ผู้ป่วยและเวลาในภารกิจหยุดไว้แล้ว</p><label className="pause-volume">ระดับเสียง
-          <input type="range" min="0" max="1" step="0.01" value={volume}
-            onChange={event => { const next=Number(event.target.value); setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} />
-        </label><div className="pause-actions"><button className="primary" onClick={() => setPaused(false)}><Play size={16} /> กลับไปเล่น</button><a className="pause-change-case" href="/?stage=SCENARIO_SELECT"><ArrowLeft size={15} /> เปลี่ยนเคส (กลับหน้าเลือกเคส)</a></div></section></div>}</main>
+      />{paused && !chartOpen && <PauseDialog opener={pauseOpener.current} volume={volume}
+        onVolumeChange={changeVolume} onResume={() => setPaused(false)} />}</main>
     <footer><span><span className="live-dot" /> ห้องจำลองพร้อมใช้งาน</span><span>PHASER 3 <i /> MOUSE & TOUCH <i /> {debug ? 'DEBUG ENABLED' : 'DEMO BUILD 0.1'}</span></footer>
     {toolGhost && <div ref={toolGhostRef} className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true"><ToolCustomArt toolId={toolGhost.id} sprite={toolGhost.sprite} /><span>{toolGhost.name}</span></div>}
     {leadGhost && leadDrag.current && <svg className="lead-cable" aria-hidden="true" style={{stroke: activeCase.ecg.targets.find(lead => lead.id === leadDrag.current?.id)?.art?.color}}>

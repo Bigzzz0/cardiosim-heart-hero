@@ -4,7 +4,7 @@ import { clinicalAudio } from '../services/clinicalAudioEngine';
 import { preferences, setPreference } from './preferences';
 import './game-settings.css';
 
-export function Settings({ redraw }: { redraw: () => void }) {
+export function Settings() {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -79,7 +79,6 @@ export function Settings({ redraw }: { redraw: () => void }) {
               <input type="checkbox" checked={prefs.reduced} aria-describedby={`${id}-motion-note`} onChange={(event) => {
                 setPreference({ reduced: event.target.checked });
                 refresh(preferences());
-                redraw();
               }} />
             </label>
             <p id={`${id}-motion-note`}>เกมจะเคารพการตั้งค่าลดการเคลื่อนไหวของอุปกรณ์ด้วย</p>

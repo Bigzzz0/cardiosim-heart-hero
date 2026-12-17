@@ -222,3 +222,23 @@ test('damaged retry history does not invalidate the current mission or fabricate
     }
   });
 });
+
+
+test('completion metadata survives a summary reload without invalidating older checkpoints', () => {
+  withStorage(local => {
+    const config = caseRegistry[0];
+    const engine = new CaseEngine(config);
+    const key = checkpointKey(config.id);
+    const completion = { id: 'attempt-receipt', at: '2026-12-17T03:42:00.000Z' };
+    engine.mission.jumpTo('CASE_SUMMARY');
+    local.setItem(key, JSON.stringify({ ...engine.checkpoint(), completion }));
+    assert.deepEqual(readCheckpoint(config)?.completion, completion);
+    local.setItem(key, JSON.stringify({ ...engine.checkpoint(), completion: { id: '', at: 'invalid' } }));
+    assert.equal(readCheckpoint(config)?.mission, 'CASE_SUMMARY');
+    assert.equal(readCheckpoint(config)?.completion, undefined);
+    engine.mission.jumpTo('PATIENT_STABILIZED');
+    local.setItem(key, JSON.stringify({ ...engine.checkpoint(), attemptId: 'current-attempt', completion }));
+    assert.equal(readCheckpoint(config)?.completion, undefined, 'active attempts cannot inherit old completion metadata');
+    assert.equal(readCheckpoint(config)?.attemptId, 'current-attempt', 'a previous station retains the same receipt identity');
+  });
+});

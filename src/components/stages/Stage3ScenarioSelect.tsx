@@ -239,7 +239,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                 <HeartPulse size={12} aria-hidden="true" />
                 <span>ขั้นตอนที่ 4 · เลือกเคสผู้ป่วย</span>
               </span>
-              <h1 id="scenario-heading">เลือกเคสผู้ป่วย</h1>
+              <h1 id="scenario-heading" data-course-heading tabIndex={-1}>เลือกเคสผู้ป่วย</h1>
               <p>เล่นให้จบหนึ่งเคสเพื่อเรียนต่อ อีกเคสเป็นแบบฝึกเสริม</p>
             </div>
             <button

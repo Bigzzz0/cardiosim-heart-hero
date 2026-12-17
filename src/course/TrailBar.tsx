@@ -42,9 +42,7 @@ export function TrailBar({
   student,
   status,
   home,
-  redraw,
 }: {
-  redraw: () => void;
   step: Step;
   student: string;
   status: string;
@@ -105,7 +103,7 @@ export function TrailBar({
         <b aria-live="polite" aria-label={names[current]}>
           {current + 1} / {path.length}
         </b>
-        <Settings redraw={redraw} />
+        <Settings />
       </header>
       <dialog ref={guide} className="journey-guide" aria-labelledby="journey-title">
         <header>

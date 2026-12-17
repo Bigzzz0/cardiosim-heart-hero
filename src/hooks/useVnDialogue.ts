@@ -1,4 +1,4 @@
-import {reducedMotion} from '../course/preferences';
+import { observeReducedMotion, reducedMotion } from '../course/preferences';
 import { useEffect, useMemo, useState } from 'react';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
 
@@ -39,10 +39,7 @@ export function useVnDialogue(text: string, options: UseVnDialogueOptions = {}) 
       return undefined;
     }
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      reducedMotion();
-    if (prefersReduced) {
+    if (reducedMotion()) {
       setCharCount(graphemes.length);
       return undefined;
     }
@@ -65,7 +62,16 @@ export function useVnDialogue(text: string, options: UseVnDialogueOptions = {}) 
     };
 
     timer = window.setTimeout(step, 80);
-    return () => window.clearTimeout(timer);
+    const unobserve = observeReducedMotion(() => {
+      if (reducedMotion()) {
+        window.clearTimeout(timer);
+        setCharCount(graphemes.length);
+      }
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unobserve();
+    };
   }, [active, graphemes, tone, keyTrigger]);
 
   const isTyping = active && charCount < graphemes.length;

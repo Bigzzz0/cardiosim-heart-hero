@@ -117,9 +117,9 @@
   cursor: pointer;
 }
 .storybook-game .ecg-monitor-clock { font: 600 12px ui-monospace,monospace; white-space: nowrap; padding-right: 4px; }
-.storybook-game .ecg-monitor-still { display: none; }
-.storybook-game .ecg-monitor-unit:has(img.rhythm-review) .ecg-monitor-deck > :not(.ecg-monitor-still,.ecg-zoom) { display: none; }
-.storybook-game .ecg-monitor-unit:has(img.rhythm-review) .ecg-monitor-still { display: block; flex: 1; padding-left: 8px; font-size: 14px; }
+.storybook-game .ecg-review-console .ecg-monitor-unit video.rhythm-review[hidden] { display: none; }
+.storybook-game .ecg-monitor-still { flex: 1; min-width: 0; padding-inline-start: 6px; font-size: 13px; }
+.storybook-game .ecg-monitor-unit .ecg-monitor-deck .ecg-retry[aria-disabled="true"] { opacity: .65; cursor: default; }
 .storybook-game .ecg-review-console .ecg-monitor-unit:modal {
   position: fixed;
   inset: 0;
@@ -171,7 +171,7 @@
 .storybook-game .mode-ecg-console .ecg-answer-dock select:focus-visible { outline: 3px solid #1770a2; outline-offset: 2px; }
 @container ecg-panel (width < 485px) {
   .storybook-game .ecg-monitor-unit .ecg-monitor-clock,
-  .storybook-game .ecg-monitor-unit .ecg-monitor-deck button span { display: none; }
+  .storybook-game .ecg-monitor-unit .ecg-monitor-deck button:not(.ecg-retry) span { display: none; }
   .storybook-game .mode-ecg-console .ecg-answer-dock .activity-field { grid-template-columns: minmax(0,1fr); gap: 2px; }
   .storybook-game .ecg-review-console .ecg-monitor-unit .rhythm-review { max-height: clamp(92px, 100cqh - 200px, 36dvh); }
 }
@@ -183,4 +183,83 @@
 }
 @media (min-width: 761px) and (max-width: 1119px) {
   .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) { height: min(69dvh,575px)!important; max-height: none!important; }
+}
+
+/* Keep the review transport, answer and confirmation in reach without giving up the bedside HUD. */
+@media (orientation: landscape) and (max-height: 450px) {
+  .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) {
+    top: 90px !important;
+    bottom: max(8px, var(--game-safe-bottom)) !important;
+    height: auto !important;
+    max-height: none !important;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    grid-template-rows: minmax(0,1fr) auto auto;
+    gap: 5px !important;
+    padding: 8px !important;
+  }
+  .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) > .activity-surface-ecg-console { overscroll-behavior: contain; }
+  .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) > .feedback {
+    grid-area: 2 / 2;
+    min-width: 0;
+    min-height: 0;
+    max-height: 48px;
+    overflow: auto;
+    padding: 4px 7px;
+    font-size: 12px;
+    line-height: 1.35;
+    overscroll-behavior: contain;
+  }
+  .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) > .mission-actions { grid-area: 2 / 1; }
+  .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) > .full-primary { grid-area: 2 / 3; justify-self: end; }
+  .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) > .clinical-pending {
+    grid-area: 3 / 1 / auto / 3;
+    align-self: center;
+  }
+  .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) > .response-timer {
+    grid-area: 3 / 3;
+    justify-self: end;
+    min-width: 0;
+    margin: 0;
+    padding: 3px 5px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .storybook-game .mode-ecg-console .activity-surface-ecg-console > .activity-surface-instruction {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    padding: 4px 8px;
+    line-height: 1.3;
+  }
+  .storybook-game .mode-ecg-console .activity-surface-instruction > b { font-size: 14px; }
+  .storybook-game .mode-ecg-console .activity-surface-instruction > b::before { display: none; }
+  .storybook-game .mode-ecg-console .activity-surface-instruction > span { font-size: 12px; }
+  .storybook-game .mode-ecg-console .activity-surface-content { padding: 0 5px 5px; }
+  .storybook-game .mode-ecg-console .activity-card.ecg-review-console {
+    grid-template-columns: minmax(0,1.55fr) minmax(0,1fr);
+    grid-template-rows: auto;
+    align-items: center;
+  }
+  .storybook-game .mode-ecg-console .ecg-answer-dock .activity-field { grid-template-columns: minmax(0,1fr); gap: 2px; }
+  .storybook-game .ecg-review-console .ecg-monitor-unit:not(:modal) .rhythm-review {
+    max-height: clamp(40px, 100cqh - 90px, 120px);
+  }
+  .storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-deck button:not(.ecg-retry) span { display: none; }
+}
+/* The second HUD row is useful on portrait phones, but collides with the worksheet in landscape. */
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 1119px) {
+  .storybook-game:has(main.presentation-ecg-console) .game-hud { padding-inline-end: 198px !important; }
+  .storybook-game:has(main.presentation-ecg-console) .game-hud .hud-utilities { top: 12px !important; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+  .storybook-game:has(main.presentation-ecg-console) .game-hud { padding-inline-end: 146px !important; }
+  .storybook-game:has(main.presentation-ecg-console) .game-hud.is-emergency .header-center { margin-inline-end: 110px; }
+  .storybook-game:has(main.presentation-ecg-console) .game-hud.is-emergency .hud-emergency {
+    top: 16px;
+    right: 234px;
+    left: auto;
+  }
+  .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) { top: 84px !important; }
+  .storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-clock { display: none; }
 }

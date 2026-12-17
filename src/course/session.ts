@@ -1,6 +1,7 @@
-import type { GameTelemetry, StudentProfile } from '../types/game';
+import type { GameResult, GameTelemetry, StudentProfile } from '../types/game';
+import type { PendingCaseResult } from '../types/cardioGameBridge';
 import { instruments } from '../data/confidence';
-import { hasCompletedCase } from '../types/courseProgress';
+import { hasCompletedCase, keepPreferredCase } from '../types/courseProgress';
 
 export const path = [
   'pre',
@@ -18,6 +19,9 @@ export type SessionPatch = Partial<Omit<CourseSession, 'telemetry'>> & { telemet
 export interface CourseSession {
   id: string;
   schema: 2;
+  writeRevision?: number;
+  // At most one receipt per case/checkpoint lane, separate from research data.
+  caseCompletions?: Record<string, string>;
   versions: typeof instruments;
   owner: string;
   created: string;
@@ -143,7 +147,83 @@ async function transaction<T>(
     tx.onabort = () => reject(tx.error ?? new Error('save failed'));
   });
 }
-export const saveRound = (s: CourseSession) => transaction('readwrite', (store) => store.put(s));
+export class RoundConflict extends Error {
+  constructor() { super('The course round has changed since it was opened'); }
+}
+
+// Unversioned rounds already on disk are revision zero; null is a new round.
+export const roundVersion = (s?: CourseSession): number | null => s ? s.writeRevision ?? 0 : null;
+
+export async function saveRound(s: CourseSession, expected: number | null = s.writeRevision ?? null) {
+  const db = await database();
+  const saved = { ...s, writeRevision: (expected ?? 0) + 1 };
+  return new Promise<CourseSession>((resolve, reject) => {
+    const tx = db.transaction('rounds', 'readwrite');
+    const store = tx.objectStore('rounds');
+    const request = store.get(s.id);
+    let stale = false;
+    let writeError: unknown;
+    request.onsuccess = () => {
+      const current = request.result as CourseSession | undefined;
+      stale = roundVersion(current) !== expected || (!!current && current.owner !== s.owner);
+      if (!stale) {
+        try { store.put(saved); }
+        catch (error) { writeError = error; tx.abort(); }
+      }
+    };
+    tx.oncomplete = () => stale ? reject(new RoundConflict()) : resolve(saved);
+    tx.onabort = () => reject(writeError ?? tx.error ?? new Error('save failed'));
+  });
+}
+
+export function applyCaseResult(s: CourseSession, result: GameResult, elapsedSeconds: number) {
+  const key = result.caseId;
+  if ((key !== 'case-01' && key !== 'case-02') || !Number.isFinite(elapsedSeconds) || elapsedSeconds < 0)
+    throw new Error('Invalid case return');
+  const caseResults = keepPreferredCase(s.telemetry.caseResults ?? {}, result);
+  const next = update(s, { telemetry: {
+    gameResult: caseResults[key],
+    caseResults,
+    totalTimeSeconds: s.telemetry.totalTimeSeconds + elapsedSeconds,
+  } });
+  next.step = nextStep(next);
+  return next;
+}
+function completionSlot(pending: PendingCaseResult, retryStage?: number) {
+  const key = pending.result.caseId;
+  if (key !== 'case-01' && key !== 'case-02') throw new Error('Unknown case');
+  if (retryStage === undefined) return key;
+  if (!Number.isInteger(retryStage) || retryStage < 1 || retryStage > 7) throw new Error('Unknown retry stage');
+  return key + ':retry:' + retryStage;
+}
+
+function hasCaseReceipt(round: CourseSession, pending: PendingCaseResult, retryStage?: number) {
+  const slot = completionSlot(pending, retryStage);
+  if (pending.completionId) return round.caseCompletions?.[slot] === pending.completionId;
+  // Already-persisted result from an older bridge without a completion ID.
+  const result = pending.result;
+  const key = result.caseId as 'case-01' | 'case-02';
+  return round.telemetry.caseResults?.[key]?.completedAt === result.completedAt;
+}
+
+export async function saveCaseReturn(round: CourseSession, pending: PendingCaseResult, expected: number, retryStage?: number) {
+  if (hasCaseReceipt(round, pending, retryStage)) return round;
+  const next = applyCaseResult(round, pending.result, pending.elapsedSeconds);
+  if (pending.completionId) {
+    next.caseCompletions = { ...round.caseCompletions, [completionSlot(pending, retryStage)]: pending.completionId };
+  }
+  try {
+    return await saveRound(next, expected);
+  } catch (error) {
+    // The same finished checkpoint can be open in two tabs. Only a matching
+    // durable receipt permits a read-only success after losing the CAS.
+    if (error instanceof RoundConflict) {
+      const current = await loadRound(round.id);
+      if (current?.owner === round.owner && hasCaseReceipt(current, pending, retryStage)) return current;
+    }
+    throw error;
+  }
+}
 export const loadRound = (id: string) =>
   transaction<CourseSession | undefined>('readonly', (store) => store.get(id));
 export async function rounds(owner?: string): Promise<CourseSession[]> {
@@ -152,12 +232,18 @@ export async function rounds(owner?: string): Promise<CourseSession[]> {
   );
   return all.filter((s) => s.schema === 2).sort((a, b) => b.updated.localeCompare(a.updated));
 }
-export function backup(s: CourseSession) {
-  if (!confirm('ไฟล์สำรองมีชื่อ รหัสนักศึกษา และข้อมูลส่วนบุคคล ต้องการดาวน์โหลดหรือไม่')) return;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
+function downloadBackup(value: unknown, file: string) {
+  if (!confirm('ไฟล์สำรองมีข้อมูลส่วนบุคคล ต้องการดาวน์โหลดหรือไม่')) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'CardioSim-' + s.id + '.json';
+  a.download = file;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export function backup(s: CourseSession) {
+  downloadBackup(s, 'CardioSim-' + s.id + '.json');
+}
+export function backupCaseReturn(round: CourseSession, pendingResult: PendingCaseResult) {
+  downloadBackup({ roundId: round.id, owner: round.owner, pendingResult }, 'CardioSim-case-draft.json');
 }

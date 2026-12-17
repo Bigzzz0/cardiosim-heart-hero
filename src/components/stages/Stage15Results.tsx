@@ -77,7 +77,7 @@ export function Stage15Results({
             <Medal />
             <Star />
           </div>
-          <h1>{finished ? 'จบรอบเรียนแล้ว!' : 'สรุปผลการเรียน'}</h1>
+          <h1 data-course-heading tabIndex={-1}>{finished ? 'จบรอบเรียนแล้ว!' : 'สรุปผลการเรียน'}</h1>
           <div className="reward-score">
             {score ?? '—'}
             <small> / 100</small>

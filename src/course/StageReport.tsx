@@ -52,7 +52,9 @@ export function StageReport({
           ))}
         </div>
       )}
-      <h2><BookOpenCheck size={24} aria-hidden /> สมุดภารกิจ · {score ?? '—'} / 100</h2>
+      <h2 data-course-heading={!retry || undefined} tabIndex={retry ? undefined : -1}>
+        <BookOpenCheck size={24} aria-hidden /> สมุดภารกิจ · {score ?? '—'} / 100
+      </h2>
       <p>{completed.length === 2 ? 'คะแนนเฉลี่ยจากสองเคส' : 'คะแนนจากเคสที่เล่นจบ'} · คะแนนรายด่านใช้ทบทวนจุดที่ควรฝึก</p>
       <div className="journal-index" role="group" aria-label="เปิดสมุดรายเคส">
         {cases.map((key, i) => {

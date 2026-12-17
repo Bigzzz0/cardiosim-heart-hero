@@ -30,6 +30,7 @@ export function PatientChartModal({
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const allSections = useRef<HTMLButtonElement>(null);
   const backdrop = useRef<HTMLDialogElement>(null);
   React.useLayoutEffect(() => {
     const dialog = backdrop.current;
@@ -70,12 +71,26 @@ export function PatientChartModal({
   const discovered = new Set(entries.map(entry => entry.section));
   const latest = entries[entries.length - 1];
   const section = entries.filter(entry => filter === 'all' || filter === entry.section);
-  const records = section.filter(entry => matchesRecord(entry, chartSections[entry.section], query, formatVitals)).reverse();
+  const matchesQuery = (entry: ChartEntry) => matchesRecord(entry, chartSections[entry.section], query, formatVitals);
+  const records = section.filter(matchesQuery).reverse();
+  const elsewhere = filter !== 'all' && !records.length && query.trim()
+    ? entries.filter(matchesQuery).length : 0;
   const searchable = entries.length > 1;
 
   function changeQuery(value: string) {
     setQuery(value);
     if (sheet.current) sheet.current.scrollTop = 0;
+  }
+
+  function widenSearch() {
+    setFilter('all');
+    allSections.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const page = sheet.current;
+    if (page) {
+      page.scrollTop = 0;
+      // The button will disappear. Put the reader at the matching records, not back in the ward.
+      page.focus({ preventScroll: true });
+    }
   }
 
   const hasEdema = records.some(entry =>
@@ -136,6 +151,7 @@ export function PatientChartModal({
     return (
       <button
         key={key}
+        ref={all ? allSections : undefined}
         type="button"
         className={`dossier-tab${!count && !all ? ' unknown' : ''}`}
         aria-pressed={selected}
@@ -204,9 +220,12 @@ export function PatientChartModal({
             <div id="dossier-records" tabIndex={0} ref={sheet} className="dossier-scroll" role="region"
               aria-label={filter === 'all' ? 'ผลที่พบ' : chartSections[filter]}>
               <div className="dossier-page" key={filter}>
-                {!!entries.length && !records.length && <p className="dossier-no-match">
-                  ไม่พบบันทึก ลองเปลี่ยนคำค้นหรือเลือกหมวดอื่น
-                </p>}
+                {!!entries.length && !records.length && <div className="dossier-no-match">
+                  <p>{elsewhere ? 'ไม่พบบันทึกในหมวดนี้' : 'ไม่พบบันทึก ลองเปลี่ยนคำค้นหรือเลือกหมวดอื่น'}</p>
+                  {elsewhere > 0 && <button type="button" onClick={widenSearch}>
+                    ค้นทุกหมวด <span>· พบ {elsewhere} บันทึก</span>
+                  </button>}
+                </div>}
                 {!entries.length && <div className="dossier-empty">
                   <AnimatedClinicProp kind="chart" className="chart-header-prop" />
                   <h3>ยังไม่มีบันทึก</h3>

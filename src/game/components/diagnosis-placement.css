@@ -200,3 +200,123 @@
 /* The remove button sits above a slot: don't strand a dragged card on its X. */
 body.dragging .matching-board .answer-remove,
 .matching-board .answer-slot[data-drop-preview] + .answer-remove { pointer-events: none; }
+
+/* On short landscape screens, put the guide and evidence beside the two play
+   stacks. A second toolbar above the stacks would cover their first cards. */
+@media (orientation: landscape) and (max-height: 450px) {
+  .storybook-game main[data-mission="DIAGNOSIS"] .mission-panel.mode-bedside-clipboard {
+    top: 144px !important;
+    bottom: max(8px, var(--game-safe-bottom)) !important;
+    height: auto !important;
+    max-height: none !important;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 5px 8px !important;
+    padding: 6px 8px !important;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .surface-bedside-clipboard {
+    display: grid;
+    grid-template-areas: "guide board" "evidence board";
+    grid-template-columns: clamp(132px, 23vw, 190px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 8px;
+    padding: 5px 7px !important;
+    overscroll-behavior: contain;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .surface-bedside-clipboard .surface-hardware {
+    grid-area: guide;
+    align-self: start;
+    padding: 0 !important;
+    border: 0;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .surface-hardware :is(.surface-icon, .surface-instruction) {
+    display: none;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .surface-guide summary {
+    padding: 0 8px;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .evidence-strip {
+    grid-area: evidence;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .evidence-strip summary {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .evidence-strip summary .chart-hud-folder {
+    display: none;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .surface-content {
+    grid-area: board;
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .surface-content .matching-board.has-multi-slots {
+    height: 100%;
+    grid-template-areas: "heading heading" "slots options" !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 4px 8px !important;
+    padding: 0;
+  }
+
+  /* The guide gives the visible instructions; keep changing drag feedback
+     available to screen readers without taking a row from the stacks. */
+  .storybook-game main[data-mission="DIAGNOSIS"] .matching-board.has-multi-slots .drag-help {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .matching-board.has-multi-slots :is(.answer-slots, .answer-options) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: max-content;
+    align-content: start;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 3px 4px 7px;
+    scroll-padding-block: 4px;
+  }
+
+  /* An open drawer gets reliable scroll space instead of crushing the stacks. */
+  .storybook-game main[data-mission="DIAGNOSIS"] .surface-bedside-clipboard:has(.surface-guide[open], .evidence-strip[open]) {
+    grid-template-areas: "guide evidence" "board board";
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(120px, 1fr);
+  }
+
+  .storybook-game main[data-mission="DIAGNOSIS"] .surface-guide[open] p {
+    position: static;
+    box-sizing: border-box;
+    width: auto;
+    max-width: 360px;
+    margin: 0;
+    padding: 6px 8px;
+    box-shadow: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+  .storybook-game:has(main[data-mission="DIAGNOSIS"]) .game-hud {
+    padding-inline-end: 146px !important;
+  }
+  .storybook-game:has(main[data-mission="DIAGNOSIS"]) .game-hud .hud-utilities {
+    top: 12px !important;
+  }
+  .storybook-game main[data-mission="DIAGNOSIS"] .mission-panel.mode-bedside-clipboard {
+    top: 84px !important;
+  }
+}

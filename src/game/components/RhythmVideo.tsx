@@ -6,6 +6,10 @@ export const Playback = createContext<{paused:boolean; clip?:Clip}>({paused:fals
 type ReviewTransport = {
   video: React.RefObject<HTMLVideoElement>;
   held: boolean;
+  still: boolean;
+  onFailure: (node: HTMLVideoElement) => void;
+  onMetadata: (node: HTMLVideoElement) => void;
+  onFrame: (node: HTMLVideoElement) => void;
   updateTime: (node: HTMLVideoElement) => void;
 };
 
@@ -15,20 +19,36 @@ export function RhythmVideo({ compact = false, review }: { compact?: boolean; re
   const ref = review?.video ?? compactVideo;
   const stopped = paused || Boolean(review?.held);
   const [failed, setFailed] = useState<Clip>();
+  const reviewStill = review?.still ?? false;
+  const onReviewFailure = review?.onFailure;
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
     if (stopped) node.pause();
-    else void node.play().catch(e => { if (e.name !== 'AbortError') setFailed(clip); });
-  }, [clip,stopped,ref]);
+    if (stopped || reviewStill || !node.paused) return;
+    let current = true;
+    void node.play().catch(e => {
+      if (!current || e.name === 'AbortError') return;
+      if (onReviewFailure) onReviewFailure(node);
+      else setFailed(clip);
+    });
+    return () => { current = false; };
+  }, [clip,stopped,ref,reviewStill,onReviewFailure]);
   if (!clip) return null;
   const url = '/assets/bedside-media/' + clip;
   const cls = compact ? 'monitor-trace bedside-trace' : 'rhythm-review';
-  return failed === clip
-    ? <img className={cls} src={url + '.jpg'} alt="ภาพนิ่งสำรองของคลื่น EKG" />
-    : <video key={clip} ref={ref} className={cls} muted playsInline loop controls={!compact && !review}
-        onLoadedMetadata={event => review?.updateTime(event.currentTarget)}
-        onTimeUpdate={event => review?.updateTime(event.currentTarget)}
-        aria-label="คลื่น EKG จากสถานการณ์จำลอง" poster={url + '.jpg'} src={url + '.mp4'}
-        onError={() => setFailed(clip)} />;
+  const poster = <img className={cls} src={url + '.jpg'} alt="ภาพนิ่งสำรองของคลื่น EKG" />;
+  if (!review && failed === clip) return poster;
+  return <>
+    {reviewStill && poster}
+    <video key={clip} ref={ref} className={cls} hidden={reviewStill} preload={review ? "auto" : undefined} muted playsInline loop controls={!compact && !review}
+      onLoadedMetadata={event => review?.onMetadata(event.currentTarget)}
+      onLoadedData={event => review?.onFrame(event.currentTarget)}
+      onTimeUpdate={event => review?.updateTime(event.currentTarget)}
+      aria-label="คลื่น EKG จากสถานการณ์จำลอง" poster={url + '.jpg'} src={url + '.mp4'}
+      onError={event => {
+        if (review) review.onFailure(event.currentTarget);
+        else setFailed(clip);
+      }} />
+  </>;
 }

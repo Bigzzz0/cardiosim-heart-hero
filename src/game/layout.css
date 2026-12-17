@@ -67,6 +67,17 @@ main.presentation-worksheet {
 }
 .simulation { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #dfe7dc; }
 .room-stage { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; aspect-ratio: auto; background: #dfe7dc; }
+@media (orientation: landscape) and (max-height: 450px) {
+  /* Focusing the monitor must not scroll the Phaser canvas out from under
+     viewport-positioned controls in the shallow interview room. */
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .room-stage { overflow: clip; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (min-width: 761px) {
+  /* On wider phones the wall monitor's desktop position falls under the tray. */
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .monitor {
+    top: clamp(148px, 40dvh, 185px) !important;
+  }
+}
 .phaser-host { position: absolute; z-index: 1; inset: 0; overflow: hidden; }
 .phaser-host canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; max-width: none; max-height: none; transform: none; touch-action: none; }
 .room-stage.ecg-room .phaser-host canvas { position: absolute !important; inset: 0 !important; transform: none !important; }
@@ -197,9 +208,15 @@ main.presentation-worksheet {
 .interaction-toast { top: 13%; max-width: min(560px, calc(100% - 32px)); min-height: 48px; padding: 10px 16px; font-size: 15px; }
 .debug-panel { z-index: 16; bottom: 132px; width: min(260px, 30vw); font-size: 10px; }
 .pause-overlay {
-  position: absolute;
-  z-index: 46; /* Cover the HUD and resume banner while the game is paused. */
+  position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
@@ -208,6 +225,8 @@ main.presentation-worksheet {
   background: #06151dc9;
   backdrop-filter: blur(7px);
 }
+.pause-overlay:not([open]) { display: none; }
+.pause-overlay::backdrop { background: transparent; }
 .pause-card {
   width: min(390px, 100%);
   max-height: 100%;

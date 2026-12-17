@@ -1,6 +1,6 @@
 import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ASSETS } from '../../constants/assets';
 import './nurse2-stage-motion.css';
 
@@ -31,7 +31,7 @@ export function AnimatedNurse2({
   const [reduce, setReduce] = useState(reducedMotion);
   const hold = paused || reduce;
   const hostRef = useRef<HTMLDivElement>(null);
-  const [look, setLook] = useState({ x: 0, y: 0 });
+  const lookRef = useRef({ x: 0, y: 0 });
   const [blinking, setBlinking] = useState(false);
   const [mouthStep, setMouthStep] = useState(0);
 
@@ -49,51 +49,63 @@ export function AnimatedNurse2({
     };
   }, []);
 
+  // Move the existing SVG parts rather than re-rendering the art every frame.
   useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const writeGaze = (x: number, y: number) => {
+      lookRef.current = { x, y };
+      host.style.setProperty('--nurse-iris-x', `${(x * 4.5).toFixed(2)}px`);
+      host.style.setProperty('--nurse-iris-y', `${(y * 3).toFixed(2)}px`);
+      host.style.setProperty('--nurse-gaze-x', `${(x * 2.4).toFixed(2)}px`);
+      host.style.setProperty('--nurse-gaze-y', `${(y * 1.8).toFixed(2)}px`);
+      host.style.setProperty('--nurse-gaze-angle', `${(x * 2.2).toFixed(2)}deg`);
+    };
+    if (reduce) writeGaze(0, 0);
     if (hold) return;
 
     let rafId = 0;
     let targetX = 0;
     let targetY = 0;
-    let lastX = look.x, lastY = look.y;
-    let currX = lastX;
-    let currY = lastY;
     let previous = 0;
-
-    const handlePointerMove = (event: PointerEvent) => {
-      const el = hostRef.current;
-      if (!el || document.hidden || !el.getClientRects().length) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const faceAnchorX = rect.left + rect.width * 0.5;
-      const faceAnchorY = rect.top + rect.height * 0.28;
-      const dx = Math.max(-1, Math.min(1, (event.clientX - faceAnchorX) / 360));
-      const dy = Math.max(-1, Math.min(1, (event.clientY - faceAnchorY) / 280));
-      targetX = dx;
-      targetY = dy;
-      if (!rafId) rafId = window.requestAnimationFrame(tick);
-    };
-
     const tick = (now: number) => {
       const weight = 1 - Math.exp(-Math.min(40, previous ? now - previous : 16) / 115);
       previous = now;
-      currX += (targetX - currX) * weight;
-      currY += (targetY - currY) * weight;
-      if (Math.abs(currX - lastX) > 0.005 || Math.abs(currY - lastY) > 0.005) {
-        lastX = currX; lastY = currY;
-        setLook({ x: currX, y: currY });
-      }
-      const moving = Math.abs(currX - targetX) + Math.abs(currY - targetY) > .005;
-      rafId = moving ? window.requestAnimationFrame(tick) : 0;
-      if (!moving) previous = 0;
+      const { x, y } = lookRef.current;
+      const step = (from: number, to: number) => Math.abs(from - to) <= .005 ? to : from + (to - from) * weight;
+      const nextX = step(x, targetX), nextY = step(y, targetY);
+      writeGaze(nextX, nextY);
+      rafId = nextX !== targetX || nextY !== targetY ? window.requestAnimationFrame(tick) : 0;
+      if (!rafId) previous = 0;
     };
-
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    const updateTarget = (x: number, y: number) => {
+      targetX = x;
+      targetY = y;
+      if (!rafId) rafId = window.requestAnimationFrame(tick);
+    };
+    const center = () => updateTarget(0, 0);
+    const pointerMove = (event: PointerEvent) => {
+      // Touch is for operating the game; do not leave the nurse looking at an old tap.
+      if (event.pointerType !== 'mouse' || document.hidden || !host.getClientRects().length) return;
+      const rect = host.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0 || rect.bottom < 0 || rect.top > window.innerHeight ||
+          rect.right < 0 || rect.left > window.innerWidth) { center(); return; }
+      const faceAnchorX = rect.left + rect.width * 0.5;
+      const faceAnchorY = rect.top + rect.height * 0.28;
+      const clamp = (n: number) => Math.max(-1, Math.min(1, n));
+      updateTarget(clamp((event.clientX - faceAnchorX) / 360), clamp((event.clientY - faceAnchorY) / 280));
+    };
+    center();
+    window.addEventListener('pointermove', pointerMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', center);
+    window.addEventListener('blur', center);
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointermove', pointerMove);
+      document.documentElement.removeEventListener('pointerleave', center);
+      window.removeEventListener('blur', center);
       window.cancelAnimationFrame(rafId);
     };
-  }, [hold]);
+  }, [hold, reduce]);
 
   useEffect(() => {
     if (hold) return;
@@ -108,7 +120,7 @@ export function AnimatedNurse2({
         closeTimer = window.setTimeout(() => {
           setBlinking(false);
           scheduleBlink();
-        }, 125);
+        }, 180);
       }, waitMs);
     };
     setBlinking(false);
@@ -141,16 +153,16 @@ export function AnimatedNurse2({
   const n2 = ASSETS.nurse2;
   const mouthIndex = speaking && !reduce ? MOUTH_SEQUENCE[mouthStep] : 0;
   const eyesClosed = blinking && !reduce;
-  const irisOffsetX = (look.x * 4.5).toFixed(2);
-  const irisOffsetY = (look.y * 3.0).toFixed(2);
-  const headRotate = (look.x * 2.2 + (mood === 'alert' ? -4 : mood === 'celebrate' ? 4 : mood === 'focused' ? -2 : 0)).toFixed(2);
-  const headShiftX = (look.x * 2.4).toFixed(2);
-  const headShiftY = (look.y * 1.8 + (mood === 'alert' ? 3 : mood === 'celebrate' ? -4 : 0)).toFixed(2);
-  const browLift = mood === 'alert' ? -2.2 : mood === 'celebrate' ? -1.4 : 0;
+  const expression = {
+    '--nurse-mood-tilt': mood === 'alert' ? '-4deg' : mood === 'celebrate' ? '4deg' : mood === 'focused' ? '-2deg' : '0deg',
+    '--nurse-mood-rise': mood === 'alert' ? '3px' : mood === 'celebrate' ? '-4px' : '0px',
+    '--nurse-brow-rise': mood === 'alert' ? '-2.2px' : mood === 'celebrate' ? '-1.4px' : '0px',
+  } as CSSProperties;
 
   return (
     <div
       data-still={paused}
+      style={expression}
       ref={hostRef}
       className={`nurse2-rig nurse2-mood-${mood} nurse2-pose-${pose} ${speaking ? 'is-speaking' : ''} ${className}`.trim()}
       aria-hidden="true"
@@ -196,9 +208,7 @@ export function AnimatedNurse2({
           <image href={n2.topwearBadge} x={263} y={523} width={65} height={58} />
 
           {/* B. Head Assembly (2.5D pointer tracking) */}
-          <g
-            transform={`translate(${(272 + Number(headShiftX)).toFixed(2)}, ${(345 + Number(headShiftY)).toFixed(2)}) rotate(${headRotate})`}
-          >
+          <g transform="translate(272, 345)"><g className="nurse2-head-gaze"><g className="nurse2-head-mood">
             {/* Keep idle weight shifts independent of the keyed speech/gesture cue. */}
             <g className="nurse2-head-idle">
             <g key={pose + mood + (speaking ? "speech" : "idle") + (line ?? "")} className="nurse-cue"><g className="nurse-gesture">
@@ -248,54 +258,32 @@ export function AnimatedNurse2({
 
                 <image href={n2.nose} x={209} y={217} width={41} height={81} />
 
-                <g className={eyesClosed ? 'nurse-gaze closing' : 'nurse-gaze'}>
-                <g transform="translate(278, 236)">
-                  <image href={n2.eyewhiteL} x={-28} y={-15} width={56} height={31} />
-                </g>
-                <g transform="translate(202, 234)">
-                  <image href={n2.eyewhiteR} x={-17} y={-14} width={34} height={29} />
-                </g>
-
-                <g
-                  transform={`translate(${280 + Number(irisOffsetX)}, ${235 + Number(irisOffsetY)})`}
-                  opacity={eyesClosed ? 0 : 1}
-                >
-                  <image href={n2.iridesL} x={-16} y={-14} width={33} height={27} />
-                </g>
-                <g
-                  transform={`translate(${207 + Number(irisOffsetX)}, ${233 + Number(irisOffsetY)})`}
-                  opacity={eyesClosed ? 0 : 1}
-                >
-                  <image href={n2.iridesR} x={-13} y={-12} width={26} height={24} />
-                </g>
-
-                </g>
-                <g transform="translate(196, 234)">
-                  <image
-                    href={eyesClosed ? n2.closedLashR : n2.eyelashR}
-                    x={-24}
-                    y={-24}
-                    width={48}
-                    height={41}
-                  />
-                </g>
-                <g transform="translate(278, 236)">
-                  <image
-                    href={eyesClosed ? n2.closedLashL : n2.eyelashL}
-                    x={-37}
-                    y={-24}
-                    width={77}
-                    height={42}
-                  />
+                {/* Eyes close around their own centers: the head does not pop between frames. */}
+                <g className={eyesClosed ? 'nurse2-eyes is-blinking' : 'nurse2-eyes'}>
+                  <g transform="translate(278, 236)"><g className="nurse2-eye-open">
+                    <image href={n2.eyewhiteL} x={-28} y={-15} width={56} height={31} />
+                    <g className="nurse2-iris"><image href={n2.iridesL} x={-14} y={-15} width={33} height={27} /></g>
+                  </g></g>
+                  <g transform="translate(202, 234)"><g className="nurse2-eye-open">
+                    <image href={n2.eyewhiteR} x={-17} y={-14} width={34} height={29} />
+                    <g className="nurse2-iris"><image href={n2.iridesR} x={-8} y={-13} width={26} height={24} /></g>
+                  </g></g>
+                  <g transform="translate(196, 234)">
+                    <image className="nurse2-lash-open" href={n2.eyelashR} x={-24} y={-24} width={48} height={41} />
+                    <image className="nurse2-lash-closed" href={n2.closedLashR} x={-24} y={-24} width={48} height={41} />
+                  </g>
+                  <g transform="translate(278, 236)">
+                    <image className="nurse2-lash-open" href={n2.eyelashL} x={-37} y={-24} width={77} height={42} />
+                    <image className="nurse2-lash-closed" href={n2.closedLashL} x={-37} y={-24} width={77} height={42} />
+                  </g>
                 </g>
 
-                {/* Eyebrows */}
-                <g transform={`translate(189, ${200 + browLift})`}>
+                <g transform="translate(189, 200)"><g className="nurse2-brow">
                   <image href={n2.eyebrowR} x={-17} y={-7} width={34} height={14} />
-                </g>
-                <g transform={`translate(272, ${196 + browLift})`}>
+                </g></g>
+                <g transform="translate(272, 196)"><g className="nurse2-brow">
                   <image href={n2.eyebrowL} x={-38} y={-7} width={76} height={15} />
-                </g>
+                </g></g>
 
                 {/* Cap sits behind front bangs */}
                 <image href={n2.headwear} x={155} y={35} width={298} height={178} />
@@ -305,7 +293,7 @@ export function AnimatedNurse2({
               </g>
             </g>
             </g></g>
-          </g>
+          </g></g></g>
 
           {/* A. Front Left Arm + Clipboard */}
           <g className="nurse2-arm-l" transform="translate(415, 465)">

@@ -26,7 +26,7 @@ type GameHudProps = {
   volume: number;
   onToggleAudio: (action?: 'retry') => void;
   onVolumeChange: (volume: number) => void;
-  onTogglePause: () => void;
+  onTogglePause: (trigger: HTMLButtonElement) => void;
 };
 
 const CONDITION_BADGE: Record<PatientState['condition'], { label: string; className: string }> = {

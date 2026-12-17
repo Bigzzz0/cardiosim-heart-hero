@@ -3991,6 +3991,12 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 .storybook-game .surface-monitor-response .matching-board.has-order {
   gap: 7px 14px !important;
 }
+/* A read-only order uses the whole paper, rather than leaving a blank
+   column reserved for a medication selector that this case does not have. */
+.storybook-game .surface-monitor-response .decision-order:not(:has(.activity-fields-grid)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 
 @media (min-width: 761px) {
   .storybook-game .surface-monitor-response .surface-hardware {
@@ -4024,7 +4030,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 
   .storybook-game .surface-monitor-response .decision-order>dl>div {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr);
     gap: 6px;
     align-items: center;
     padding: 4px 8px;
@@ -4076,6 +4082,68 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 
   .storybook-game .surface-monitor-response .answer-card-copy small {
     display: none !important;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 450px) {
+  .storybook-game main.presentation-monitor-response .mission-panel.mode-monitor-response {
+    top: 148px !important;
+    bottom: max(8px, var(--game-safe-bottom)) !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  .storybook-game .surface-monitor-response {
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 8px;
+  }
+
+  .storybook-game .surface-monitor-response .surface-hardware {
+    min-height: 44px;
+    padding-block: 0 4px !important;
+  }
+
+  .storybook-game .surface-monitor-response .surface-guide summary {
+    min-height: 44px;
+    align-content: center;
+  }
+
+  .storybook-game .surface-monitor-response .answer-slot,
+  .storybook-game .surface-monitor-response .decision-order .activity-field select {
+    min-height: 44px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+  /* Reserve the second header row only for the small emergency badge. */
+  .storybook-game:has(.presentation-monitor-response) .game-hud {
+    padding-inline-end: 146px !important;
+  }
+
+  .storybook-game:has(.presentation-monitor-response) .game-hud .hud-utilities {
+    top: 12px !important;
+  }
+
+  .storybook-game main.presentation-monitor-response .mission-panel.mode-monitor-response {
+    top: 114px !important;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(145px, .9fr);
+    align-items: start;
+    gap: 8px;
+    padding: 5px 8px;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order>dl>div {
+    grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr);
+    gap: 6px;
+  }
+
+  .storybook-game .surface-monitor-response .decision-order .activity-fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
   }
 }
 

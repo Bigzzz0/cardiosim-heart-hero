@@ -1,7 +1,7 @@
 import { electrodeArt, leadSocketArt } from '../electrodeArt';
 import { toolIllustrationTexture } from '../toolIllustrationTexture';
 import {reducedMotion} from '../../course/preferences';
-import { AmbientMotion, BedsideMotion, blinkAt, replyPose } from '../bedsideMotion';
+import { AmbientMotion, BedsideMotion, blinkAt, PatientReplyMotion } from '../bedsideMotion';
 import Phaser from 'phaser';
 import { examCenterY, stationFrame } from '../roomFraming';
 import { instrumentPose, returnArc } from '../toolVisuals';
@@ -26,10 +26,10 @@ export class PatientRoomScene extends Phaser.Scene {
   private patientHeadGroup?: Phaser.GameObjects.Container;
   private patientHeadBase = { x: 0, y: 0 };
   private patientBlanketLayer?: Phaser.GameObjects.Image;
-  private patientEyeLayers: Array<{img: Phaser.GameObjects.Image; baseScaleY: number}> = [];
+  private patientEyeLayers: Array<{ img: Phaser.GameObjects.Image; baseScaleY: number; x: number; glance: number }> = [];
   private patientEyelashLayers: Array<{ img: Phaser.GameObjects.Image; baseScaleY: number }> = [];
   private patientBrowLayers: Array<{ img: Phaser.GameObjects.Image; baseY: number }> = [];
-  private patientMouthLayer?: { img: Phaser.GameObjects.Image; baseScaleY: number; baseY: number };
+  private patientMouthLayer?: { img: Phaser.GameObjects.Image; baseScaleX: number; baseScaleY: number; baseY: number };
   private patientTintableParts: Phaser.GameObjects.Image[] = [];
   private motion = new BedsideMotion();
   private ambient = new AmbientMotion();
@@ -37,8 +37,7 @@ export class PatientRoomScene extends Phaser.Scene {
   private blinkStart = -1000;
   private motionPaused = false;
   private talkZoom = 0;
-  private replyAt = -5000;
-  private replyDuration = 1600;
+  private replyMotion = new PatientReplyMotion();
   private toolGhost?: Phaser.GameObjects.Image;
   private toolShadow?: Phaser.GameObjects.Image;
   private toolGhostLabel?: Phaser.GameObjects.Text;
@@ -170,13 +169,11 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     this.unsubscribeBus = this.engine.bus.subscribe(event => {
       this.showInteractionFeedback(event.interaction);
-      if (event.type === 'ASSESSMENT_RECORDED' && event.detail === 'history') {
-        this.replyAt = this.motion.time;
-        this.replyDuration = this.engine.config.id.includes('case-02') ? 2100 : 4050;
+      if (!this.reduceMotion && event.type === 'ASSESSMENT_RECORDED' && event.detail === 'history') {
+        this.replyMotion.start(this.motion.time, this.engine.config.id.includes('case-02') ? 2100 : 4050);
       }
-      if (event.type === 'QUESTION_ASKED' || (event.type === 'WRONG_ACTION' && event.detail.startsWith('ask-'))) {
-        this.replyAt = this.motion.time;
-        this.replyDuration = 1600;
+      if (!this.reduceMotion && (event.type === 'QUESTION_ASKED' || (event.type === 'WRONG_ACTION' && event.detail.startsWith('ask-')))) {
+        this.replyMotion.start(this.motion.time, 1600);
       }
       if (event.type === 'TOOL_DRAG_STARTED') {
         this.lastDragPoint = undefined;
@@ -189,7 +186,10 @@ export class PatientRoomScene extends Phaser.Scene {
       if (event.interaction && event.interaction.phase !== 'started' && event.interaction.toolId && event.interaction.point) {
         this.returnTool(event.interaction.toolId, event.interaction.point);
       }
-      if (event.type === 'MISSION_CHANGED') this.syncMissionView();
+      if (event.type === 'MISSION_CHANGED') {
+        if (this.engine.mission.current.id !== 'PATIENT_INFORMATION') this.replyMotion.clear();
+        this.syncMissionView();
+      }
       if (['ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED','ECG_DROP_CANCELLED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
     });
     const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -382,13 +382,17 @@ export class PatientRoomScene extends Phaser.Scene {
     const whiteL = makeHeadPart('pb-eyewhite-l', 42, -29, 21, 14);
     const irisR = makeHeadPart('pb-irides-r', -2, -21, 26, 13);
     const irisL = makeHeadPart('pb-irides-l', 41, -29, 22, 16);
-    this.patientEyeLayers.push(...[whiteR,whiteL,irisR,irisL].map(img => ({img,baseScaleY:img.scaleY})));
+    this.patientEyeLayers.push(...[whiteR, whiteL, irisR, irisL].map((img, index) => ({
+      img, baseScaleY: img.scaleY, x: img.x,
+      // A tiny shift inside each iris's own width, leaving the eye whites fixed.
+      glance: index >= 2 ? img.displayWidth * .075 : 0,
+    })));
     const lashR = makeHeadPart('pb-eyelash-r', -14, -31, 41, 24);
     const lashL = makeHeadPart('pb-eyelash-l', 44, -33, 22, 12);
     this.patientEyelashLayers.push({ img: lashR, baseScaleY: lashR.scaleY }, { img: lashL, baseScaleY: lashL.scaleY });
     makeHeadPart('pb-nose', 36, -33, 19, 42, true);
     const mouthImg = makeHeadPart('pb-mouth', 12, 11, 47, 19);
-    this.patientMouthLayer = { img: mouthImg, baseScaleY: mouthImg.scaleY, baseY: mouthImg.y };
+    this.patientMouthLayer = { img: mouthImg, baseScaleX: mouthImg.scaleX, baseScaleY: mouthImg.scaleY, baseY: mouthImg.y };
     if (isMalePatient) {
       makeHeadPart('pb-male-facial', MALE_FACIAL_BOX.dx, MALE_FACIAL_BOX.dy, MALE_FACIAL_BOX.width, MALE_FACIAL_BOX.height);
       makeHeadPart('pb-male-hair', MALE_HAIR_BOX.dx, MALE_HAIR_BOX.dy, MALE_HAIR_BOX.width, MALE_HAIR_BOX.height);
@@ -614,6 +618,33 @@ export class PatientRoomScene extends Phaser.Scene {
       const projectedBottom = (lowestTarget - centerY) * appliedZoom + height / 2;
       const safeBottom = height - trayReserve - 14;
       if (Number.isFinite(lowestTarget) && projectedBottom > safeBottom) centerY += (projectedBottom - safeBottom) / appliedZoom;
+
+      if (this.engine.mission.current.id === 'PATIENT_INFORMATION' && width > height && height <= 450 && !this.talkZoom) {
+        const head = targets.find(target => target.id === 'head');
+        const canvas = this.game.canvas.getBoundingClientRect();
+        const dock = root.querySelector('.toolbar')?.getBoundingClientRect();
+        if (head && canvas.width && canvas.height && dock?.height) {
+          const headX = canvas.left + ((head.x - centerX) * appliedZoom + width / 2) * canvas.width / width;
+          const radius = Math.max(22, head.radius * appliedZoom);
+          const headerBottom = Math.max(canvas.top, ...Array.from(root.querySelectorAll(
+            '.game-hud .header-center, .game-hud .hud-utilities, .game-hud .hud-clock, .monitor:not(.is-extended)',
+          ), node => {
+            const bounds = node.getBoundingClientRect();
+            const reach = radius * canvas.width / width;
+            return bounds.height && headX + reach > bounds.left && headX - reach < bounds.right
+              ? bounds.bottom : canvas.top;
+          }));
+          const top = (headerBottom - canvas.top) * height / canvas.height;
+          const bottom = (dock.top - canvas.top) * height / canvas.height;
+          const paddedRadius = Math.min(radius + 3, (bottom - top) / 2);
+          if (paddedRadius >= 22) {
+            // Position the whole patient, never a separate hit proxy over the HUD/monitor.
+            const projected = (head.y - centerY) * appliedZoom + height / 2;
+            const visible = Phaser.Math.Clamp(projected, top + paddedRadius, bottom - paddedRadius);
+            centerY += (projected - visible) / appliedZoom;
+          }
+        }
+      }
     }
     if (portrait && (kind === 'decision' || kind === 'placement') && frame.contextFocus) {
       const focus = frame.contextFocus;
@@ -840,7 +871,8 @@ export class PatientRoomScene extends Phaser.Scene {
     if (reduced === this.reduceMotion) return;
     this.reduceMotion = reduced;
     // Don't replay a half-finished reaction when motion is enabled again.
-    this.replyAt = this.patientResponseAt = this.blinkStart = Number.NEGATIVE_INFINITY;
+    this.replyMotion.clear();
+    this.patientResponseAt = this.blinkStart = Number.NEGATIVE_INFINITY;
     if (reduced) {
       this.talkZoom = 0;
       this.cameras.main.shakeEffect.reset();
@@ -1026,10 +1058,8 @@ export class PatientRoomScene extends Phaser.Scene {
 
     const skinTint = patient.condition === 'critical' ? 0xf2d4ce : patient.condition === 'unstable' ? 0xf7fafe : 0xffffff;
     const conditionTint = patient.condition === 'critical' ? 0xe4b5a8 : patient.condition === 'unstable' ? 0xdfe8f2 : 0xffffff;
-    const replyAge = time - this.replyAt;
-    const speaking = !this.reduceMotion && current.id === 'PATIENT_INFORMATION'
-      && replyAge >= 0 && replyAge < this.replyDuration;
-    const { nod, mouth } = replyPose(speaking ? replyAge : 0, this.replyDuration);
+    const { nod, mouth } = this.replyMotion.sample(time);
+    const attention = this.reduceMotion ? 0 : this.motion.zoom;
     const breathing = this.reduceMotion ? 0 : this.motion.breath;
     const neck = this.reduceMotion ? 0 : this.motion.neckLift;
     const responseAge = (time - this.patientResponseAt) / 480;
@@ -1052,7 +1082,7 @@ export class PatientRoomScene extends Phaser.Scene {
         const tremor = patient.animation === 'critical' && !this.reduceMotion ? Math.sin(time / 160) * .35 : 0;
         this.patientHeadGroup.setPosition(
           this.patientHeadBase.x + tremor,
-          this.patientHeadBase.y - neck * .58 + responsePulse * 1.4,
+          this.patientHeadBase.y - neck * .58 + responsePulse * 1.4 + nod * 2.5,
         );
         this.patientHeadGroup.setRotation(neck * .005 + responsePulse * .018 + nod * .029);
       }
@@ -1065,8 +1095,8 @@ export class PatientRoomScene extends Phaser.Scene {
       if (this.patientMouthLayer) {
         this.patientMouthLayer.img.setFlipY(inCrisisExpression);
         this.patientMouthLayer.img.setScale(
-          this.patientMouthLayer.img.scaleX,
-          this.patientMouthLayer.baseScaleY * (speaking ? 1 + mouth : inCrisisExpression ? .68 : 1 + Math.max(0, breathing) * .035),
+          this.patientMouthLayer.baseScaleX * (1 - Math.max(0, mouth) * .085),
+          this.patientMouthLayer.baseScaleY * (inCrisisExpression ? .68 : 1 + mouth + Math.max(0, breathing) * .035),
         );
         this.patientMouthLayer.img.setY(this.patientMouthLayer.baseY + (inCrisisExpression ? 1.8 : mouth * 1.2));
       }
@@ -1076,7 +1106,8 @@ export class PatientRoomScene extends Phaser.Scene {
       }
       const blink = this.reduceMotion ? 0 : blinkAt(time - this.blinkStart);
       for (const eye of this.patientEyeLayers) {
-        eye.img.setScale(eye.img.scaleX, eye.baseScaleY * (1 - blink)).setAlpha(1 - blink ** 3);
+        eye.img.setX(eye.x + eye.glance * attention * (1 - blink))
+          .setScale(eye.img.scaleX, eye.baseScaleY * (1 - blink)).setAlpha(1 - blink ** 3);
       }
       for (const lash of this.patientEyelashLayers) lash.img.setScale(lash.img.scaleX, lash.baseScaleY * (1 - blink * .78));
     } else {

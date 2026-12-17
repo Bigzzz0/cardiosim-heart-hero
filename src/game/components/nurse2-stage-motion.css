@@ -90,15 +90,53 @@
   36% { transform: translateY(1.5px) rotate(-.55deg); }
   66% { transform: translateY(.4px) rotate(.15deg); }
 }
-.storybook-game .nurse2-stage-host .nurse2-rig[data-still="true"] * {
-  animation-play-state: paused !important;
+/* Shared across the room, interview coach, and quiz guide. Keep gaze, mood,
+   blink and the stage's existing gesture on independent joints. */
+.nurse2-rig .nurse2-iris {
+  transform: translate(var(--nurse-iris-x, 0px), var(--nurse-iris-y, 0px));
 }
-.course-reduced .storybook-game .nurse2-stage-host .nurse2-rig * {
+.nurse2-rig .nurse2-head-gaze {
+  transform: translate(var(--nurse-gaze-x, 0px), var(--nurse-gaze-y, 0px)) rotate(var(--nurse-gaze-angle, 0deg));
+}
+.nurse2-rig .nurse2-head-mood {
+  transform: translateY(var(--nurse-mood-rise)) rotate(var(--nurse-mood-tilt));
+  transition: transform 310ms cubic-bezier(.22,.72,.3,1);
+}
+.nurse2-rig .nurse2-brow {
+  transform: translateY(var(--nurse-brow-rise));
+  transition: transform 230ms ease-out;
+}
+.guide-person .nurse2-breathe {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: nurse-room-breath 5.9s ease-in-out -1.15s infinite;
+}
+.nurse2-rig .nurse2-lash-closed { opacity: 0; }
+.nurse2-rig .is-blinking .nurse2-eye-open { animation: nurse2-eye-close 180ms both; }
+.nurse2-rig .is-blinking .nurse2-lash-open { animation: nurse2-lash-hide 180ms both; }
+@keyframes nurse2-eye-close {
+  0%, 100% { transform: scaleY(1); opacity: 1; }
+  38%, 51% { transform: scaleY(.08); opacity: 0; }
+}
+@keyframes nurse2-lash-hide {
+  0%, 100% { opacity: 1; }
+  32%, 57% { opacity: 0; }
+}
+.nurse2-rig .is-blinking .nurse2-lash-closed { animation: nurse2-lash-show 180ms both; }
+@keyframes nurse2-lash-show {
+  0%, 100% { opacity: 0; }
+  32%, 57% { opacity: 1; }
+}
+.nurse2-rig[data-still="true"] * {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+.course-reduced .nurse2-rig * {
   animation: none !important;
   transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .storybook-game .nurse2-stage-host .nurse2-rig * {
+  .nurse2-rig * {
     animation: none !important;
     transition: none !important;
   }

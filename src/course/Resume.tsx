@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { FolderOpen, ArrowRight, X } from 'lucide-react';
 import { path, rounds, start, type CourseSession } from './session';
 import { readResults, checkpointKey, type Results } from '../types/courseProgress';
@@ -35,6 +35,8 @@ function legacyRounds(owner: string): Results | undefined {
 export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const search = useRef<HTMLButtonElement>(null);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const lookup = useRef(0);
   const [id, setId] = useState('');
@@ -49,6 +51,16 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
     active: all.filter((round) => round.step !== 'results'),
     results: all.filter((round) => round.step === 'results'),
   };
+
+  // On a short screen, the search form can fill the whole dialog. Bring
+  // successful matches into view without stealing focus if the user moved on.
+  useLayoutEffect(() => {
+    const heading = resultsHeading.current;
+    if (!heading || !dialog.current?.open) return;
+    if (document.activeElement !== input.current && document.activeElement !== search.current) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start' });
+  }, [found, legacy]);
 
   function reset(value: string) {
     ++lookup.current;
@@ -95,8 +107,11 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
         className="resume-cover"
         aria-haspopup="dialog"
         onClick={() => {
-          dialog.current?.showModal();
-          input.current?.focus();
+          const picker = dialog.current;
+          if (!picker || picker.open) return;
+          picker.showModal();
+          picker.scrollTop = 0;
+          input.current?.focus({ preventScroll: true });
         }}
       >
         <FolderOpen size={20} aria-hidden /> เล่นต่อ · ประวัติ
@@ -128,15 +143,19 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
             value={id}
             onChange={(e) => reset(e.target.value)}
           />
-          <button className="resume-find" disabled={!id.trim()} aria-disabled={busy || undefined}>
+          <button ref={search} className="resume-find" disabled={!id.trim()} aria-disabled={busy || undefined}>
             {busy ? 'กำลังค้นหา…' : 'ค้นหารอบเรียน'}
           </button>
         </form>
         <div role="status" className="round-status">
-          {error || (busy ? 'กำลังเปิดแฟ้ม…' : found?.length
-            ? 'พบ ' + found.length + ' รอบ · ล่าสุดอยู่บนสุด'
-            : found && !legacy ? 'ไม่พบรอบเรียน ลองตรวจรหัสหรือเปิดในเบราว์เซอร์เดิม' : null)}
+          {error || (busy ? 'กำลังเปิดแฟ้ม…'
+            : found && !found.length && !legacy ? 'ไม่พบรอบเรียน ลองตรวจรหัสหรือเปิดในเบราว์เซอร์เดิม' : null)}
         </div>
+        {(!!found?.length || legacy) && (
+          <h3 className="round-results-heading" ref={resultsHeading} tabIndex={-1}>
+            {found?.length ? 'พบ ' + found.length + ' รอบ · ล่าสุดอยู่บนสุด' : 'พบรอบเดิมสำหรับทบทวน'}
+          </h3>
+        )}
         {groups.active.length > 0 && groups.results.length > 0 && (
           <div className="round-views" role="group" aria-label="กรองรอบเรียน">
             {(Object.keys(views) as View[]).map((key) => (

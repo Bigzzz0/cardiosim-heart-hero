@@ -13,6 +13,20 @@ function isStoredResult(key: CaseKey, entry?: GameResult): entry is GameResult {
       .every(value => Number.isFinite(value) && value >= 0);
 }
 
+function preferredResult(key: CaseKey, current?: GameResult, candidate?: GameResult): GameResult | undefined {
+  if (!isStoredResult(key, candidate)) return isStoredResult(key, current) ? current : undefined;
+  if (!isStoredResult(key, current)) return candidate;
+  if (current.scoreStatus !== candidate.scoreStatus) return current.scoreStatus === 'demo' ? current : candidate;
+  return Date.parse(current.completedAt) <= Date.parse(candidate.completedAt) ? candidate : current;
+}
+
+export function keepPreferredCase(results: Results, result: GameResult): Results {
+  const key = cases.find(key => key === result.caseId);
+  if (!key) return results;
+  const preferred = preferredResult(key, results[key], result);
+  return preferred ? { ...results, [key]: preferred } : results;
+}
+
 export function completedCaseKeys(results: Results) {
   return cases.filter(key => {
     const entry = results[key];
@@ -32,15 +46,8 @@ export function readResults(id: string, current?: GameTelemetry): Results {
   if (!id) return {};
   const results: Results = {};
   const collect = (key: CaseKey, entry?: GameResult) => {
-    if (!isStoredResult(key, entry)) return;
-    // A stored unscored replay is useful history, but never replaces an
-    // already-earned graded result or changes course-credit eligibility.
-    if (results[key]?.scoreStatus === 'demo' && entry.scoreStatus !== 'demo') return;
-    if (entry.scoreStatus === 'demo' && results[key]?.scoreStatus === 'unscored') {
-      results[key] = entry;
-      return;
-    }
-    if (!results[key] || Date.parse(results[key]!.completedAt) <= Date.parse(entry.completedAt)) results[key] = entry;
+    const preferred = preferredResult(key, results[key], entry);
+    if (preferred) results[key] = preferred;
   };
   try {
     const saved = JSON.parse(localStorage.getItem(resultKey(id)) ?? '{}');

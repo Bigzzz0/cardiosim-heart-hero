@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { average, checkpointKey, completedCaseKeys, hasCompletedCase, readResults, saveResults } from '../../types/courseProgress';
+import { applyCaseResult, start } from '../../course/session';
 import type { GameResult, GameTelemetry } from '../../types/game';
 
 test('both routes, latest completed replay, old session, and player isolation', () => {
@@ -64,4 +65,24 @@ test('valid unscored practice survives reload without granting or replacing grad
 
   saveResults('learner', { 'case-01': practice, 'case-02': { ...practice, demoScore: 0 } });
   assert.deepEqual(readResults('learner'), {}, 'reject mismatched keys and inconsistent score status');
+});
+
+test('applying a game return preserves accepted credit, newest result, and unrelated course data', () => {
+  const round = start({ studentId: 'course-owner', name: 'Test' });
+  const completed: GameResult = {
+    caseId: 'case-01', completedAt: '2026-12-02T10:00:00Z', clinicalStatus: 'simulation',
+    durationMs: 1000, attempts: 1, mistakes: 0, hints: 0, findings: [],
+    demoScore: 78, scoreStatus: 'demo',
+  };
+  round.telemetry = { ...round.telemetry, preTestAnswers: { 1: 'ข' }, caseResults: { 'case-01': completed } };
+  const older = { ...completed, demoScore: 95, completedAt: '2026-12-01T10:00:00Z' };
+  const practice = { ...completed, scoreStatus: 'unscored' as const, demoScore: null, completedAt: '2026-12-03T10:00:00Z' };
+  for (const candidate of [older, practice]) {
+    const saved = applyCaseResult(round, candidate, 2);
+    assert.deepEqual(saved.telemetry.caseResults, { 'case-01': completed });
+    assert.deepEqual(saved.telemetry.preTestAnswers, { 1: 'ข' });
+    assert.equal(hasCompletedCase(saved.telemetry.caseResults ?? {}), true);
+  }
+  const newest = { ...completed, demoScore: 94, completedAt: '2026-12-04T10:00:00Z' };
+  assert.deepEqual(applyCaseResult(round, newest, 2).telemetry.caseResults, { 'case-01': newest });
 });

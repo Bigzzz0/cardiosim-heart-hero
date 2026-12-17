@@ -46,6 +46,18 @@
   background: #e0effb;
 }
 .dossier .dossier-no-match { padding: 12px 0; text-align: center; color: #315977; }
+.dossier .dossier-no-match p { margin: 0; }
+.storybook-game .dossier .dossier-no-match button {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  color: #173e60;
+  background: #e0effb;
+  border: 1px solid #89acc8;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.dossier .dossier-no-match button span { font-weight: 500; }
 @media (max-width: 400px) {
   .dossier .dossier-search { margin: 6px 6px 0; gap: 5px; padding-left: 8px; }
 }

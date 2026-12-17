@@ -9,7 +9,7 @@ type Props = {
   paused: boolean;
   volume: number;
   onToggleAudio: (action?: 'retry') => void;
-  onTogglePause: () => void;
+  onTogglePause: (trigger: HTMLButtonElement) => void;
   onVolumeChange: (volume: number) => void;
 };
 
@@ -138,7 +138,8 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
       </button>
       <p id={panelId + '-effects'} className="hud-audio-tip">แยกจากเสียงผู้ป่วยและมอนิเตอร์</p>
     </div>
-    <button type="button" onClick={() => { setExpanded(false); onTogglePause(); }} aria-label={pauseLabel} title={pauseLabel}>
+    <button type="button" onClick={event => { setExpanded(false); onTogglePause(event.currentTarget); }}
+      aria-label={pauseLabel} aria-haspopup="dialog" title={pauseLabel}>
       {paused ? <Play size={16}/> : <Pause size={16}/>}
     </button>
   </div>;

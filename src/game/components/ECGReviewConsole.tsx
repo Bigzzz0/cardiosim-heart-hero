@@ -1,8 +1,9 @@
-import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react';
 import { Playback, RhythmVideo } from './RhythmVideo';
 import type { ActivityConfig } from '../types';
 import { ActivityFields } from './ActivityFields';
+import { reducedMotion } from '../../course/preferences';
 import './ecg-review-monitor.css';
 
 interface ECGReviewConsoleProps {
@@ -24,9 +25,15 @@ function ReviewMonitor() {
   const display = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const playButton = useRef<HTMLButtonElement>(null);
+  const transport = useRef<HTMLDivElement>(null);
+  const focusAfterChange = useRef<'retry' | 'play'>();
+  const retrying = useRef<{ node: HTMLVideoElement; held: boolean; position: number } | null>(null);
   const zoomButton = useRef<HTMLButtonElement>(null);
   const panTip = useId();
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState(reducedMotion);
+  const [media, setMedia] = useState<'ready' | 'still' | 'retrying'>('ready');
   const [expanded, setExpanded] = useState(false);
   const [canPan, setCanPan] = useState(false);
   const [time, setTime] = useState(0);
@@ -42,9 +49,66 @@ function ReviewMonitor() {
     return () => observer.disconnect();
   }, [expanded]);
 
+  useLayoutEffect(() => {
+    if (media === 'ready' && focusAfterChange.current === 'play') {
+      focusAfterChange.current = undefined;
+      playButton.current?.focus({ preventScroll: true });
+    } else if (media === 'still' && focusAfterChange.current === 'retry') {
+      focusAfterChange.current = undefined;
+      retryButton.current?.focus({ preventScroll: true });
+    }
+  }, [media]);
+
+  const failed = useCallback((node: HTMLVideoElement) => {
+    if (video.current !== node) return;
+    const active = document.activeElement;
+    if (transport.current?.contains(active) && active !== zoomButton.current && active !== retryButton.current)
+      focusAfterChange.current = 'retry';
+    retrying.current = null;
+    node.pause();
+    setMedia('still');
+  }, []);
+
   function updateTime(node: HTMLVideoElement) {
     setTime(node.currentTime);
     if (Number.isFinite(node.duration)) setDuration(node.duration);
+  }
+
+  function recovered(attempt: NonNullable<typeof retrying.current>) {
+    if (retrying.current !== attempt || video.current !== attempt.node) return;
+    retrying.current = null;
+    if (document.activeElement === retryButton.current) focusAfterChange.current = 'play';
+    updateTime(attempt.node);
+    setMedia('ready');
+  }
+
+  function onMetadata(node: HTMLVideoElement) {
+    const attempt = retrying.current;
+    if (attempt?.node === node && attempt.position > 0 && Number.isFinite(node.duration))
+      node.currentTime = Math.min(attempt.position, Math.max(0, node.duration - 0.05));
+    if (media === 'ready') updateTime(node);
+  }
+
+  function onFrame(node: HTMLVideoElement) {
+    const attempt = retrying.current;
+    // A learner inspecting a paused frame (including reduced-motion mode)
+    // can reload the clip without starting the animation.
+    if (attempt?.node === node && attempt.held) recovered(attempt);
+  }
+
+  function retry() {
+    const node = video.current;
+    if (!node || paused || media !== 'still' || retrying.current) return;
+    const attempt = { node, held, position: time };
+    retrying.current = attempt;
+    setMedia('retrying');
+    node.load();
+    if (!held) {
+      // Browser gesture checks happen at play(), not in a later React effect.
+      void node.play().then(() => recovered(attempt), () => {
+        if (retrying.current === attempt) failed(node);
+      });
+    }
   }
 
   function replay() {
@@ -94,23 +158,33 @@ function ReviewMonitor() {
         else return;
         event.preventDefault();
       }}>
-      <RhythmVideo review={{ video, held, updateTime }}/>
+      <RhythmVideo review={{ video, held, still: media !== 'ready', onFailure: failed, onMetadata, onFrame,
+        updateTime: node => { if (media === 'ready') updateTime(node); } }}/>
     </div>
-    <div className="ecg-monitor-deck">
-      <button type="button" disabled={paused} onClick={() => setHeld(!held)} aria-label={playLabel} title={playLabel}>
-        {held ? <Play size={17} fill="currentColor"/> : <Pause size={17} fill="currentColor"/>}
-        <span>{held ? 'เล่น' : 'หยุด'}</span>
-      </button>
-      <button type="button" disabled={paused} onClick={replay} aria-label="เล่นซ้ำตั้งแต่ต้น" title="เล่นซ้ำตั้งแต่ต้น">
-        <RotateCcw size={17}/><span>เล่นซ้ำ</span>
-      </button>
-      <input type="range" aria-label="ตำแหน่งในคลื่น ECG" min={0} max={duration || 1}
-        step={0.05} value={time} disabled={paused || !duration}
-        aria-valuetext={timestamp(time) + ' / ' + timestamp(duration)}
-        title="เลื่อนเพื่อหยุดดูคลื่น ณ จุดที่เลือก"
-        onChange={event => seek(event.target.valueAsNumber)}/>
-      <span aria-hidden="true" className="ecg-monitor-clock">{timestamp(time)} / {timestamp(duration)}</span>
-      <span className="ecg-monitor-still">ภาพนิ่งจากคลื่น ECG</span>
+    <div ref={transport} className="ecg-monitor-deck">
+      {media === 'ready' ? <>
+        <button ref={playButton} type="button" disabled={paused} onClick={() => setHeld(!held)} aria-label={playLabel} title={playLabel}>
+          {held ? <Play size={17} fill="currentColor"/> : <Pause size={17} fill="currentColor"/>}
+          <span>{held ? 'เล่น' : 'หยุด'}</span>
+        </button>
+        <button type="button" disabled={paused} onClick={replay} aria-label="เล่นซ้ำตั้งแต่ต้น" title="เล่นซ้ำตั้งแต่ต้น">
+          <RotateCcw size={17}/><span>เล่นซ้ำ</span>
+        </button>
+        <input type="range" aria-label="ตำแหน่งในคลื่น ECG" min={0} max={duration || 1}
+          step={0.05} value={time} disabled={paused || !duration}
+          aria-valuetext={timestamp(time) + ' / ' + timestamp(duration)}
+          title="เลื่อนเพื่อหยุดดูคลื่น ณ จุดที่เลือก"
+          onChange={event => seek(event.target.valueAsNumber)}/>
+        <span aria-hidden="true" className="ecg-monitor-clock">{timestamp(time)} / {timestamp(duration)}</span>
+      </> : <>
+        <span className="ecg-monitor-still" role="status">
+          {media === 'retrying' ? 'กำลังโหลดคลื่น ECG…' : 'เล่นคลื่น ECG ไม่ได้ · ใช้ภาพนิ่งแทน'}
+        </span>
+        <button className="ecg-retry" type="button" ref={retryButton} onClick={retry}
+          aria-disabled={paused || media === 'retrying'} aria-label="ลองเล่นคลื่น ECG อีกครั้ง">
+          <RotateCcw size={17}/><span>ลองใหม่</span>
+        </button>
+      </>}
       <button type="button" className="ecg-zoom" ref={zoomButton} onClick={() => expand(!expanded)}
         aria-label={zoomLabel} title={zoomLabel} aria-expanded={expanded}>
         {expanded ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}<span>{expanded ? 'ย่อ' : 'ขยาย'}</span>

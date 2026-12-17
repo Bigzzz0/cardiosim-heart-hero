@@ -48,11 +48,19 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
 
   useEffect(() => {
     if (!keyboardOpen) return;
-    const desktop = window.matchMedia('(min-width: 761px)');
-    const resize = () => { if (!desktop.matches) dismiss(); };
-    desktop.addEventListener('change', resize);
-    return () => desktop.removeEventListener('change', resize);
-  }, [keyboardOpen]);
+    // The inline board is also the control surface on narrow landscape tablets.
+    const inline = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 450px) and (max-width: 1119px)');
+    const resize = () => {
+      if (!inline.matches) return;
+      dismiss();
+      requestAnimationFrame(() => {
+        const board = launch.current?.parentElement?.querySelector<HTMLElement>('.ecg-mobile-procedure:not(.ecg-keyboard-procedure)');
+        if (board?.isConnected) focusNextLead(board, props.selected ?? undefined);
+      });
+    };
+    inline.addEventListener('change', resize);
+    return () => inline.removeEventListener('change', resize);
+  }, [keyboardOpen, props.selected]);
 
   return <>
     <button type="button" ref={launch} className="ecg-keyboard-launch" aria-haspopup="dialog"
@@ -115,10 +123,15 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
   };
   const tray = <div className="ecg-mobile-tray" role="group" aria-label="ถาด ECG leads"
     onKeyDown={event=>focusPlayGrid(event,'.ecg-mobile-lead')}>{targets.map(target=><button key={target.id} type="button" data-ecg-tray-lead={target.id} className={`ecg-mobile-lead ${selected===target.id?'selected':''} ${placed.has(target.id)?'placed':''}`} onPointerDown={event=>onDragStart(target.id,event)} onClick={event => selectLead(target.id, event)} disabled={validated.has(target.id)} aria-pressed={selected===target.id} aria-label={`เลือกสาย ${target.id}${validated.has(target.id) ? ' · ตรวจแล้ว' : placed.has(target.id) ? ' · วางแล้ว' : ''}`}>{target.art&&<img src={electrodeArt(target.art.color)} alt="" draggable="false"/>}<span>{validated.has(target.id)&&<Check size={12}/>} {target.id}</span><small>{validated.has(target.id)?'ผ่านแล้ว':placed.has(target.id)?'วางแล้ว':'หยิบ'}</small></button>)}</div>;
+  // The reviewed case text is unchanged; explain what the UI hint actually highlights.
+  const feedbackText = feedback.text.replace(
+    'ใช้ปุ่ม Hint เพื่อแสดงชื่อและตำแหน่งของแต่ละ lead',
+    'เส้นหรือวงชี้จุดวาง ไม่บอกว่าสายไหนต้องอยู่จุดใด',
+  );
   const status = <div className="lead-status">
     {selected && <button className="ecg-clear-selection" type="button" onClick={event => { onCancelSelection(); returnFocus(event, selected); }}>ยกเลิกการเลือก {selected}</button>}
     {selected&&placed.has(selected)&&!validated.has(selected)&&<button className="ecg-return-lead" type="button" onClick={event => { onRemove(selected); returnFocus(event, selected); }}>คืน {selected} เข้าถาด</button>}
-    <div className={`ecg-mobile-feedback ${feedback.kind}`} role="status" aria-live="polite">{feedback.text}</div></div>;
+    <div className={`ecg-mobile-feedback ${feedback.kind}`} role="status" aria-live="polite">{feedbackText}</div></div>;
   return <div ref={boardRef} className={`ecg-mobile-procedure ${hintsVisible ? 'show-hints' : ''}${keyboard ? ' ecg-keyboard-procedure' : ''}`} aria-label="ฝึกติดสาย ECG"
     onKeyDown={event => {
       if (event.key !== 'Escape' || !selected) return;

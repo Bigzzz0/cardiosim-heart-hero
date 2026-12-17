@@ -165,6 +165,49 @@ export const audioChecks = [{
 }];
 
 audioChecks.push({
+  name: 'Bedside audio: saved rooms resume with the same audio preference as new rooms',
+  options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  async run(page) {
+    await page.addInitScript(() => {
+      window.bedsideLoops = [];
+      window.Audio = class extends window.Audio {
+        constructor(src) { super(src); window.bedsideLoops.push(this); }
+      };
+    });
+    const game = '/game.html?case=case-02';
+    const playing = () => page.waitForFunction(() =>
+      window.bedsideLoops.some(loop => loop.loop && !loop.paused && loop.currentTime > 0 && loop.duration > 0),
+    null, { timeout: 5_000 });
+    const bedside = page.locator('main[data-mission="PATIENT_INFORMATION"]');
+    const start = page.locator('#root:not([inert]) .mission-panel .full-primary');
+    const resume = page.locator('#root:not([inert]) .saved-round-resume');
+    const mute = page.getByRole('button', { name: 'ปิดเสียง', exact: true });
+    const enable = page.getByRole('button', { name: 'เปิดเสียง', exact: true });
+    await page.goto(game);
+    await start.tap();
+    await bedside.waitFor();
+    await playing();
+
+    await page.reload();
+    await resume.waitFor();
+    assert.equal(await page.evaluate(() => window.bedsideLoops.length), 0, 'No autoplay before the resume gesture');
+    await resume.tap();
+    await bedside.waitFor();
+    await playing();
+    await mute.tap();
+    await enable.waitFor(); // Explicit mute, not the browser autoplay gate.
+
+    await page.reload();
+    await resume.tap();
+    await bedside.waitFor();
+    await enable.waitFor();
+    assert.equal(await page.evaluate(() => window.bedsideLoops.length), 0, 'A saved mute stays quiet on resume');
+    await enable.tap();
+    await playing(); // Still possible to turn the sound back on manually.
+  },
+});
+
+audioChecks.push({
   name: 'Bedside audio: resume unheard listening pulses without replaying completed ones',
   options: { reducedMotion: 'reduce' },
   async run(page) {
@@ -226,5 +269,77 @@ audioChecks.push({
     const resumed = await page.evaluate(() => window.patientPulses.slice(12));
     assert.deepEqual(resumed.map(pulse => pulse.hz), unheard.map(pulse => pulse.hz));
     assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
+  },
+});
+
+audioChecks.push({
+  name: 'Bedside audio: muting in another tab keeps a resumed room quiet',
+  options: { viewport: { width: 390, height: 844 }, hasTouch: true },
+  async run(page) {
+    const context = page.context();
+    const second = await context.newPage();
+    await context.addInitScript(() => {
+      window.testLoops = [];
+      window.sharedAudioMute = [];
+      window.Audio = class extends window.Audio {
+        constructor(src) { super(src); window.testLoops.push(this); }
+      };
+      addEventListener('storage', event => {
+        if (event.key === 'cardiosim.preferences.v1' && event.newValue) {
+          window.sharedAudioMute.push(JSON.parse(event.newValue).muted);
+          // The first return must be safe even if a frozen page didn't handle
+          // its storage event before the browser made it visible again.
+          if (window.deferSharedMute) event.stopImmediatePropagation();
+        }
+      }, true);
+      // Headless tabs on Chromium don't reliably occlude each other.
+      // Signal background/foreground state, but use real cross-tab storage.
+      window.testSetHidden = hidden => {
+        Object.defineProperties(document, {
+          hidden: { configurable: true, value: hidden },
+          visibilityState: { configurable: true, value: hidden ? 'hidden' : 'visible' },
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+      window.testSetHidden(false);
+    });
+    const speaker = (tab, name) => tab.getByRole('button', { name, exact: true });
+    const audible = tab => tab.waitForFunction(() =>
+      window.testLoops.some(loop => loop.loop && !loop.paused && loop.currentTime > 0 && loop.duration > 0));
+    const quiet = tab => tab.waitForFunction(() => window.testLoops.every(loop => loop.paused));
+    await page.goto('/game.html?case=case-01');
+    await page.locator('#root:not([inert]) .phaser-host canvas').waitFor();
+    await speaker(page, 'เปิดเสียง').tap();
+    await audible(page);
+    await speaker(page, 'พักเกม').tap();
+    await page.getByRole('button', { name: 'กลับไปเล่น', exact: true }).waitFor();
+    await page.evaluate(() => { window.deferSharedMute = true; window.testSetHidden(true); });
+    await quiet(page);
+    await second.goto('/game.html?case=case-02');
+    await second.locator('#root:not([inert]) .phaser-host canvas').waitFor();
+    await speaker(second, 'เปิดเสียง').tap();
+    await audible(second);
+    await speaker(second, 'ปิดเสียง').tap();
+    await quiet(second);
+    await page.waitForFunction(() => window.sharedAudioMute.at(-1) === true);
+    await page.evaluate(() => { window.deferSharedMute = false; window.testSetHidden(false); });
+    await page.getByRole('button', { name: 'กลับไปเล่น', exact: true }).tap();
+    await speaker(page, 'เปิดเสียง').waitFor({ timeout: 3_000 });
+    await quiet(page);
+
+    await speaker(second, 'เปิดเสียง').tap();
+    await audible(second);
+    await page.waitForFunction(() => window.sharedAudioMute.at(-1) === false);
+    await speaker(page, 'เปิดเสียง').waitFor();
+    await quiet(page);
+    await speaker(page, 'เปิดเสียง').tap();
+    await audible(page);
+    assert.equal(await page.evaluate(() => window.testLoops.filter(loop => loop.loop).length), 1);
+
+    // A real storage event also stops an already-playing foreground room.
+    await speaker(second, 'ปิดเสียง').tap();
+    await speaker(page, 'เปิดเสียง').waitFor();
+    await quiet(page);
+    await second.close();
   },
 });

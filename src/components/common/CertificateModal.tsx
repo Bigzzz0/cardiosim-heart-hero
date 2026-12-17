@@ -54,6 +54,7 @@ export function CertificateModal({
   saved: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const [art, setArt] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [revealed, reveal] = useState(false);
@@ -82,7 +83,7 @@ export function CertificateModal({
   }
   return (
     <>
-      <button disabled={!saved} className="primary-course receive-cert" onClick={open}>
+      <button ref={opener} disabled={!saved} className="primary-course receive-cert" onClick={open}>
         <Award />
         {issued ? 'พิมพ์เกียรติบัตรอีกครั้ง' : 'รับเกียรติบัตร'}
       </button>
@@ -94,6 +95,9 @@ export function CertificateModal({
           data-revealed={revealed}
           onPointerDown={() => reveal(true)}
           onKeyDown={() => reveal(true)}
+          // A first certificate waits for its date to save. The temporarily
+          // disabled opener is no longer the dialog's native return target.
+          onClose={() => opener.current?.focus({ preventScroll: true })}
           aria-label="เกียรติบัตร CardioSim"
         >
           <div className="award-tools">
