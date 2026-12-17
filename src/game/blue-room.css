@@ -64,6 +64,36 @@
  from { opacity: 1; translate: 0 0; }
  to { opacity: 0; translate: 0 -5px; }
 }
+/* At 480×280 the full-width monitor and tool tray leave no 44px gap
+   for the patient's head. Stack the same four readings to the side so
+   the camera can keep the head, monitor and tray reachable together. */
+@media (orientation: landscape) and (max-height: 310px) and (max-width: 760px) {
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .monitor:not(.is-extended) {
+    width: min(156px, 34vw) !important;
+    height: 76px !important;
+    /* The enlarged monitor already fades out. Do not scale the compact
+       replacement across the head while the camera measures its clearance. */
+    transition: none;
+  }
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .monitor:not(.is-extended) .monitor-screen {
+    display: grid !important;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+    gap: 0 2px;
+    padding: 2px !important;
+  }
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) b {
+    font-size: 14px !important;
+  }
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .monitor.is-extended {
+    top: 80px !important;
+    transform: scale(1.6) !important;
+  }
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .monitor.is-extended .monitor-zoom-btn {
+    min-height: 28px;
+    min-width: 28px;
+  }
+}
+
 @media (pointer:coarse) {
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .mouse-tip { display:none !important }
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .touch-tip {display:block !important}

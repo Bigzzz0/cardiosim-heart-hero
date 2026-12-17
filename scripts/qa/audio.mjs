@@ -343,3 +343,78 @@ audioChecks.push({
     await second.close();
   },
 });
+
+audioChecks.push({
+  name: 'Course audio: keyboard volume changes respect mute without breaking the cover speaker',
+  options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  async run(page) {
+    await page.addInitScript(() => {
+      window.titleLoops = [];
+      window.courseCues = 0;
+      window.Audio = class extends window.Audio {
+        constructor(src) {
+          super(src);
+          if (src?.endsWith('/fancy-pop.mp3')) window.titleLoops.push(this);
+        }
+      };
+      const create = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function () {
+        const oscillator = create.call(this);
+        const start = oscillator.start;
+        oscillator.start = function (...args) {
+          window.courseCues++;
+          return start.apply(this, args);
+        };
+        return oscillator;
+      };
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'เปิด/ปรับระดับเสียงเกม', exact: true }).press('Enter');
+    const coverOn = page.getByRole('button', { name: 'เปิดเสียงประกอบเกม', exact: true });
+    const coverOff = page.getByRole('button', { name: 'ปิดเสียงประกอบเกม', exact: true });
+    const titlePlaying = () => page.waitForFunction(() =>
+      window.titleLoops.some(audio => !audio.paused && !audio.muted && audio.volume > 0 && audio.currentTime > 0));
+    await titlePlaying();
+    await coverOff.press('Space');
+    await coverOn.waitFor();
+    await page.waitForFunction(() => window.titleLoops.every(audio => audio.paused));
+    await page.getByRole('slider', { name: 'ปรับระดับเสียงเกม', exact: true }).press('ArrowRight');
+    await coverOff.waitFor();
+    await titlePlaying(); // Raising the title slider from zero remains a play gesture.
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'เริ่มเกม START', exact: true }).press('Enter');
+    await page.getByLabel('รหัสนักศึกษา').fill('99009301');
+    await page.getByLabel('ชื่อ–นามสกุล').fill('ผู้เล่นทดสอบตั้งค่าเสียง');
+    await page.getByLabel('สถาบันการศึกษา / ชั้นปี').fill('ทดสอบระบบ');
+    await page.getByRole('button', { name: 'เข้าสู่บทเรียน', exact: true }).press('Enter');
+    await page.getByRole('heading', { name: 'แบบทดสอบก่อนเรียน', exact: true }).waitFor();
+
+    const settings = page.getByRole('button', { name: 'ตั้งค่า', exact: true });
+    const panel = page.getByRole('dialog', { name: 'ตั้งค่าเกม', exact: true });
+    const mute = panel.getByRole('checkbox', { name: 'ปิดเสียง', exact: true });
+    const slider = panel.getByRole('slider', { name: 'ระดับเสียง', exact: true });
+    const choice = page.locator('.quiz-choice').first();
+    await settings.press('Enter');
+    assert.equal(await slider.getAttribute('aria-valuetext'), '5%');
+    await mute.press('Space');
+    await slider.press('ArrowRight');
+    assert.equal(await slider.getAttribute('aria-valuetext'), '6%');
+    assert.equal(await mute.isChecked(), true, 'Changing a level must not turn off the separate mute setting');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('cardiosim.preferences.v1')).muted), true);
+    await page.keyboard.press('Escape');
+    assert.ok(await settings.evaluate(button => button === document.activeElement));
+    const cues = await page.evaluate(() => window.courseCues);
+    await choice.press('Enter');
+    assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => window.courseCues), cues, 'Muted quiz actions must not start an oscillator');
+
+    await settings.press('Enter');
+    assert.equal(await slider.getAttribute('aria-valuetext'), '6%');
+    await mute.press('Space');
+    await page.keyboard.press('Escape');
+    await choice.press('Enter');
+    await page.waitForFunction(previous => window.courseCues > previous, cues);
+    assert.equal(await choice.getAttribute('aria-pressed'), 'true', 'Changing sound must not replace the course draft');
+  },
+});

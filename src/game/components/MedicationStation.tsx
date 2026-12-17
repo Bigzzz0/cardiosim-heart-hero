@@ -3,6 +3,7 @@ import { ASSETS } from '../../constants/assets';
 import { DocumentArt } from '../../components/ui/DocumentArt';
 import { ObjectWorkbench } from './ObjectWorkbench';
 import {draftFields} from './draftFields';
+import { focusMedicationField, medicationWorkbenchControl } from './MedicationFooterGuide';
 import {focusPlayGrid} from './playNavigation';
 import './worksheet-play.css';
 import { PackViewer } from './PackViewer';
@@ -59,9 +60,8 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
   const overviewId=React.useId();
   const focusCurrent=React.useCallback(()=>{
     const controls=station.current;
-    const next=controls?.querySelector<HTMLElement>(
-      '.workbench-object:not(.reviewed),.syringe-tool-token,[data-syringe-plunger],.activity-equipment-token,.station-check-fields input,.station-check-fields select'
-    ) ?? controls?.querySelector<HTMLElement>('.workbench-confirm');
+    const next=medicationWorkbenchControl(controls)
+      ?? controls?.querySelector<HTMLElement>('.station-check-fields input,.station-check-fields select');
     next?.focus();
   },[]);
   // A successful step replaces the whole bench. Preserve keyboard continuity
@@ -73,11 +73,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
   if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing} />;
   const nextStep = activity.steps?.[completedSteps.length];
   const draft=draftFields(activity.fields,responses);
-  const goToBlank=()=>{
-    const entries=station.current?.querySelectorAll<HTMLElement>('.station-check-fields :is(.activity-field input, .activity-field select, .safety-round)');
-    const entry=entries?.[draft.next];
-    (entry?.querySelector<HTMLButtonElement>('button:enabled') ?? entry)?.focus();
-  };
+  const goToBlank=()=>focusMedicationField(station.current, draft.next);
   const equipmentSprites: Partial<Record<ActivityEquipmentIcon, string>> = {
     order: ASSETS.handover.orderSheet,
     ampoule: ASSETS.ui.coverPills,

@@ -13,6 +13,8 @@ try {
     executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
   for (const [caseId, width, height, mobile, reducedMotion, rotate = false] of [
+    ['case-02', 480, 280, true, 'reduce'],
+    ['case-01', 480, 280, true, 'no-preference', true],
     ['case-02', 568, 320, true, 'reduce'],
     ['case-02', 667, 375, true, 'no-preference'],
     ['case-01', 568, 320, true, 'no-preference'],
@@ -52,6 +54,8 @@ try {
           Math.abs(y - (canvasRect.y + (anatomy.y - map.y) * canvasRect.height / map.height)) <= 1,
         reachable: [-15, 0, 15].every(dy => [-15, 0, 15].every(dx =>
           button.contains(document.elementFromPoint(x + dx, y + dy)))),
+        center: [x, y],
+        canvasOffset: [canvasRect.x, canvasRect.y],
         top: hit?.className,
       };
     });
@@ -64,14 +68,33 @@ try {
         if (state.realCanvas && state.mapped && state.reachable) return;
         await page.evaluate(() => new Promise(requestAnimationFrame));
       } while (Date.now() < deadline);
-      assert.fail(`${label}: ${JSON.stringify(state)}`);
+      const scrolled = await bedside.evaluate(room => [room, ...room.querySelectorAll('.simulation, .room-stage'), room.closest('.app-shell')]
+        .map(layer => [layer.className, layer.scrollLeft, layer.scrollTop]));
+      assert.fail(`${label}: ${JSON.stringify({ ...state, scrolled })}`);
     }
-    if (caseId === 'case-02' && width === 568 && process.env.CARDIOSIM_CAMERA_SHOT) {
+    if (caseId === 'case-02' && width === 480 && process.env.CARDIOSIM_CAMERA_SHOT) {
       await page.screenshot({ path: process.env.CARDIOSIM_CAMERA_SHOT });
     }
     const label = `${caseId} ${width}×${height}`;
     await assertReachable(label);
     const monitor = bedside.getByRole('button', { name: 'ขยายดูหน้าจอมอนิเตอร์' });
+    if (width === 480) {
+      const metrics = await bedside.locator('.monitor-screen').evaluate(screen => {
+        const bounds = screen.getBoundingClientRect();
+        return [...screen.querySelectorAll('.vital-large b, .vital-small b')].map(number => {
+          const rect = number.getBoundingClientRect();
+          return number.textContent.trim() && rect.width > 0 && rect.height >= 12 &&
+            rect.left >= bounds.left && rect.right <= bounds.right &&
+            rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+        });
+      });
+      assert.deepEqual(metrics, [true, true, true, true], `${label}: all four vitals fit in the compact monitor`);
+      const trayControls = await bedside.locator('.toolbar button').evaluateAll(controls => controls.map(control => {
+        const rect = control.getBoundingClientRect();
+        return control.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      }));
+      assert(trayControls.length >= 3 && trayControls.every(Boolean), `${label}: tray shortcuts remain tappable`);
+    }
     await activate(monitor);
     await activate(bedside.getByRole('button', { name: 'ย่อหน้าจอมอนิเตอร์' }));
     await bedside.locator('.monitor:not(.is-extended)').waitFor();

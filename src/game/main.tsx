@@ -32,7 +32,7 @@ import { RecoveryPlaque } from './components/RecoveryPlaque';
 import { presentationFor, primaryActionFor } from './presentation';
 import { MedicalToolTray, NurseToolNote } from './components/MedicalToolTray';
 import { ToolCustomArt } from './components/ToolCustomArt';
-import { PatientChartModal } from './components/PatientChartModal';
+import { PatientChartModal, type ChartViewBookmark } from './components/PatientChartModal';
 import { PatientHotspotLayer } from './components/PatientHotspotLayer';
 import { PatientMonitor } from './components/PatientMonitor';
 import { toolIcons } from './components/gameIcons';
@@ -64,10 +64,15 @@ const launchInfo=launchedFromWeb?readGameReturn():null;
 const currentKey=activeCase.scenarios[0].id as 'case-01'|'case-02';
 const previous=launchInfo?.telemetry.caseResults?.[currentKey];
 const retry=launchInfo?.roundId && previous?.starts ? launchInfo.retryStage : undefined;
+function needsLegacyDecision(checkpoint: StoredCheckpoint | null, bridge: ReturnType<typeof readGameReturn>) {
+  return Boolean(checkpoint?.mission==='CASE_SUMMARY' && !checkpoint.attemptId && !checkpoint.completion
+    && bridge?.roundId && !bridge.pendingResult);
+}
 const retryCheckpoint=retry && previous ? checkpointSession.read() : null;
+const initialLegacyReview=needsLegacyDecision(retryCheckpoint,launchInfo);
 const pendingRetry=retryCheckpoint?.mission==='CASE_SUMMARY' && launchInfo?.pendingResult?.result.caseId===currentKey
   ? launchInfo.pendingResult : undefined;
-const restoredRetry = retryCheckpoint && (retryCheckpoint.mission!=='CASE_SUMMARY' || pendingRetry) ? retryCheckpoint : null;
+const restoredRetry = retryCheckpoint && (retryCheckpoint.mission!=='CASE_SUMMARY' || pendingRetry || initialLegacyReview) ? retryCheckpoint : null;
 if(retry && previous){
   app.retryStage=retry;
   app.restore(restoredRetry ?? retryStart(previous,retry));
@@ -120,21 +125,30 @@ function App() {
   const audioManuallyToggled = useRef(preferences().muted);
   const activityProgressSaveTimer = useRef<number | null>(null);
   const [checkpointStatus,setCheckpointStatus]=useState<CheckpointWrite>('saved');
+  const legacyReadOnly=useRef(initialLegacyReview);
+  const [legacyReview,setLegacyReview]=useState(initialLegacyReview);
+  const [legacyIssue,setLegacyIssue]=useState<'conflict' | 'unavailable' | null>(null);
+  function updateLegacyReview(required: boolean) {
+    legacyReadOnly.current=required;
+    setLegacyReview(required);
+  }
   const saveCheckpoint=(value:ReturnType<typeof app.checkpoint>)=>{
     // The briefing must never replace a saved round before Start or Resume.
-    if (value.mission === 'CASE_INTRO' || restarting.current) return false;
+    if (value.mission === 'CASE_INTRO' || restarting.current || legacyReadOnly.current) return false;
     const status=checkpointSession.save(checkpointWithReceipt(value));
     setCheckpointStatus(status);
     return status === 'saved';
   };
   function downloadDraft(){
     if(!confirm('ดาวน์โหลดจุดเล่นต่อและข้อมูลรอบเรียนซึ่งมีข้อมูลส่วนบุคคลหรือไม่'))return;
-    const draft={round:readGameReturn(),checkpoint:checkpointWithReceipt(app.checkpoint())};
+    const checkpoint=app.checkpoint();
+    const draft={round:readGameReturn(),checkpoint:legacyReadOnly.current ? checkpoint : checkpointWithReceipt(checkpoint)};
     const href=URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}));
     const link=document.createElement('a');link.href=href;link.download='CardioSim-draft.json';link.click();
     setTimeout(()=>URL.revokeObjectURL(href),1000);
   }
   const [chartOpen, setChartOpen] = useState(false);
+  const chartBookmark = useRef<ChartViewBookmark | null>(null);
   const [paused, setPaused] = useState(false);
   const pauseOpener = useRef<HTMLButtonElement | null>(null);
   const [hidden, setHidden] = useState(document.hidden);
@@ -624,7 +638,9 @@ function App() {
   };
   const resume = () => {
     const checkpoint = checkpointSession.read();
+    setCheckpointStatus('saved');
     if (checkpoint) {
+      updateLegacyReview(needsLegacyDecision(checkpoint,readGameReturn()));
       // Resuming an audible room needs the same browser gesture as starting one.
       unlockAudioOnStart();
       completion=checkpoint.completion;
@@ -632,12 +648,27 @@ function App() {
       app.restore(checkpoint);
       saveCheckpoint(app.checkpoint());
     }
-    setCheckpointStatus('saved');
     setResumeAvailable(false);
     setRestartFailed(false);
   };
+  function recordLegacyResult() {
+    if(!legacyReadOnly.current || !confirm('บันทึกเฉพาะเมื่อผลนี้ยังไม่เคยเข้ารอบเรียน หากเคยบันทึกแล้วอาจนับเวลาเดิมซ้ำ ต้องการบันทึกผลนี้ไหม?')) return;
+    const bridge=readGameReturn();
+    if(!bridge?.roundId || bridge.roundId!==launchInfo?.roundId
+      || bridge.student.studentId!==launchInfo.student.studentId || bridge.pendingResult) {
+      setLegacyIssue('unavailable');
+      return;
+    }
+    // Don't allow recording unless the checkpoint can retain this decision and
+    // its receipt. A retry after a refresh can then never count it twice.
+    const status=checkpointSession.save(checkpointWithReceipt(app.checkpoint()));
+    if(status!=='saved') { setLegacyIssue(status); return; }
+    setLegacyIssue(null);
+    saving.current=Promise.resolve(false);
+    updateLegacyReview(false);
+  }
   useEffect(() => {
-    if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb) return;
+    if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb || legacyReview || legacyReadOnly.current) return;
     const checkpoint = checkpointWithReceipt(app.checkpoint());
     saveCheckpoint(checkpoint);
     let result: GameResult = {
@@ -704,7 +735,7 @@ function App() {
     };
     void trySave.current();
     try { sessionStorage.setItem('cardiosim.game.result.v1', JSON.stringify(result)); } catch { /* In-memory summary remains available. */ }
-  }, [mission.id]);
+  }, [mission.id, legacyReview]);
   const returnToPostTest = async () => {
     if(!await saving.current)return;
     const stage = hasCompletedCase(results) ? 'POSTTEST' : 'SCENARIO_SELECT';
@@ -822,7 +853,20 @@ function App() {
         onRestart={restart}
         savedRound={savedCheckpoint ? { title: savedMissionTitle, onResume: resume } : undefined}
         unlocked={unlocked} results={results}
-        onPostTest={launchedFromWeb && !saveFailed ? returnToPostTest : undefined}
+        onPostTest={launchedFromWeb && !saveFailed && !legacyReview ? returnToPostTest : undefined}
+        resultRecovery={legacyReview ? <section className="review-list" aria-label="ผลจากจุดบันทึกเดิม">
+          <strong>กำลังดูผลเดิมโดยไม่บันทึก</strong>
+          <p>{results[currentKey]
+            ? 'มีผลของเคสนี้อยู่ในรอบเรียนแล้ว การบันทึกจุดเดิมอาจนับเวลาเดิมซ้ำ'
+            : 'จุดบันทึกเก่านี้ไม่มีข้อมูลยืนยันว่าเคยบันทึกผลเข้ารอบเรียนแล้วหรือยัง'}</p>
+          <div className="result-actions">
+            <button type="button" onClick={()=>window.location.assign('/?stage=SCENARIO_SELECT')}>กลับรอบเรียนโดยไม่บันทึก</button>
+            <button type="button" onClick={recordLegacyResult}>บันทึกผลจากจุดเล่นต่อนี้</button>
+          </div>
+          {legacyIssue && <p role="alert">{legacyIssue==='conflict'
+            ? 'จุดบันทึกเปลี่ยนในแท็บอื่น ไม่ได้บันทึกผลนี้'
+            : 'เตรียมบันทึกไม่ได้ ตรวจสิทธิ์จัดเก็บหรือพื้นที่ว่างแล้วลองอีกครั้ง ผลเดิมยังอยู่'}</p>}
+        </section> : undefined}
         onStartNormal={() => { unlockAudioOnStart(); app.next(); }}
         onStartEmergency={() => app.startEmergencyStage()}
         onStartAnswerDrag={startAnswerDrag}
@@ -854,6 +898,7 @@ function App() {
         caseId={currentKey}
         missions={activeCase.missions}
         entries={app.chart}
+        bookmark={chartBookmark}
         sources={activeCase.sources}
         formatVitals={fmtVitals}
         onClose={() => setChartOpen(false)}

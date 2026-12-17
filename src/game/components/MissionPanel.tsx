@@ -13,6 +13,7 @@ import { DecisionBoard } from './DecisionBoard';
 import { MissionResultCard } from './MissionResultCard';
 import { MissionWorksheet } from './MissionWorksheet';
 import { ioGaps, IOReadiness } from './IOReadiness';
+import { medicationDestination, MedicationFooterGuide } from './MedicationFooterGuide';
 import { InRoomDecisionSurface } from './InRoomDecisionSurface';
 import { InRoomActivitySurface } from './InRoomActivitySurface';
 import { VnNurseCoach } from './VnNurseCoach';
@@ -42,6 +43,7 @@ type MissionPanelProps = {
   onRestart: () => boolean;
   savedRound?: { title: string; onResume: () => void };
   onPostTest?: () => void;
+  resultRecovery?: React.ReactNode;
   onStartNormal: () => void;
   onStartEmergency: () => void;
   onStartAnswerDrag: (optionId: string, event: React.PointerEvent<HTMLButtonElement>) => void;
@@ -65,7 +67,7 @@ type MissionPanelProps = {
 export function MissionPanel({
   engine, unlocked, results, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
   primaryLabel, nextObjective, nextTool, nextHotspot, nextToolIcon: NextToolIcon, onToggle, onMainAction,
-  onHint, onOpenChart, onRestart, savedRound, onPostTest, onStartAnswerDrag, onClickAnswer,
+  onHint, onOpenChart, onRestart, savedRound, onPostTest, resultRecovery, onStartAnswerDrag, onClickAnswer,
   activitySteps, activityStepProgress, activityPlacements, selectedActivityItemId, onAcknowledgeMissing, onStartActivityStepDrag,
   onStepAction, onCompleteActivityStep, onPlaceSyringeTool, onStartSyringeToolDrag, onSetSyringeAmount, onStartActivityItemDrag, onSelectActivityItem, onPlaceActivityItem,
 }: MissionPanelProps) {
@@ -73,6 +75,7 @@ export function MissionPanel({
   const toggle = React.useRef<HTMLButtonElement>(null);
   const panelId = React.useId();
   const ioDescriptionId = `${panelId}-io-readiness`;
+  const medDescriptionId = `${panelId}-med-readiness`;
   const field = presentation === 'field';
   React.useEffect(() => {
     if (!field) return;
@@ -99,6 +102,11 @@ export function MissionPanel({
     !engine.canContinue && !engine.mission.decisionConfirmed
     ? ioGaps(mission.activity, activityPlacements, engine.responses, !!decision && !engine.mission.decisions.length)
     : [];
+  const medGuide = presentation === 'medication-station' && mission.activity && !engine.paused &&
+    !engine.canContinue && !engine.mission.decisionConfirmed
+    ? medicationDestination(mission.activity, activitySteps.length, engine.responses)
+    : undefined;
+  const readinessDescription = pendingIO.length ? ioDescriptionId : medGuide ? medDescriptionId : undefined;
   const hasWorkbench = Boolean(decision?.presentation || mission.activity?.presentation);
   const preparing = Boolean(mission.activity?.steps?.length && activitySteps.length < mission.activity.steps.length);
   const showFeedback = (!hasWorkbench || engine.feedback.kind !== 'info' || engine.hints.visible || engine.mission.decisionConfirmed) && !(mission.kind === 'intro' && engine.feedback.text === mission.description);
@@ -111,7 +119,7 @@ export function MissionPanel({
     completed={engine.mission.completed} ready={assessmentReady} variant={variant} onSubmit={onMainAction}/>;
   const actionButton = (variant: 'compact' | 'full') => mission.id !== 'PATIENT_STABILIZED' && <button type="button" className={`primary ${variant}-primary`}
     onClick={onMainAction} disabled={!engine.canContinue}
-    aria-describedby={variant === 'full' && pendingIO.length ? ioDescriptionId : undefined}>
+    aria-describedby={variant === 'full' ? readinessDescription : undefined}>
     {primaryLabel}<ChevronRight size={18}/></button>;
   const compactProgress = mission.objectives
     ? `${objectiveDone}/${mission.objectives.length} จุดตรวจ · ${mission.objectives.find(item => !engine.mission.completed.has(item.id))?.label ?? 'ครบแล้ว'}`
@@ -234,6 +242,7 @@ export function MissionPanel({
       hints={engine.score.data.hintCount}
       onRestart={onRestart}
       onPostTest={onPostTest}
+      resultRecovery={resultRecovery}
     />}
     {showFeedback && !(preparing && engine.feedback.kind === 'success') && <div className={`feedback ${engine.feedback.kind}`} role="status" aria-live="polite">
       <span className="feedback-symbol">{engine.feedback.kind === 'success' ? <Check size={16}/> : engine.feedback.kind === 'error' ? <X size={16}/> : <Lightbulb size={16}/>}</span>
@@ -247,6 +256,7 @@ export function MissionPanel({
       <button className="hint-button" onClick={onHint} aria-label="คำใบ้ · Hint"><Lightbulb size={16}/> ใบ้</button>
       <button className="chart-button" onClick={onOpenChart} aria-label={`แฟ้มผู้ป่วย · Patient chart ${engine.chart.length}`}><ClipboardList size={17}/> แฟ้ม <span>{engine.chart.length}</span></button>
       {pendingIO.length > 0 && <IOReadiness gaps={pendingIO} descriptionId={ioDescriptionId} />}
+      {medGuide && <MedicationFooterGuide destination={medGuide} descriptionId={medDescriptionId} />}
     </div>}
     {mission.kind === 'intro' && mission.id === 'CASE_INTRO' && <>
       <VnNurseCoach

@@ -8,11 +8,23 @@ import { matchesRecord, nextControl } from './bedsideUx';
 import './bedside-ux.css';
 
 const sections = Object.keys(chartSections) as ChartSection[];
+type ChartFilter = ChartSection | 'all';
+
+export interface ChartViewBookmark {
+  entries: readonly ChartEntry[];
+  entryCount: number;
+  filter: ChartFilter;
+  query: string;
+  scrollTop: number;
+  indexTop: number;
+  indexLeft: number;
+}
 
 interface PatientChartModalProps {
   caseId: string;
   missions: readonly MissionDefinition[];
   entries: readonly ChartEntry[];
+  bookmark: React.MutableRefObject<ChartViewBookmark | null>;
   sources: readonly string[];
   formatVitals: (vitals: VitalSigns) => string;
   onClose: () => void;
@@ -22,23 +34,41 @@ export function PatientChartModal({
   caseId,
   missions,
   entries,
+  bookmark,
   sources,
   formatVitals,
   onClose,
 }: PatientChartModalProps) {
-  const [filter, setFilter] = useState<ChartSection | 'all'>('all');
-  const [query, setQuery] = useState('');
+  // A new finding or a new round should still open on the latest unfiltered records.
+  const [savedView] = useState(() => {
+    const candidate = bookmark.current;
+    return candidate?.entries === entries && candidate.entryCount === entries.length ? candidate : null;
+  });
+  const [filter, setFilter] = useState<ChartFilter>(savedView?.filter ?? 'all');
+  const [query, setQuery] = useState(savedView?.query ?? '');
+  const currentView = useRef({ filter, query });
+  React.useLayoutEffect(() => { currentView.current = { filter, query }; }, [filter, query]);
   const search = useRef<HTMLInputElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const index = useRef<HTMLElement>(null);
   const allSections = useRef<HTMLButtonElement>(null);
   const backdrop = useRef<HTMLDialogElement>(null);
   React.useLayoutEffect(() => {
     const dialog = backdrop.current;
     if (!dialog) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const page = sheet.current;
+    const tabs = index.current;
     // A native modal also makes the ward inert to assistive navigation, not just Tab.
     dialog.showModal();
     return () => {
+      // Keep only an in-memory reading position; nothing is written to the checkpoint.
+      bookmark.current = {
+        entries, entryCount: entries.length, ...currentView.current,
+        scrollTop: page?.scrollTop ?? 0,
+        indexTop: tabs?.scrollTop ?? 0,
+        indexLeft: tabs?.scrollLeft ?? 0,
+      };
       dialog.close();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
@@ -67,6 +97,11 @@ export function PatientChartModal({
       viewport.removeEventListener('scroll', fit);
     };
   }, []);
+  React.useLayoutEffect(() => {
+    if (!savedView) return;
+    if (sheet.current) sheet.current.scrollTop = savedView.scrollTop;
+    index.current?.scrollTo({ top: savedView.indexTop, left: savedView.indexLeft });
+  }, [savedView]);
   const titles = new Map(missions.map(mission => [mission.id, mission.title.replace(/\n/g, ' ')]));
   const discovered = new Set(entries.map(entry => entry.section));
   const latest = entries[entries.length - 1];
@@ -144,7 +179,7 @@ export function PatientChartModal({
     }
   }
 
-  function divider(key: ChartSection | 'all') {
+  function divider(key: ChartFilter) {
     const all = key === 'all';
     const count = all ? entries.length : entries.filter(entry => entry.section === key).length;
     const selected = key === filter;
@@ -199,7 +234,7 @@ export function PatientChartModal({
         </div>
 
         <div className="dossier-body">
-          <nav className="dossier-index" onKeyDown={moveIndex} aria-label="หมวดข้อมูลผู้ป่วย">
+          <nav ref={index} className="dossier-index" onKeyDown={moveIndex} aria-label="หมวดข้อมูลผู้ป่วย">
             {divider('all')}
             {sections.map(divider)}
           </nav>

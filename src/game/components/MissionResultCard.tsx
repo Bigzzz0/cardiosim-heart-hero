@@ -30,6 +30,7 @@ type MissionResultCardProps = {
   hints: number;
   onRestart: () => void;
   onPostTest?: () => void;
+  resultRecovery?: React.ReactNode;
 };
 
 function formatVital(value: number | null, unit = '') {
@@ -178,6 +179,7 @@ export function MissionResultCard(props: MissionResultCardProps) {
     {props.unlocked && <div className="course-unlock" role="status"><LockKeyholeOpen size={18}/> จบเคสที่เลือกแล้ว · ทำแบบทดสอบหลังเรียนต่อได้</div>}
     <strong className="result-success">ภารกิจดูแลผู้ป่วยเสร็จสิ้น</strong>
     <p className="result-status">{gradable ? 'คะแนนเดโม · รอตรวจรับรองทางคลินิก' : 'รอบฝึก · ไม่ให้คะแนนทางคลินิก'}</p>
+    {props.resultRecovery}
 
     <VnNurseCoach compact excited variant="hero" tone="success" label="พี่พยาบาลสรุปเวร" message={coachMessage} />
 

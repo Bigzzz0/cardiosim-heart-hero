@@ -15,11 +15,14 @@ try {
     executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
   for (const [caseId, width, height, questions] of [
+    ['case-01', 480, 280, [1, 3, 5, 6, 7]],
+    ['case-02', 480, 280, [1, 2, 4, 6, 7]],
     ['case-01', 568, 320, [1, 3, 5, 6, 7]],
     ['case-02', 768, 352, [1, 2, 4, 6, 7]],
   ]) {
     const page = await browser.newPage({
-      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
+      viewport: width === 480 ? { width, height } : { width: 390, height: 844 },
+      isMobile: true, hasTouch: true, reducedMotion: 'reduce',
     });
     page.setDefaultTimeout(12_000);
     await page.goto(`http://127.0.0.1:${address.port}/game.html?case=${caseId}`);

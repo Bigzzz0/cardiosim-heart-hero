@@ -171,6 +171,9 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
     } else {
       lastNonZeroVolumeRef.current = next;
       clinicalAudio.setVolume(next / 100);
+      // This compact cover control shows zero while muted. Raising it is an
+      // explicit play gesture, unlike adjusting the level in course settings.
+      if (isMuted) clinicalAudio.setMuted(false);
       setIsMuted(false);
     }
   };

@@ -32,9 +32,7 @@ class ClinicalAudioEngine {
   public setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
     setPreference({volume:this.volume});
-    if (this.volume > 0 && this.isMuted) {
-      this.setMuted(false);
-    }
+    // In course settings the level and mute switch are independent.
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume * 0.4, this.ctx.currentTime);
     }
