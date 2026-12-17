@@ -71,10 +71,34 @@
   height: 47px;
 }
 .review-note {
+  display: grid;
+  gap: 8px;
   background: #fff3dd;
   border-radius: 16px;
   padding: 12px;
   margin: 14px 0;
+}
+.review-note button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+  padding: 8px 12px;
+  border: 1px solid #dcae5e;
+  border-radius: 12px;
+  background: #fffdf8;
+  color: #774104;
+}
+.review-note button:hover {
+  background: #ffe7b9;
+}
+.review-note small {
+  display: block;
+  font-size: 14px;
+}
+.end-panel .journal-index button {
+  scroll-margin-block-start: 14px;
 }
 .end-panel h2 {
   font-weight: 700;

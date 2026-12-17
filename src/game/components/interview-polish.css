@@ -129,6 +129,45 @@
   .interview-sheet .interview-skip { display:none }
   .interview-sheet .interview-choices { gap:5px }
 }
+
+/* Short landscape: keep the reply and question list side by side below the HUD. */
+@media (min-width: 560px) and (max-height: 430px) {
+  .app-shell.storybook-game main .interview-sheet {
+    top: calc(max(78px, var(--game-hud-height)) + 8px);
+    bottom: max(8px, var(--game-safe-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    width: auto;
+    max-width: 820px;
+    max-height: none;
+    margin-inline: auto;
+    box-sizing: border-box;
+    display: grid;
+    grid-template: "heading heading" auto
+                   "reply questions" minmax(52px, 1fr)
+                   "reply cue" auto
+                   "continue continue" auto / minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 5px 12px;
+    padding: 10px 13px 12px;
+    overscroll-behavior: contain;
+  }
+
+  .interview-sheet > header { grid-area: heading }
+  .storybook-game .interview-sheet > .vn-patient {
+    grid-area: reply;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .storybook-game .interview-sheet .vn-patient .interview-reply {
+    max-height: none;
+    overflow: visible;
+  }
+  .interview-sheet > .interview-choices { grid-area: questions; min-height: 0 }
+  .interview-sheet > .interview-scroll-cue { grid-area: cue }
+  .interview-sheet > .primary { grid-area: continue }
+}
+
 @media (prefers-reduced-motion:no-preference) {
   html:not(.course-reduced) .interview-stars svg[data-lit="true"] { animation:interview-catch .32s ease-out }
   html:not(.course-reduced) .vn-patient[data-talking=true] .interview-portrait { animation:interview-nod .43s ease-in-out 2 }

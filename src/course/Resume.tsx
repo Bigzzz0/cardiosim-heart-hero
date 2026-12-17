@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { FolderOpen, ArrowRight, X } from 'lucide-react';
 import { path, rounds, start, type CourseSession } from './session';
 import { readResults, checkpointKey, type Results } from '../types/courseProgress';
@@ -35,6 +35,7 @@ function legacyRounds(owner: string): Results | undefined {
 export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const titleId = useId();
   const lookup = useRef(0);
   const [id, setId] = useState('');
   const [found, setFound] = useState<CourseSession[]>();
@@ -100,11 +101,13 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
       >
         <FolderOpen size={20} aria-hidden /> เล่นต่อ · ประวัติ
       </button>
-      <dialog ref={dialog} className="round-picker" aria-label="แฟ้มของฉัน" onClose={() => reset('')}>
-        <button aria-label="ปิดแฟ้ม" className="round-close" onClick={() => dialog.current?.close()}>
-          <X aria-hidden />
-        </button>
-        <h2>แฟ้มของฉัน</h2>
+      <dialog ref={dialog} className="round-picker" aria-labelledby={titleId} onClose={() => reset('')}>
+        <header className="round-picker-heading">
+          <h2 id={titleId}>แฟ้มของฉัน</h2>
+          <button type="button" aria-label="ปิดแฟ้ม" className="round-close" onClick={() => dialog.current?.close()}>
+            <X aria-hidden />
+          </button>
+        </header>
         <p id="resume-hint">ใช้รหัสเดิมในเบราว์เซอร์ที่เริ่มเล่น</p>
         <form
           onSubmit={(e) => {
@@ -125,7 +128,7 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
             value={id}
             onChange={(e) => reset(e.target.value)}
           />
-          <button className="resume-find" disabled={busy || !id.trim()}>
+          <button className="resume-find" disabled={!id.trim()} aria-disabled={busy || undefined}>
             {busy ? 'กำลังค้นหา…' : 'ค้นหารอบเรียน'}
           </button>
         </form>

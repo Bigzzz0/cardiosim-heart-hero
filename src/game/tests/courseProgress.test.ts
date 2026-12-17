@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { average, checkpointKey, readResults, saveResults } from '../../types/courseProgress';
+import { average, checkpointKey, completedCaseKeys, hasCompletedCase, readResults, saveResults } from '../../types/courseProgress';
 import type { GameResult, GameTelemetry } from '../../types/game';
 
 test('both routes, latest completed replay, old session, and player isolation', () => {
@@ -29,4 +29,39 @@ test('both routes, latest completed replay, old session, and player isolation', 
     if (old) Object.defineProperty(globalThis,'localStorage',old);
     else Reflect.deleteProperty(globalThis,'localStorage');
   }
+});
+
+test('valid unscored practice survives reload without granting or replacing graded credit', (t) => {
+  const data = new Map<string, string>();
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    setItem: (key: string, value: string) => data.set(key, value),
+    getItem: (key: string) => data.get(key) ?? null,
+  } });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  });
+
+  const practice: GameResult = {
+    caseId: 'case-02', completedAt: '2026-12-01T10:00:00Z', clinicalStatus: 'simulation',
+    durationMs: 1000, attempts: 1, mistakes: 0, hints: 0, findings: ['read-chart'],
+    demoScore: null, scoreStatus: 'unscored',
+  };
+  assert.equal(saveResults('learner', { 'case-02': practice }), true);
+  const restored = readResults('learner');
+  assert.deepEqual(restored, { 'case-02': practice });
+  assert.equal(hasCompletedCase(restored), false);
+  assert.deepEqual(completedCaseKeys(restored), []);
+  assert.equal(average(restored), null);
+  assert.deepEqual(readResults('other'), {});
+
+  const graded = { ...practice, completedAt: '2026-11-01T10:00:00Z', scoreStatus: 'demo' as const, demoScore: 78 };
+  assert.deepEqual(readResults('learner', { gameResult: graded } as GameTelemetry), { 'case-02': graded });
+  saveResults('learner', { 'case-02': graded });
+  assert.deepEqual(readResults('learner', { gameResult: practice } as GameTelemetry), { 'case-02': graded });
+  assert.equal(hasCompletedCase(readResults('learner')), true);
+
+  saveResults('learner', { 'case-01': practice, 'case-02': { ...practice, demoScore: 0 } });
+  assert.deepEqual(readResults('learner'), {}, 'reject mismatched keys and inconsistent score status');
 });

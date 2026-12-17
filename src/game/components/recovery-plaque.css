@@ -142,6 +142,25 @@
   .storybook-game .recovery-plaque .recovery-plaque__card { min-height: 54px; padding-block: 5px; }
   .recovery-plaque__wait, .recovery-plaque__result { min-height: 35px; }
 }
+/* Recovery has no tool tray. Use its space for the note rather than covering
+   the countdown and results button. The feedback already reserves toggle space. */
+@media (max-width: 760px) and (max-height: 480px) {
+  .storybook-game main[data-mission="PATIENT_STABILIZED"] .mode-field.mission-collapsed {
+    bottom: max(10px, var(--game-safe-bottom)) !important;
+    width: min(386px, calc(100vw - 20px)) !important;
+    padding-block: 4px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+  .storybook-game main[data-mission="PATIENT_STABILIZED"] .mode-field.mission-collapsed > :is(.mission-heading, .feedback) {
+    grid-area: 1 / 1;
+  }
+  .storybook-game main[data-mission="PATIENT_STABILIZED"] .mode-field.mission-collapsed .mission-toggle {
+    top: 50% !important;
+    transform: translateY(-50%);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   html:not(.course-reduced) .recovery-plaque[data-complete=false] :is(.recovery-plaque__trace, .recovery-plaque__spark) {
     transition: stroke-dashoffset 100ms linear;

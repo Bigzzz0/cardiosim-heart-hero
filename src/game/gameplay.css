@@ -98,7 +98,6 @@ body.dragging main.presentation-field .mission-panel {
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 1px;
-  animation: emergency-chip 1.2s ease-in-out infinite;
 }
 
 .hud-emergency svg {
@@ -122,19 +121,9 @@ body.dragging main.presentation-field .mission-panel {
   color: #ffe3d2;
 }
 
-.room-stage.emergency-room::before {
-  background: radial-gradient(ellipse at 52% 45%, transparent 28%, #7f27301c 68%, #bd423d66 100%);
-  animation: emergency-ambient 1.9s ease-in-out infinite;
-}
-
-.room-stage.recovery-room::before {
+.room-stage.recovery-room:where(:not(.emergency-room))::before {
   background: radial-gradient(ellipse at 52% 47%, #c3f0cf18 0%, #97dbb614 38%, transparent 76%);
   animation: recovery-ambient 1.35s cubic-bezier(.16,.75,.28,1) both;
-}
-
-.room-stage.emergency-room.recovery-room::before {
-  background: radial-gradient(ellipse at 52% 45%, transparent 28%, #7f27301c 68%, #bd423d66 100%);
-  animation: emergency-ambient 1.9s ease-in-out infinite;
 }
 
 .objective-pips i {
@@ -171,16 +160,6 @@ body.dragging main.presentation-field .mission-panel {
   0% { transform: scale(.72); }
   58% { transform: scale(1.24); }
   100% { transform: scale(1); }
-}
-
-@keyframes emergency-chip {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.2); }
-}
-
-@keyframes emergency-ambient {
-  0%, 100% { opacity: .44; }
-  50% { opacity: .9; }
 }
 
 @keyframes recovery-ambient {
@@ -832,9 +811,6 @@ body.dragging main.presentation-field .mission-panel {
   .interaction-toast.success > svg,
   .hud-phase.phase-enter,
   .hud-step-count.step-count-enter,
-  .hud-emergency,
-  .room-stage.emergency-room::before,
-  .room-stage.emergency-room.recovery-room::before,
   .room-stage.recovery-room::before {
     animation: none;
   }
@@ -844,6 +820,5 @@ body.dragging main.presentation-field .mission-panel {
   .in-room-activity-surface,
   .in-room-activity-surface * { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 
-  .room-stage.emergency-room::before { opacity: .58; }
   .room-stage.recovery-room::before { opacity: .3; }
 }

@@ -7,13 +7,30 @@ function searchKey(text: string) {
     .trim().replace(/\s+/g, ' ');
 }
 
+// Keep the chart's visible measurements and their searchable units in sync.
+export function recordedVitalRows(vitals: VitalSigns) {
+  const reading = (value: number | null) => value === null ? '—' : Math.round(value);
+  return [
+    ['BP', reading(vitals.bpSystolic) + '/' + reading(vitals.bpDiastolic), 'mmHg'],
+    ['HR', reading(vitals.hr), 'bpm'],
+    ['RR', reading(vitals.rr), '/min'],
+    ['SpO₂', reading(vitals.spo2), '%'],
+  ] as const;
+}
+
 // Search only text shown by a recorded card. The live monitor, case configuration,
 // source metadata and any text replaced by a snapshot must remain out of scope.
 export function matchesRecord(entry: ChartEntry, section: string, query: string,
   formatVitals: (vitals: VitalSigns) => string) {
-  if (!query.trim()) return true;
-  const body = entry.captureVitals && entry.vitals ? formatVitals(entry.vitals) : entry.text;
-  return searchKey([section, entry.title, body].join(' ')).includes(searchKey(query));
+  const key = searchKey(query);
+  if (!key) return true;
+  const snapshot = entry.captureVitals && entry.vitals;
+  const body = snapshot ? formatVitals(snapshot) : entry.text;
+  if (searchKey([section, entry.title, body].join(' ')).includes(key)) return true;
+  if (!snapshot) return false;
+  // Accept both a copied reading ("108 bpm") and compact input ("108bpm").
+  return recordedVitalRows(snapshot).some(([label, value, unit]) =>
+    searchKey(`${label} ${value} ${unit}`).includes(key) || searchKey(`${label} ${value}${unit}`).includes(key));
 }
 
 // Roving focus never commits an answer. Keep Tab working normally and let

@@ -550,6 +550,8 @@
 
 .knowledge-sheet-frame {
   position: relative;
+  /* Leave room for the decorative clipboard clip above the frame. */
+  scroll-margin-block-start: 34px;
   border: 8px solid var(--lh-navy);
   border-top-width: 24px;
   border-radius: 26px;
@@ -667,10 +669,24 @@
   font-weight: 900;
   line-height: 1.45;
   overflow-wrap: anywhere;
-  /* Keep the chapter tab and clipboard edge visible when a lesson changes. */
-  scroll-margin-top: clamp(116px, 14vw, 137px);
   color: var(--lh-ink);
   margin: 0;
+}
+
+/* Keep the focused heading, clipboard and controls still while the new page slides in. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .lesson-page-content[data-turn] {
+    --lesson-turn-x: 10px;
+    animation: lesson-page-turn 340ms cubic-bezier(.2, .76, .32, 1);
+  }
+  html:not(.course-reduced) .lesson-page-content[data-turn='backward'] {
+    --lesson-turn-x: -10px;
+  }
+}
+
+@keyframes lesson-page-turn {
+  from { opacity: .48; transform: translateX(var(--lesson-turn-x)); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 .hub-summary-card {

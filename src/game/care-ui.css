@@ -225,3 +225,33 @@
 .storybook-game .workbench-target i>img,.storybook-game .workbench-target i>svg {width:64px;height:38px;object-fit:contain;}
 .storybook-game .workbench-target i>span {font-size:12px;}
 .storybook-game .chart-header button {background:var(--care-enamel);color:var(--care-ink);border-color:var(--care-edge);}
+
+/* Short worksheets need a working scroll area, not a portrait-sized bedside preview. */
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 1119px) {
+  .storybook-game .mission-panel:is(.mode-medication-station,.mode-io-board) {
+    top: 144px !important;
+    bottom: max(8px, var(--game-safe-bottom)) !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  .storybook-game :is(.mode-medication-station,.mode-io-board) > .in-room-activity-surface {
+    overscroll-behavior: contain;
+  }
+  .storybook-game :is(.mode-medication-station,.mode-io-board) :is(.activity-surface-hardware,.activity-surface-instruction) {
+    /* The HUD already names the current mission. Keep the actual case data below. */
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+  .storybook-game:has(main:is(.presentation-medication-station,.presentation-io-board)) .game-hud {
+    /* Reserve space for the three 44px controls and their gaps on the first row. */
+    padding-inline-end: 146px !important;
+  }
+  .storybook-game:has(main:is(.presentation-medication-station,.presentation-io-board)) .game-hud .hud-utilities {
+    top: 12px !important;
+  }
+  .storybook-game .mission-panel:is(.mode-medication-station,.mode-io-board) {
+    top: 84px !important;
+  }
+}

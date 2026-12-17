@@ -138,33 +138,61 @@ function serializeCheckpoint(value: Checkpoint) {
   return JSON.stringify({ ...compact(value), stageStarts: value.stageStarts?.map(compact) });
 }
 
-export function readCheckpoint(config: GameCase): Checkpoint | null {
+type Revision = { slot: string | null; raw: string | null; stale: boolean };
+export type CheckpointWrite = 'saved' | 'conflict' | 'unavailable';
+
+function loadCheckpoint(config: GameCase, revision?: Revision): Checkpoint | null {
   try {
     const slot = checkpointSlot(config.id);
-    if (!slot) return null;
+    if (!slot || (revision && revision.slot !== slot)) return null;
     const raw = localStorage.getItem(slot);
+    if (revision) { revision.raw = raw; revision.stale = false; }
     return raw ? parseCheckpoint(raw, config) : null;
   } catch {
     return null;
   }
 }
 
-export function saveCheckpoint(value: Checkpoint): boolean {
+function changeCheckpoint(caseId: string, value: Checkpoint | null, revision?: Revision): CheckpointWrite {
   try {
-    const slot = checkpointSlot(value.caseId);
-    if (!slot) return false;
-    localStorage.setItem(slot, serializeCheckpoint(value));
-    return true;
+    const slot = checkpointSlot(caseId);
+    if (!slot || (revision && revision.slot !== slot)) return 'unavailable';
+    if (revision?.stale) return 'conflict';
+    const raw = value && serializeCheckpoint(value);
+    // A second tab may have advanced or reset this exact save since we read it.
+    // Check at the write itself: pagehide can run before a storage event arrives.
+    if (revision && localStorage.getItem(slot) !== revision.raw) {
+      revision.stale = true;
+      return 'conflict';
+    }
+    if (raw === null) localStorage.removeItem(slot);
+    else localStorage.setItem(slot, raw);
+    if (revision) revision.raw = raw;
+    return 'saved';
   } catch {
-    return false;
+    return 'unavailable';
   }
 }
 
-export function clearCheckpoint(caseId: string) {
-  try {
-    const slot = checkpointSlot(caseId);
-    if (slot) localStorage.removeItem(slot);
-  } catch {
-    /* Storage is optional; in-memory play remains available. */
-  }
+// Only a deliberate load (not a preview render) adopts a different tab's save.
+export function openCheckpoint(config: GameCase) {
+  const revision: Revision = { slot: checkpointSlot(config.id), raw: null, stale: false };
+  return {
+    read: () => loadCheckpoint(config, revision),
+    save: (value: Checkpoint): CheckpointWrite =>
+      value.caseId === config.id ? changeCheckpoint(config.id, value, revision) : 'unavailable',
+    clear: () => changeCheckpoint(config.id, null, revision),
+  };
+}
+
+export function readCheckpoint(config: GameCase): Checkpoint | null {
+  return loadCheckpoint(config);
+}
+
+export function saveCheckpoint(value: Checkpoint): boolean {
+  return changeCheckpoint(value.caseId, value) === 'saved';
+}
+
+export function clearCheckpoint(caseId: string): boolean {
+  return changeCheckpoint(caseId, null) === 'saved';
 }

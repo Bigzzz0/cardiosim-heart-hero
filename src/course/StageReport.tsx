@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { BookOpenCheck, BookmarkCheck } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { BookOpenCheck, BookmarkCheck, ChevronRight } from 'lucide-react';
 import { stageNames } from './stages';
 import type { Results } from '../types/courseProgress';
 import { average, cases, completedCaseKeys } from '../types/courseProgress';
@@ -17,10 +17,41 @@ export function StageReport({
   const completed = completedCaseKeys(results);
   const [active, choose] = useState(completed[0]);
   const [reviewOnly, setReviewOnly] = useState(false);
+  const caseButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  const pages = cases.map((key, i) => {
+    const result = results[key];
+    const stages = result?.stages ?? [];
+    return { key, i, result, stages, review: stages.filter(stage => stage.mistakes || stage.hints) };
+  });
+  const recommendations = pages.filter(page => page.review.length > 0);
   const optional = completed.length === 1 ? cases.find(key => !completed.includes(key)) : undefined;
   const score = completed.length === 2 ? average(results) : completed[0] ? results[completed[0]]?.demoScore ?? null : null;
   return (
     <div className="stage-report">
+      {retry && recommendations.length > 0 && (
+        <div className="review-note" role="group" aria-label="แนะนำให้ทบทวน">
+          <b>แนะนำให้ทบทวน</b>
+          {recommendations.map(({ key, i, review }) => (
+            <button
+              type="button"
+              key={key}
+              onClick={() => {
+                choose(key);
+                setReviewOnly(true);
+                const target = caseButtons.current[i];
+                target?.focus({ preventScroll: true });
+                target?.scrollIntoView({ block: 'start' });
+              }}
+            >
+              <span>
+                <strong>ดูเคส {i + 1} · {review.length} ด่าน</strong>
+                <small>{review.map(stage => stageNames[stage.stage - 1]).join(' · ')}</small>
+              </span>
+              <ChevronRight size={20} aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
       <h2><BookOpenCheck size={24} aria-hidden /> สมุดภารกิจ · {score ?? '—'} / 100</h2>
       <p>{completed.length === 2 ? 'คะแนนเฉลี่ยจากสองเคส' : 'คะแนนจากเคสที่เล่นจบ'} · คะแนนรายด่านใช้ทบทวนจุดที่ควรฝึก</p>
       <div className="journal-index" role="group" aria-label="เปิดสมุดรายเคส">
@@ -30,6 +61,7 @@ export function StageReport({
             <button
               type="button"
               key={key}
+              ref={node => { caseButtons.current[i] = node; }}
               aria-pressed={key === active}
               disabled={!results[key]}
               onClick={() => {
@@ -43,11 +75,8 @@ export function StageReport({
           );
         })}
       </div>
-      {cases.map((key, i) => {
-        const result = results[key];
+      {pages.map(({ key, i, result, stages, review }) => {
         if (!result) return null;
-        const stages = result.stages ?? [];
-        const review = stages.filter((stage) => stage.mistakes || stage.hints);
         const filtering = reviewOnly && active === key;
         return (
           <section key={key} className="journal-page" hidden={active !== key} aria-label={'ด่านของเคส '+(i+1)}>

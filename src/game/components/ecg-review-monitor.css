@@ -130,8 +130,11 @@
   box-shadow: 0 12px 42px #0f253d88;
 }
 .storybook-game .ecg-monitor-unit::backdrop { background: #071932cf; }
-.storybook-game .ecg-review-console .ecg-monitor-unit:modal .ecg-monitor-viewport { overflow: auto; }
+.storybook-game .ecg-review-console .ecg-monitor-unit:modal .ecg-monitor-viewport { overflow: auto; scrollbar-color: #8beaec #183757; }
+.storybook-game .ecg-monitor-viewport:focus-visible { outline: 3px solid #ffd581; outline-offset: -3px; }
+.storybook-game .ecg-monitor-unit .ecg-pan-tip { margin: 0 3px 4px; color: #e9fcff; font-size: 13px; line-height: 1.35; }
 .storybook-game .ecg-review-console .ecg-monitor-unit:modal .rhythm-review { max-height: calc(94dvh - 70px); }
+.storybook-game .ecg-review-console .ecg-monitor-unit:modal:has(.ecg-pan-tip) .rhythm-review { max-height: calc(94dvh - 114px); }
 .storybook-game .mode-ecg-console .ecg-review-console .ecg-answer-dock {
   display: block;
   padding: 6px 10px;

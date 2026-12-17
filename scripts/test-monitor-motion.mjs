@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+let browser;
+try {
+  await server.listen();
+  const address = server.httpServer?.address();
+  assert(address && typeof address === 'object');
+  browser = await chromium.launch({
+    args: ['--disable-webgl'],
+    executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+  });
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const page = await browser.newPage({ viewport: { width, height }, reducedMotion, hasTouch: width < 760 });
+      page.setDefaultTimeout(8_000);
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(`http://127.0.0.1:${address.port}/game.html`);
+      await page.getByRole('button', { name: 'เริ่มดูแลผู้ป่วย' }).click();
+      const monitor = page.getByRole('region', { name: 'Patient Monitor' });
+      const zoom = monitor.locator('.monitor-zoom-btn');
+      const scrim = page.locator('.monitor-extend-scrim');
+      await zoom.press('Enter');
+      await monitor.and(page.locator('.is-extended')).waitFor();
+      await monitor.evaluate(async node => {
+        await Promise.allSettled(node.getAnimations().map(animation => animation.finished));
+        // Snapshot within the keydown turn; this doesn't depend on browser speed.
+        window.addEventListener('keydown', () => {
+          requestAnimationFrame(() => {
+            const scrim = document.querySelector('.monitor-extend-scrim');
+            window.monitorAfterEscape = {
+              scrim: !!scrim,
+              clickThrough: scrim && getComputedStyle(scrim).pointerEvents === 'none',
+              layer: getComputedStyle(node).zIndex,
+              returning: node.classList.contains('is-returning'),
+            };
+          });
+        }, { capture: true, once: true });
+      });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !!window.monitorAfterEscape);
+      const after = await page.evaluate(() => window.monitorAfterEscape);
+      assert.equal(await zoom.getAttribute('aria-expanded'), 'false', 'Escape closes the control immediately');
+      assert(await zoom.evaluate(node => document.activeElement === node), 'Escape returns focus');
+      if (reducedMotion === 'reduce') {
+        assert.equal(after.returning, false);
+        assert.equal(after.scrim, false, 'reduced motion closes without a decorative exit');
+      } else {
+        assert.equal(after.returning, true, 'the monitor stays raised until it visibly returns');
+        assert.equal(after.layer, '42');
+        assert.equal(after.scrim, true, 'the scrim fades out instead of disappearing at once');
+        assert.equal(after.clickThrough, true, 'a fading backdrop does not hold the game hostage');
+      }
+      await scrim.waitFor({ state: 'detached' });
+      assert.equal(await monitor.evaluate(node => node.classList.contains('is-returning')), false);
+      // The control can be opened again and dismissal through ordinary focus works.
+      await zoom.press('Enter');
+      await monitor.and(page.locator('.is-extended')).waitFor();
+      await page.getByRole('button', { name: 'พักเกม', exact: true }).focus();
+      await scrim.waitFor({ state: 'detached' });
+      assert.equal(await zoom.getAttribute('aria-expanded'), 'false');
+      assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
+      assert.deepEqual(errors, []);
+      await page.close();
+      console.log(`${width}px ${reducedMotion}: monitor closes cleanly, returns focus and unlocks the room.`);
+    }
+  }
+} finally {
+  await browser?.close();
+  await server.close();
+}

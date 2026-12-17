@@ -45,10 +45,13 @@ export function Lesson({ id, video }: { id: number; video?: string }) {
   const labels = lessons[id - 1];
   const buttons = id === 4 ? [1, 2, 0] : labels.map((_, i) => i);
   const Icon = [GlassWater, Droplets, ClipboardList][idx];
+  const sequenceFeedback = order.length === 3
+    ? order.join('') === '012' ? '✓ เรียงครบตามลำดับ ABC' : 'ลองเรียงอีกครั้ง'
+    : `เลือกแล้ว ${order.length} จาก 3 ขั้น`;
   function choose(i: number) {
     clinicalAudio.playHeartBeep(700, 0.04);
     if (id === 4) {
-      setOrder(order.includes(i) ? order.filter((n) => n !== i) : [...order, i]);
+      setOrder((prior) => prior.includes(i) ? prior.filter((n) => n !== i) : [...prior, i]);
       return;
     }
     select(i);
@@ -121,16 +124,14 @@ export function Lesson({ id, video }: { id: number; video?: string }) {
             />
           )}
           {id === 4 && (
-            <div className="lesson-sequence" aria-live="polite">
-              <b>แตะเรียงลำดับ ABC · แตะซ้ำเพื่อนำออก</b>
-              <p className="sequence-pockets">{[0,1,2].map(slot => (
+            <div className="lesson-sequence">
+              <b>เลือกเพื่อเรียงลำดับ ABC · เลือกซ้ำเพื่อนำออก</b>
+              <p className="sequence-pockets" aria-hidden="true">{[0,1,2].map(slot => (
                 <span key={slot} data-filled={order[slot] !== undefined}>
                   {labels[order[slot]]?.[0] ?? slot+1}
                 </span>
               ))}</p>
-              {order.length === 3 &&
-                (order.join('') === '012' ? '✓ เรียงครบตามลำดับ ABC' : 'ลองเรียงอีกครั้ง')}{' '}
-              <button onClick={() => setOrder([])}>เริ่มใหม่</button>
+              <button type="button" onClick={() => setOrder([])}>เริ่มใหม่</button>
             </div>
           )}
           {id === 5 && <img src={media + (idx ? 'amiodarone' : 'lasix') + '.jpg'} alt={labels[idx]} />}
@@ -170,6 +171,13 @@ export function Lesson({ id, video }: { id: number; video?: string }) {
               </button>
             ))}
           </div>
+          {id === 4 && (
+            <p className="lesson-sequence-feedback" role="status" aria-atomic="true">
+              {sequenceFeedback}
+              {order.length > 0 && <span className="sr-only"> · {order.map((item, position) =>
+                `ลำดับ ${position + 1}: ${labels[item]}`).join(' · ')}</span>}
+            </p>
+          )}
         </div>
       </div>
       {video && <Clip source={video} title="วิดีโอประกอบบทเรียน" />}

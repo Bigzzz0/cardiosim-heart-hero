@@ -71,7 +71,9 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   );
 
   const [unreadOnly, showUnreadOnly] = useState(false);
+  const [turn, setTurn] = useState<'forward' | 'backward'>();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const topics = useRef<HTMLElement>(null);
   const topicRef = useRef<HTMLButtonElement>(null);
   const selectedIndex = LEARNING_VIDEOS.findIndex(topic => topic.id === selectedId);
@@ -79,6 +81,13 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   const reviewed = reviewedIds.includes(selectedId);
   const allReviewed = reviewedIds.length === LEARNING_VIDEOS.length;
   const progress = Math.round((reviewedIds.length / LEARNING_VIDEOS.length) * 100);
+  const topicsInIndex = LEARNING_VIDEOS
+    .map((topic, index) => ({ topic, index }))
+    .filter(({ topic }) => !unreadOnly || !reviewedIds.includes(topic.id));
+  // A just-reviewed sheet can remain open for undo even when it leaves the index.
+  // Compare its original position so Previous and Next still respect the filter.
+  const previousTopic = [...topicsInIndex].reverse().find(({ index }) => index < selectedIndex);
+  const nextTopic = topicsInIndex.find(({ index }) => index > selectedIndex);
   // Resume the current unread sheet first, then wrap for topics previously skipped.
   const nextUnread = [...LEARNING_VIDEOS.slice(selectedIndex), ...LEARNING_VIDEOS.slice(0, selectedIndex)]
     .find(({ id }) => !reviewedIds.includes(id));
@@ -97,14 +106,14 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
 
   const selectTopic = (id: number) => {
     if (selectedId !== id) {
+      setTurn(LEARNING_VIDEOS.findIndex(topic => topic.id === id) > selectedIndex ? 'forward' : 'backward');
       setSelectedId(id);
       onChange?.({ selectedLesson: id });
     }
     clinicalAudio.playHeartBeep(800, 0.05);
     window.requestAnimationFrame(() => {
-      const heading = headingRef.current;
-      heading?.closest('article')?.scrollIntoView({ block: 'start' });
-      heading?.focus({ preventScroll: true });
+      frameRef.current?.scrollIntoView({ block: 'start' });
+      headingRef.current?.focus({ preventScroll: true });
     });
   };
 
@@ -239,9 +248,8 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
               </button>
             )}
             <nav ref={topics} id="knowledge-topics" className="knowledge-topics" aria-label="หัวข้อใบความรู้">
-              {LEARNING_VIDEOS.map((topic, index) => {
+              {topicsInIndex.map(({ topic, index }) => {
                 const isDone = reviewedIds.includes(topic.id);
-                if (unreadOnly && isDone) return null;
                 return (
                   <button
                     key={topic.id}
@@ -276,7 +284,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
           </div>
 
           <div className="hub-sheet-col">
-            <div className="knowledge-sheet-frame">
+            <div className="knowledge-sheet-frame" ref={frameRef}>
               <article id="knowledge-sheet" className="knowledge-sheet" aria-labelledby="knowledge-sheet-title" data-polished-lesson={selectedId}>
                 <div className="knowledge-sheet-heading">
                   <div className="knowledge-sheet-badges">
@@ -311,32 +319,33 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                   {activeTopic.title.replace(/^\d+\.\s*/, '')}
                 </h3>
 
-                <section className="hub-summary-card" aria-label="สรุปหัวข้อ">
-                  <h4>
-                    <BookOpen size={18} aria-hidden="true" />
-                    <span>สรุปหัวข้อ</span>
-                  </h4>
-                  <p>{activeTopic.description}</p>
-                </section>
+                <div className="lesson-page-content" key={selectedId} data-turn={turn}>
+                  <section className="hub-summary-card" aria-label="สรุปหัวข้อ">
+                    <h4>
+                      <BookOpen size={18} aria-hidden="true" />
+                      <span>สรุปหัวข้อ</span>
+                    </h4>
+                    <p>{activeTopic.description}</p>
+                  </section>
 
-                <Lesson key={selectedId} id={selectedId}/>
-                <section className="hub-skills-section" aria-label="ประเด็นทบทวน">
-                  <h4>
-                    <Sparkles size={17} aria-hidden="true" />
-                    <span>ประเด็นที่ควรทบทวน</span>
-                  </h4>
-                  <ul className="hub-skills-grid">
-                    {activeTopic.topics.map((topic, idx) => (
-                      <li key={topic} className="hub-skill-card">
-                        <span className="hub-skill-idx font-mono" aria-hidden="true">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span>{topic}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-
+                  <Lesson id={selectedId} />
+                  <section className="hub-skills-section" aria-label="ประเด็นทบทวน">
+                    <h4>
+                      <Sparkles size={17} aria-hidden="true" />
+                      <span>ประเด็นที่ควรทบทวน</span>
+                    </h4>
+                    <ul className="hub-skills-grid">
+                      {activeTopic.topics.map((topic, idx) => (
+                        <li key={topic} className="hub-skill-card">
+                          <span className="hub-skill-idx font-mono" aria-hidden="true">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span>{topic}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
 
                 <button
                   className="knowledge-review-button"
@@ -348,7 +357,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                   <span>{reviewed ? 'ทบทวนหัวข้อนี้แล้ว · กดเพื่อยกเลิก' : 'บันทึกว่าอ่านหัวข้อนี้แล้ว'}</span>
                 </button>
 
-                {reviewed && nextUnread && nextUnread !== LEARNING_VIDEOS[selectedIndex + 1] && (
+                {reviewed && nextUnread && nextUnread.id !== nextTopic?.topic.id && (
                   <button
                     className="knowledge-continue"
                     type="button"
@@ -361,18 +370,28 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                 <div className="knowledge-pagination">
                   <button
                     type="button"
-                    disabled={selectedIndex === 0}
-                    onClick={() => selectTopic(LEARNING_VIDEOS[selectedIndex - 1].id)}
+                    disabled={!previousTopic}
+                    onClick={() => previousTopic && selectTopic(previousTopic.topic.id)}
                   >
                     <ArrowLeft size={16} aria-hidden="true" />
-                    <span>หัวข้อก่อนหน้า</span>
+                    <span>
+                      หัวข้อก่อนหน้า
+                      {unreadOnly && previousTopic && (
+                        <small className="block whitespace-nowrap">บทที่ {previousTopic.index + 1}</small>
+                      )}
+                    </span>
                   </button>
                   <button
                     type="button"
-                    disabled={selectedIndex === LEARNING_VIDEOS.length - 1}
-                    onClick={() => selectTopic(LEARNING_VIDEOS[selectedIndex + 1].id)}
+                    disabled={!nextTopic}
+                    onClick={() => nextTopic && selectTopic(nextTopic.topic.id)}
                   >
-                    <span>หัวข้อถัดไป</span>
+                    <span>
+                      หัวข้อถัดไป
+                      {unreadOnly && nextTopic && (
+                        <small className="block whitespace-nowrap">บทที่ {nextTopic.index + 1}</small>
+                      )}
+                    </span>
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 </div>

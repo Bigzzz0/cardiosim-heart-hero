@@ -9,6 +9,18 @@ import { FluidArt } from './FluidArt';
 import './io-collection.css';
 import {focusPlayGrid} from './playNavigation';
 
+// A number input may silently discard unfamiliar characters (even the minus
+// sign). Accept one well-formed measurement, not whatever digits remain.
+function clipboardMl(text: string) {
+  const value = text.trim()
+    .replace(/[๐-๙]/g, digit => String(digit.charCodeAt(0) - 0x0E50))
+    .replace(/^−/, '-')
+    .replace(/\s*mL$/i, '');
+  if (!/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value)) return null;
+  const canonical = value.replace(/,/g, '').replace(/^\+/, '');
+  return Number.isFinite(Number(canonical)) ? canonical : null;
+}
+
 const fluidKind = (item: ActivityItem) =>
   item.visual ?? (item.id === 'iv-intake' ? 'iv' : item.id === 'urine-output' ? 'urine' : 'drink');
 
@@ -29,6 +41,27 @@ interface IOBalanceBoardProps {
 }
 
 export function IOBalanceBoard({ activity, decision, decisions, placements, selectedItemId, responses, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartItemDrag, onSelectItem, onPlaceItem }: IOBalanceBoardProps) {
+  const [pasteIssue, setPasteIssue] = React.useState<string | null>(null);
+  const onPasteAmount = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    const input = event.target;
+    if (confirmed || !(input instanceof HTMLInputElement) || input.type !== 'number' || input.disabled) return;
+    // ActivityFields renders one input/select per configured field, in order.
+    const grid = input.closest('.activity-fields-grid');
+    if (!grid) return;
+    const field = activity.fields?.[Array.from(grid.querySelectorAll('input,select')).indexOf(input)];
+    const text = event.clipboardData.getData('text/plain');
+    if (field?.type !== 'number' || !text.trim()) return;
+    const value = clipboardMl(text);
+    if (value === null) {
+      event.preventDefault();
+      setPasteIssue(field.label);
+      return;
+    }
+    setPasteIssue(null);
+    if (value === text) return; // Preserve native selection/undo for ordinary digits.
+    event.preventDefault();
+    onSetResponse(field.id, value);
+  };
   const care=responses.care ?? '';
   const [careHistory,setCareHistory]=React.useState<string[]>([]);
   const updateCare=(value:string)=>{
@@ -115,9 +148,15 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
       {activity.fields?.some(f=>f.id==='balance-total' && f.assessmentMode==='record-only') &&
        <small>ยอดที่คำนวณจากรายการต่างจากเฉลยในเอกสาร ช่องยอดสุทธิจึงใช้ฝึกเท่านั้น</small>}
     </section>}
-    <div className="io-calculation-panel" ref={worksheetKeyHints} onKeyDown={nextWorksheetEntry}>
+    <div className="io-calculation-panel" ref={worksheetKeyHints} onKeyDown={nextWorksheetEntry} onPaste={onPasteAmount}>
       <b className="io-module-title">รวมและคำนวณจากข้อมูลใน Case</b>
-      <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>
+      <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={(id, value) => {
+        setPasteIssue(null);
+        onSetResponse(id, value);
+      }}/>
+      {pasteIssue && !confirmed && <small className="field-review-note" role="status">
+        วางตัวเลขไม่ได้ในช่อง “{pasteIssue}” · ใช้ตัวเลขจำนวนเดียว พร้อมหน่วย mL ได้
+      </small>}
       {decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} aria-pressed={decisions.includes(option.id)} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>
         <Droplets size={16}/><b>{option.label}</b><small>{option.detail}</small>
       </button>)}</div>}

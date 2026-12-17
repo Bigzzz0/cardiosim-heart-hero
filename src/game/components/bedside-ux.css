@@ -264,10 +264,16 @@
 .storybook-game .modal-backdrop.dossier-backdrop {
   top: var(--dossier-offset, 0px);
   bottom: auto;
+  width: 100%;
   height: var(--dossier-viewport, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.dossier-backdrop::backdrop { background: transparent; }
 .storybook-game .dossier-backdrop .chart-modal.dossier {
   max-height: max(248px, calc(var(--dossier-viewport, 100dvh) - 28px));
 }

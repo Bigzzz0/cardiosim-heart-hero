@@ -62,6 +62,13 @@
   outline: 2px solid #164d73;
   outline-offset: 1px;
 }
+.storybook-game .hud-utilities .hud-audio-panel .hud-interrupted-mute {
+  grid-column: 1;
+  width: 100%;
+  margin: 4px 0;
+  border-radius: 12px;
+  font: inherit;
+}
 .storybook-game .hud-utilities .hud-audio-panel .hud-effects-switch {
   display: flex;
   justify-content: space-between;

@@ -26,10 +26,14 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
       const start = touch.current;
       touch.current = null;
       if (event.pointerType !== 'touch' || !start || Math.hypot(event.clientX-start.x,event.clientY-start.y)>10) return;
-      if (start.button.contains(document.elementFromPoint(event.clientX,event.clientY))) start.button.click();
+      // Continue changes the underlying screen. Let its native click finish
+      // on this button, rather than unmounting it during pointerup.
+      if (!start.button.hasAttribute('data-interview-finish') &&
+        start.button.contains(document.elementFromPoint(event.clientX,event.clientY))) start.button.click();
     },
     onClickCapture(event) {
-      if ((event.nativeEvent as PointerEvent).pointerType === 'touch') event.stopPropagation();
+      if ((event.nativeEvent as PointerEvent).pointerType === 'touch' &&
+        !(event.target as Element).closest('[data-interview-finish]')) event.stopPropagation();
     },
   };
   const [reading, setReading] = useState('');
@@ -52,6 +56,18 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
     if (next === undefined) return;
     event.preventDefault();
     buttons[next].focus();
+  }
+  function finishInterview(event: React.MouseEvent<HTMLButtonElement>) {
+    const main = event.detail === 0 && (event.nativeEvent as PointerEvent).pointerType !== 'touch'
+      ? event.currentTarget.closest('main') : null;
+    onFinish();
+    if (!main) return;
+    // The Continue button is removed by the mission change. Carry keyboard
+    // focus into the next tray without selecting a tool or moving touch focus.
+    requestAnimationFrame(() => {
+      if (main.dataset.mission !== 'ASSESSMENT' || document.activeElement !== document.body) return;
+      main.querySelector<HTMLButtonElement>('.tray-tools-group [data-tool-id]:enabled')?.focus();
+    });
   }
   const [moreBelow, setMoreBelow] = useState(false);
   const syncCue = React.useCallback(() => {
@@ -113,7 +129,7 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
       </button>;
     })}</div>
     <p id={cue} className="interview-scroll-cue" hidden={!moreBelow}><ChevronDown size={14} aria-hidden="true"/>เลื่อนลงเพื่อดูคำถามเพิ่มเติม</p>
-    {count === total && <button className="primary" onClick={onFinish}>เริ่มประเมิน <ArrowRight size={19} aria-hidden="true"/></button>}
+    {count === total && <button type="button" className="primary" data-interview-finish onClick={finishInterview}>เริ่มประเมิน <ArrowRight size={19} aria-hidden="true"/></button>}
   </section>;
 }
 

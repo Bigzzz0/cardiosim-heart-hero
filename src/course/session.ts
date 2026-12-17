@@ -82,6 +82,19 @@ export function advance(s: CourseSession, changes: Partial<GameTelemetry> = {}):
   return next;
 }
 export const activeKey = 'cardiosim.active.v2';
+// This is a tab-local convenience pointer. The round itself lives in IndexedDB.
+export function readActiveRoundId(): string | null {
+  try { return sessionStorage.getItem(activeKey); }
+  catch { return null; }
+}
+export function rememberActiveRound(id: string): boolean {
+  try { sessionStorage.setItem(activeKey, id); return true; }
+  catch { return false; }
+}
+export function forgetActiveRound(): boolean {
+  try { sessionStorage.removeItem(activeKey); return true; }
+  catch { return false; }
+}
 export const runKey = (id: string) => 'round:' + id;
 let connection: Promise<IDBDatabase> | undefined;
 function database() {

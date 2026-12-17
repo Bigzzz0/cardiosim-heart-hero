@@ -5,7 +5,7 @@ import { GAME_RETURN_KEY } from '../../types/cardioGameBridge';
 import { checkpointKey } from '../../types/courseProgress';
 import { caseRegistry } from '../cases';
 import { CaseEngine } from '../core/CaseEngine';
-import { clearCheckpoint, readCheckpoint, saveCheckpoint } from '../core/checkpoint';
+import { clearCheckpoint, openCheckpoint, readCheckpoint, saveCheckpoint } from '../core/checkpoint';
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -56,7 +56,7 @@ test('a lost or invalid course session cannot read, replace or reset practice sa
         else session.setItem(GAME_RETURN_KEY, typeof raw === 'string' ? raw : JSON.stringify(raw));
         assert.equal(readCheckpoint(config), null);
         assert.equal(saveCheckpoint({ ...save, elapsed: 250 }), false);
-        clearCheckpoint(config.id);
+        assert.equal(clearCheckpoint(config.id), false);
         assert.equal(local.getItem(practice), snapshot);
       }
       url.search = '';
@@ -87,7 +87,7 @@ test('legacy, course and retry saves stay independent across both case IDs', () 
       for (const [index, [bridge]] of slots.entries()) {
         session.setItem(GAME_RETURN_KEY, JSON.stringify(bridge));
         assert.equal(readCheckpoint(config)?.elapsed, index + 1);
-        clearCheckpoint(config.id);
+        assert.equal(clearCheckpoint(config.id), true);
         assert.equal(readCheckpoint(config), null);
       }
     }
@@ -131,7 +131,57 @@ test('declined writes keep the previous save usable; blocked reads never throw',
     local.getItem = unavailable;
     local.removeItem = unavailable;
     assert.equal(readCheckpoint(config), null);
-    assert.doesNotThrow(() => clearCheckpoint(config.id));
+    assert.equal(clearCheckpoint(config.id), false);
+  });
+});
+
+test('a stale tab cannot replace or remove another tab’s checkpoint, even after a preview', () => {
+  withStorage(() => {
+    for (const config of caseRegistry) {
+      const snapshot = new CaseEngine(config).checkpoint();
+      const first = openCheckpoint(config), second = openCheckpoint(config);
+      assert.equal(first.read(), null);
+      assert.equal(second.read(), null);
+      assert.equal(first.save(snapshot), 'saved');
+      assert.equal(second.save(snapshot), 'conflict');
+      assert.equal(first.clear(), 'saved');
+      assert.equal(second.save(snapshot), 'conflict', 'an external reset must not revive the stale tab');
+      assert.equal(first.save(snapshot), 'saved');
+      assert.equal(second.read()?.elapsed, snapshot.elapsed);
+      assert.equal(second.save({ ...snapshot, elapsed: 250 }), 'saved');
+      assert.equal(readCheckpoint(config)?.elapsed, 250);
+      assert.equal(first.save({ ...snapshot, elapsed: 500 }), 'conflict');
+      assert.equal(first.clear(), 'conflict');
+      assert.equal(first.read()?.elapsed, 250);
+      assert.equal(first.save({ ...snapshot, elapsed: 750 }), 'saved');
+      assert.equal(first.clear(), 'saved');
+      assert.equal(second.save(snapshot), 'conflict');
+      assert.equal(readCheckpoint(config), null);
+    }
+  });
+});
+
+test('a failed write allows a same-round retry but never writes to a different course slot', () => {
+  withStorage((local, session, url) => {
+    url.search = '?from=web';
+    const config = caseRegistry[0];
+    const snapshot = new CaseEngine(config).checkpoint();
+    const round = (roundId: string) => session.setItem(GAME_RETURN_KEY, JSON.stringify({ ...learner, roundId, retryStage: 2 }));
+    round('A');
+    const tab = openCheckpoint(config);
+    assert.equal(tab.read(), null);
+    assert.equal(tab.save(snapshot), 'saved');
+    const setItem = local.setItem;
+    local.setItem = () => { throw new Error('temporary quota failure'); };
+    assert.equal(tab.save({ ...snapshot, elapsed: 50 }), 'unavailable');
+    local.setItem = setItem;
+    assert.equal(tab.save({ ...snapshot, elapsed: 100 }), 'saved');
+    round('B');
+    assert.equal(tab.save(snapshot), 'unavailable');
+    assert.equal(tab.clear(), 'unavailable');
+    assert.equal(readCheckpoint(config), null);
+    round('A');
+    assert.equal(tab.read()?.elapsed, 100);
   });
 });
 

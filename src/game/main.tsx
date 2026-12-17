@@ -16,7 +16,7 @@ import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
 import { ArrowLeft, Bug, Check, ClipboardList, HeartPulse, Pause, Play, X } from 'lucide-react';
 import { PlayableCaseEngine } from './core/PlayableCaseEngine';
-import { clearCheckpoint, readCheckpoint, saveCheckpoint as storeCheckpoint } from './core/checkpoint';
+import { openCheckpoint, readCheckpoint, type CheckpointWrite } from './core/checkpoint';
 import { getGameCase } from './cases';
 import { readGameReturn, writeGameReturn } from '../types/cardioGameBridge';
 import { AudioSystem } from './systems/AudioSystem';
@@ -58,13 +58,14 @@ import { Interview } from './components/Interview';
 const activeCase = getGameCase(new URLSearchParams(location.search).get('case'));
 const launchedFromWeb = new URLSearchParams(location.search).get('from') === 'web';
 const app = new PlayableCaseEngine(activeCase);
+const checkpointSession = openCheckpoint(activeCase);
 const launchInfo=launchedFromWeb?readGameReturn():null;
 const currentKey=activeCase.scenarios[0].id as 'case-01'|'case-02';
 const previous=launchInfo?.telemetry.caseResults?.[currentKey];
 const retry=launchInfo?.roundId && previous?.starts ? launchInfo.retryStage : undefined;
 if(retry && previous){
   app.retryStage=retry;
-  const checkpoint=readCheckpoint(activeCase);
+  const checkpoint=checkpointSession.read();
   app.restore(checkpoint && checkpoint.mission!=='CASE_SUMMARY'?checkpoint:retryStart(previous,retry));
 }
 const sound = new AudioSystem();
@@ -103,13 +104,13 @@ function App() {
   const stationGhostRef = useRef<HTMLDivElement | null>(null);
   const audioManuallyToggled = useRef(preferences().muted);
   const activityProgressSaveTimer = useRef<number | null>(null);
-  const [checkpointError,setCheckpointError]=useState(false);
+  const [checkpointStatus,setCheckpointStatus]=useState<CheckpointWrite>('saved');
   const saveCheckpoint=(value:ReturnType<typeof app.checkpoint>)=>{
     // The briefing must never replace a saved round before Start or Resume.
     if (value.mission === 'CASE_INTRO' || restarting.current) return false;
-    const ok=storeCheckpoint(value);
-    setCheckpointError(!ok);
-    return ok;
+    const status=checkpointSession.save(value);
+    setCheckpointStatus(status);
+    return status === 'saved';
   };
   function downloadDraft(){
     if(!confirm('ดาวน์โหลดจุดเล่นต่อและข้อมูลรอบเรียนซึ่งมีข้อมูลส่วนบุคคลหรือไม่'))return;
@@ -133,7 +134,7 @@ function App() {
   });
   const [audio, setAudio] = useState(false);
   const [volume, setVolume] = useState(sound.volume);
-  const [resumeAvailable, setResumeAvailable] = useState(() => Boolean(readCheckpoint(activeCase)));
+  const [resumeAvailable, setResumeAvailable] = useState(() => !retry && Boolean(checkpointSession.read()));
   const [answerGhost, setAnswerGhost] = useState<{ label: string; x: number; y: number } | null>(null);
   const [leadGhost, setLeadGhost] = useState<{ label: string; x: number; y: number; art?: string } | null>(null);
   const [stationGhost, setStationGhost] = useState<{ label: string; x: number; y: number } | null>(null);
@@ -146,7 +147,6 @@ function App() {
   const [patientSpeech, setPatientSpeech] = useState<string | null>(null);
 
   useEffect(() => {
-    setResumeAvailable(Boolean(readCheckpoint(activeCase)));
     let dragMoveHandler: ((event: PointerEvent) => void) | null = null;
     let dragUpHandler: ((event: PointerEvent) => void) | null = null;
     let dragDownHandler: ((event: PointerEvent) => void) | null = null;
@@ -561,10 +561,10 @@ function App() {
     const target = activeCase.ecg.targets.find(item => item.id === id);
     if (lead && target) app.placeLead(lead, { x: target.x, y: target.y });
   };
-  const toggleAudio = async (manual = true) => {
+  const toggleAudio = async (manual = true, action?: 'retry') => {
     if (manual) audioManuallyToggled.current = true;
     try {
-      await sound.toggle();
+      await sound.toggle(action);
       setAudio(!sound.muted);
       if(manual)setPreference({muted:sound.muted});
     } catch { /* Ignore blocked autoplay audio context in headless mode. */ }
@@ -576,13 +576,24 @@ function App() {
   const trySave=useRef<()=>Promise<void>>(async()=>{});
   const saving=useRef(Promise.resolve(true));
   const [saveFailed,setSaveFailed]=useState(false);
+  const [restartFailed, setRestartFailed] = useState(false);
   useEffect(() => {
     const save = () => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); };
     window.addEventListener('pagehide',save);
     return () => window.removeEventListener('pagehide',save);
   }, []);
-  const restart = () => { restarting.current = true; clearCheckpoint(activeCase.id); window.location.reload(); };
-  const resume = () => { const checkpoint = readCheckpoint(activeCase); if (checkpoint) app.restore(checkpoint); setResumeAvailable(false); };
+  const restart = () => {
+    const status = checkpointSession.clear();
+    if (status !== 'saved') {
+      setCheckpointStatus(status === 'conflict' ? status : 'saved');
+      setRestartFailed(status !== 'conflict');
+      return false;
+    }
+    restarting.current = true;
+    window.location.reload();
+    return true;
+  };
+  const resume = () => { const checkpoint = checkpointSession.read(); if (checkpoint) app.restore(checkpoint); setCheckpointStatus('saved'); setResumeAvailable(false); setRestartFailed(false); };
   useEffect(() => {
     if (mission.id !== 'CASE_SUMMARY' || !launchedFromWeb) return;
     let result: GameResult = {
@@ -617,7 +628,7 @@ function App() {
         try{await saveRound(updated)}catch(err){backup(updated);throw err}
       }
       saveResults(owner,combined);
-      if(retry){restarting.current=true;clearCheckpoint(activeCase.id)}
+      if(retry){restarting.current=true;checkpointSession.clear()}
       writeGameReturn({...bridge,retryStage:undefined,telemetry});
       if(retry)window.location.replace('/?stage=RESULTS_DASHBOARD');
     };
@@ -687,9 +698,15 @@ function App() {
     : '';
 
   return <Playback.Provider value={{clip,paused:paused || chartOpen || hidden}}><div className="app-shell storybook-game" style={skinStyle}>
-    {checkpointError&&!saveFailed&&<div className="resume-banner" role="alert">บันทึกจุดเล่นต่อไม่ได้ โปรดตรวจพื้นที่ว่าง <button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    {checkpointStatus==='conflict'&&!saveFailed&&<div className="resume-banner" role="alert">
+      <span>จุดบันทึกเปลี่ยนในแท็บอื่น แท็บนี้จะไม่บันทึกทับ</span>
+      <button onClick={() => { if (confirm('โหลดข้อมูลล่าสุดแทนรอบในแท็บนี้ไหม? ความคืบหน้าที่ยังไม่ได้บันทึกจะหายไป')) window.location.reload(); }}>โหลดข้อมูลล่าสุด</button>
+      {mission.id !== 'CASE_INTRO' && <button onClick={downloadDraft}>สำรองข้อมูล</button>}
+    </div>}
+    {checkpointStatus==='unavailable'&&!saveFailed&&<div className="resume-banner" role="alert">บันทึกจุดเล่นต่อไม่ได้ โปรดตรวจพื้นที่ว่าง <button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
     {saveFailed&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจพื้นที่ว่างก่อนเล่นต่อ <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
-    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={() => void toggleAudio()} onVolumeChange={next => { setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} onTogglePause={() => setPaused(value => !value)} />
+    {restartFailed && !savedCheckpoint && <div className="resume-banner" role="alert">ลบจุดบันทึกไม่ได้ ตรวจสิทธิ์จัดเก็บข้อมูลแล้วลองเล่นซ้ำอีกครั้ง</div>}
+    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={action => void toggleAudio(true, action)} onVolumeChange={next => { setVolume(next); sound.setVolume(next);setPreference({volume:next}); }} onTogglePause={() => setPaused(value => !value)} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
     <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer completedSpot={interactionToast?.success ? mission.objectives?.find(o=>o.id===Array.from(app.mission.completed).pop())?.target : undefined} visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} pendingProgress={app.interaction.pending ? { targetId: app.interaction.pending.objective.target, progress: app.interaction.pending.total > 0 ? Math.min(1, Math.max(0, 1 - app.interaction.pending.remaining / app.interaction.pending.total)) : 1 } : null} onActivate={point => app.useAt(point)} />{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{mission.id === 'PATIENT_STABILIZED' && (
       <RecoveryPlaque

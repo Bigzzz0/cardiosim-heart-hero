@@ -73,8 +73,6 @@
 @keyframes open-photo {from {opacity:.5;scale:.93;rotate:-1deg}}
 
 
-.storybook-game main[data-mission=EMERGENCY_TRANSITION] .room-stage .crisis-vignette {animation:crisis-cue 2.5s ease-in-out 2}
-@keyframes crisis-cue {0%{opacity:0}36%{opacity:1}78%{opacity:.62}100%{opacity:.95}}
 .storybook-game .room-alert {animation:brief-slide .38s ease-out}
 .storybook-game .abc-path i.passed {animation:chart-stamp .28s ease-out}
 .storybook-game .abc-path i.now {outline:2px solid white;outline-offset:1px;box-shadow:0 0 0 5px #96d6ff90}

@@ -30,7 +30,18 @@ export function PatientChartModal({
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const backdrop = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDialogElement>(null);
+  React.useLayoutEffect(() => {
+    const dialog = backdrop.current;
+    if (!dialog) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // A native modal also makes the ward inert to assistive navigation, not just Tab.
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
   React.useLayoutEffect(() => {
     const viewport = window.visualViewport;
     const layer = backdrop.current;
@@ -82,19 +93,21 @@ export function PatientChartModal({
 
   // Keep reading keys available even if the only enabled control is Close.
   function scrollSheet(event: React.KeyboardEvent) {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      event.preventDefault();
+      if (event.target === search.current && (query || event.nativeEvent.isComposing)) {
+        if (!event.nativeEvent.isComposing) changeQuery('');
+      } else {
+        onClose();
+      }
+      return;
+    }
     if (event.target === search.current) {
       if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
         event.preventDefault();
         sheet.current?.focus({ preventScroll: true });
         return;
-      }
-      // Let the input own cursor movement and the first Escape, including during IME composition.
-      if (event.key === 'Escape' && (query || event.nativeEvent.isComposing)) {
-        event.stopPropagation();
-        if (!event.nativeEvent.isComposing) {
-          event.preventDefault();
-          changeQuery('');
-        }
       }
       return;
     }
@@ -142,15 +155,20 @@ export function PatientChartModal({
   }
 
   return (
-    <div
+    <dialog
       ref={backdrop}
       className="modal-backdrop dossier-backdrop"
-      role="presentation"
+      aria-labelledby="chart-title"
+      onKeyDown={scrollSheet}
+      onCancel={event => { event.preventDefault(); onClose(); }}
       onPointerDown={event => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) {
+          event.preventDefault(); // Don't steal focus back after we restore the opener.
+          onClose();
+        }
       }}
     >
-      <section className="chart-modal dossier" role="dialog" aria-modal="true" aria-labelledby="chart-title" onKeyDown={scrollSheet}>
+      <section className="chart-modal dossier">
         <div className="chart-header">
           <ChartHudArt kind="folder" />
           <div className="dossier-identity">
@@ -215,6 +233,6 @@ export function PatientChartModal({
           </div>
         </div>
       </section>
-    </div>
+    </dialog>
   );
 }

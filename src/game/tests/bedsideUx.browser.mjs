@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { runBuildChecks } from '../../../scripts/qa/browser.mjs';
 
-await runBuildChecks([320, 1280].map(width => ({
+const keyboardChecks = [320, 1280].map(width => ({
   name: `Bedside keyboard handoffs and chart search · ${width}px`,
   options: {
     viewport: { width, height: width === 320 ? 640 : 800 },
@@ -26,7 +26,10 @@ await runBuildChecks([320, 1280].map(width => ({
       await page.locator(`[data-question=ask-${index}]`).press('Enter');
     }
     await page.locator('.interview-sheet .primary').press('Enter');
-    await page.locator('[data-tool-id=stethoscope]').press('Enter');
+    await focused('[data-tool-id=stethoscope]');
+    assert.equal(await page.locator('[data-tool-id][aria-pressed=true]').count(), 0,
+      'continuing from the interview focuses the tray without choosing an instrument');
+    await press('Enter');
     await press('ArrowUp');
     await press('ArrowDown');
     await focused('[data-patient-hotspot=arm]');
@@ -53,4 +56,24 @@ await runBuildChecks([320, 1280].map(width => ({
     await press('Escape');
     await focused('[data-tool-id=bp]');
   },
-})));
+}));
+
+await runBuildChecks([...keyboardChecks, {
+  name: 'Touch Continue does not pick an instrument through the closing interview',
+  options: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' },
+  async run(page) {
+    await page.goto('/game.html?case=case-01');
+    await page.locator('#root:not([inert]) .mission-panel .full-primary').press('Enter');
+    await page.locator('[data-tool-id=interview]').press('Enter');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    // Complete the setup deterministically; the last action is the real
+    // touchscreen gesture under test.
+    for (const index of [1, 3, 5, 6, 7]) await page.locator(`[data-question=ask-${index}]`).press('Enter');
+    await page.locator('[data-interview-finish]').tap();
+    await page.locator('main[data-mission=ASSESSMENT]').waitFor();
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    assert.equal(await page.locator('[data-tool-id]:focus').count(), 0);
+    assert.equal(await page.locator('[data-tool-id][aria-pressed=true]').count(), 0);
+  },
+}]);

@@ -1,11 +1,11 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { BookmarkCheck, ChevronRight, RotateCcw } from 'lucide-react';
 import './saved-round-actions.css';
 
 type SavedRoundActionsProps = {
   title: string;
   onResume: () => void;
-  onRestart: () => void;
+  onRestart: () => boolean;
 };
 
 export function SavedRoundActions({ title, onResume, onRestart }: SavedRoundActionsProps) {
@@ -15,9 +15,11 @@ export function SavedRoundActions({ title, onResume, onRestart }: SavedRoundActi
   const saveDescriptionId = useId();
   const confirmTitleId = useId();
   const confirmDescriptionId = useId();
+  const [restartFailed, setRestartFailed] = useState(false);
 
   function confirmRestart() {
     if (!dialog.current || dialog.current.open) return;
+    setRestartFailed(false);
     dialog.current.showModal();
     cancel.current?.focus();
   }
@@ -44,9 +46,10 @@ export function SavedRoundActions({ title, onResume, onRestart }: SavedRoundActi
           <p id={confirmDescriptionId}>จุดบันทึกเดิมของเคสนี้จะถูกลบ และจะกลับมาเล่นจากจุดนั้นไม่ได้</p>
         </div>
       </div>
+      {restartFailed && <p className="saved-round-error" role="alert">ลบจุดบันทึกไม่ได้ จุดเดิมยังอยู่ ลองอีกครั้งหรือกดยกเลิกเพื่อกลับไปเล่นต่อ</p>}
       <div className="saved-round-dialog-actions">
         <button type="button" ref={cancel} className="saved-round-cancel" onClick={() => dialog.current?.close()}>ยกเลิก</button>
-        <button type="button" className="saved-round-confirm" onClick={onRestart}>ยืนยันเริ่มใหม่</button>
+        <button type="button" className="saved-round-confirm" onClick={() => setRestartFailed(!onRestart())}>ยืนยันเริ่มใหม่</button>
       </div>
     </dialog>
   </div>;

@@ -4,10 +4,9 @@ import { ExportButtons } from '../../course/Research';
 import { Guide } from '../../course/Quiz';
 import { StageReport } from '../../course/StageReport';
 import type { CourseSession } from '../../course/session';
-import { average, cases, completedCaseKeys } from '../../types/courseProgress';
+import { average, completedCaseKeys } from '../../types/courseProgress';
 import { confidenceSummary, domains } from '../../data/confidence';
 import { computeSurveySummary } from '../../data/surveyData';
-import { stageNames } from '../../course/stages';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import './outcome.css';
 
@@ -53,12 +52,6 @@ export function Stage15Results({
   const before = confidenceSummary(t.confidenceBefore),
     after = confidenceSummary(t.confidenceAfter);
   const survey = computeSurveySummary(t.surveyScores);
-  const review = cases.flatMap(
-    (key, i) =>
-      results[key]?.stages
-        ?.filter((s) => s.mistakes || s.hints)
-        .map((s) => 'เคส ' + (i + 1) + ' · ' + stageNames[s.stage - 1]) ?? [],
-  );
   const [settled, settle] = useState(false);
   const finished = completed.length > 0;
   useEffect(() => {
@@ -101,11 +94,6 @@ export function Stage15Results({
             </div>
           ))}
         </div>
-        {review.length > 0 && (
-          <p className="review-note">
-            <b>แนะนำให้ทบทวน</b> {review.join(' • ')}
-          </p>
-        )}
         <StageReport results={results} retry={retry} playOptional={playOptional} />
         <h2>พัฒนาการของคุณ</h2>
         <Compare title="แบบทดสอบ · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />

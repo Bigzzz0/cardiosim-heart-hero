@@ -204,10 +204,10 @@ export class PatientRoomScene extends Phaser.Scene {
       motionPreference?.removeEventListener?.('change', onMotionPreferenceChange);
     });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.engine.mission.current.kind === 'interaction') this.engine.useAt(this.gamePointToWorld(pointer.x, pointer.y));
+      if (this.engine.mission.current.kind === 'interaction' && this.cameraMatchesCanvas()) this.engine.useAt(this.gamePointToWorld(pointer.x, pointer.y));
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      if (this.engine.mission.current.kind === 'placement' && pointer.getDistance() < 12 && over.length === 0 && this.engine.ecg.selected) this.place(this.engine.ecg.selected, this.gamePointToWorld(pointer.x, pointer.y));
+      if (this.engine.mission.current.kind === 'placement' && pointer.getDistance() < 12 && over.length === 0 && this.engine.ecg.selected && this.cameraMatchesCanvas()) this.place(this.engine.ecg.selected, this.gamePointToWorld(pointer.x, pointer.y));
     });
     this.input.on('drag', (_pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container, x: number, y: number) => {
       if (!this.engine.paused) {
@@ -224,10 +224,11 @@ export class PatientRoomScene extends Phaser.Scene {
     });
     this.input.on('dragend', (pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container) => {
       this.heldLead = undefined;
-      this.place(object.name, this.gamePointToWorld(pointer.x, pointer.y));
+      if (this.cameraMatchesCanvas()) this.place(object.name, this.gamePointToWorld(pointer.x, pointer.y));
+      else this.syncLeadPositions(false);
       this.queueResize();
     });
-    this.scale.on(Phaser.Scale.Events.RESIZE, (gameSize: Phaser.Structs.Size) => this.applyCameraFrame(gameSize.width, gameSize.height));
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.frameFromCanvas);
     const host = this.game.canvas.parentElement;
     if (host && typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.queueResize());
@@ -240,7 +241,9 @@ export class PatientRoomScene extends Phaser.Scene {
       this.resizeObserver?.disconnect();
       this.resizeObserver = undefined;
       window.removeEventListener('resize', this.queueResize);
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.frameFromCanvas);
       if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame);
+      this.resizeFrame = 0;
     });
     this.queueResize();
     // The camera guard requires RUNNING, which Phaser sets only after create() returns.
@@ -506,6 +509,9 @@ export class PatientRoomScene extends Phaser.Scene {
   /** Convert browser client coordinates into the active Phaser camera's world. */
   clientToWorld(clientX: number, clientY: number): Point | null {
     const bounds = this.game.canvas.getBoundingClientRect();
+    // The old camera frame is deliberately held during a drag. If the room
+    // rotates underneath it, release without scoring against stale coordinates.
+    if (!this.cameraMatchesCanvas(bounds)) return null;
     // The room canvas extends beneath the HUD; dropping on UI cancels the drag.
     if (document.elementFromPoint(clientX,clientY)?.closest(ROOM_UI_OCCLUDERS)) return null;
     if (clientX < bounds.left || clientY < bounds.top || clientX > bounds.right || clientY > bounds.bottom) return null;
@@ -522,29 +528,38 @@ export class PatientRoomScene extends Phaser.Scene {
   }
 
   private readonly queueResize = () => {
-    if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame);
+    if (this.resizeFrame) return;
     this.resizeFrame = requestAnimationFrame(() => {
-      this.resizeFrame = requestAnimationFrame(() => {
-        this.resizeFrame = 0;
-        const canvas = this.game.canvas;
-        const host = canvas.parentElement;
-        const bounds = host?.getBoundingClientRect();
-        if (!bounds || bounds.width < 1 || bounds.height < 1) return;
-        // RESIZE mode owns the canvas backing store. Wait for Phaser's scale
-        // manager to update it, then frame the camera from those exact pixels.
-        const width = Math.max(1, canvas.width);
-        const height = Math.max(1, canvas.height);
-        this.applyCameraFrame(width, height);
-      });
+      this.resizeFrame = 0;
+      const canvas = this.game.canvas;
+      const bounds = canvas.parentElement?.getBoundingClientRect();
+      if (!bounds || bounds.width < 1 || bounds.height < 1) return;
+      if (canvas.width !== Math.floor(bounds.width) || canvas.height !== Math.floor(bounds.height)) {
+        // A mobile resize may reach CSS before Phaser's parent-size poll.
+        // Let RESIZE mode update the renderer, input bounds, and buffer together.
+        this.scale.getParentBounds();
+        this.scale.refresh(); // Emits RESIZE and frames the camera from the new buffer.
+      } else {
+        // HUD and panel layout can affect the framing without resizing the canvas.
+        this.frameFromCanvas();
+      }
     });
   };
+
+  private readonly frameFromCanvas = () => this.applyCameraFrame();
+
+  private cameraMatchesCanvas(bounds = this.game.canvas.getBoundingClientRect()) {
+    const canvas = this.game.canvas;
+    return this.cameraViewport.width === canvas.width && this.cameraViewport.height === canvas.height &&
+      canvas.width === Math.floor(bounds.width) && canvas.height === Math.floor(bounds.height);
+  }
 
   private gamePointToWorld(x: number, y: number): Point {
     const view = this.cameraWorldView;
     return { x: view.x + x / Math.max(1, this.cameraViewport.width) * view.width, y: view.y + y / Math.max(1, this.cameraViewport.height) * view.height };
   }
 
-  private applyCameraFrame(width = this.scale.width, height = this.scale.height) {
+  private applyCameraFrame(width = this.game.canvas.width, height = this.game.canvas.height) {
     if (!this.sys.isActive() || this.engine.tools.dragging || this.heldLead) return;
     width = Math.max(1, width);
     height = Math.max(1, height);

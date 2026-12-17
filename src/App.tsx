@@ -12,11 +12,13 @@ import { Stage3ScenarioSelect } from './components/stages/Stage3ScenarioSelect';
 import { Stage1PreTest } from './components/stages/Stage1PreTest';
 import { Stage14PostTest } from './components/stages/Stage14PostTest';
 import {
-  activeKey,
   advance,
   backup,
+  forgetActiveRound,
   loadRound,
   nextStep,
+  readActiveRoundId,
+  rememberActiveRound,
   runKey,
   saveRound,
   start,
@@ -26,7 +28,7 @@ import {
 } from './course/session';
 import { Confidence } from './course/Confidence';
 import { TrailBar } from './course/TrailBar';
-import { readGameReturn, writeGameReturn, GAME_RETURN_KEY } from './types/cardioGameBridge';
+import { clearGameReturn, readGameReturn, writeGameReturn } from './types/cardioGameBridge';
 import { hasCompletedCase, readResults } from './types/courseProgress';
 import './course/course.css';
 
@@ -39,6 +41,7 @@ function Course() {
   const [motionKey, redraw] = useState(0);
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState<'saving' | 'saved' | 'error'>('saved');
+  const [autoResume, setAutoResume] = useState(true);
   const live = useRef<CourseSession>();
   const revision = useRef(0);
   const clock = useRef(Date.now());
@@ -69,7 +72,9 @@ function Course() {
     const write = queued.current.then(async () => {
       await saveRound(next);
       if (revision.current === token) {
-        sessionStorage.setItem(activeKey, next.id);
+        const remembered = rememberActiveRound(next.id);
+        setAutoResume(remembered);
+        if (remembered && history.state?.skipCourseResume) history.replaceState(null, '', location.href);
         setStatus('saved');
       }
     });
@@ -86,29 +91,36 @@ function Course() {
   }
   function home() {
     ++revision.current;
-    sessionStorage.removeItem(activeKey);
-    sessionStorage.removeItem(GAME_RETURN_KEY);
+    const forgotten = forgetActiveRound();
+    const clearedReturn = clearGameReturn();
     live.current = undefined;
     show(undefined);
-    history.replaceState(null, '', '/');
+    // If storage refused to forget, do not reopen the old round on refresh.
+    history.replaceState(forgotten && clearedReturn ? null : { skipCourseResume: true }, '', '/');
   }
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const id = sessionStorage.getItem(activeKey);
+      if (history.state?.skipCourseResume) return;
+      const id = readActiveRoundId();
       const bridge = readGameReturn();
-      if (id) {
-        const saved = await loadRound(id);
-        if (cancelled || !saved) return;
-        if (bridge?.roundId === id && bridge.student.studentId === saved.owner) {
-          const results = readResults(runKey(id), bridge.telemetry);
+      // A completed case can return even if the tab-local course pointer was unavailable.
+      const destination = new URLSearchParams(location.search).get('stage');
+      const returning = destination === 'POSTTEST' || destination === 'SCENARIO_SELECT' || destination === 'RESULTS_DASHBOARD';
+      const gameId = returning && typeof bridge?.roundId === 'string' && bridge.roundId.trim() ? bridge.roundId : null;
+      const gameRound = gameId ? await loadRound(gameId) : undefined;
+      const saved = gameRound && gameRound.owner === bridge?.student.studentId
+        ? gameRound : id ? await loadRound(id) : undefined;
+      if (!cancelled && saved) {
+        if (bridge?.roundId === saved.id && bridge.student.studentId === saved.owner) {
+          const results = readResults(runKey(saved.id), bridge.telemetry);
           saved.telemetry.caseResults = { ...saved.telemetry.caseResults, ...results };
           saved.step = nextStep(saved);
         }
         // Older rounds could be waiting here even after completing one case.
         if (saved.step === 'cases' && hasCompletedCase(saved.telemetry.caseResults ?? {})) saved.step = nextStep(saved);
         await commit(saved);
-        sessionStorage.removeItem(GAME_RETURN_KEY);
+        clearGameReturn();
       }
     })()
       .catch(() => setStatus('error'))
@@ -194,6 +206,11 @@ function Course() {
           <button onClick={() => void commit(round)}>ลองอีกครั้ง</button>
           <button onClick={() => backup(round)}>สำรองข้อมูล</button>
         </div>
+      )}
+      {status !== 'error' && !autoResume && (
+        <p className="course-alert" role="status">
+          บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้ เลือก “เล่นต่อ · ประวัติ” จากหน้าหลัก แล้วกรอกรหัสเดิม
+        </p>
       )}
       <main key={step + motionKey} data-course={step}>
         {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} />}

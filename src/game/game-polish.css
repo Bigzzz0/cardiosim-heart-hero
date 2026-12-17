@@ -153,23 +153,25 @@
   }
 }
 
-/* 2. Crisis screen vignette & heartbeat atmosphere */
+/* 2. One arrival cue; the red edge and emergency badge stay readable afterward. */
 .storybook-game .crisis-vignette {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   box-shadow: inset 0 0 92px rgba(226, 62, 82, 0.34), inset 0 0 26px rgba(226, 62, 82, 0.42);
-  animation: crisis-vignette-pulse 1.6s ease-in-out infinite;
+  opacity: .78;
 }
 
-@keyframes crisis-vignette-pulse {
-  0%, 100% {
-    opacity: 0.72;
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .storybook-game .crisis-vignette {
+    animation: crisis-arrival 1.8s ease-in-out;
   }
-  50% {
-    opacity: 1;
-  }
+}
+
+@keyframes crisis-arrival {
+  0%, 100% { opacity: .78; }
+  40% { opacity: .98; }
 }
 
 /* 3. CASE_INTRO (01 / 14): unblock Stage Switch buttons, clear utility orbs, add Vitals Strip + VN Coach */
@@ -587,7 +589,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .storybook-game .crisis-vignette,
   .storybook-game .tray-count-pop {
     animation: none !important;
   }

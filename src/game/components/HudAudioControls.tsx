@@ -8,7 +8,7 @@ type Props = {
   audioEnabled: boolean;
   paused: boolean;
   volume: number;
-  onToggleAudio: () => void;
+  onToggleAudio: (action?: 'retry') => void;
   onTogglePause: () => void;
   onVolumeChange: (volume: number) => void;
 };
@@ -21,6 +21,7 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
   const hint = issue ? {
     unsupported: 'เบราว์เซอร์นี้ไม่รองรับเสียง เล่นต่อแบบปิดเสียงได้',
     blocked: 'เปิดเสียงไม่สำเร็จ กดรูปลำโพงเพื่อลองใหม่',
+    interrupted: 'เสียงหยุดชั่วคราว กดลำโพงเพื่อฟังต่อ',
     track: 'โหลดเสียงพื้นหลังไม่ได้ ลองปิดแล้วเปิดเสียงอีกครั้ง',
   }[issue] : '';
   const master = useRef<HTMLButtonElement>(null);
@@ -29,9 +30,11 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
   const panelId = useId();
   const range = useRef<HTMLInputElement>(null);
   const lastAudible = useRef(volume || .2);
+  const volumeDrag = useRef<{ pointerId: number } | null>(null);
   const percent = Math.round(volume * 100) + '%';
-  const audible = audioEnabled && volume > 0;
-  const audioLabel = audible ? 'ปิดเสียง' : 'เปิดเสียง';
+  const interrupted = issue === 'interrupted';
+  const audible = audioEnabled && volume > 0 && !interrupted;
+  const audioLabel = interrupted ? 'เปิดเสียงอีกครั้ง' : audible ? 'ปิดเสียง' : 'เปิดเสียง';
   const pauseLabel = paused ? 'เล่นต่อ' : 'พักเกม';
 
   useEffect(() => {
@@ -42,10 +45,11 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
   }, [issue]);
 
   useEffect(() => {
-    if (volume > 0) lastAudible.current = volume;
+    if (volume > 0 && !volumeDrag.current) lastAudible.current = volume;
   }, [volume]);
 
   const toggleMaster = () => {
+    if (interrupted) return onToggleAudio('retry');
     // Zero can come from the pause dialog too. Restore an audible level only
     // on an explicit speaker press, never when resuming or loading a scene.
     if (volume === 0) onVolumeChange(lastAudible.current);
@@ -60,11 +64,34 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
       if (!(target instanceof Node)) return;
       if (![master, toggle, panel].some(control => control.current?.contains(target))) setExpanded(false);
     };
+    const commitLevel = () => {
+      if (!volumeDrag.current) return;
+      volumeDrag.current = null;
+      const value = range.current?.valueAsNumber;
+      if (value && value > 0) lastAudible.current = value;
+    };
+    const finishDrag = (event: PointerEvent) => {
+      const drag = volumeDrag.current;
+      if (drag?.pointerId !== event.pointerId) return;
+      // Let the browser deliver any final input event before we remember the
+      // settled level. The intermediate steps on a drag toward zero aren't
+      // the volume the player wanted to return to.
+      window.setTimeout(() => {
+        if (volumeDrag.current === drag) commitLevel();
+      }, 0);
+    };
     document.addEventListener('pointerdown', closeOutside, true);
     document.addEventListener('focusin', closeOutside, true);
+    window.addEventListener('pointerup', finishDrag, true);
+    window.addEventListener('pointercancel', finishDrag, true);
+    window.addEventListener('blur', commitLevel);
     return () => {
       document.removeEventListener('pointerdown', closeOutside, true);
       document.removeEventListener('focusin', closeOutside, true);
+      window.removeEventListener('pointerup', finishDrag, true);
+      window.removeEventListener('pointercancel', finishDrag, true);
+      window.removeEventListener('blur', commitLevel);
+      commitLevel();
     };
   }, [expanded]);
 
@@ -97,8 +124,13 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
       </div>
       <input ref={range} aria-label="ระดับเสียง" aria-valuetext={percent}
         className="hud-audio-range" type="range" min="0" max="1" step=".01" value={volume}
+        onPointerDown={event => {
+          if (event.isPrimary && event.button === 0) volumeDrag.current = { pointerId: event.pointerId };
+        }}
         onChange={event => onVolumeChange(Number(event.currentTarget.value))}/>
       {(hint || !audible) && <p className="hud-audio-tip">{hint || 'กดรูปลำโพงเพื่อเปิดเสียง'}</p>}
+      {interrupted && <button type="button" className="hud-interrupted-mute"
+        onClick={() => { onToggleAudio(); setExpanded(false); master.current?.focus({ preventScroll: true }); }}>ปิดเสียง</button>}
       <button type="button" className="hud-effects-switch" role="switch" aria-checked={effects}
         aria-describedby={panelId + '-effects'} onClick={() => setGameEffects(!effects)}>
         เสียงเอฟเฟกต์เกม

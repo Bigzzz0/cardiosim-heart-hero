@@ -1,5 +1,5 @@
 import { Clock3, Sparkles } from 'lucide-react';
-import { recordClock } from './bedsideUx';
+import { recordClock, recordedVitalRows } from './bedsideUx';
 import type { ChartEntry, ChartSection, VitalSigns } from '../types';
 import { ChartHudArt } from './ChartHudArt';
 import { DiagnosisArt } from './DiagnosisArt';
@@ -34,22 +34,13 @@ export function FindingIcon({ section, id }: { section: ChartSection; id?: strin
   }
 }
 
-function reading(value: number | null) {
-  return value === null ? '—' : Math.round(value);
-}
-
 // Only captured snapshots belong in a finding, never the live monitor or inferred values.
 function RecordedVitals({ vitals, formatVitals, sourceId }: {
   sourceId: string;
   vitals: VitalSigns;
   formatVitals?: (vitals: VitalSigns) => string;
 }) {
-  const values = [
-    ['BP', reading(vitals.bpSystolic) + '/' + reading(vitals.bpDiastolic), 'mmHg'],
-    ['HR', reading(vitals.hr), 'bpm'],
-    ['RR', reading(vitals.rr), '/min'],
-    ['SpO₂', reading(vitals.spo2), '%'],
-  ];
+  const values = recordedVitalRows(vitals);
   const captured = sourceId === 'bp' ? 'BP' : sourceId === 'oxygen' ? 'SpO₂' : null;
   return (
     <dl className="finding-values" aria-label={formatVitals?.(vitals) ?? 'สัญญาณชีพที่บันทึก'}>

@@ -32,6 +32,11 @@ export function writeGameReturn(value: CardioGameReturn): boolean {
   }
 }
 
+export function clearGameReturn(): boolean {
+  try { sessionStorage.removeItem(GAME_RETURN_KEY); return true; }
+  catch { return false; }
+}
+
 export function storageOwner(bridge:CardioGameReturn){
   const key=bridge.roundId?'round:'+bridge.roundId:bridge.student.studentId;
   return bridge.retryStage?key+':retry:'+bridge.retryStage:key;

@@ -1,5 +1,5 @@
 // Ephemeral device feedback, never part of the patient's state or saved data.
-type AudioIssue = 'unsupported' | 'blocked' | 'track' | null;
+type AudioIssue = 'unsupported' | 'blocked' | 'interrupted' | 'track' | null;
 let issue: AudioIssue = null;
 const listeners = new Set<() => void>();
 

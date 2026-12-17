@@ -27,12 +27,15 @@
   font-size: clamp(13px, 1.3vw, 18px);
 }
 .round-picker {
+  --round-padding: clamp(14px, 5vw, 24px);
+  --round-header: 60px;
   margin: auto;
   width: min(92vw, 430px);
   max-height: calc(100dvh - 44px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: clamp(14px, 5vw, 24px);
+  padding: 0 var(--round-padding) var(--round-padding);
+  scroll-padding-block-start: calc(var(--round-header) + 6px);
   color: #21486c;
   background: linear-gradient(#e4f6ff, white);
   border: 5px solid white;
@@ -45,6 +48,20 @@
 .round-picker::backdrop {
   background: #18375880;
   backdrop-filter: blur(4px);
+}
+.round-picker-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--round-header);
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  margin-inline: calc(-1 * var(--round-padding));
+  padding: 5px var(--round-padding) 8px;
+  background: #e6f7ff;
+  border-bottom: 1px solid #b4d9ed;
 }
 .round-picker h2 {
   font-size: 24px;
@@ -87,10 +104,10 @@
 }
 
 .round-picker .round-close {
-  float: right;
+  flex: none;
   padding: 0;
 }
-.round-picker .resume-find:disabled {
+.round-picker .resume-find:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   background: #e2edf6;
   color: #475e73;

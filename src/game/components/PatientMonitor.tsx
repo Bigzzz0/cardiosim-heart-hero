@@ -2,6 +2,7 @@ import { Playback, RhythmVideo } from './RhythmVideo';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Maximize2, Minimize2 } from 'lucide-react';
 import { MonitorHousing } from './MonitorHousing';
+import { reducedMotion } from '../../course/preferences';
 import './bedside-ux.css';
 import { CanvasEKG } from '../../components/ekg/CanvasEKG';
 import type { GameCase, PatientState, VitalSigns } from '../types';
@@ -45,6 +46,7 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
   const zoomRef = useRef<HTMLButtonElement>(null);
   const monitorRef = useRef<HTMLDivElement>(null);
   const [extended, setExtended] = useState(false);
+  const [returning, setReturning] = useState(false);
   const [extendTransform, setExtendTransform] = useState<ExtendTransform>({ x: 260, y: 20, scale: 2.05 });
 
   React.useLayoutEffect(() => {
@@ -67,21 +69,44 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
   }, [extended]);
 
   const closeExtend = useCallback(() => {
+    setReturning(!reducedMotion());
     setExtended(false);
   }, []);
 
   const toggleExtend = () => {
     if (extended) closeExtend();
-    else setExtended(true);
+    else {
+      setReturning(false);
+      setExtended(true);
+    }
   };
 
-  useEffect(() => {
-    if (!extended) return;
-    // Opening pause or the chart takes precedence over monitor inspection.
-    if (paused) {
-      closeExtend();
+  React.useLayoutEffect(() => {
+    if (!returning) return;
+    // Hold the stacking layer only until the actual motion finishes. A
+    // resize or live reduced-motion change can cancel it instead of ending it.
+    const motions = monitorRef.current?.getAnimations?.().filter(animation =>
+      ('transitionProperty' in animation && animation.transitionProperty === 'transform') ||
+      ('animationName' in animation && animation.animationName === 'monitor-mobile-return')) ?? [];
+    if (!motions.length) {
+      setReturning(false);
       return;
     }
+    let current = true;
+    void Promise.allSettled(motions.map(animation => animation.finished)).then(() => {
+      if (current) setReturning(false);
+    });
+    return () => { current = false; };
+  }, [returning]);
+
+  useEffect(() => {
+    // Opening pause or the chart takes precedence over monitor inspection.
+    if (paused) {
+      setReturning(false);
+      setExtended(false);
+      return;
+    }
+    if (!extended) return;
     const closeOutside = (event: FocusEvent) => {
       if (event.target instanceof Node && !monitorRef.current?.contains(event.target)) closeExtend();
     };
@@ -108,10 +133,11 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
 
   return (
     <>
-      {extended && <div className="monitor-extend-scrim" onClick={closeExtend} aria-hidden="true" />}
+      {(extended || returning) && <div className={`monitor-extend-scrim ${returning ? 'is-returning' : ''}`}
+        onClick={extended ? closeExtend : undefined} aria-hidden="true" />}
       <div
         ref={monitorRef}
-        className={`monitor ${emergency ? 'monitor-alarm' : ''} ${pulse ? 'monitor-ping' : ''} ${extended ? 'is-extended' : ''}`}
+        className={`monitor ${emergency ? 'monitor-alarm' : ''} ${pulse ? 'monitor-ping' : ''} ${extended || returning ? 'is-extended' : ''} ${returning ? 'is-returning' : ''}`}
         style={extended ? {
           ['--monitor-dx' as string]: `${extendTransform.x}px`,
           ['--monitor-dy' as string]: `${extendTransform.y}px`,

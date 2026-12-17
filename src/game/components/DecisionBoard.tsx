@@ -77,23 +77,41 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
   const [undo,setUndo]=useState<ReturnType<typeof changedPocket>>(null);
   const previousDraft=React.useRef({decision,selections});
   const restoring=React.useRef(false);
+  const focusAfterEdit=React.useRef<string|null>(null);
   React.useLayoutEffect(()=>{
     const prev=previousDraft.current;
     previousDraft.current={decision,selections};
     if(prev.decision!==decision || confirmed || !decision.slots) {
+      focusAfterEdit.current=null;
       setUndo(null);
       setActiveSlot(null);
     } else if(prev.selections!==selections) {
       setUndo(restoring.current ? null : changedPocket(prev.selections,selections));
       setActiveSlot(null);
+      const target=focusAfterEdit.current;
+      focusAfterEdit.current=null;
+      // The remove control unmounts and Undo becomes unavailable. Focus
+      // the same pocket once its accessible label reflects the new draft.
+      if(target) {
+        const slots=board.current?.querySelectorAll<HTMLButtonElement>('[data-answer-slot]:enabled');
+        Array.from(slots ?? []).find(button=>button.dataset.answerSlot===target)?.focus();
+      }
     }
     restoring.current=false;
   },[decision,selections,confirmed]);
-  const undoLast=()=>{
+  const undoLast=(event:React.MouseEvent<HTMLButtonElement>)=>{
     if(!undo || confirmed) return;
+    focusAfterEdit.current=event.detail===0 ? undo.id : null;
     restoring.current=true;
     if(!undo.previous) onRemoveSlot(undo.id);
-    else if(!onClickAnswer(undo.previous,undo.id)) restoring.current=false;
+    else if(!onClickAnswer(undo.previous,undo.id)) {
+      restoring.current=false;
+      focusAfterEdit.current=null;
+    }
+  };
+  const removeFromPocket=(event:React.MouseEvent<HTMLButtonElement>,id:string)=>{
+    focusAfterEdit.current=event.detail===0 ? id : null;
+    onRemoveSlot(id);
   };
   const selectPocket=(event:React.MouseEvent<HTMLButtonElement>,id:string)=>{
     const next=activeSlot===id ? null : id;
@@ -164,7 +182,7 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
           data-drop-preview={slot.id===hoverPocket && !confirmed ? option ? 'replace' : 'place' : undefined}>
         <span><i className="slot-number">{slot.number}</i>{slot.label}</span>
         {option ? <b className="placed-slip" key={option.id}>{!textOnly && <CareArt id={option.id}/>}{option.label}</b> : <small>{textOnly ? 'วางการ์ดที่นี่' : '＋ วางบัตรที่นี่'}</small>}
-      </button>{option && !confirmed && <button type="button" className="answer-remove" onClick={()=>onRemoveSlot(slot.id)} aria-label={`นำบัตรออกจาก ${slot.label}`}><X size={16}/></button>}</div>;
+      </button>{option && !confirmed && <button type="button" className="answer-remove" onClick={event=>removeFromPocket(event,slot.id)} aria-label={`นำบัตรออกจาก ${slot.label}`}><X size={16}/></button>}</div>;
     })}</div>
     <div className="answer-options" onKeyDown={event=>focusPlayGrid(event,'.answer-card')}>{decision.options.map(option => {
 

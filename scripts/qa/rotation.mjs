@@ -45,6 +45,74 @@ export const rotationChecks = [{
 }];
 
 rotationChecks.push({
+  name: 'Mobile rotation • recover an out-of-date backing canvas before a bedside tap',
+  options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  async run(page) {
+    await page.addInitScript(() => {
+      // Simulate the parent-size poll missing a rotation. The room's own
+      // observer should reconcile the actual backing canvas through Phaser.
+      let phaser;
+      Object.defineProperty(window, 'Phaser', {
+        configurable: true,
+        get: () => phaser,
+        set(value) {
+          phaser = value;
+          const manager = value?.Scale?.ScaleManager?.prototype;
+          if (!manager) return;
+          const step = manager.step;
+          manager.step = function (...args) {
+            if (!window.cardioSkipPhaserSizePoll) return step.apply(this, args);
+          };
+          window.cardioHasSizePollFixture = true;
+        },
+      });
+    });
+    await page.goto('/game.html?case=case-02');
+    await page.locator('#root:not([inert]) .mission-panel .full-primary').tap();
+    const main = page.locator('main[data-mission="PATIENT_INFORMATION"]');
+    await main.waitFor();
+    const canvas = page.locator('.phaser-host canvas');
+    const firstCanvas = await canvas.elementHandle();
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('.phaser-host canvas');
+      return canvas.width === 390 && canvas.height === 844;
+    });
+    await page.evaluate(() => {
+      if (!window.cardioHasSizePollFixture) throw Error('Phaser size poll was not instrumented');
+      window.cardioSkipPhaserSizePoll = true;
+    });
+    const tool = page.locator('[data-tool-id="interview"]');
+    await tool.tap();
+
+    for (const [width, height] of [[844, 390], [375, 667], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(({ width, height }) => {
+        const canvas = document.querySelector('.phaser-host canvas');
+        const view = JSON.parse(canvas.closest('.room-stage').getAttribute('data-world-view') ?? 'null');
+        return canvas.width === width && canvas.height === height && view &&
+          Math.abs(view.width / view.height - width / height) < 0.01;
+      }, { width, height }, { timeout: 4_000 }).catch(async cause => {
+        const backing = await canvas.evaluate(element => `${element.width}×${element.height}`);
+        throw new Error(`Expected ${width}×${height} and matching touch coordinates; backing canvas is ${backing}`, { cause });
+      });
+      assert.ok(await canvas.evaluate((element, original) => element === original, firstCanvas), 'rotation keeps the same game canvas');
+      assert.equal(await tool.getAttribute('aria-pressed'), 'true', 'rotation keeps the selected tool');
+    }
+    const position = await page.evaluate(() => {
+      const stage = document.querySelector('.room-stage');
+      const head = JSON.parse(document.querySelector('main').getAttribute('data-patient-targets')).find(t => t.id === 'head');
+      const view = JSON.parse(stage.getAttribute('data-world-view'));
+      const box = stage.querySelector('canvas').getBoundingClientRect();
+      return { x: box.left + (head.x - view.x) * box.width / view.width,
+        y: box.top + (head.y - view.y) * box.height / view.height };
+    });
+    await page.touchscreen.tap(position.x, position.y);
+    await page.locator('.interview-sheet').waitFor();
+    assert.equal(await main.getAttribute('data-mistakes'), '0');
+  },
+});
+
+rotationChecks.push({
   name: 'Short landscape • pause dialog keeps actions reachable and blocks the room',
   options: { viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true },
   async run(page) {

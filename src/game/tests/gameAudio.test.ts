@@ -82,11 +82,17 @@ function installAudio(t: TestContext, resume = async () => {}, useStreamGain = f
 
 test('a mute gesture is immediate and does not resume an interrupted context', async t => {
   const device = installAudio(t);
+  installMedia(t);
   const sound = new AudioSystem();
+  sound.scene(false, false);
   await sound.toggle();
   assert.equal(sound.muted, false);
+  device.interrupt();
+  assert.equal(audioIssue(), 'interrupted');
   await sound.toggle();
+  await sound.toggle('retry');
   assert.equal(sound.muted, true);
+  assert.equal(audioIssue(), null);
   assert.equal(device.resumes, 1);
   sound.dispose();
   sound.dispose();
@@ -125,12 +131,12 @@ test('blocked activation leaves controls muted and can be retried', async t => {
 
 function installMedia(t: TestContext, playable = () => true) {
   const tracks: Track[] = [];
-  class Track {
+  class Track extends EventTarget {
     loop = false;
     paused = true;
     volume = 1;
     released = false;
-    constructor(public src: string) { tracks.push(this); }
+    constructor(public src: string) { super(); tracks.push(this); }
     attempts = 0;
     async play() {
       this.attempts++;
@@ -329,16 +335,97 @@ test('phone interruption drops stale notes, never stacks frozen-clock cues and r
   assert.equal(tracks[0].paused, true);
   sound.scene(false, true);
   assert.equal(device.resumes, 1);
+  assert.equal(audioIssue(), null, 'No interruption prompt when intentionally paused');
   sound.scene(false, false);
   sound.cue('tool-contact');
   sound.update(80, 110, true);
   assert.equal(device.notes.length, 4);
   assert.equal(device.samples, 0);
   await Promise.resolve();
+  assert.equal(audioIssue(), null);
   assert.equal(device.resumes, 2);
   assert.equal(tracks[0].paused, false);
   assert.equal(tracks.length, 1);
   sound.dispose();
+});
+
+test('a paused listening exercise resumes only its unplayed pulses, with no silent-tab buildup', async t => {
+  const device = installAudio(t);
+  installMedia(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene(false, false);
+  await sound.toggle();
+  sound.cue('auscultation');
+  const original = device.notes.slice();
+  assert.equal(original.length, 12);
+  device.advance(.27);
+  sound.scene(false, true);
+  assert.equal(device.cancelled, 12);
+  device.advance(10);
+  sound.setVolume(.5);
+  sound.scene(false, true);
+  assert.equal(device.notes.length, 12);
+  sound.scene(false, false);
+  const resumed = device.notes.slice(12);
+  const remaining = original.filter(note => note.at > .27);
+  assert.deepEqual(resumed.map(note => note.hz), remaining.map(note => note.hz));
+  for (const [index, note] of resumed.entries())
+    assert.ok(Math.abs(note.at - remaining[index].at - 10) < 1e-9);
+  sound.setVolume(.4);
+  assert.equal(device.notes.length, 12 + remaining.length, 'A volume change must not duplicate the resume');
+  device.advance(2);
+  sound.scene(false, true);
+  sound.scene(false, false);
+  assert.equal(device.notes.length, 12 + remaining.length, 'Finished exercises stay finished');
+});
+
+test('muting or setting volume to zero discards a suspended listening exercise', async t => {
+  const device = installAudio(t);
+  installMedia(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene(false, false);
+  await sound.toggle();
+  for (const silence of ['mute', 'volume']) {
+    sound.cue('auscultation');
+    const total = device.notes.length;
+    device.advance(.25);
+    sound.scene(false, true);
+    if (silence === 'mute') { await sound.toggle(); await sound.toggle(); }
+    else { sound.setVolume(0); sound.setVolume(.45); }
+    sound.scene(false, false);
+    assert.equal(device.notes.length, total, silence + ' must not bring back a stale listening cue');
+  }
+});
+
+test('a visible room can retry a device interruption without toggling mute or duplicating its loop', async t => {
+  let blocked = false;
+  const device = installAudio(t, async () => { if (blocked) throw new Error('blocked'); });
+  const tracks = installMedia(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene(false, false);
+  await sound.toggle();
+  device.interrupt();
+  assert.equal(audioIssue(), 'interrupted');
+  sound.setVolume(0);
+  assert.equal(audioIssue(), null);
+  await sound.toggle('retry');
+  assert.equal(device.resumes, 1, 'Zero volume never wakes the device');
+  sound.setVolume(.5);
+  blocked = true;
+  await assert.rejects(sound.toggle('retry'), /blocked/);
+  assert.equal(audioIssue(), 'interrupted');
+  assert.equal(tracks[0].paused, true);
+  blocked = false;
+  await Promise.all([sound.toggle('retry'), sound.toggle('retry')]);
+  await sound.toggle('retry'); // stale tap after recovery
+  assert.equal(audioIssue(), null);
+  assert.equal(sound.muted, false);
+  assert.equal(device.resumes, 3);
+  assert.equal(tracks.length, 1);
+  assert.equal(tracks[0].paused, false);
 });
 
 test('the first valid reading sounds immediately after unknown or invalid monitor data', async t => {
@@ -425,4 +512,29 @@ test('failed ambience leaves the monitor active, avoids retries on volume drag a
   assert.equal(audioIssue(), null);
   assert.ok(tracks[0].released && !tracks[1].paused);
   sound.dispose();
+});
+
+test('late stream failure does not silence the monitor, retry on drag, or leak across track changes', async t => {
+  const device = installAudio(t);
+  const tracks = installMedia(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene(false, false);
+  await sound.toggle();
+  const room = tracks[0];
+  assert.equal(room.paused, false);
+  room.dispatchEvent(new Event('error'));
+  assert.equal(audioIssue(), 'track');
+  assert.equal(room.paused, true);
+  sound.setVolume(.5);
+  assert.equal(room.attempts, 1);
+  sound.update(16, 80, false);
+  assert.equal(device.notes[0].hz, 640);
+
+  sound.scene(true, false);
+  assert.equal(audioIssue(), null);
+  assert.equal(room.released, true);
+  assert.equal(tracks[1].paused, false);
+  room.dispatchEvent(new Event('error'));
+  assert.equal(audioIssue(), null, 'A released room track cannot fail the active emergency track');
 });

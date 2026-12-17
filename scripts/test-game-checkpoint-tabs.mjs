@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import { CaseEngine } from '../src/game/core/CaseEngine.ts';
+import { getGameCase } from '../src/game/cases/index.ts';
+import { checkpointKey } from '../src/types/courseProgress.ts';
+
+const server = await createServer({ server: { host: '127.0.0.1', port: 0, open: false, hmr: false, watch: null } });
+let browser;
+try {
+  await server.listen();
+  browser = await chromium.launch({ executablePath: process.env.CARDIOSIM_BROWSER_BINARY, args: ['--disable-webgl'] });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const game = new CaseEngine(getGameCase('case-01'));
+  const key = checkpointKey(game.config.id);
+  game.mission.jumpTo('MEDICATION');
+  const url = new URL('/game.html?case=case-01', server.resolvedUrls.local[0]).href;
+  const stale = await context.newPage();
+  const current = await context.newPage();
+  const resume = page => page.getByRole('button', { name: 'เล่นต่อจากจุดบันทึก' });
+  const stored = () => current.evaluate(key => localStorage.getItem(key), key);
+  await current.goto(url);
+  await current.evaluate(({ key, value }) => localStorage.setItem(key, value), { key, value: JSON.stringify(game.checkpoint()) });
+  await stale.goto(url);
+  await resume(stale).click();
+  await stale.locator('main[data-mission="MEDICATION"]').waitFor();
+  await current.reload();
+  await current.getByRole('button', { name: 'เริ่มใหม่', exact: true }).click();
+  await Promise.all([current.waitForEvent('domcontentloaded'), current.getByRole('button', { name: 'ยืนยันเริ่มใหม่' }).click()]);
+  await current.locator('main[data-mission="CASE_INTRO"]').waitFor();
+  assert.equal(await stored(), null, 'restart should clear the checkpoint');
+  await stale.bringToFront();
+  await stale.waitForTimeout(5300);
+  assert.ok((await stored()) === null, 'stale autosave resurrected a discarded checkpoint');
+  await stale.getByRole('alert').filter({ hasText: 'แท็บอื่น' }).waitFor({ timeout: 2000 });
+  if (process.env.CARDIOSIM_CONFLICT_SCREENSHOT) await stale.screenshot({ path: process.env.CARDIOSIM_CONFLICT_SCREENSHOT });
+  game.mission.jumpTo('DIAGNOSIS');
+  const updated = JSON.stringify(game.checkpoint());
+  await current.evaluate(({ key, updated }) => localStorage.setItem(key, updated), { key, updated });
+  const reload = stale.getByRole('button', { name: 'โหลดข้อมูลล่าสุด' });
+  stale.once('dialog', dialog => dialog.dismiss());
+  await reload.click();
+  assert.equal(await stale.locator('main').getAttribute('data-mission'), 'MEDICATION', 'cancel keeps the in-memory game');
+  stale.once('dialog', dialog => dialog.accept());
+  await Promise.all([stale.waitForEvent('domcontentloaded'), reload.click()]);
+  assert.ok((await stored()) === updated, 'pagehide must not replace progress from the other tab');
+  await resume(stale).click();
+  await stale.locator('main[data-mission="DIAGNOSIS"]').waitFor();
+  await stale.reload();
+  assert.equal(JSON.parse(await stored()).mission, 'DIAGNOSIS');
+  assert.notEqual(await stored(), updated, 'resuming the latest version should allow saves again');
+  console.log('PASS stale autosave cannot undo restart, pagehide preserves external progress, and the latest save can be resumed.');
+} finally {
+  await browser?.close();
+  await server.close();
+}

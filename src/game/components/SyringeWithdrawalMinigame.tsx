@@ -24,6 +24,29 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
   const pull = useRef<{id:number;x:number;amount:number;width:number;grip:HTMLButtonElement;rollback:()=>void} | null>(null);
   const ratio = Math.min(1,amount / interaction.scaleMax);
   const adjust = (value:number) => onSetAmount(stepId,scaleAmount(value,interaction.scaleMax));
+  const gripRef = useRef<HTMLButtonElement>(null);
+  const focusGrip = useRef(false);
+  // Placement removes the token; +/- can disable themselves at a limit.
+  // On a successful confirmation this bench unmounts and the station handles focus.
+  React.useLayoutEffect(() => {
+    if (focusGrip.current) gripRef.current?.focus();
+    focusGrip.current = false;
+  });
+  const place = (event: React.MouseEvent<HTMLButtonElement>) => {
+    focusGrip.current = !placed && event.detail === 0;
+    onPlaceTool(stepId, interaction.targetId);
+  };
+  const nudge = (event: React.MouseEvent<HTMLButtonElement>, delta: number) => {
+    if (pull.current) return;
+    const next = scaleAmount(amount + delta, interaction.scaleMax);
+    focusGrip.current = event.detail === 0 && (next === 0 || next === interaction.scaleMax);
+    onSetAmount(stepId, next);
+  };
+  const confirm = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (pull.current) return;
+    focusGrip.current = event.detail === 0;
+    onComplete(stepId);
+  };
   const tapStart=useRef<{x:number;y:number}|null>(null);
   const beginTap=(event:React.PointerEvent<HTMLDivElement>)=>{
     tapStart.current=event.target===event.currentTarget && !pull.current && event.button===0
@@ -39,7 +62,7 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
     const next = amountAtPosition(event.clientX-bounds.left,bounds.width,interaction.scaleMax);
     if (next === null) return;
     adjust(next);
-    event.currentTarget.querySelector<HTMLButtonElement>('[role="slider"]')?.focus({preventScroll: true});
+    gripRef.current?.focus({preventScroll: true});
   };
   const finishPull = React.useCallback((pointerId:number, rollback:boolean) => {
     const start = pull.current;
@@ -95,11 +118,11 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
   return <div ref={minigameRef} className={`syringe-minigame ${placed ? 'is-placed' : ''}`} data-syringe-step={stepId}>
     <div className="syringe-game-instruction"><span className="syringe-game-icon"><Syringe size={19}/></span><span><b>ดูดยาตาม Order</b><small>ลาก syringe ไปแตะ ampoule แล้วปรับปริมาณตามสเกล</small></span></div>
     <div className="syringe-workbench">
-      <button type="button" className={`ampoule-drop-target ${placed ? 'contacted' : ''}`} data-syringe-ampoule-target={interaction.targetId} onClick={() => onPlaceTool(stepId, interaction.targetId)} disabled={confirmed} aria-label="วาง syringe ที่ ampoule">
+      <button type="button" className={`ampoule-drop-target ${placed ? 'contacted' : ''}`} data-syringe-ampoule-target={interaction.targetId} onClick={place} disabled={confirmed} aria-label="วาง syringe ที่ ampoule">
         <Ampoule className="ampoule-svg-art"/>
         <small>{placed ? 'ต่อเข็มแล้ว' : 'แอมพูลยา'}</small>
       </button>
-      {!placed ? <button type="button" className="syringe-tool-token" onPointerDown={event => onStartDrag(stepId, event)} onClick={() => onPlaceTool(stepId, interaction.targetId)} disabled={confirmed} aria-label="ลาก syringe ไปแตะ ampoule หรือแตะเพื่อวาง">
+      {!placed ? <button type="button" className="syringe-tool-token" onPointerDown={event => onStartDrag(stepId, event)} onClick={place} disabled={confirmed} aria-label="ลาก syringe ไปแตะ ampoule หรือแตะเพื่อวาง">
         <SyringeArt className="supplied-syringe-token"/>
         <b>{equipmentLabel}</b><small>กดค้างลากไปแตะแอมพูล</small>
       </button> : <div className="syringe-instrument" aria-label="กระบอกฉีดยาสำหรับดึงยา">
@@ -107,7 +130,7 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
         <div className="syringe-volume-track" data-syringe-track="true" onPointerDownCapture={beginTap} onClick={tapScale}>
         <div className="syringe-liquid-volume" style={{width:`${ratio*100}%`}} aria-hidden="true"/>
         <div className="syringe-scale" aria-hidden="true">{ticks.map(tick=><span key={tick} style={{left:`${tick/interaction.scaleMax*100}%`}}>{Number.isInteger(tick)?tick:''}</span>)}</div>
-        <button type="button" role="slider" className="syringe-direct-grip" data-syringe-plunger="true" aria-label="ปรับปริมาณยาใน syringe" aria-valuemin={0} aria-valuemax={interaction.scaleMax} aria-valuenow={amount} aria-valuetext={`${amount.toFixed(1)} ${interaction.unit}`} style={{left:`${ratio*100}%`}} onPointerDown={beginPull} onPointerMove={movePull} onPointerUp={event=>finishPull(event.pointerId,false)}
+        <button ref={gripRef} type="button" role="slider" className="syringe-direct-grip" data-syringe-plunger="true" aria-label="ปรับปริมาณยาใน syringe" aria-valuemin={0} aria-valuemax={interaction.scaleMax} aria-valuenow={amount} aria-valuetext={`${amount.toFixed(1)} ${interaction.unit}`} style={{left:`${ratio*100}%`}} onPointerDown={beginPull} onPointerMove={movePull} onPointerUp={event=>finishPull(event.pointerId,false)}
           onPointerCancel={event=>finishPull(event.pointerId,true)}
           onLostPointerCapture={event=>finishPull(event.pointerId,true)} onKeyDown={keyAdjust}
           aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Escape"
@@ -122,8 +145,8 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
     {placed && <div className="syringe-readout" aria-live="polite">
       <span className="syringe-volume"><Droplets size={17}/><b>{amount.toFixed(1)}</b><small>{interaction.unit}</small></span>
       <span className="syringe-volume-status">{`Order ${interaction.targetAmount.toFixed(1)} ${interaction.unit} · ยืนยันเพื่อตรวจ`}</span>
-      <div className="syringe-adjust"><button type="button" aria-label="ลดปริมาณยา 0.1 mL" onClick={()=>!pull.current && adjust(amount-.1)} disabled={confirmed||amount<=0}><Minus size={18}/></button><span>แตะสเกล · ปุ่ม ±0.1 {interaction.unit}</span><button type="button" aria-label="เพิ่มปริมาณยา 0.1 mL" onClick={()=>!pull.current && adjust(amount+.1)} disabled={confirmed||amount>=interaction.scaleMax}><Plus size={18}/></button></div>
-      <button type="button" className="syringe-confirm" onClick={() => !pull.current && onComplete(stepId)} disabled={confirmed}><Check size={16}/> ยืนยันปริมาณยา</button>
+      <div className="syringe-adjust"><button type="button" aria-label="ลดปริมาณยา 0.1 mL" onClick={event => nudge(event, -0.1)} disabled={confirmed||amount<=0}><Minus size={18}/></button><span>แตะสเกล · ปุ่ม ±0.1 {interaction.unit}</span><button type="button" aria-label="เพิ่มปริมาณยา 0.1 mL" onClick={event => nudge(event, 0.1)} disabled={confirmed||amount>=interaction.scaleMax}><Plus size={18}/></button></div>
+      <button type="button" className="syringe-confirm" onClick={confirm} disabled={confirmed}><Check size={16}/> ยืนยันปริมาณยา</button>
     </div>}
   </div>;
 }

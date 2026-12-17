@@ -24,7 +24,7 @@ type GameHudProps = {
   paused: boolean;
   debug: boolean;
   volume: number;
-  onToggleAudio: () => void;
+  onToggleAudio: (action?: 'retry') => void;
   onVolumeChange: (volume: number) => void;
   onTogglePause: () => void;
 };

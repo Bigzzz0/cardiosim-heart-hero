@@ -12,6 +12,7 @@ export const audioChecks = [{
       const connect = AudioNode.prototype.connect;
       AudioNode.prototype.connect = function (target, ...ports) {
         if (this instanceof GainNode && target === this.context.destination) {
+          window.roomContext = this.context;
           const meter = this.context.createAnalyser();
           connect.call(this, meter);
           const data = new Float32Array(meter.fftSize);
@@ -43,12 +44,40 @@ export const audioChecks = [{
     await button('เปิดเสียง').tap();
     await playing();
     await page.waitForFunction(() => window.peak?.() > .0001);
+    // An OS interruption need not hide the tab. Freeze the real audio clock
+    // while the room is visible; a single speaker tap must restore its signal.
+    const interrupt = async () => {
+      await page.evaluate(() => window.roomContext.suspend());
+      await silent();
+      await page.locator('.hud-audio-warning').filter({ hasText: 'เสียงหยุดชั่วคราว' }).waitFor();
+    };
+    await interrupt();
+    await button('เปิดเสียงอีกครั้ง').tap();
+    await playing();
+    await page.waitForFunction(() => window.roomContext.state === 'running' && window.peak() > .0001);
+    await page.locator('.hud-audio-warning').waitFor({ state: 'hidden' });
+    await interrupt();
+    await settings.tap();
+    await button('ปิดเสียง').tap();
+    await silent();
+    assert.equal(await page.evaluate(() => window.roomContext.state), 'suspended', 'Mute should not wake the device');
+    await button('เปิดเสียง').tap();
+    await playing();
+    assert.equal(await page.evaluate(() => window.loops.filter(a => a.loop).length), 1);
     const title = page.locator('.game-hud .header-center');
     const width = (await title.boundingBox()).width;
     await settings.tap();
     await slider.waitFor();
     assert.equal((await title.boundingBox()).width, width, 'Sound settings must not squeeze the mission');
     assert.ok((await slider.boundingBox()).width >= 160);
+    const { x, y, width: trackWidth, height } = await slider.boundingBox();
+    await page.mouse.move(x + trackWidth * .45, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + 1, y + height / 2, { steps: 25 });
+    await page.mouse.up();
+    assert.equal(await slider.getAttribute('aria-valuetext'), '0%');
+    await button('เปิดเสียง').tap();
+    assert.equal(await slider.getAttribute('aria-valuetext'), '45%', 'Dragging to zero restores the level before the drag');
     await slider.press('Home');
     await silent();
     await page.waitForFunction(() => window.peak() === 0);
@@ -112,5 +141,90 @@ export const audioChecks = [{
     await playing();
     await button('ปิดเสียง').waitFor();
     await page.locator('.hud-audio-warning').waitFor({ state: 'hidden' });
+
+    // Simulate a stream error after the native room loop has begun decoding.
+    // Opening settings and moving the volume should not restart the bad loop.
+    const loopCount = () => page.evaluate(() => window.loops.filter(a => a.loop).length);
+    const oldCount = await loopCount();
+    await page.evaluate(() => {
+      window.loops.find(a => a.loop && !a.paused).dispatchEvent(new Event('error'));
+    });
+    await silent();
+    await page.locator('.hud-audio-warning').filter({ hasText: 'โหลดเสียงพื้นหลังไม่ได้' }).waitFor();
+    await settings.tap();
+    await slider.press('ArrowRight');
+    await silent();
+    assert.equal(await loopCount(), oldCount);
+    await slider.press('Escape');
+    await button('ปิดเสียง').tap();
+    await button('เปิดเสียง').tap();
+    await playing();
+    assert.equal(await loopCount(), oldCount + 1);
+    await page.locator('.hud-audio-warning').waitFor({ state: 'hidden' });
   },
 }];
+
+audioChecks.push({
+  name: 'Bedside audio: resume unheard listening pulses without replaying completed ones',
+  options: { reducedMotion: 'reduce' },
+  async run(page) {
+    await page.addInitScript(() => {
+      const create = AudioContext.prototype.createOscillator;
+      const set = AudioParam.prototype.setValueAtTime;
+      const frequencies = new WeakMap();
+      window.patientPulses = [];
+      AudioParam.prototype.setValueAtTime = function (value, time) {
+        if (frequencies.has(this)) frequencies.set(this, value);
+        return set.call(this, value, time);
+      };
+      AudioContext.prototype.createOscillator = function () {
+        const oscillator = create.call(this);
+        const { start, stop } = oscillator;
+        let pulse;
+        frequencies.set(oscillator.frequency, null);
+        oscillator.start = function (at) {
+          const hz = frequencies.get(this.frequency);
+          if (hz >= 120 && hz < 290) {
+            pulse = { hz, at };
+            window.patientPulses.push(pulse);
+            // Pause through the real control on the third pulse so the test
+            // doesn't depend on the scheduler speed of the Chromium host.
+            if (window.patientPulses.length === 3) {
+              this.addEventListener('ended', () =>
+                document.querySelector('.hud-audio-group button[aria-label="พักเกม"]')?.click(), { once: true });
+            }
+          }
+          return start.call(this, at);
+        };
+        oscillator.stop = function (...args) {
+          if (pulse && !args.length) pulse.cancelledAt = this.context.currentTime;
+          return stop.apply(this, args);
+        };
+        return oscillator;
+      };
+    });
+    await page.goto('/game.html?case=case-01');
+    await page.locator('#root:not([inert]) .mission-panel .full-primary').press('Enter');
+    await page.getByRole('button', { name: 'ปิดเสียง', exact: true }).waitFor();
+    await page.locator('[data-tool-id="interview"]').press('Enter');
+    await page.locator('[data-patient-hotspot="head"]').press('Enter');
+    for (const index of [1, 3, 5, 6, 7]) await page.locator(`[data-question="ask-${index}"]`).press('Enter');
+    await page.locator('[data-interview-finish]').press('Enter');
+    await page.locator('[data-tool-id="stethoscope"]').press('Enter');
+    await page.locator('[data-patient-hotspot="chest"]').press('Enter');
+
+    const resume = page.getByRole('button', { name: 'กลับไปเล่น', exact: true });
+    await resume.waitFor();
+    const pending = page.locator('main[data-mission="ASSESSMENT"][data-interaction-pending="true"]');
+    await pending.waitFor();
+    const original = await page.evaluate(() => window.patientPulses);
+    assert.equal(original.length, 12);
+    const unheard = original.filter(pulse => pulse.at > pulse.cancelledAt);
+    assert.ok(unheard.length > 0 && unheard.length < 12, 'Test must pause mid-cue');
+    await resume.press('Enter');
+    await page.locator('.interaction-toast.success').filter({ hasText: 'fine crackles' }).waitFor();
+    const resumed = await page.evaluate(() => window.patientPulses.slice(12));
+    assert.deepEqual(resumed.map(pulse => pulse.hz), unheard.map(pulse => pulse.hz));
+    assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
+  },
+});

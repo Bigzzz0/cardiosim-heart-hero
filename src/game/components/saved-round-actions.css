@@ -36,6 +36,7 @@
 }
 .storybook-game .saved-round-dialog h2 {margin:0 0 4px!important; font-size:18px!important; color:#173951!important; line-height:1.4}
 .storybook-game .saved-round-dialog p {margin:0; font-size:13px; line-height:1.5; color:#345672}
+.storybook-game .saved-round-dialog .saved-round-error {margin:0 0 12px; color:#8b2e23; font-weight:700}
 .storybook-game .saved-round-dialog-actions {display:grid; grid-template-columns:1fr 1fr; gap:8px}
 .storybook-game .saved-round-actions .saved-round-cancel {background:#e0f3ff; border-color:#5284aa}
 .storybook-game .saved-round-actions .saved-round-confirm {background:#ffebdb; border-color:#c68153; color:#753412}

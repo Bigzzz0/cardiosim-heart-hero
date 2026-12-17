@@ -16,6 +16,9 @@ const spacing = {
 };
 type Channel = 'game' | 'patient' | 'monitor';
 type MonitorMode = 'quiet' | 'pulse' | 'alarm';
+const listeningBeats = 12;
+const listeningSpacing = .075;
+const listeningDuckMs = 1100;
 
 export class AudioSystem {
   private context: AudioContext | null = null;
@@ -38,17 +41,26 @@ export class AudioSystem {
   private level = 1;
   private duckMs = 0;
   private effectsDuckMs = 0;
+  private listening?: { offset: number; startedAt: number | null };
   muted = true;
   volume = .22;
+
+  private failTrack(node: EventTarget | null) {
+    if (node !== this.music || this.failedTrack || this.muted || this.suspended || !this.volume) return;
+    this.failedTrack = true;
+    this.music?.pause();
+    // Keep the one-tap device recovery available if the stream also fails.
+    if (audioIssue() !== 'interrupted') reportAudioIssue('track');
+  }
+
+  private onTrackError = (event: Event) => this.failTrack(event.currentTarget);
 
   private play(node: HTMLAudioElement) {
     // A misconfigured or offline stream must not flood the network on every
     // volume change, silence the synthesized monitor, or fail a future track.
     if (this.failedTrack) return;
     void node.play().catch(error => {
-      if (node !== this.music || this.muted || this.suspended || !this.volume || error?.name === 'AbortError') return;
-      this.failedTrack = true;
-      reportAudioIssue('track');
+      if (error?.name !== 'AbortError') this.failTrack(node);
     });
   }
 
@@ -83,6 +95,7 @@ export class AudioSystem {
     this.failedTrack = false;
     if (audioIssue() === 'track') reportAudioIssue(null);
     if (!this.music) return;
+    this.music.removeEventListener('error', this.onTrackError);
     this.music.pause();
     this.musicSource?.disconnect();
     this.musicGain?.disconnect();
@@ -97,6 +110,9 @@ export class AudioSystem {
     this.releaseTrack();
     this.track = this.requestedTrack;
     this.music = new Audio('/assets/bedside-media/' + this.track + '.mp3');
+    // play() reports failure to start; a decode or network break after the
+    // stream starts is reported separately by the media element.
+    this.music.addEventListener('error', this.onTrackError);
     this.music.loop = true;
     // Mobile browsers may ignore HTMLMediaElement.volume. Prefer one master
     // for the stream and synth, keeping the element fallback for older WebViews.
@@ -152,10 +168,14 @@ export class AudioSystem {
     this.setVolume(this.volume);
   }
 
-  async toggle() {
+  async toggle(action?: 'retry') {
     // Muting must never wait for an OS audio interruption to finish. A second
     // tap also cancels an unlock still pending browser approval.
-    if (!this.muted || this.unlocking) {
+    if (action === 'retry') {
+      // The OS can recover between rendering the retry button and tapping it.
+      // A stale retry must never toggle a working speaker or undo a mute.
+      if (this.muted || this.unlocking || this.suspended || !this.volume || this.context?.state === 'running') return;
+    } else if (!this.muted || this.unlocking) {
       this.unlocking = undefined;
       this.muted = true;
       this.setVolume(this.volume);
@@ -171,7 +191,7 @@ export class AudioSystem {
       this.releaseTrack();
       try { this.context = new AudioCtx(); }
       catch (error) {
-        reportAudioIssue('blocked');
+        reportAudioIssue(this.muted ? 'blocked' : 'interrupted');
         throw error;
       }
       this.context.onstatechange = () => this.setVolume(this.volume);
@@ -197,7 +217,7 @@ export class AudioSystem {
       this.muted = false;
       this.setVolume(this.volume);
     } catch (error) {
-      if (this.unlocking === request) reportAudioIssue('blocked');
+      if (this.unlocking === request && this.muted) reportAudioIssue('blocked');
       throw error;
     } finally {
       if (this.unlocking === request) this.unlocking = undefined;
@@ -207,10 +227,17 @@ export class AudioSystem {
   setVolume(value: number) {
     if (!Number.isFinite(value)) return;
     this.volume = Math.max(0, Math.min(1, value));
-    const level = this.muted || this.suspended || this.context?.state !== 'running' ? 0 : this.volume;
+    const requested = !this.muted && !this.suspended && this.volume > 0;
+    const level = requested && this.context?.state === 'running' ? this.volume : 0;
+    // The audio clock can stop while the game stays visible. Do not mistake
+    // a deliberate pause, hidden tab or zero volume for a device interruption.
+    if (requested && !level) reportAudioIssue('interrupted');
+    else if (audioIssue() === 'interrupted') reportAudioIssue(this.failedTrack ? 'track' : null);
     if (this.gain) this.setGain(this.gain, level);
     if (!level) {
       this.stopFade();
+      if (this.suspended && !this.muted && this.volume) this.pauseListening();
+      else this.listening = undefined;
       this.cancelVoices();
       this.resetMonitor();
       this.music?.pause();
@@ -218,6 +245,7 @@ export class AudioSystem {
       return;
     }
     this.syncMusic();
+    this.playListening();
   }
 
   private trackVoice(source: AudioScheduledSourceNode, channel: Channel, envelope?: GainNode) {
@@ -272,6 +300,28 @@ export class AudioSystem {
 
   private tone(hz: number, duration: number, delay = 0) {
     this.synthesize('patient', hz, duration, delay);
+  }
+
+  private pauseListening() {
+    const listening = this.listening;
+    if (!this.context || !listening || listening.startedAt === null) return;
+    listening.offset += Math.max(0, this.context.currentTime - listening.startedAt);
+    listening.startedAt = null;
+    if (listening.offset >= (listeningBeats - 1) * listeningSpacing) this.listening = undefined;
+  }
+
+  private playListening() {
+    const listening = this.listening;
+    if (!this.context || !listening || listening.startedAt !== null) return;
+    listening.startedAt = this.context.currentTime;
+    // Only schedule pulses that haven't started. Never replay the part the
+    // learner already heard or let a cue continue under the pause/chart UI.
+    for (let i = 0; i < listeningBeats; i++) {
+      const delay = i * listeningSpacing - listening.offset;
+      if (delay >= 0) this.tone(120 + ((i * 71) % 170), .06, delay);
+    }
+    this.duckMs = listeningDuckMs - listening.offset * 1000;
+    this.mixMusic();
   }
 
   private synthesize(channel: Channel, hz: number, duration: number, delay = 0,
@@ -352,13 +402,13 @@ export class AudioSystem {
         duck = 1190;
         break;
       case 'auscultation':
-        for (let i = 0; i < 12; i++) this.tone(120 + ((i * 71) % 170), .06, i * .075);
-        duck = 1100;
-        break;
+        this.cancelVoices('patient');
+        this.listening = { offset: 0, startedAt: null };
+        this.playListening();
+        return;
     }
-    const dip = kind === 'auscultation' ? 'duckMs' : 'effectsDuckMs';
-    if (duck > this[dip]) {
-      this[dip] = duck;
+    if (duck > this.effectsDuckMs) {
+      this.effectsDuckMs = duck;
       this.mixMusic();
     }
   }
@@ -392,6 +442,7 @@ export class AudioSystem {
     this.unsubscribeEffects?.();
     this.unsubscribeEffects = undefined;
     this.unlocking = undefined;
+    this.listening = undefined;
     this.muted = true;
     this.suspended = true;
     this.stopFade();

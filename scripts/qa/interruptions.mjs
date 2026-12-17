@@ -28,13 +28,13 @@ export const interruptionChecks = [
 
       for (const [trigger, modal] of [
         [page.getByRole('button', { name: 'พักเกม', exact: true }), '.pause-card'],
-        [page.getByRole('button', { name: 'เปิดแฟ้มผู้ป่วย', exact: true }), '.chart-modal'],
+        [page.getByRole('button', { name: 'เปิดแฟ้มผู้ป่วย', exact: true }), '.dossier-backdrop'],
       ]) {
         await trigger.press('Enter');
         await paused.waitFor();
         const dialog = page.locator(modal);
         await dialog.waitFor();
-        assert.equal(await dialog.getAttribute('aria-modal'), 'true');
+        assert.ok(await dialog.evaluate(el => el.matches(':modal') || el.getAttribute('aria-modal') === 'true'));
         for (const key of ['Shift+Tab', 'Shift+Tab', 'Tab', 'Tab', 'Tab']) {
           await page.keyboard.press(key);
           assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)), key + ' leaked out of ' + modal);
