@@ -1,11 +1,49 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Award, Printer, X } from 'lucide-react';
+import { Award, Printer, RefreshCw, X } from 'lucide-react';
 import { eligible } from '../../course/eligibility';
 import type { CourseSession } from '../../course/session';
 import './award.css';
 
 const template = new URL('../../course/achievement.jpg', import.meta.url).href;
+// Thai vowel/tone marks and wide Latin capitals have very different ink widths.
+// Fit the actual rendered name into the blank band, keeping cqw sizing for print.
+function RecipientName({ name }: { name: string }) {
+  const recipient = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const text = recipient.current;
+    const card = text?.parentElement;
+    if (!text || !card) return;
+    const fit = () => {
+      const width = card.clientWidth;
+      if (!width) return; // The dialog or its artwork can still be hidden.
+      const fits = (size: number) => {
+        text.style.fontSize = size + 'cqw';
+        return text.offsetHeight <= width * 0.105 && text.scrollWidth <= text.clientWidth;
+      };
+      if (fits(4.4)) return;
+      let min = 0.7;
+      let max = 4.4;
+      for (let i = 0; i < 7; i++) {
+        const candidate = (min + max) / 2;
+        if (fits(candidate)) min = candidate;
+        else max = candidate;
+      }
+      text.style.fontSize = min + 'cqw';
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(card);
+    document.fonts.addEventListener('loadingdone', fit);
+    window.addEventListener('beforeprint', fit);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener('loadingdone', fit);
+      window.removeEventListener('beforeprint', fit);
+    };
+  }, [name]);
+  return <strong ref={recipient}>{name}</strong>;
+}
+
 export function CertificateModal({
   round,
   issue,
@@ -16,13 +54,15 @@ export function CertificateModal({
   saved: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [ready, setReady] = useState(false);
+  const [art, setArt] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const [revealed, reveal] = useState(false);
-  const [failed, setFailed] = useState(false);
   const history = round.telemetry.certificateDates ?? [];
   const issued = history[history.length - 1];
   const name = round.telemetry.student.name;
   if (!eligible(round)) return null;
+  const image = new URL(template);
+  if (attempt) image.searchParams.set('retry', String(attempt));
   const date = (v: string) =>
     new Date(v).toLocaleDateString('th-TH', {
       day: 'numeric',
@@ -48,11 +88,18 @@ export function CertificateModal({
       </button>
       {issued && <small>ออกเมื่อ {date(issued)}</small>}
       {createPortal(
-        <dialog ref={dialog} className="award-dialog" data-revealed={revealed} onPointerDown={() => reveal(true)} onKeyDown={() => reveal(true)} aria-label="เกียรติบัตร CardioSim">
+        <dialog
+          ref={dialog}
+          className="award-dialog"
+          data-revealed={revealed}
+          onPointerDown={() => reveal(true)}
+          onKeyDown={() => reveal(true)}
+          aria-label="เกียรติบัตร CardioSim"
+        >
           <div className="award-tools">
             <button
               className="primary-course"
-              disabled={!ready || !saved || !issued}
+              disabled={art !== 'ready' || !saved || !issued}
               onClick={() => {
                 if (eligible(round)) window.print();
               }}
@@ -65,18 +112,32 @@ export function CertificateModal({
               ปิด
             </button>
           </div>
-          {failed && <p role="alert">เปิดต้นฉบับไม่ได้ โปรดโหลดหน้าอีกครั้ง</p>}
-          <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>
-          <div id="certificate-canvas">
+          {art === 'loading' && <p className="award-status" role="status">กำลังเตรียมเกียรติบัตร…</p>}
+          {art === 'failed' && (
+            <div className="award-status">
+              <p role="alert">โหลดภาพเกียรติบัตรไม่ได้ ลองใหม่ได้โดยใช้วันออกเดิม</p>
+              <button
+                type="button"
+                className="blue-course"
+                onClick={() => {
+                  setArt('loading');
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                <RefreshCw size={18} aria-hidden /> โหลดภาพอีกครั้ง
+              </button>
+            </div>
+          )}
+          {art === 'ready' && <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>}
+          <div id="certificate-canvas" hidden={art !== 'ready'}>
             <img
-              src={template}
+              key={attempt}
+              src={image.href}
               alt="เกียรติบัตร CardioSim มหาวิทยาลัยขอนแก่น"
-              onLoad={() => setReady(true)}
-              onError={() => setFailed(true)}
+              onLoad={() => setArt('ready')}
+              onError={() => setArt('failed')}
             />
-            <strong style={{ fontSize: Math.min(4.4, 130 / Math.max(name.length, 1)) + 'cqw' }}>
-              {name}
-            </strong>
+            <RecipientName name={name} />
             <span>{issued && date(issued)}</span>
           </div>
         </dialog>,

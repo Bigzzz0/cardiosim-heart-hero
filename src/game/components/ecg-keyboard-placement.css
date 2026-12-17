@@ -105,3 +105,24 @@
 .ecg-keyboard-dialog .ecg-mobile-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 .ecg-keyboard-dialog .ecg-mobile-actions button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; min-height: 44px; border-radius: 12px; }
 .ecg-keyboard-dialog .ecg-mobile-actions button:disabled { opacity: .65; cursor: not-allowed; }
+
+/* A tentative wire is a neutral receipt, not a green correctness signal. */
+.storybook-game .ecg-mobile-procedure .ecg-mobile-target[data-occupied]:not(.complete) {
+  align-content: center;
+  gap: 1px;
+  background: #e0f1ff;
+  border-color: #376997;
+  color: #164979;
+  line-height: 1;
+}
+.storybook-game .ecg-mobile-procedure .ecg-mobile-target[data-occupied] small {
+  font-size: 11px;
+  font-weight: 750;
+  color: inherit;
+}
+.storybook-game .ecg-mobile-procedure .ecg-mobile-target[data-replacing]:not(.complete) {
+  border-style: dashed;
+  color: #804106;
+  background: #fff1ce;
+  border-color: #965b1d;
+}

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Check, Droplets, Minus, Plus, Syringe } from 'lucide-react';
 import { Ampoule, SyringeArt } from './MedicationArt';
 import './syringe-grip.css';
+import { amountAtPosition, amountForKey, scaleAmount } from './volumeScale';
 import type { SyringeInteraction, ActivityStepProgress } from '../types';
 
 interface SyringeWithdrawalMinigameProps {
@@ -20,26 +21,65 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
   const minigameRef = useRef<HTMLDivElement>(null);
   const placed = progress?.toolPlaced ?? false;
   const amount = progress?.amount ?? 0;
-  const pull = useRef<{id:number;x:number;amount:number;width:number} | null>(null);
+  const pull = useRef<{id:number;x:number;amount:number;width:number;grip:HTMLButtonElement;rollback:()=>void} | null>(null);
   const ratio = Math.min(1,amount / interaction.scaleMax);
-  const adjust = (value:number) => onSetAmount(stepId,Math.round(Math.max(0,Math.min(interaction.scaleMax,value))*10)/10);
+  const adjust = (value:number) => onSetAmount(stepId,scaleAmount(value,interaction.scaleMax));
+  const tapStart=useRef<{x:number;y:number}|null>(null);
+  const beginTap=(event:React.PointerEvent<HTMLDivElement>)=>{
+    tapStart.current=event.target===event.currentTarget && !pull.current && event.button===0
+      ? {x:event.clientX, y:event.clientY} : null;
+  };
+  const tapScale = (event: React.MouseEvent<HTMLDivElement>) => {
+    // After Esc a grip drag can dispatch a trailing click on the rail itself.
+    const start=tapStart.current;
+    tapStart.current=null;
+    if (confirmed || pull.current || !start || event.target!==event.currentTarget) return;
+    if (Math.hypot(event.clientX-start.x,event.clientY-start.y)>8) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const next = amountAtPosition(event.clientX-bounds.left,bounds.width,interaction.scaleMax);
+    if (next === null) return;
+    adjust(next);
+    event.currentTarget.querySelector<HTMLButtonElement>('[role="slider"]')?.focus({preventScroll: true});
+  };
+  const finishPull = React.useCallback((pointerId:number, rollback:boolean) => {
+    const start = pull.current;
+    if (!start || start.id !== pointerId) return;
+    // Clear first: releasing capture can also dispatch lostpointercapture.
+    pull.current = null;
+    if (rollback) start.rollback();
+    if (start.grip.hasPointerCapture(pointerId)) start.grip.releasePointerCapture(pointerId);
+  }, []);
+  useEffect(() => {
+    const cancel = () => { if (pull.current) finishPull(pull.current.id,true); };
+    window.addEventListener('blur',cancel);
+    return () => window.removeEventListener('blur',cancel);
+  }, [finishPull]);
+  const keyAdjust = (event:React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'Escape' && pull.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      finishPull(pull.current.id,true);
+      return;
+    }
+    if (confirmed || pull.current || event.metaKey || event.ctrlKey || event.altKey) return;
+    const next = amountForKey(event.key,amount,interaction.scaleMax);
+    if (next === null) return;
+    event.preventDefault();
+    adjust(next);
+  };
   const beginPull = (event:React.PointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0 || confirmed) return;
+    if (event.button !== 0 || confirmed || pull.current) return;
     event.preventDefault(); event.stopPropagation();
-    const width = event.currentTarget.closest('[data-syringe-track]')?.getBoundingClientRect().width ?? 1;
-    pull.current = {id:event.pointerId,x:event.clientX,amount,width};
+    const width = event.currentTarget.closest('[data-syringe-track]')?.getBoundingClientRect().width;
+    if (!width) return;
+    event.currentTarget.focus({preventScroll:true});
+    pull.current = {id:event.pointerId, x:event.clientX, amount, width, grip:event.currentTarget, rollback:()=>adjust(amount)};
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const movePull = (event:React.PointerEvent<HTMLButtonElement>) => {
     const start = pull.current;
     if (!start || start.id !== event.pointerId) return;
     event.stopPropagation(); adjust(start.amount+(event.clientX-start.x)/start.width*interaction.scaleMax);
-  };
-  const endPull = (event:React.PointerEvent<HTMLButtonElement>,cancel=false) => {
-    const start=pull.current;if (!start || start.id!==event.pointerId) return;
-    if(cancel) adjust(start.amount);
-    pull.current=null;
-    if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   const ticks = Array.from({ length: Math.round(interaction.scaleMax * 2) + 1 }, (_, index) => index / 2);
   useEffect(() => {
@@ -64,10 +104,14 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
         <b>{equipmentLabel}</b><small>กดค้างลากไปแตะแอมพูล</small>
       </button> : <div className="syringe-instrument" aria-label="กระบอกฉีดยาสำหรับดึงยา">
         <SyringeArt className="syringe-body-art horizontal-syringe-svg" ratio={ratio} scaleMax={interaction.scaleMax}/>
-        <div className="syringe-volume-track" data-syringe-track="true">
+        <div className="syringe-volume-track" data-syringe-track="true" onPointerDownCapture={beginTap} onClick={tapScale}>
         <div className="syringe-liquid-volume" style={{width:`${ratio*100}%`}} aria-hidden="true"/>
         <div className="syringe-scale" aria-hidden="true">{ticks.map(tick=><span key={tick} style={{left:`${tick/interaction.scaleMax*100}%`}}>{Number.isInteger(tick)?tick:''}</span>)}</div>
-        <button type="button" role="slider" className="syringe-direct-grip" data-syringe-plunger="true" aria-label="ปรับปริมาณยาใน syringe" aria-valuemin={0} aria-valuemax={interaction.scaleMax} aria-valuenow={amount} aria-valuetext={`${amount.toFixed(1)} ${interaction.unit}`} style={{left:`${ratio*100}%`}} onPointerDown={beginPull} onPointerMove={movePull} onPointerUp={event=>endPull(event)} onPointerCancel={event=>endPull(event,true)} onLostPointerCapture={()=>{pull.current=null;}} onKeyDown={event=>{const delta=event.key==='ArrowRight'||event.key==='ArrowUp' ? .1 : event.key==='ArrowLeft'||event.key==='ArrowDown'?-.1:0;if(delta){event.preventDefault();adjust(amount+delta);}else if(event.key==='Home'||event.key==='End'){event.preventDefault();adjust(event.key==='Home'?0:interaction.scaleMax);}}} disabled={confirmed}>
+        <button type="button" role="slider" className="syringe-direct-grip" data-syringe-plunger="true" aria-label="ปรับปริมาณยาใน syringe" aria-valuemin={0} aria-valuemax={interaction.scaleMax} aria-valuenow={amount} aria-valuetext={`${amount.toFixed(1)} ${interaction.unit}`} style={{left:`${ratio*100}%`}} onPointerDown={beginPull} onPointerMove={movePull} onPointerUp={event=>finishPull(event.pointerId,false)}
+          onPointerCancel={event=>finishPull(event.pointerId,true)}
+          onLostPointerCapture={event=>finishPull(event.pointerId,true)} onKeyDown={keyAdjust}
+          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Escape"
+          title="ปุ่มลูกศรปรับทีละ 0.1 · Page Up / Page Down ปรับทีละ 1 · Esc ยกเลิกการลาก" disabled={confirmed}>
           <span className="syringe-grip-display" aria-hidden="true">
             <b>{amount.toFixed(1)}</b><small>{interaction.unit}</small>
           </span>
@@ -78,8 +122,8 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
     {placed && <div className="syringe-readout" aria-live="polite">
       <span className="syringe-volume"><Droplets size={17}/><b>{amount.toFixed(1)}</b><small>{interaction.unit}</small></span>
       <span className="syringe-volume-status">{`Order ${interaction.targetAmount.toFixed(1)} ${interaction.unit} · ยืนยันเพื่อตรวจ`}</span>
-      <div className="syringe-adjust"><button type="button" aria-label="ลดปริมาณยา 0.1 mL" onClick={()=>adjust(amount-.1)} disabled={confirmed||amount<=0}><Minus size={18}/></button><span>ลากตัวปรับปริมาณ · หรือใช้ปุ่ม</span><button type="button" aria-label="เพิ่มปริมาณยา 0.1 mL" onClick={()=>adjust(amount+.1)} disabled={confirmed||amount>=interaction.scaleMax}><Plus size={18}/></button></div>
-      <button type="button" className="syringe-confirm" onClick={() => onComplete(stepId)} disabled={confirmed}><Check size={16}/> ยืนยันปริมาณยา</button>
+      <div className="syringe-adjust"><button type="button" aria-label="ลดปริมาณยา 0.1 mL" onClick={()=>!pull.current && adjust(amount-.1)} disabled={confirmed||amount<=0}><Minus size={18}/></button><span>แตะสเกล · ปุ่ม ±0.1 {interaction.unit}</span><button type="button" aria-label="เพิ่มปริมาณยา 0.1 mL" onClick={()=>!pull.current && adjust(amount+.1)} disabled={confirmed||amount>=interaction.scaleMax}><Plus size={18}/></button></div>
+      <button type="button" className="syringe-confirm" onClick={() => !pull.current && onComplete(stepId)} disabled={confirmed}><Check size={16}/> ยืนยันปริมาณยา</button>
     </div>}
   </div>;
 }

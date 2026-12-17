@@ -141,3 +141,44 @@
 @keyframes score-rise{from{scale:0 1}}
 @keyframes reward-shine{0%,100%{opacity:.65}50%{scale:1.25;rotate:30deg;opacity:1}}
 .end-panel[data-settled=true] :is(.end-hero,.medals) * {animation:none!important}
+
+.end-panel .compare-row {
+  padding: 12px clamp(10px, 2vw, 17px);
+  border: 1px solid #c4deee;
+  border-radius: 16px;
+  background: #fbfdff;
+}
+.compare-row header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-bottom: 7px;
+  line-height: 1.5;
+}
+.compare-row .result-delta {
+  border-radius: 12px;
+  padding: 2px 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #364e6b;
+  background: #edf3f7;
+}
+.result-delta[data-direction='1'] {
+  color: #126152;
+  background: #dff7ee;
+}
+.result-delta[data-direction='-1'] {
+  color: #774604;
+  background: #fff0d9;
+}
+.compare-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.end-panel .result-gain {
+  margin: -8px 0 18px;
+  padding-inline: 10px;
+  font-size: 14px;
+}

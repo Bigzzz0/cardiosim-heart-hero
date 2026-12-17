@@ -1,0 +1,290 @@
+/* Keep the search and result counter reachable while scrolling the paper. */
+.dossier-paper.is-searchable {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.dossier .dossier-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 0;
+  padding: 0 8px 0 12px;
+  background: white;
+  color: #315977;
+  border: 1.5px solid #89acc8;
+  border-radius: 12px;
+}
+.dossier .dossier-search:focus-within { outline: 3px solid #164c96; }
+.dossier .dossier-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  color: #173e60;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+}
+.dossier-search input::placeholder { color: #526f86; }
+.dossier-search input::-webkit-search-cancel-button { display: none; }
+.dossier-search output { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.storybook-game .dossier .dossier-search button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #163f64;
+  margin-right: -8px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  box-shadow: none;
+  background: #e0effb;
+}
+.dossier .dossier-no-match { padding: 12px 0; text-align: center; color: #315977; }
+@media (max-width: 400px) {
+  .dossier .dossier-search { margin: 6px 6px 0; gap: 5px; padding-left: 8px; }
+}
+/* A single focus ring encloses the search input, without hiding the count. */
+.storybook-game .dossier .dossier-search input:focus-visible { outline: none; }
+.storybook-game .dossier .dossier-scroll:focus-visible {
+  outline: 3px solid #164c96;
+  outline-offset: -3px;
+}
+.dossier .dossier-index { scroll-padding: 4px; }
+
+.storybook-game .toolbar .tray-tools-group button:focus-visible {
+  outline: 3px solid #154b85;
+  outline-offset: 1px;
+  border-radius: 14px;
+}
+.tray-keyboard-help { display: none; }
+.storybook-game .toolbar:has([data-tool-id]:focus-visible) .tool-tutorial-tip { display: none; }
+.storybook-game .toolbar:has([data-tool-id]:focus-visible) .tray-keyboard-help {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  bottom: calc(100% + 20px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 6px 14px;
+  background: #153f63;
+  color: white;
+  border: 2px solid white;
+  box-shadow: 0 3px 8px #0c25464d;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+@media (max-width: 999px) {
+  /* The assessment folder sits directly above the tray on small screens. */
+  .storybook-game .toolbar:not(.tutorial-active):has([data-tool-id]:focus-visible) .tray-keyboard-help {
+    display: none;
+  }
+}
+
+.target-keyboard-label { display: none; }
+.storybook-game .hotspot-control-layer .hotspot-control:focus-visible {
+  z-index: 2;
+  outline: 3px solid #122c55;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 5px white !important;
+}
+.hotspot-control:focus-visible .target-keyboard-label {
+  display: block;
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(48vw, 220px);
+  color: white;
+  background: #16395a;
+  border: 2px solid white;
+  box-shadow: 0 2px 6px #122c5560;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 4px 12px;
+}
+
+.storybook-game .bedside-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.storybook-game .hud-utilities .fullscreen-notice {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: max-content;
+  max-width: min(280px, 85vw);
+  padding: 9px 14px;
+  color: white;
+  background: #183b5c;
+  border: 2px solid white;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px #122c5550;
+  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.interview-sheet .interview-marker { position: relative; }
+.interview-sheet .interview-marker > svg {
+  position: absolute;
+  bottom: -4px;
+  right: -5px;
+  padding: 1px;
+  background: #126753;
+  color: white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px white;
+}
+.interview-sheet .interview-choices button { scroll-margin-block: 4px; }
+.interview-sheet .interview-speaker > span { white-space: nowrap; }
+
+.dossier .finding-card .finding-phase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  color: #425e74;
+  font-size: 13px;
+}
+.finding-card .finding-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #24557c;
+  background: #e6f2fa;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  padding: 2px 6px;
+  border-radius: 7px;
+}
+
+.storybook-game .monitor .monitor-zoom-btn:focus-visible {
+  outline: 3px solid #155499;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+
+/* Position the enlarged monitor's close target on the bottom bezel, clear
+   of both readings and waveform, including on small touch displays. */
+.storybook-game .room-stage .monitor.is-extended .monitor-zoom-btn {
+  top: 56%;
+  bottom: auto;
+  right: 10%;
+  min-height: max(22px, calc(44px / var(--monitor-scale, 1)));
+  font-size: 9px;
+  padding: 2px 8px;
+  transform: none;
+}
+.storybook-game .room-stage .monitor.is-extended .monitor-zoom-btn::before { inset: 0 !important; }
+@media (max-width: 760px) {
+  .storybook-game .room-stage .monitor.is-extended .monitor-zoom-btn {
+    min-height: 22px;
+    font-size: 8px;
+  }
+}
+
+.storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
+  scroll-padding-block: 12px;
+  overscroll-behavior: contain;
+}
+.storybook-game .mission-panel.mode-field button:focus-visible {
+  outline: 3px solid #154b85;
+  outline-offset: 1px;
+}
+
+.tray-hint-note .tray-hint-copy:focus-visible {
+  outline: 3px solid #194e89;
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+
+/* Tablets: give the alarm its own column instead of centring it over the
+   mission title or pushing it down on top of the ECG board. */
+@media (min-width: 761px) and (max-width: 1239px) {
+  .storybook-game .game-hud.is-emergency .hud-emergency {
+    position: static !important;
+    transform: none !important;
+    order: 2;
+    gap: 4px;
+    letter-spacing: .3px;
+    padding: 4px 10px 4px 5px;
+  }
+  .storybook-game .game-hud.is-emergency .header-center {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 432px;
+  }
+  .storybook-game .game-hud.is-emergency .hud-phase {
+    display: block;
+    min-width: 0;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap;
+  }
+  .storybook-game .game-hud.is-emergency .hud-steps { min-width: 0; }
+  .storybook-game .game-hud.is-emergency .hud-steps span { min-width: 0; }
+  .storybook-game .game-hud.is-emergency .ward-route { display: none; }
+}
+@media (min-width: 761px) and (max-width: 880px) {
+  .storybook-game .game-hud.is-emergency { gap: 8px; }
+  .storybook-game .game-hud.is-emergency .header-center {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    padding-inline: 17px !important;
+  }
+  .storybook-game .game-hud.is-emergency .hud-avatar-badge { display: none; }
+  .storybook-game .game-hud.is-emergency :is(.hud-objective, .hud-steps) { grid-column: 1 / -1 !important; }
+  .storybook-game .game-hud.is-emergency .hud-phase { grid-column: 1 !important; }
+  .storybook-game .game-hud.is-emergency .hud-step-count { grid-column: 2 !important; }
+}
+
+.storybook-game .modal-backdrop.dossier-backdrop {
+  top: var(--dossier-offset, 0px);
+  bottom: auto;
+  height: var(--dossier-viewport, 100dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.storybook-game .dossier-backdrop .chart-modal.dossier {
+  max-height: max(248px, calc(var(--dossier-viewport, 100dvh) - 28px));
+}
+
+.storybook-game .toolbar .tool-selected-flag {
+  position: absolute;
+  top: -6px;
+  left: -2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #155185;
+  color: white;
+  box-shadow: 0 2px 4px #14355e55;
+  pointer-events: none;
+}
+.storybook-game .toolbar .tool-selected-flag svg { color: inherit; }

@@ -5,6 +5,7 @@ import React, { useRef, useState } from 'react';
 import { Check, ClipboardList, Hand, IdCard, Monitor, Pill, Syringe } from 'lucide-react';
 import type { ActivityConfig, ActivityStep, ActivityStepProgress, ObjectWorkbenchInteraction, VitalSigns, WorkbenchObject } from '../types';
 import { WorkbenchObjectArt } from './WorkbenchObjectArt';
+import './workbench-play.css';
 
 interface Props {
  step: ActivityStep;
@@ -27,25 +28,113 @@ function ObjectGraphic({object}:{object:WorkbenchObject}) {
 
 export function ObjectWorkbench({step,interaction,activity,progress,readings,onAction,onComplete}:Props) {
  const [selected,setSelected]=useState<string|null>(null);
- const [ghost,setGhost]=useState<{x:number;y:number;label:string}|null>(null);
+ const [ghost,setGhost]=useState<{x:number;y:number;label:string;over?:string}|null>(null);
  const held=useRef<{id:string;pointer:number;x:number;y:number}|null>(null);
  const skipClick=useRef<string|null>(null);
+ const benchRef=useRef<HTMLElement>(null);
+ const focusAfterDrop=useRef(false);
  const actions=progress?.actions ?? {};
- const reviewed=interaction.objects.filter(object=>actions[object.id]!==undefined).length;
- const cancel=()=>{held.current=null;setGhost(null);};
+ const [showMissing,setShowMissing]=useState(false);
+ // Track only untouched objects here. Placement validity belongs to the engine.
+ const missing=interaction.objects.filter(object=>actions[object.id]===undefined);
+ const reviewed=interaction.objects.length-missing.length;
+ const retryId=React.useId();
+ const confirm=(event:React.MouseEvent<HTMLButtonElement>)=>{
+  const bench=event.currentTarget.closest('[data-workbench-step]');
+  onComplete(step.id);
+  if (missing.length) {
+   setShowMissing(true);
+   bench?.querySelector<HTMLButtonElement>('[data-workbench-object]:not(.reviewed)')?.focus();
+  }
+ };
+ const selectedObject=interaction.objects.find(object=>object.id===selected);
+ // A keyboard pickup is a two-key operation: choose, then place. Don't steal
+ // focus from mouse/touch players or jump past a newly opened document.
+ const useObject=(event:React.MouseEvent<HTMLButtonElement>, object:WorkbenchObject)=>{
+  if(event.detail && skipClick.current===object.id){skipClick.current=null;return;}
+  if(!object.targetId) {
+   onAction(step.id,object.id);
+   return;
+  }
+  const pickup=selected!==object.id;
+  setSelected(pickup ? object.id : null);
+  if(pickup && event.detail===0) benchRef.current?.querySelector<HTMLButtonElement>('[data-workbench-target]')?.focus();
+ };
+ const placeSelection=(event:React.MouseEvent<HTMLButtonElement>,targetId:string)=>{
+  if(!selected) return;
+  focusAfterDrop.current=event.detail===0;
+  onAction(step.id,selected,targetId);
+  setSelected(null);
+ };
+ React.useLayoutEffect(()=>{
+  if(!focusAfterDrop.current) return;
+  focusAfterDrop.current=false;
+  benchRef.current?.querySelector<HTMLButtonElement>('[data-workbench-object]:not(.reviewed),.workbench-confirm')?.focus();
+ },[selected]);
+ const cancelSelection=(event:React.KeyboardEvent<HTMLElement>)=>{
+  if(event.key!=='Escape' || !selected) return;
+  event.preventDefault();
+  event.stopPropagation();
+  benchRef.current?.querySelector<HTMLButtonElement>('.workbench-object.selected')?.focus();
+  setSelected(null);
+ };
+ const cancel=(event:React.PointerEvent<HTMLButtonElement>)=>{
+  if (held.current?.pointer!==event.pointerId) return;
+  held.current=null;
+  setGhost(null);
+ };
+ const targetAt=(event:React.PointerEvent<HTMLButtonElement>)=>{
+  const target=document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-workbench-target]');
+  if (target?.closest('[data-workbench-step]')===event.currentTarget.closest('[data-workbench-step]')) return target?.dataset.workbenchTarget;
+ };
+ const beginDrag=(event:React.PointerEvent<HTMLButtonElement>,object:WorkbenchObject)=>{
+  if(event.button!==0 || held.current || !object.targetId) return;
+  event.preventDefault();
+  event.currentTarget.setPointerCapture(event.pointerId);
+  skipClick.current=null;
+  held.current={id:object.id,pointer:event.pointerId,x:event.clientX,y:event.clientY};
+ };
+ const moveDrag=(event:React.PointerEvent<HTMLButtonElement>,object:WorkbenchObject)=>{
+  const start=held.current;
+  if(!start || start.pointer!==event.pointerId) return;
+  if (Math.hypot(event.clientX-start.x,event.clientY-start.y)>8 || ghost) {
+   setGhost({x:event.clientX,y:event.clientY,label:object.label,over:targetAt(event)});
+  }
+ };
+ const finishDrag=(event:React.PointerEvent<HTMLButtonElement>)=>{
+  const start=held.current;
+  if(!start || start.pointer!==event.pointerId) return;
+  const moved=ghost || Math.hypot(event.clientX-start.x,event.clientY-start.y)>8;
+  cancel(event);
+  if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  if(!moved) return; // Native click also covers keyboard activation.
+  skipClick.current=start.id;
+  const target=targetAt(event);
+  if(target) onAction(step.id,start.id,target);
+  // Missed the tray? Keep the piece in hand so a single tap can finish the move.
+  setSelected(target ? null : start.id);
+ };
  const displayVital=(value:number|null)=>value===null?'ไม่มีข้อมูล':String(Math.round(value));
- return <section className={`object-workbench workbench-${interaction.kind}`} data-workbench-step={step.id}>
-  <div className="workbench-caption"><b>{step.label}</b><span>{reviewed}/{interaction.objects.length}</span></div>
+ return <section ref={benchRef} onKeyDown={cancelSelection} className={`object-workbench workbench-${interaction.kind}`} data-workbench-step={step.id}>
+  <div className="workbench-caption">
+   <b>{step.label}</b>
+   <span className="workbench-count" role="status" aria-atomic="true">
+    {missing.length ? 'ทำแล้ว' : 'ครบแล้ว'} {reviewed}/{interaction.objects.length}
+    <span className="workbench-segments" aria-hidden="true">{interaction.objects.map(item=>
+     <i key={item.id} data-done={actions[item.id]!==undefined}/>
+    )}</span>
+   </span>
+  </div>
   {interaction.notice && <p className="workbench-notice">{interaction.notice}</p>}
   <div className="workbench-object-tray" aria-label="วัตถุสำหรับขั้นปัจจุบัน">{interaction.objects.map(object=>{
    const placed=actions[object.id]!==undefined;
    const detail=object.rowLabel?activity.rows?.find(row=>row.label===object.rowLabel)?.value ?? 'ไม่มีข้อมูล':object.detail;
-   return <button type="button" key={object.id} data-workbench-object={object.id} data-workbench-movable={Boolean(object.targetId)} className={`workbench-object ${placed?'reviewed':''} ${selected===object.id?'selected':''}`} aria-pressed={selected===object.id || placed}
-    onPointerDown={event=>{if(event.button!==0||!object.targetId)return;event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);skipClick.current=null;held.current={id:object.id,pointer:event.pointerId,x:event.clientX,y:event.clientY};}}
-    onPointerMove={event=>{const start=held.current;if(start?.pointer!==event.pointerId)return;if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>8)setGhost({x:event.clientX,y:event.clientY,label:object.label});}}
-    onPointerUp={event=>{const start=held.current;if(!start||start.pointer!==event.pointerId)return;const moved=Math.hypot(event.clientX-start.x,event.clientY-start.y)>8;cancel();if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);if(moved){skipClick.current=object.id;const target=document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-workbench-target]');if(target)onAction(step.id,object.id,target.dataset.workbenchTarget);setSelected(null);}else setSelected(object.id);}}
-    onPointerCancel={cancel} onLostPointerCapture={cancel}
-    onClick={()=>{if(skipClick.current===object.id){skipClick.current=null;return;}if(object.targetId)setSelected(object.id);else onAction(step.id,object.id);}}>
+   return <button type="button" key={object.id} data-workbench-object={object.id} data-workbench-movable={Boolean(object.targetId)}
+    aria-describedby={showMissing && !placed ? retryId : undefined} className={`workbench-object ${placed?'reviewed':''} ${selected===object.id?'selected':''}`} aria-pressed={object.targetId ? selected===object.id : placed}
+    onPointerDown={event=>beginDrag(event,object)}
+    onPointerMove={event=>moveDrag(event,object)}
+    onPointerUp={finishDrag} onPointerCancel={cancel} onLostPointerCapture={cancel}
+    onClick={event=>useObject(event,object)}>
     <ObjectGraphic object={object}/>
     <b>{object.label}</b><small>{placed?'ตรวจ/จัดวางแล้ว':object.targetId?'หยิบแล้ววางที่อุปกรณ์':object.acknowledgement?'เปิดอ่านและรับทราบ':'แตะเพื่อเปิดตรวจ'}</small>
     {placed && <Check size={16} className="object-check"/>}
@@ -53,12 +142,15 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
     {placed && object.icon==='monitor' && readings && <span className="object-detail">HR {displayVital(readings.hr)} · BP {displayVital(readings.bpSystolic)}/{displayVital(readings.bpDiastolic)} · RR {displayVital(readings.rr)} · SpO₂ {displayVital(readings.spo2)}</span>}
    </button>;
   })}</div>
-  {interaction.targets.length>0 && <div className="workbench-target-tray">{interaction.targets.map(target=><button type="button" key={target.id} data-workbench-target={target.id} className={`workbench-target ${interaction.kind==='label'?'syringe-label-target':''}`} onClick={()=>{if(selected){onAction(step.id,selected,target.id);setSelected(null);}}}>
+  {interaction.targets.length>0 && <div className="workbench-target-tray">{interaction.targets.map(target=><button type="button" key={target.id} data-workbench-target={target.id} data-drop-state={ghost?.over===target.id ? 'over' : ghost || selected ? 'ready' : undefined} className={`workbench-target ${interaction.kind==='label'?'syringe-label-target':''}`} onClick={event=>placeSelection(event,target.id)} aria-keyshortcuts={selected ? "Escape" : undefined}>
    {interaction.kind==='label'&&<SyringeArt/>}<b>{target.label}</b>
    <span>{interaction.objects.filter(object=>actions[object.id]===target.id).map(object=><i key={object.id}><ObjectGraphic object={object}/><span>{object.label}</span></i>)}</span>
-   <small>{selected?'แตะเพื่อวางชิ้นที่เลือก':'ลากอุปกรณ์มาวาง · หรือแตะเลือกแล้วแตะช่อง'}</small>
+   <small role="status">{ghost?.over===target.id ? 'ปล่อยเพื่อวาง' : selectedObject && !ghost ? `แตะเพื่อวาง ${selectedObject.label} · แตะชิ้นเดิมหรือกด Esc เพื่อยกเลิก` : 'ลากอุปกรณ์มาวาง · หรือแตะเลือกแล้วแตะช่อง'}</small>
   </button>)}</div>}
-  <button type="button" className="workbench-confirm" onClick={()=>onComplete(step.id)}>ยืนยันขั้นตอน</button>
-  {ghost&&<div className="workbench-ghost" style={{left:ghost.x,top:ghost.y}}>{ghost.label}</div>}
+  {showMissing && missing.length>0 && <p className="workbench-retry" role="status" id={retryId}>
+   ยังเหลือ {missing.length} รายการ · {missing.map(item=>item.label).join(' / ')}
+  </p>}
+  <button type="button" className="workbench-confirm" onClick={confirm}>ยืนยันขั้นตอน</button>
+  {ghost&&<div className="workbench-ghost" aria-hidden="true" style={{left:ghost.x,top:ghost.y}}>{ghost.label}</div>}
  </section>;
 }

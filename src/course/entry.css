@@ -29,7 +29,10 @@
 .round-picker {
   margin: auto;
   width: min(92vw, 430px);
-  padding: 24px;
+  max-height: calc(100dvh - 44px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 5vw, 24px);
   color: #21486c;
   background: linear-gradient(#e4f6ff, white);
   border: 5px solid white;
@@ -53,6 +56,8 @@
 .round-picker input {
   display: block;
   width: 100%;
+  font-size: 16px;
+  min-height: 44px;
   border: 2px solid #9dd1ed;
   background: white;
   padding: 10px;
@@ -65,7 +70,7 @@
   margin: 8px 0;
 }
 .round-picker .resume-find {
-  background: linear-gradient(#ff8dc4, #e94c92);
+  background: linear-gradient(#d43781, #ab1c62);
   color: white;
   box-shadow: 0 4px #b83676;
   outline-color: #df70a4;
@@ -79,4 +84,57 @@
     top: 100%;
     padding: 5px 12px;
   }
+}
+
+.round-picker .round-close {
+  float: right;
+  padding: 0;
+}
+.round-picker .resume-find:disabled {
+  cursor: not-allowed;
+  background: #e2edf6;
+  color: #475e73;
+  box-shadow: 0 3px #abc5dd;
+  outline-color: #a9c7df;
+}
+.round-picker .round-status:not(:empty) {
+  margin: 10px 0 4px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.round-picker .round-link {
+  border-radius: 18px;
+  padding: 12px;
+}
+.round-picker .round-link:is(:hover, :focus-visible) {
+  background: #e1f5ff;
+  outline-color: #175687;
+}
+
+.round-views {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 9px 0;
+}
+.round-views button {
+  padding: 6px 2px;
+  border-radius: 14px;
+  font-size: 13px;
+  box-shadow: 0 2px #9dc9e3;
+}
+.round-views button[aria-pressed='true'] {
+  color: white;
+  background: #175687;
+}
+.round-picker .round-link[data-complete='true'] {
+  background: linear-gradient(#fffefb, #fff3cf);
+  outline-color: #c99d46;
+  box-shadow: 0 4px #dfb866;
+  color: #765017;
+}
+.round-ticket time {
+  margin-bottom: 3px;
+  font-size: 12px;
+  font-weight: 500;
 }

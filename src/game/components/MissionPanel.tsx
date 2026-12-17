@@ -1,5 +1,6 @@
 import { AssessmentQuestFolder } from './AssessmentQuestFolder';
 import './assessment-next.css';
+import './bedside-ux.css';
 import './case-brief.css';
 import { SavedRoundActions } from './SavedRoundActions';
 import { reviewTips } from '../rewards';
@@ -68,6 +69,26 @@ export function MissionPanel({
   onStepAction, onCompleteActivityStep, onPlaceSyringeTool, onStartSyringeToolDrag, onSetSyringeAmount, onStartActivityItemDrag, onSelectActivityItem, onPlaceActivityItem,
 }: MissionPanelProps) {
   const mission = engine.mission.current;
+  const toggle = React.useRef<HTMLButtonElement>(null);
+  const panelId = React.useId();
+  const field = presentation === 'field';
+  React.useEffect(() => {
+    if (!field) return;
+    function shortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || engine.paused
+        || !event.shiftKey || event.ctrlKey || event.altKey || event.metaKey
+        || (event.code !== 'KeyM' && event.key.toLowerCase() !== 'm')) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable ||
+        event.target.closest('input,textarea,select,[role="dialog"]'))) return;
+      const button = toggle.current;
+      if (!button?.getClientRects().length || getComputedStyle(button).visibility !== 'visible') return;
+      event.preventDefault();
+      button.focus({ preventScroll: true });
+      button.click();
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [field, engine]);
   const saveActions = mission.id === 'CASE_INTRO' && savedRound
     ? <SavedRoundActions title={savedRound.title} onResume={savedRound.onResume} onRestart={onRestart}/>
     : null;
@@ -121,6 +142,15 @@ export function MissionPanel({
   const bedBreathing = engine.patient.state.breathing;
 
   return <aside
+    id={panelId}
+    aria-label={`ภารกิจ: ${mission.title.replace(/\n/g, ' ')}`}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !isOpen || !field || engine.paused) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onToggle();
+      toggle.current?.focus({ preventScroll: true });
+    }}
     data-presentation={presentation}
     data-assessment-ready={assessmentReady || undefined}
     data-initial-feedback={engine.feedback.text === mission.description}
@@ -131,7 +161,10 @@ export function MissionPanel({
     <div className="mission-heading">
       <span className={`eyebrow ${presentation === 'field' ? 'comms-eyebrow' : ''}`}>{presentation === 'field' && <Radio size={13}/>}<span>{presentation === 'field' ? 'CARE TEAM RADIO' : presentation === 'procedure' ? 'PROCEDURE' : presentation === 'briefing' ? 'CASE BRIEF' : 'MISSION'}</span>{presentation === 'field' && <i>LIVE</i>}</span>
       <span className="mission-step">{String(engine.mission.index + 1).padStart(2, '0')} / {String(engine.config.missions.length).padStart(2, '0')}</span>
-      <button type="button" className="mission-toggle" onClick={onToggle} aria-label={isOpen ? 'ย่อภารกิจ' : 'แสดงภารกิจ'} aria-expanded={isOpen} title={isOpen ? 'ย่อภารกิจ' : 'แสดงภารกิจ'}>
+      <button type="button" ref={toggle} className="mission-toggle" onClick={onToggle}
+        aria-controls={panelId} aria-keyshortcuts={field ? 'Shift+M' : undefined}
+        aria-label={isOpen ? 'ย่อภารกิจ' : 'แสดงภารกิจ'} aria-expanded={isOpen}
+        title={`${isOpen ? 'ย่อภารกิจ' : 'แสดงภารกิจ'}${field ? ' [Shift+M]' : ''}`}>
         <ChevronRight size={16}/>
       </button>
     </div>

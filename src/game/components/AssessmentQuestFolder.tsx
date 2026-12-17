@@ -4,6 +4,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { GameArt } from './GameArt';
 import type { Objective } from '../types';
 import './assessment-folder.css';
+import { reducedMotion } from '../../course/preferences';
 
 const tagText: Record<string, string> = { stethoscope: 'ฟังปอด', bp: 'ความดัน', spo2: 'SpO₂' };
 
@@ -38,7 +39,9 @@ export function AssessmentQuestFolder({ objectives, completed, ready, variant, o
     const confirmed = new Set(completedObjectives.map(objective => objective.id));
     const fresh = completedObjectives.find(objective => !previous.current.has(objective.id));
     previous.current = confirmed;
-    if (!fresh || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Motion is optional. Never leave an acquired result hidden on browsers
+    // without WAAPI, or when the learner opted out in course settings.
+    if (!fresh || reducedMotion() || typeof Element.prototype.animate !== 'function') return;
     const start = document.querySelector(`[data-patient-hotspot="${CSS.escape(fresh.target)}"]`)?.getBoundingClientRect();
     const end = board.current?.querySelector(`[data-result-slot="${CSS.escape(fresh.id)}"] .quest-slot-pocket`)?.getBoundingClientRect();
     if (!start?.width || !end?.width) return;
@@ -57,15 +60,21 @@ export function AssessmentQuestFolder({ objectives, completed, ready, variant, o
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy - 6}px)) scale(.67) rotate(3deg)`, opacity: 1, offset: .88 },
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.55)`, opacity: .4, offset: 1 },
     ], { duration: 460, easing: 'cubic-bezier(.24,.55,.30,1)', fill: 'both' });
-    animation.onfinish = () => setFlight(current => current === flight ? null : current);
-    return () => { animation.onfinish = null; animation.cancel(); };
+    const settle = () => setFlight(current => current === flight ? null : current);
+    animation.onfinish = settle;
+    animation.oncancel = settle;
+    return () => {
+      animation.onfinish = null;
+      animation.oncancel = null;
+      animation.cancel();
+    };
   }, [flight]);
 
   const sealed = count === objectives.length && !flight;
   return <div className={`assessment-quest assessment-quest-${variant}`} ref={board}>
     <div className={`quest-folder ${sealed ? 'is-sealed' : ''}`} aria-label="แฟ้มผลตรวจ">
       <div className="quest-folder-tab"><span className="quest-folder-emblem" aria-hidden="true">+</span><b>แฟ้มผลตรวจ</b>
-        <span className="quest-folder-count" role="progressbar" aria-label="ผลตรวจที่เก็บแล้ว" aria-valuemin={0} aria-valuemax={objectives.length} aria-valuenow={count}>{count}/{objectives.length}</span></div>
+        <span className="quest-folder-count" role="progressbar" aria-valuetext={`เก็บแล้ว ${count} จาก ${objectives.length} รายการ`} aria-label="ผลตรวจที่เก็บแล้ว" aria-valuemin={0} aria-valuemax={objectives.length} aria-valuenow={count}>{count}/{objectives.length}</span></div>
       <ul className="quest-result-slots" aria-label="ช่องเก็บผลตรวจ">
         {objectives.map(objective => {
           const received = completed.has(objective.id);
@@ -80,7 +89,9 @@ export function AssessmentQuestFolder({ objectives, completed, ready, variant, o
       </ul>
       <div className="quest-folder-flap" aria-hidden="true"><span className="quest-folder-clip"><Check size={13}/></span></div>
     </div>
-    <span className="assessment-next-announcement" role="status">{ready ? 'ผลตรวจครบแล้ว พร้อมส่งผลตรวจ' : ''}</span>
+    <span className="assessment-next-announcement" role="status" aria-atomic="true">
+      {ready ? 'ผลตรวจครบแล้ว พร้อมส่งผลตรวจ' : count > 0 ? `เก็บผลตรวจแล้ว ${count} จาก ${objectives.length} รายการ` : ''}
+    </span>
     {ready && <button type="button" className={`primary ${variant}-primary assessment-next quest-submit`} onClick={onSubmit}>
       <span className="assessment-next-check" aria-hidden="true"><Check size={17}/></span>
       <span className="assessment-next-action">ส่งผลตรวจ</span>

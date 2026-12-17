@@ -2,6 +2,7 @@ import { Playback, RhythmVideo } from './RhythmVideo';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Maximize2, Minimize2 } from 'lucide-react';
 import { MonitorHousing } from './MonitorHousing';
+import './bedside-ux.css';
 import { CanvasEKG } from '../../components/ekg/CanvasEKG';
 import type { GameCase, PatientState, VitalSigns } from '../types';
 
@@ -17,13 +18,13 @@ type ExtendTransform = { x: number; y: number; scale: number };
 
 function formatVital(value: number | null, unit = '') { return value === null ? '—' : `${Math.round(value)}${unit}`; }
 
-function computeExtendTransform(rect: DOMRect): ExtendTransform {
+function computeExtendTransform(rect: Pick<DOMRect, 'left' | 'top' | 'height' | 'width'>): ExtendTransform {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const mobile = vw <= 760;
   const targetMaxW = mobile ? vw - 24 : Math.min(600, vw * 0.48);
   const targetMaxH = mobile ? vh - 140 : vh - 130;
-  const scale = Math.max(1.45, Math.min(2.2, targetMaxW / rect.width, targetMaxH / rect.height));
+  const scale = Math.max(1, Math.min(2.2, targetMaxW / rect.width, targetMaxH / rect.height));
   // Anchor transform at the left wall mount joint (0%, 76%) so the arm stays attached to the left edge
   const dx = Math.round(-4 - rect.left);
   const naturalTop = rect.top - (scale - 1) * rect.height * 0.76;
@@ -39,19 +40,31 @@ function computeExtendTransform(rect: DOMRect): ExtendTransform {
 }
 
 export function PatientMonitor({ emergency, gradable, pulse = false, trace, vitals }: PatientMonitorProps) {
+  const { clip, paused } = React.useContext(Playback);
+  const screenId = React.useId();
+  const zoomRef = useRef<HTMLButtonElement>(null);
   const monitorRef = useRef<HTMLDivElement>(null);
   const [extended, setExtended] = useState(false);
   const [extendTransform, setExtendTransform] = useState<ExtendTransform>({ x: 260, y: 20, scale: 2.05 });
 
-  const openExtend = () => {
+  React.useLayoutEffect(() => {
     const el = monitorRef.current;
-    if (el && typeof window !== 'undefined') {
-      // Measure un-transformed resting bounds so extend vector works cleanly from any viewport or stage
-      const rect = el.getBoundingClientRect();
-      setExtendTransform(computeExtendTransform(rect));
+    if (!extended || !el) return;
+    function fit() {
+      if (!el?.offsetWidth || !el.offsetHeight) return;
+      // Measuring transformed bounds would multiply the current zoom each
+      // time the screen rotates or the animated mount changes size.
+      const origin = el.offsetParent?.getBoundingClientRect();
+      setExtendTransform(computeExtendTransform({
+        width: el.offsetWidth, height: el.offsetHeight,
+        left: (origin?.left ?? 0) + el.offsetLeft,
+        top: (origin?.top ?? 0) + el.offsetTop,
+      }));
     }
-    setExtended(true);
-  };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [extended]);
 
   const closeExtend = useCallback(() => {
     setExtended(false);
@@ -59,22 +72,35 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
 
   const toggleExtend = () => {
     if (extended) closeExtend();
-    else openExtend();
+    else setExtended(true);
   };
 
   useEffect(() => {
     if (!extended) return;
+    // Opening pause or the chart takes precedence over monitor inspection.
+    if (paused) {
+      closeExtend();
+      return;
+    }
+    const closeOutside = (event: FocusEvent) => {
+      if (event.target instanceof Node && !monitorRef.current?.contains(event.target)) closeExtend();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         event.stopPropagation();
         closeExtend();
+        zoomRef.current?.focus({ preventScroll: true });
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [extended, closeExtend]);
+    document.addEventListener('focusin', closeOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('focusin', closeOutside);
+    };
+  }, [extended, paused, closeExtend]);
 
-  const { clip } = React.useContext(Playback);
   const statusText = emergency ? 'ALARM' : pulse ? 'UPDATED' : 'LIVE';
   const footerText = gradable
     ? (emergency ? '● ALARM ACTIVE · CHECK VITALS' : '● BEDSIDE TELEMETRY · SYNC')
@@ -91,10 +117,11 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
           ['--monitor-dy' as string]: `${extendTransform.y}px`,
           ['--monitor-scale' as string]: String(extendTransform.scale),
         } : undefined}
+        role="region"
         aria-label="Patient Monitor"
       >
         <MonitorHousing emergency={emergency}/>
-        <div className="monitor-screen">
+        <div id={screenId} className="monitor-screen">
           <div className="monitor-title"><Activity size={14}/> PATIENT MONITOR <span>{statusText}</span></div>
           <div className="wave-label">ECG · ภาพประกอบ</div>
           {clip ? <RhythmVideo compact /> : trace?<CanvasEKG rhythm={trace.rhythm} heartRate={trace.heartRate} height={60} enableAudioBeep={false} className="monitor-trace"/>:<div className="monitor-no-trace">ECG · ดูค่าชีพจรบนจอ</div>}
@@ -109,6 +136,8 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
         <button
           type="button"
           className="monitor-zoom-btn"
+          ref={zoomRef}
+          aria-controls={screenId}
           onClick={toggleExtend}
           aria-expanded={extended}
           aria-label={extended ? 'ย่อหน้าจอมอนิเตอร์' : 'ขยายดูหน้าจอมอนิเตอร์'}

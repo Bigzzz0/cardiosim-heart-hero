@@ -7,7 +7,14 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: { app: 'index.html', game: 'game.html' },
-      output: { manualChunks: { phaser: ['phaser'] } }
+      output: {
+        // Keep the shared CommonJS helpers out of Phaser. Otherwise the
+        // course imports the entire engine just to initialize React.
+        onlyExplicitManualChunks: true,
+        manualChunks(id) {
+          if (id.includes('/node_modules/phaser/')) return 'phaser';
+        },
+      }
     }
   },
   server: {

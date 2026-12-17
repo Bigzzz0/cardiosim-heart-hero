@@ -1,0 +1,33 @@
+.storybook-game .pack-expand, .storybook-game .pack-viewer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid #80abcb;
+  background: #e9f6ff;
+  color: #13456b;
+}
+.storybook-game .pack-expand { margin-top: 7px; padding: 4px 12px; }
+.storybook-game .pack-viewer[open] {
+  position: fixed;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  inset: 0;
+  width: min(96vw,1180px);
+  height: 92dvh;
+  margin: auto;
+  padding: 10px;
+  background: #f3faff;
+  color: #17466c;
+  border: 2px solid #70a3c2;
+  border-radius: 18px;
+}
+.pack-viewer::backdrop { background: #031931bd; }
+.pack-viewer header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-bottom: 8px; }
+.pack-viewer header b { flex: 1 1 155px; }
+.pack-viewer button:disabled { opacity: .55; }
+.pack-viewer .pack-pane { min-width: 0; overflow: auto; overscroll-behavior: contain; }
+.pack-viewer .pack-pane img { display: block; max-width: none; max-height: none; object-fit: contain; }

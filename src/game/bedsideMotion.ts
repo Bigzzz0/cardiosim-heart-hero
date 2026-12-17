@@ -37,3 +37,31 @@ export function blinkAt(age: number) {
   if (age < 0 || age >= 170) return 0;
   return age < 65 ? easeUnit(age / 65) : 1 - easeUnit((age - 65) / 105);
 }
+
+/** A small answering nod and two clusters of syllables separated by a rest.
+ * This is expressive pacing for a text bubble, not audio lip sync. */
+export function replyPose(age: number, duration: number) {
+  if (age <= 0 || age >= duration) return { nod: 0, mouth: 0 };
+  const pulse = (start: number, length: number) => {
+    const t = (age - start) / length;
+    return t < 0 || t > 1 ? 0 : Math.sin(Math.PI * t) ** 2;
+  };
+  const nod = pulse(0, 520) - .38 * pulse(400, 440);
+  const phrase = pulse(0, duration * .45) + .85 * pulse(duration * .46, duration * .54);
+  const mouth = phrase * (.2 + .24 * Math.sin(age / 87) + .14 * Math.sin(age / 38));
+  return { nod, mouth };
+}
+
+/** Move decorative light to the background while the user is concentrating.
+ * Clinical timers, vital traces and the actual patient breath are independent. */
+export class AmbientMotion {
+  seconds = 0;
+  intensity = 1;
+  advance(delta: number, quiet: boolean, reduced: boolean) {
+    const dt = Math.max(0, Math.min(80, delta));
+    const target = quiet || reduced ? 0 : 1;
+    this.intensity = reduced ? 0 : target + (this.intensity - target) * Math.exp(-dt / 155);
+    if (Math.abs(target - this.intensity) < .002) this.intensity = target;
+    this.seconds += dt * this.intensity / 1000;
+  }
+}

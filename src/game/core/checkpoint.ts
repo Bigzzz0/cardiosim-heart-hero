@@ -2,16 +2,33 @@ import {stageStarts} from '../../course/stages';
 import type { Checkpoint, GameCase, VitalSigns } from '../types';
 import { checkpointKey } from '../../types/courseProgress';
 import { readGameReturn, storageOwner } from '../../types/cardioGameBridge';
-const key = (caseId: string) => checkpointKey(caseId,
-  typeof location !== 'undefined' && new URLSearchParams(location.search).get('from') === 'web'
-    ? ((b)=>b?storageOwner(b):undefined)(readGameReturn()) : undefined);
+// A course tab may lose its sessionStorage while localStorage survives.
+// Never silently switch that tab to the shared, standalone practice slot.
+function checkpointSlot(caseId: string): string | null {
+  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('from') !== 'web')
+    return checkpointKey(caseId);
+  const bridge = readGameReturn();
+  if (!bridge?.student.studentId.trim()) return null;
+  const { roundId, retryStage } = bridge;
+  if (roundId !== undefined && (typeof roundId !== 'string' || !roundId.trim())) return null;
+  if (retryStage !== undefined &&
+      (!roundId || !Number.isInteger(retryStage) || retryStage < 1 || retryStage > stageStarts.length))
+    return null;
+  return checkpointKey(caseId, storageOwner(bridge));
+}
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const nonnegative = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
 const vitals = (value: unknown): value is VitalSigns => record(value) && ['hr','bpSystolic','bpDiastolic','rr','spo2'].every(field => value[field] === null || nonnegative(value[field]));
 export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | null {
   try {
-    const data: unknown = JSON.parse(raw);
+    return parseSnapshot(JSON.parse(raw), config);
+  } catch { return null; }
+}
+
+// Each stage is already decoded by the outer JSON.parse. Do not stringify
+// and parse the remaining seven charts again on every resume preview.
+function parseSnapshot(data: unknown, config: GameCase): Checkpoint | null {
     const legacyCase1Content = record(data) && config.id === 'cardiosim-vertical-slice' && config.version === 4 && (data.version === 2 || data.version === 3);
     const legacySecond = record(data) && config.id === 'case-02-acute-decompensated-heart-failure' && data.version === 1;
     const updated = legacyCase1Content || legacySecond;
@@ -90,7 +107,7 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
       const starts=[];
       for(const [i,entry] of data.stageStarts.entries()){
         if(!record(entry)||entry.stageStarts!==undefined||entry.mission!==stageStarts[i])return null;
-        const parsed=parseCheckpoint(JSON.stringify(entry),config);
+        const parsed=parseSnapshot(entry,config);
         if(!parsed)return null;
         starts.push(parsed);
       }
@@ -105,8 +122,46 @@ export function parseCheckpoint(raw: string, config: GameCase): Checkpoint | nul
     if (data.practiceAnswers !== undefined && (!strings(data.practiceAnswers) ||
         data.practiceAnswers.length > 20 || data.practiceAnswers.some(item => item.length > 512))) return null;
     return { ...data, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as Checkpoint;
-  } catch { return null; }
 }
-export function readCheckpoint(config: GameCase): Checkpoint | null { try { const raw = localStorage.getItem(key(config.id)); return raw ? parseCheckpoint(raw, config) : null; } catch { return null; } }
-export function saveCheckpoint(value: Checkpoint): boolean { try { localStorage.setItem(key(value.caseId), JSON.stringify(value)); return true; } catch { return false; } }
-export function clearCheckpoint(caseId: string) { try { localStorage.removeItem(key(caseId)); } catch { /* Storage is optional; in-memory play remains available. */ } }
+
+// Only the per-attempt fields need storage. parseSnapshot rehydrates labels,
+// descriptions and other static fields from the case, including retry starts.
+function compact(snapshot: Checkpoint) {
+  const { chart, ...rest } = snapshot;
+  return { ...rest, chart: chart.map(({ id, at, mission, vitals }) => ({ id, at, mission, vitals })) };
+}
+
+function serializeCheckpoint(value: Checkpoint) {
+  return JSON.stringify({ ...compact(value), stageStarts: value.stageStarts?.map(compact) });
+}
+
+export function readCheckpoint(config: GameCase): Checkpoint | null {
+  try {
+    const slot = checkpointSlot(config.id);
+    if (!slot) return null;
+    const raw = localStorage.getItem(slot);
+    return raw ? parseCheckpoint(raw, config) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCheckpoint(value: Checkpoint): boolean {
+  try {
+    const slot = checkpointSlot(value.caseId);
+    if (!slot) return false;
+    localStorage.setItem(slot, serializeCheckpoint(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearCheckpoint(caseId: string) {
+  try {
+    const slot = checkpointSlot(caseId);
+    if (slot) localStorage.removeItem(slot);
+  } catch {
+    /* Storage is optional; in-memory play remains available. */
+  }
+}

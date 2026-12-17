@@ -72,3 +72,12 @@
   .is-login .illustrated-login-form::before { display: none; }
   .is-login .login-duty-card { padding-block: 4px; }
 }
+
+/* Keep validation feedback visible above the software keyboard. */
+.is-login .login-input-wrap:has([aria-invalid='true']) {
+  scroll-margin-block: 76px;
+}
+
+.is-login .login-input-wrap input[aria-invalid='true'] {
+  scroll-margin-bottom: 84px;
+}

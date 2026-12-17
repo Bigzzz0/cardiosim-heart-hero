@@ -4,11 +4,13 @@ import { X } from 'lucide-react';
 import type { CaseEngine } from '../core/CaseEngine';
 import { ToolCustomArt } from './ToolCustomArt';
 import './tray-hint.css';
+import './bedside-ux.css';
 
 export function TrayHint({ engine }: { engine: CaseEngine }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const note = useRef<HTMLDivElement>(null);
+  const reading = useRef<HTMLDivElement>(null);
   const noteId = useId();
   const text = engine.mission.current.hint.trim();
   const hintFeedback = engine.hints.visible && engine.feedback.kind === 'info' && engine.feedback.text === engine.mission.current.hint;
@@ -51,6 +53,11 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
       room?.style.setProperty('--tray-hint-offset', (popover.offsetHeight + 9) + 'px');
     };
     position();
+    // A portal lives after the game in the DOM. For a keyboard reveal, place
+    // focus on the scrollable copy, not an unrelated control behind the note.
+    if (document.activeElement === document.body || document.activeElement?.matches(':focus-visible')) {
+      reading.current?.focus({ preventScroll: true });
+    }
     const resize = new ResizeObserver(position);
     resize.observe(tray);
     resize.observe(bulb);
@@ -84,6 +91,11 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
       aria-label="ขอคำแนะนำ" aria-keyshortcuts="H" aria-expanded={open}
       aria-controls={open ? noteId : undefined} aria-describedby={open ? noteId + '-text' : undefined}
       title={open ? 'ปิดคำแนะนำ' : 'ขอคำแนะนำ [H]'} disabled={!text}
+      onKeyDown={event => {
+        if (!open || (event.key !== 'ArrowDown' && (event.key !== 'Tab' || event.shiftKey))) return;
+        event.preventDefault();
+        reading.current?.focus({ preventScroll: true });
+      }}
       onClick={() => open ? dismiss() : engine.hint()}>
       <span className="tool-pad"><ToolCustomArt toolId="hint" /></span>
       <span className="tool-slot-label"><span className="tool-name-full">คำแนะนำ</span><span className="tool-name-compact">คำใบ้</span></span>
@@ -92,11 +104,22 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
     {open && createPortal(
       <div className="tray-hint-note" id={noteId} ref={note} role="region" aria-label="คำแนะนำภารกิจ">
         <span className="tray-hint-light" aria-hidden="true"><ToolCustomArt toolId="hint" /></span>
-        <div className="tray-hint-copy" role="status" aria-atomic="true">
+        <div className="tray-hint-copy" role="status" aria-atomic="true"
+          ref={reading} tabIndex={0} aria-describedby={noteId + '-text'}
+          onKeyDown={event => {
+            if (event.key === 'Tab' && event.shiftKey) {
+              event.preventDefault();
+              trigger.current?.focus({ preventScroll: true });
+            }
+          }}>
           <strong>คำแนะนำภารกิจ</strong>
           <p id={noteId + '-text'}>{text}</p>
         </div>
-        <button type="button" className="tray-hint-close" aria-label="ปิดคำแนะนำ" onClick={dismiss}><X size={19} strokeWidth={2.6}/></button>
+        <button type="button" className="tray-hint-close" aria-label="ปิดคำแนะนำ"
+          onKeyDown={event => {
+            // Resume the tray's normal tab sequence after the last portal control.
+            if (event.key === 'Tab' && !event.shiftKey) dismiss();
+          }} onClick={dismiss}><X size={19} strokeWidth={2.6}/></button>
       </div>,
       document.body
     )}

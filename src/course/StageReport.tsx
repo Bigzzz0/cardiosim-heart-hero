@@ -16,6 +16,7 @@ export function StageReport({
 }) {
   const completed = completedCaseKeys(results);
   const [active, choose] = useState(completed[0]);
+  const [reviewOnly, setReviewOnly] = useState(false);
   const optional = completed.length === 1 ? cases.find(key => !completed.includes(key)) : undefined;
   const score = completed.length === 2 ? average(results) : completed[0] ? results[completed[0]]?.demoScore ?? null : null;
   return (
@@ -25,23 +26,50 @@ export function StageReport({
       <div className="journal-index" role="group" aria-label="เปิดสมุดรายเคส">
         {cases.map((key, i) => {
           const score = results[key]?.demoScore;
-          return <button type="button" key={key} aria-pressed={key === active} disabled={!results[key]} onClick={() => choose(key)}>
-            เคส {i+1} · {score ?? '—'}/100
-            {score != null && <span aria-label={starsFor(score)+' ดาว'}>{'★'.repeat(starsFor(score))}</span>}
-          </button>;
+          return (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={key === active}
+              disabled={!results[key]}
+              onClick={() => {
+                choose(key);
+                setReviewOnly(false);
+              }}
+            >
+              เคส {i + 1} · {score ?? '—'}/100
+              {score != null && <span aria-label={starsFor(score) + ' ดาว'}>{'★'.repeat(starsFor(score))}</span>}
+            </button>
+          );
         })}
-        {optional && playOptional && (
-          <button className="blue-course" type="button" onClick={() => playOptional(optional)}>
-            ลองเล่นเคส {cases.indexOf(optional) + 1} (ไม่บังคับ)
-          </button>
-        )}
       </div>
       {cases.map((key, i) => {
         const result = results[key];
         if (!result) return null;
+        const stages = result.stages ?? [];
+        const review = stages.filter((stage) => stage.mistakes || stage.hints);
+        const filtering = reviewOnly && active === key;
         return (
           <section key={key} className="journal-page" hidden={active !== key} aria-label={'ด่านของเคส '+(i+1)}>
-            {result.stages?.map((s) => (
+            {stages.length === 0 ? (
+              <p>รอบเดิมไม่มีคะแนนรายด่าน</p>
+            ) : (
+              <div className="journal-filter">
+                <span role="status">
+                  {review.length ? `ควรทบทวน ${review.length} จาก ${stages.length} ด่าน` : 'ไม่มีด่านที่ตอบผิดหรือใช้คำใบ้'}
+                </span>
+                {review.length > 0 && review.length < stages.length && (
+                  <button
+                    type="button"
+                    aria-pressed={filtering}
+                    onClick={() => setReviewOnly(!filtering)}
+                  >
+                    {filtering ? 'ดูทุกด่าน' : 'ดูเฉพาะที่ควรทบทวน'}
+                  </button>
+                )}
+              </div>
+            )}
+            {(filtering ? review : stages).map((s) => (
               <div key={s.stage} className="stage-row" data-review={!!(s.mistakes || s.hints)}>
                 <div>
                   <strong>
@@ -62,10 +90,15 @@ export function StageReport({
                   </button>
                 )}
               </div>
-            )) ?? <p>รอบเดิมไม่มีคะแนนรายด่าน</p>}
+            ))}
           </section>
         );
       })}
+      {optional && playOptional && (
+        <button className="blue-course journal-optional" type="button" onClick={() => playOptional(optional)}>
+          ลองเล่นเคส {cases.indexOf(optional) + 1} (ไม่บังคับ)
+        </button>
+      )}
     </div>
   );
 }

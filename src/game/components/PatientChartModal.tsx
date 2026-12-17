@@ -1,14 +1,17 @@
 import React, { useRef, useState } from 'react';
-import { LockKeyhole, X } from 'lucide-react';
-import type { ChartEntry, ChartSection, VitalSigns } from '../types';
+import { LockKeyhole, Search, X } from 'lucide-react';
+import type { ChartEntry, ChartSection, MissionDefinition, VitalSigns } from '../types';
 import { AnimatedClinicProp } from './AnimatedClinicProp';
 import { ChartHudArt } from './ChartHudArt';
 import { FindingCard, FindingIcon, chartSections } from './FindingCard';
+import { matchesRecord, nextControl } from './bedsideUx';
+import './bedside-ux.css';
 
 const sections = Object.keys(chartSections) as ChartSection[];
 
 interface PatientChartModalProps {
   caseId: string;
+  missions: readonly MissionDefinition[];
   entries: readonly ChartEntry[];
   sources: readonly string[];
   formatVitals: (vitals: VitalSigns) => string;
@@ -17,23 +20,91 @@ interface PatientChartModalProps {
 
 export function PatientChartModal({
   caseId,
+  missions,
   entries,
   sources,
   formatVitals,
   onClose,
 }: PatientChartModalProps) {
   const [filter, setFilter] = useState<ChartSection | 'all'>('all');
+  const [query, setQuery] = useState('');
+  const search = useRef<HTMLInputElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    const layer = backdrop.current;
+    if (!viewport || !layer) return;
+    function fit() {
+      if (!layer || !viewport) return;
+      // iOS can move and shrink the visual viewport without changing 100dvh.
+      // Never follow a pinch zoom: the reader must be free to pan the paper.
+      if (viewport.scale !== 1 || viewport.height >= window.innerHeight - 1) {
+        layer.style.removeProperty('--dossier-viewport');
+        layer.style.removeProperty('--dossier-offset');
+        return;
+      }
+      layer.style.setProperty('--dossier-viewport', `${viewport.height}px`);
+      layer.style.setProperty('--dossier-offset', `${viewport.offsetTop}px`);
+    }
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
+  }, []);
+  const titles = new Map(missions.map(mission => [mission.id, mission.title.replace(/\n/g, ' ')]));
   const discovered = new Set(entries.map(entry => entry.section));
   const latest = entries[entries.length - 1];
-  const records = entries.filter(entry => filter === 'all' || filter === entry.section).reverse();
+  const section = entries.filter(entry => filter === 'all' || filter === entry.section);
+  const records = section.filter(entry => matchesRecord(entry, chartSections[entry.section], query, formatVitals)).reverse();
+  const searchable = entries.length > 1;
+
+  function changeQuery(value: string) {
+    setQuery(value);
+    if (sheet.current) sheet.current.scrollTop = 0;
+  }
+
   const hasEdema = records.some(entry =>
     entry.section !== 'History' && /edema|บวม/i.test(`${entry.title} ${entry.text}`));
 
+  function moveIndex(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled')];
+    const next = nextControl(event.key, buttons.indexOf(event.target as HTMLButtonElement), buttons.length, 'both');
+    if (next === undefined) return;
+    event.preventDefault();
+    buttons[next].focus({ preventScroll: true });
+    buttons[next].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   // Keep reading keys available even if the only enabled control is Close.
   function scrollSheet(event: React.KeyboardEvent) {
+    if (event.target === search.current) {
+      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+        event.preventDefault();
+        sheet.current?.focus({ preventScroll: true });
+        return;
+      }
+      // Let the input own cursor movement and the first Escape, including during IME composition.
+      if (event.key === 'Escape' && (query || event.nativeEvent.isComposing)) {
+        event.stopPropagation();
+        if (!event.nativeEvent.isComposing) {
+          event.preventDefault();
+          changeQuery('');
+        }
+      }
+      return;
+    }
     const page = sheet.current;
-    if (!page || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!page || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === '/' && search.current) {
+      event.preventDefault();
+      search.current.focus();
+      return;
+    }
     const distance = page.clientHeight * .85;
     const steps: Record<string, number> = {
       PageDown: distance, PageUp: -distance, Home: -page.scrollHeight, End: page.scrollHeight,
@@ -72,6 +143,7 @@ export function PatientChartModal({
 
   return (
     <div
+      ref={backdrop}
       className="modal-backdrop dossier-backdrop"
       role="presentation"
       onPointerDown={event => {
@@ -93,15 +165,31 @@ export function PatientChartModal({
         </div>
 
         <div className="dossier-body">
-          <nav className="dossier-index" aria-label="หมวดข้อมูลผู้ป่วย">
+          <nav className="dossier-index" onKeyDown={moveIndex} aria-label="หมวดข้อมูลผู้ป่วย">
             {divider('all')}
             {sections.map(divider)}
           </nav>
-          <div className="dossier-paper">
-            <div id="dossier-records" ref={sheet} className="dossier-scroll" role="region"
+          <div className={`dossier-paper${searchable ? ' is-searchable' : ''}`}>
+            {searchable && <div className="dossier-search">
+              <Search size={18} aria-hidden="true" />
+              <input type="search" enterKeyHint="search" ref={search} value={query} placeholder="ค้นหาในหมวดนี้"
+                aria-label="ค้นหาบันทึกในหมวดนี้" aria-keyshortcuts="/" title="ค้นหาบันทึก [/]" aria-controls="dossier-records"
+                autoComplete="off" spellCheck={false} onChange={event => changeQuery(event.target.value)} />
+              <output aria-live="polite" aria-atomic="true" aria-label={`${filter === 'all' ? 'ผลที่พบ' : chartSections[filter]}: แสดง ${records.length} จาก ${section.length} บันทึก`}>
+                {records.length}/{section.length}
+              </output>
+              {query && <button type="button" aria-label="ล้างคำค้น"
+                onClick={() => { changeQuery(''); search.current?.focus(); }}>
+                <X size={18} aria-hidden="true" />
+              </button>}
+            </div>}
+            <div id="dossier-records" tabIndex={0} ref={sheet} className="dossier-scroll" role="region"
               aria-label={filter === 'all' ? 'ผลที่พบ' : chartSections[filter]}>
               <div className="dossier-page" key={filter}>
-                {!records.length && <div className="dossier-empty">
+                {!!entries.length && !records.length && <p className="dossier-no-match">
+                  ไม่พบบันทึก ลองเปลี่ยนคำค้นหรือเลือกหมวดอื่น
+                </p>}
+                {!entries.length && <div className="dossier-empty">
                   <AnimatedClinicProp kind="chart" className="chart-header-prop" />
                   <h3>ยังไม่มีบันทึก</h3>
                   <p>เมื่อซักประวัติหรือตรวจผู้ป่วยแล้ว ข้อมูลที่ค้นพบจะปรากฏที่นี่</p>
@@ -116,7 +204,7 @@ export function PatientChartModal({
                   </div>
                 )}
                 {records.map(entry => (
-                  <FindingCard key={entry.id} entry={entry} latest={entry.id === latest?.id} formatVitals={formatVitals} />
+                  <FindingCard key={entry.id} entry={entry} missionTitle={titles.get(entry.mission)} latest={entry.id === latest?.id} formatVitals={formatVitals} />
                 ))}
                 <div className="chart-source">
                   <strong>ค่าทั้งหมดเป็นตัวอย่างสำหรับสาธิต</strong>

@@ -91,3 +91,9 @@
 .storybook-game .syringe-minigame .syringe-scale > span:empty::before {
   height: 4px;
 }
+
+.storybook-game .syringe-minigame .syringe-volume-track {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}

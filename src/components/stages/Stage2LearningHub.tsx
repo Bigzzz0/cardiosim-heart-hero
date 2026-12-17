@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   List,
+  ListFilter,
   HeartPulse,
   Pill,
   Sparkles,
@@ -62,16 +63,25 @@ const renderTopicIcon = (iconKey: string) => {
 
 /** Gamified Ward Briefing & Clinical Skill Deck preserving readable summaries (no simulated video). */
 export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete,selected,reviewedLessons,onChange }) => {
-  const [selectedId, setSelectedId] = useState(selected??LEARNING_VIDEOS[0].id);
-  const [reviewedIds, setReviewedIds] = useState<number[]>(reviewedLessons??[]);
+  const [selectedId, setSelectedId] = useState(() =>
+    LEARNING_VIDEOS.find(({ id }) => id === selected)?.id ?? LEARNING_VIDEOS[0].id,
+  );
+  const [reviewedIds, setReviewedIds] = useState(() =>
+    LEARNING_VIDEOS.filter(({ id }) => reviewedLessons?.includes(id)).map(({ id }) => id),
+  );
 
+  const [unreadOnly, showUnreadOnly] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const topics = useRef<HTMLElement>(null);
   const topicRef = useRef<HTMLButtonElement>(null);
   const selectedIndex = LEARNING_VIDEOS.findIndex(topic => topic.id === selectedId);
   const activeTopic = LEARNING_VIDEOS[selectedIndex];
   const reviewed = reviewedIds.includes(selectedId);
   const allReviewed = reviewedIds.length === LEARNING_VIDEOS.length;
   const progress = Math.round((reviewedIds.length / LEARNING_VIDEOS.length) * 100);
+  // Resume the current unread sheet first, then wrap for topics previously skipped.
+  const nextUnread = [...LEARNING_VIDEOS.slice(selectedIndex), ...LEARNING_VIDEOS.slice(0, selectedIndex)]
+    .find(({ id }) => !reviewedIds.includes(id));
 
   const vnDialogue = useMemo(() => {
     if (allReviewed) {
@@ -86,17 +96,20 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   });
 
   const selectTopic = (id: number) => {
-    setSelectedId(id);onChange?.({selectedLesson:id});
+    if (selectedId !== id) {
+      setSelectedId(id);
+      onChange?.({ selectedLesson: id });
+    }
     clinicalAudio.playHeartBeep(800, 0.05);
     window.requestAnimationFrame(() => {
       const heading = headingRef.current;
-      heading?.scrollIntoView({ block: 'start' });
+      heading?.closest('article')?.scrollIntoView({ block: 'start' });
       heading?.focus({ preventScroll: true });
     });
   };
 
   const returnToTopics = () => {
-    const topic = topicRef.current;
+    const topic = topicRef.current ?? topics.current?.querySelector('button');
     topic?.scrollIntoView({ block: 'center' });
     topic?.focus({ preventScroll: true });
   };
@@ -104,7 +117,9 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   const toggleReviewed = () => {
     const adding = !reviewedIds.includes(selectedId);
     const updated=adding?[...reviewedIds,selectedId]:reviewedIds.filter(id=>id!==selectedId);
-    setReviewedIds(updated);onChange?.({reviewed:updated});
+    setReviewedIds(updated);
+    if (!updated.length || updated.length === LEARNING_VIDEOS.length) showUnreadOnly(false);
+    onChange?.({ reviewed: updated });
     if (adding) {
       clinicalAudio.playSuccessChime();
     } else {
@@ -167,6 +182,24 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
               max={LEARNING_VIDEOS.length}
               value={reviewedIds.length}
             />
+            <button
+              type="button"
+              className="knowledge-continue"
+              onClick={() => nextUnread ? selectTopic(nextUnread.id) : onComplete()}
+            >
+              {nextUnread ? (
+                <>
+                  <BookOpen size={17} aria-hidden />
+                  {reviewedIds.length ? 'ทบทวนต่อ' : 'เริ่มอ่าน'} · บทที่ {nextUnread.id}
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={17} aria-hidden />
+                  ทบทวนครบแล้ว · ไปเลือกเคส
+                </>
+              )}
+              <ChevronRight size={17} aria-hidden />
+            </button>
           </div>
         </header>
 
@@ -192,9 +225,23 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
               </div>
             </div>
 
-            <nav id="knowledge-topics" className="knowledge-topics" aria-label="หัวข้อใบความรู้">
+            {reviewedIds.length > 0 && !allReviewed && (
+              <button
+                type="button"
+                className="knowledge-filter"
+                aria-controls="knowledge-topics"
+                aria-pressed={unreadOnly}
+                onClick={() => showUnreadOnly(!unreadOnly)}
+              >
+                <ListFilter size={17} aria-hidden />
+                {unreadOnly ? 'แสดงทุกบท' : 'เฉพาะบทที่ยังไม่ทบทวน'}
+                <span>{LEARNING_VIDEOS.length - reviewedIds.length} บทที่เหลือ</span>
+              </button>
+            )}
+            <nav ref={topics} id="knowledge-topics" className="knowledge-topics" aria-label="หัวข้อใบความรู้">
               {LEARNING_VIDEOS.map((topic, index) => {
                 const isDone = reviewedIds.includes(topic.id);
+                if (unreadOnly && isDone) return null;
                 return (
                   <button
                     key={topic.id}
@@ -301,6 +348,16 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                   <span>{reviewed ? 'ทบทวนหัวข้อนี้แล้ว · กดเพื่อยกเลิก' : 'บันทึกว่าอ่านหัวข้อนี้แล้ว'}</span>
                 </button>
 
+                {reviewed && nextUnread && nextUnread !== LEARNING_VIDEOS[selectedIndex + 1] && (
+                  <button
+                    className="knowledge-continue"
+                    type="button"
+                    onClick={() => selectTopic(nextUnread.id)}
+                  >
+                    ไปบทที่ {nextUnread.id} ที่ยังไม่ได้ทบทวน
+                    <ChevronRight size={17} aria-hidden />
+                  </button>
+                )}
                 <div className="knowledge-pagination">
                   <button
                     type="button"

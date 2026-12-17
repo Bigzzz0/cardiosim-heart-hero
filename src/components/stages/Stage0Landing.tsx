@@ -33,6 +33,7 @@ interface Stage0LandingProps { onResume?:(s:CourseSession)=>void; onStartGame: (
 export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResume }) => {
   const [showLogin, setShowLogin] = useState(false);
   const [startExcited, setStartExcited] = useState(false);
+  const [missingLogo, setMissingLogo] = useState(false);
   const [isMuted, setIsMuted] = useState(() => clinicalAudio.getIsMuted());
   const [volume, setVolume] = useState(() => Math.round(clinicalAudio.getVolume() * 100));
   const [soundOpen, setSoundOpen] = useState(false);
@@ -223,12 +224,12 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
       : isFormReady
         ? 'บัตรพร้อมแล้วค่ะ กด Login เพื่อเข้าสู่บทเรียนได้เลย ♡'
         : focusedField === 'id'
-          ? 'ใช้รหัสนักศึกษานี้เพื่อกลับมาเล่นต่อบนเครื่องเดิมค่ะ'
+          ? 'ครั้งหน้าเลือก “เล่นต่อ · ประวัติ” ที่หน้าปก แล้วใส่รหัสเดิมในเบราว์เซอร์นี้ค่ะ'
           : focusedField === 'name'
             ? 'ระบุชื่อ–นามสกุลสำหรับพิมพ์บนบัตรประจำตัวและใบรับรองค่ะ!'
             : focusedField === 'institution'
               ? 'เพิ่มชื่อสถาบันหรือชั้นปีไว้บนบัตรพยาบาลได้เลย (ไม่บังคับค่ะ)'
-              : 'ยินดีต้อนรับสู่ Ward 01 ค่ะ! ลงทะเบียนบัตรประจำตัวบนบอร์ดเพื่อรับเคสผู้ป่วยกันเลย';
+              : 'เริ่มรอบใหม่ที่นี่ค่ะ ถ้าเคยเล่นแล้ว ให้กลับหน้าปกแล้วเลือก “เล่นต่อ · ประวัติ”';
 
   const vnTone: 'normal' | 'happy' | 'alert' = validationError
     ? 'alert'
@@ -362,13 +363,18 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
 
             {/* Bouncing & floating crisp high-res hand-drawn CardioSim title badge */}
             <div className="cover-logo-wrap" aria-hidden="true">
-              <img
-                className="cover-logo-art"
-                src={ASSETS.ui.cardioSimLogoHd}
-                alt=""
-                draggable={false}
-                decoding="async"
-              />
+              {missingLogo ? (
+                <span className="entry-brand-text">CardioSim<small>Heart Hero</small></span>
+              ) : (
+                <img
+                  className="cover-logo-art"
+                  src={ASSETS.ui.cardioSimLogoHd}
+                  onError={() => setMissingLogo(true)}
+                  alt=""
+                  draggable={false}
+                  decoding="async"
+                />
+              )}
             </div>
 
             {/* Interactive floating original medical props */}
@@ -446,13 +452,18 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
 
             <div className="illustrated-login-stage">
               <div className="login-logo-wrap" aria-hidden="true">
-                <img
-                  className="login-logo-art"
-                  src={ASSETS.ui.cardioSimLogoHd}
-                  alt=""
-                  draggable={false}
-                  decoding="async"
-                />
+                {missingLogo ? (
+                  <span className="entry-brand-text">CardioSim<small>Heart Hero</small></span>
+                ) : (
+                  <img
+                    className="login-logo-art"
+                    src={ASSETS.ui.cardioSimLogoHd}
+                    onError={() => setMissingLogo(true)}
+                    alt=""
+                    draggable={false}
+                    decoding="async"
+                  />
+                )}
               </div>
 
               <div className="login-nurse-host" aria-hidden="true">
@@ -502,7 +513,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                         </span>
                       </div>
                       <h1 ref={heading} tabIndex={-1}>เข้าสู่บทเรียน</h1>
-                      <p>ลงชื่อเข้าเวรเพื่อบันทึกคะแนนและรับใบรับรอง</p>
+                      <p id="entry-round-note">เริ่มรอบใหม่ · บันทึกในเบราว์เซอร์นี้</p>
                       <div className="login-sync-bar" aria-hidden="true">
                         <div className="login-sync-track">
                           <span
@@ -531,7 +542,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                           </span>
                         </label>
                         <div
-                          key={validationError?.field === 'id' ? `err-id-${validationError.nonce}` : 'id'}
                           className={`login-input-wrap ${idValid ? 'is-filled' : ''} ${focusedField === 'id' ? 'is-active' : ''} ${validationError?.field === 'id' ? 'is-error' : ''}`}
                         >
                           <span className="login-field-badge login-field-badge--id" aria-hidden="true">
@@ -546,6 +556,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                             maxLength={80}
                             pattern=".*\S.*"
                             aria-invalid={validationError?.field === 'id' || undefined}
+                            aria-describedby={validationError?.field === 'id' ? 'entry-id-error' : undefined}
                             value={studentId}
                             onFocus={() => handleFieldFocus('id')}
                             onBlur={() => setFocusedField(prev => (prev === 'id' ? null : prev))}
@@ -560,6 +571,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                         </div>
                         {validationError?.field === 'id' && (
                           <div
+                            id="entry-id-error"
                             key={`toast-id-${validationError.nonce}`}
                             className="login-game-toast"
                             role="alert"
@@ -586,7 +598,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                           </span>
                         </label>
                         <div
-                          key={validationError?.field === 'name' ? `err-name-${validationError.nonce}` : 'name'}
                           className={`login-input-wrap ${nameValid ? 'is-filled' : ''} ${focusedField === 'name' ? 'is-active' : ''} ${validationError?.field === 'name' ? 'is-error' : ''}`}
                         >
                           <span className="login-field-badge login-field-badge--user" aria-hidden="true">
@@ -601,6 +612,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                             maxLength={160}
                             pattern=".*\S.*"
                             aria-invalid={validationError?.field === 'name' || undefined}
+                            aria-describedby={validationError?.field === 'name' ? 'entry-name-error' : undefined}
                             value={name}
                             onFocus={() => handleFieldFocus('name')}
                             onBlur={() => setFocusedField(prev => (prev === 'name' ? null : prev))}
@@ -615,6 +627,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                         </div>
                         {validationError?.field === 'name' && (
                           <div
+                            id="entry-name-error"
                             key={`toast-name-${validationError.nonce}`}
                             className="login-game-toast"
                             role="alert"
@@ -675,8 +688,8 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                         </span>
                         <small className={isFormReady ? 'is-ready-hint' : ''}>
                           {isFormReady
-                            ? 'พร้อมแล้ว! กด Login →'
-                            : 'Pre-Test → ใบความรู้ → ดูแล 2 เคสผู้ป่วย'}
+                            ? 'ตรวจชื่อบนเกียรติบัตรก่อนเริ่ม'
+                            : 'เลือกเล่น 1 เคส อีกเคสเป็นแบบฝึกเสริม'}
                         </small>
                       </div>
                     </div>
@@ -686,6 +699,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                     type="submit"
                     className={`illustrated-login-submit ${isFormReady ? 'is-ready' : ''}`}
                     aria-label="เข้าสู่บทเรียน"
+                    aria-describedby="entry-round-note"
                     title="กด Login เพื่อเข้าสู่บทเรียน"
                   >
                     <img

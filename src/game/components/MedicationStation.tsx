@@ -1,6 +1,11 @@
+import {nextWorksheetEntry,worksheetKeyHints} from './worksheetKeys';
 import { ASSETS } from '../../constants/assets';
 import { DocumentArt } from '../../components/ui/DocumentArt';
 import { ObjectWorkbench } from './ObjectWorkbench';
+import {draftFields} from './draftFields';
+import {focusPlayGrid} from './playNavigation';
+import './worksheet-play.css';
+import { PackViewer } from './PackViewer';
 import { AnimatedClinicProp, type ClinicPropKind } from './AnimatedClinicProp';
 import { CareArt } from './CareArt';
 import React, { useState } from 'react';
@@ -49,8 +54,30 @@ const stepIcons: Record<ActivityEquipmentIcon, LucideIcon> = {
 export function MedicationStation({ activity, readings, onStepAction, decision, decisions, responses, completedSteps, stepProgress, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartStepDrag, onStartSyringeToolDrag, onCompleteStep, onPlaceSyringeTool, onSetSyringeAmount }: MedicationStationProps) {
   const [zoom, setZoom] = useState(false);
   const [overview, setOverview] = useState(false);
+  const station=React.useRef<HTMLElement>(null);
+  const keyboardHandoff=React.useRef(false);
+  const overviewId=React.useId();
+  const focusCurrent=React.useCallback(()=>{
+    const controls=station.current;
+    const next=controls?.querySelector<HTMLElement>(
+      '.workbench-object:not(.reviewed),.syringe-tool-token,[data-syringe-plunger],.activity-equipment-token,.station-check-fields input,.station-check-fields select'
+    ) ?? controls?.querySelector<HTMLElement>('.workbench-confirm');
+    next?.focus();
+  },[]);
+  // A successful step replaces the whole bench. Preserve keyboard continuity
+  // without auto-scrolling mouse users, resumed sessions, or failed attempts.
+  React.useLayoutEffect(()=>{
+    if(keyboardHandoff.current) focusCurrent();
+    keyboardHandoff.current=false;
+  },[completedSteps.length,focusCurrent]);
   if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing} />;
   const nextStep = activity.steps?.[completedSteps.length];
+  const draft=draftFields(activity.fields,responses);
+  const goToBlank=()=>{
+    const entries=station.current?.querySelectorAll<HTMLElement>('.station-check-fields :is(.activity-field input, .activity-field select, .safety-round)');
+    const entry=entries?.[draft.next];
+    (entry?.querySelector<HTMLButtonElement>('button:enabled') ?? entry)?.focus();
+  };
   const equipmentSprites: Partial<Record<ActivityEquipmentIcon, string>> = {
     order: ASSETS.handover.orderSheet,
     ampoule: ASSETS.ui.coverPills,
@@ -77,9 +104,12 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
       : `ครบ ${totalSteps}/${totalSteps} ขั้น · พร้อมตรวจทาน`
     : activity.eyebrow;
   const medBannerTitle = nextStep ? nextStep.label : activity.title;
-  return <section className={`activity-card medication-station-card ${totalSteps > 0 && !nextStep ? 'is-complete' : ''} ${nextStep?.interaction ? 'has-active-workbench' : ''}`}>
+  return <section ref={station} onClickCapture={event=>{
+    keyboardHandoff.current=event.detail===0 && event.target instanceof Element &&
+      !!event.target.closest('.workbench-confirm,.syringe-confirm,.activity-equipment-token');
+  }} className={`activity-card medication-station-card ${totalSteps > 0 && !nextStep ? 'is-complete' : ''} ${nextStep?.interaction ? 'has-active-workbench' : ''}`}>
     <div className="medication-head-row">
-      <div className="activity-head"><span>{medBannerEyebrow}</span><b>{medBannerTitle}</b></div>
+      <div className="activity-head" role="status" aria-atomic="true"><span>{medBannerEyebrow}</span><b>{medBannerTitle}</b></div>
       <AnimatedClinicProp kind={medPropKind} className="med-prop-spotlight" />
     </div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
@@ -89,6 +119,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
           <img className="order-photo" src={'/assets/bedside-media/' + activity.drugPhoto + '.jpg'} alt={'ภาพบรรจุภัณฑ์ ' + activity.drugPhoto}/>
           <span>{zoom ? '− ย่อภาพ' : '＋ ขยายฉลาก'}</span>
         </button>}
+        {activity.drugPhoto && zoom && <PackViewer photo={activity.drugPhoto}/>}
         <div className="order-card-head"><FileText size={17} /><b>ใบคำสั่งยา · สถานการณ์จำลอง</b><span>VERIFY</span></div>
         {activity.rows?.map(row => <div className="activity-rows" key={row.label}><div><span>{row.label}</span><b>{row.value}</b></div></div>)}
       </div>
@@ -103,6 +134,8 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
               key={`rail-${step.id}`}
               className={`med-quest-node ${done ? 'is-done' : ''} ${current ? 'is-current' : ''}`}
               title={step.label}
+              aria-current={current ? 'step' : undefined}
+              aria-label={`${index+1}. ${step.label}${done ? ' · เสร็จแล้ว' : ''}`}
             >
               {done ? '✓' : index + 1}
             </span>
@@ -111,15 +144,19 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
       </div>
     )}
     {Boolean(activity.steps?.length) && <div className={`medication-procedure ${nextStep?.interaction ? 'has-syringe-activity' : ''} ${!nextStep ? 'is-steps-complete' : ''}`}>
-      <div><button type="button" className="medication-overview" aria-expanded={overview} onClick={() => setOverview(value => !value)}>{overview ? 'ย่อรายการ' : 'ดูขั้นตอนทั้งหมด'} · {completedSteps.length}/{activity.steps?.length ?? 0}</button>
-        <div className={`medication-step-list ${overview ? 'expanded' : ''}`} aria-label="ลำดับเตรียมยา">
+      <div><button type="button" className="medication-overview" aria-controls={overviewId} aria-expanded={overview} onClick={() => setOverview(value => !value)}>{overview ? 'ย่อรายการ' : 'ดูขั้นตอนทั้งหมด'} · {completedSteps.length}/{activity.steps?.length ?? 0}</button>
+        <div id={overviewId} className={`medication-step-list ${overview ? 'expanded' : ''}`} aria-label="ลำดับเตรียมยา">
           {activity.steps?.map((step, index) => {
             const done = completedSteps.includes(step.id);
             const current = index === completedSteps.length;
             const Icon = stepIcons[step.icon];
-            return <button key={step.id} type="button" data-activity-step-target={step.id} className={`medication-step ${done ? 'complete' : ''} ${current ? 'current' : ''}`} onClick={() => { if (!step.interaction) onCompleteStep(step.id); }} disabled={confirmed}>
+            return <button key={step.id} type="button" data-activity-step-target={step.id} className={`medication-step ${done ? 'complete' : ''} ${current ? 'current' : ''}`} aria-current={current ? 'step' : undefined}
+              onClick={() => {
+                if(!step.interaction) onCompleteStep(step.id);
+                else if(current) { setOverview(false); focusCurrent(); }
+              }} disabled={confirmed || (!!step.interaction && !current)}>
               <span className="step-number">{done ? '✓' : String(index + 1).padStart(2, '0')}</span>
-              <span className="step-copy"><b>{step.label}</b>{current && <small>{step.detail}</small>}</span>
+              <span className="step-copy"><b>{step.label}</b>{current && <small>{step.detail}{step.interaction && ' · ไปที่อุปกรณ์ ↓'}</small>}</span>
               <Icon size={17} />
             </button>;
           })}
@@ -132,9 +169,14 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
         <div className="procedure-count"><span>{completedSteps.length}</span> / {activity.steps?.length ?? 0} ขั้นเสร็จ</div>
       </div>
     </div>}
-    {!nextStep && <div className="station-check-fields"><div className="station-subhead"><Syringe size={16} /> {activity.steps?.length ? 'ตรวจข้อมูลการเตรียมก่อนบันทึก' : 'บันทึกคำตอบเรื่องความปลอดภัยของยา'}</div>
+    {!nextStep && <div className="station-check-fields" ref={worksheetKeyHints} onKeyDown={nextWorksheetEntry}><div className="station-subhead"><Syringe size={16} /> {activity.steps?.length ? 'ตรวจข้อมูลการเตรียมก่อนบันทึก' : 'บันทึกคำตอบเรื่องความปลอดภัยของยา'}</div>
+      {!confirmed && draft.total>0 && <div className="draft-field-path">
+        <span role="status">ตอบแล้ว {draft.count}/{draft.total} ข้อ</span>
+        {draft.next<0 ? <b>พร้อมทบทวน</b> :
+          <button type="button" onClick={goToBlank}>ไปข้อที่ยังไม่ตอบ →</button>}
+      </div>}
       {activity.drugPhoto==='amiodarone' ? activity.fields?.map((field,i)=>
-        <fieldset key={field.id} className="safety-round" disabled={confirmed}>
+        <fieldset key={field.id} className="safety-round" disabled={confirmed} onKeyDown={event=>focusPlayGrid(event,'button')}>
           <legend>{i+1}. {field.label}</legend>
           {field.options?.map((option,j)=><button type="button" key={option}
             aria-pressed={responses[field.id]===option} onClick={()=>onSetResponse(field.id,option)}>

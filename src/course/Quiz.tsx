@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useId, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardList, ZoomIn, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardList, ZoomIn, ZoomOut, X } from 'lucide-react';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
 import type { QuizQuestion, GameTelemetry } from '../types/game';
@@ -48,7 +48,11 @@ export function Cards({
 }) {
   const i = round.cursor;
   const ids = Array.from({ length: total }, (_, idx) => idx + 1);
-  const count = ids.filter(done).length;
+  const missing = ids.filter((id) => !done(id));
+  const count = total - missing.length;
+  const skipped = missing.find((id) => id < i + 1);
+  const onlyCurrent = missing.length === 1 && missing[0] === i + 1;
+  const question = useRef<HTMLDivElement>(null);
   const [expanded, expand] = useState(false);
   const indexBar = useRef<HTMLElement>(null);
   const confidence = round.step === 'before' || round.step === 'after';
@@ -61,7 +65,8 @@ export function Cards({
   const go = (cursor: number) => {
     clinicalAudio.playHeartBeep(680, 0.05);
     expand(false);
-    patch({ cursor });
+    if (cursor !== i) patch({ cursor });
+    window.requestAnimationFrame(() => question.current?.focus({ preventScroll: true }));
   };
   return (
     <div className="card-stage" data-confidence={confidence || undefined}>
@@ -78,7 +83,7 @@ export function Cards({
       <section
         className="course-sheet"
         onKeyDown={(event) => {
-          if (confidence && expanded && event.key === 'Escape') {
+          if (expanded && event.key === 'Escape' && !(event.target as HTMLElement).closest('dialog')) {
             event.preventDefault();
             expand(false);
             mapButton.current?.focus();
@@ -107,19 +112,29 @@ export function Cards({
           {ids.map((n) => (
             <button
               key={n}
-              onClick={() => {
-                go(n - 1);
-                if (confidence) mapButton.current?.focus();
-              }}
+              onClick={() => go(n - 1)}
               aria-label={'ข้อ ' + n + (done(n) ? ' ตอบแล้ว' : ' ยังไม่ตอบ')}
               aria-current={n === i + 1 ? 'step' : undefined}
               className={done(n) ? 'answered' : ''}
             >
               {n}
+              {done(n) && <Check size={14} strokeWidth={3} aria-hidden />}
             </button>
           ))}
+          {skipped && (
+            <button className="question-skip-link" onClick={() => go(skipped - 1)}>
+              กลับไปข้อ {skipped} ที่ข้ามไว้
+            </button>
+          )}
         </nav>
-        <div className="page-turn" key={i}>
+        <div
+          className="page-turn"
+          key={i}
+          ref={question}
+          tabIndex={-1}
+          role="group"
+          aria-label={`ข้อที่ ${i + 1} จาก ${total}`}
+        >
           <div className="card-label">{label}</div>
           {children}
         </div>
@@ -140,10 +155,11 @@ export function Cards({
           ) : (
             <button
               className="primary-course"
-              onClick={() => go(i === total - 1 ? ids.find((n) => !done(n))! - 1 : i + 1)}
+              disabled={onlyCurrent}
+              onClick={() => go(i === total - 1 ? missing[0] - 1 : i + 1)}
             >
-              {i === total - 1 ? 'ไปข้อที่ขาด' : 'ข้อถัดไป'}
-              <ArrowRight size={18} />
+              {onlyCurrent ? 'เลือกคำตอบก่อน' : i === total - 1 ? 'ไปข้อที่ขาด' : 'ข้อถัดไป'}
+              {!onlyCurrent && <ArrowRight size={18} />}
             </button>
           )}
         </div>
@@ -158,6 +174,12 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
   const answers = round.telemetry[field];
   const q = questions[round.cursor];
   const popup = useRef<HTMLDialogElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  function fitImage() {
+    setZoom(1);
+    viewport.current?.scrollTo(0, 0);
+  }
   const illustrated = !!q.options[0].image;
   function submit() {
     if (!questions.every((q) => answers[q.id])) return;
@@ -184,13 +206,13 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
     >
       <h2>{q.question}</h2>
       {q.image && (
-        <button className="quiz-trace" onClick={() => popup.current?.showModal()}>
+        <button className="quiz-trace" aria-haspopup="dialog" onClick={() => popup.current?.showModal()}>
           <img src={q.image} alt="คลื่นไฟฟ้าหัวใจ" />
           <ZoomIn />
         </button>
       )}
       {illustrated && (
-        <button className="blue-course" onClick={() => popup.current?.showModal()}>
+        <button className="blue-course" aria-haspopup="dialog" onClick={() => popup.current?.showModal()}>
           <ZoomIn size={18} />
           ขยายภาพเพื่อเปรียบเทียบ
         </button>
@@ -216,24 +238,44 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
           </button>
         ))}
       </div>
-      <dialog ref={popup} className="compare">
-        <button className="blue-course" onClick={() => popup.current?.close()}>
-          <X />
-          ปิดภาพ
-        </button>
-        {q.image ? (
-          <img src={q.image} alt="คลื่นไฟฟ้าหัวใจ" />
-        ) : (
-          <div>
-            {q.options.map((o) => (
-              <figure key={o.key}>
-                <figcaption>{o.key}</figcaption>
-                <img src={o.image} alt={o.text} />
-              </figure>
-            ))}
+      {(q.image || illustrated) && (
+        <dialog ref={popup} className="compare" aria-label="ภาพประกอบคำถาม" onClose={fitImage}>
+          <header>
+            <button className="blue-course" onClick={() => popup.current?.close()}>
+              <X size={17} aria-hidden /> ปิดภาพ
+            </button>
+            <div role="group" aria-label="ปรับขนาดภาพ">
+              <button disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)} aria-label="ย่อภาพ">
+                <ZoomOut size={18} aria-hidden />
+              </button>
+              <button onClick={fitImage} aria-label="ปรับให้พอดีจอ">
+                <span aria-live="polite">{zoom * 100}%</span>
+              </button>
+              <button disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)} aria-label="ขยายภาพ">
+                <ZoomIn size={18} aria-hidden />
+              </button>
+            </div>
+          </header>
+          <div
+            ref={viewport}
+            className="compare-window"
+            tabIndex={0}
+            role="region"
+            aria-label="เลื่อนดูรายละเอียดภาพ"
+          >
+            <div className={q.image ? 'compare-trace' : 'compare-grid'} style={{ width: zoom * 100 + '%' }}>
+              {q.image ? (
+                <img src={q.image} alt="คลื่นไฟฟ้าหัวใจ" />
+              ) : q.options.map((o) => (
+                <figure key={o.key}>
+                  <figcaption>{o.key}</figcaption>
+                  <img src={o.image} alt={o.text} />
+                </figure>
+              ))}
+            </div>
           </div>
-        )}
-      </dialog>
+        </dialog>
+      )}
     </Cards>
   );
 }

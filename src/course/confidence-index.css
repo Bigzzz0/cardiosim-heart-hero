@@ -41,3 +41,37 @@
     padding-inline: 10px;
   }
 }
+
+.confidence-key-hint {
+  font-size: 13px;
+  color: #29527d;
+  text-align: center;
+  margin-block: 12px;
+}
+.confidence-scale:not(:has(button:focus-visible)) + .confidence-key-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+.confidence-scale button[aria-pressed='true'] {
+  position: relative;
+  background: linear-gradient(#2772ac, #145a94);
+}
+.confidence-scale button[aria-pressed='true']::after {
+  content: '✓';
+  display: block;
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  color: #185897;
+  font-size: 13px;
+  line-height: 18px;
+  box-shadow: 0 0 0 1px #287ab9;
+}

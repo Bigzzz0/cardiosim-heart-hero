@@ -1,0 +1,25 @@
+.storybook-game .draft-field-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  grid-column: 1/-1;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #234e71;
+  font-variant-numeric: tabular-nums;
+}
+.storybook-game .draft-field-path > button {
+  min-height: 44px;
+  border: 1px solid #9abdd6;
+  border-radius: 12px;
+  padding: 5px 10px;
+  color: #114e76;
+  background: #e4f5ff;
+}
+.storybook-game .safety-round button:focus-visible {
+  outline: 3px solid #115689;
+  outline-offset: 1px;
+}

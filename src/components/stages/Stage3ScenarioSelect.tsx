@@ -12,6 +12,8 @@ import {
   HeartPulse,
   Sparkles,
   UserRound,
+  X,
+  Columns2,
 } from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { ASSETS } from '../../constants/assets';
@@ -23,7 +25,7 @@ import './scenario-select.css';
 interface Stage3ScenarioSelectProps {
   studentId?: string;
   results?: Results;
-  onSelectScenario: (scenarioId: string) => void;
+  onSelectScenario: (scenarioId: string) => void | Promise<boolean>;
 }
 
 type CaseProgressStatus = 'none' | 'in_progress' | 'cleared';
@@ -91,12 +93,39 @@ const scenarios = [
 
 export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario, studentId, results }) => {
   const [brief, openFile] = useState<(typeof scenarios)[number]>();
+  const compare = React.useRef<HTMLDialogElement>(null);
   const launched = React.useRef(false);
-  const enter = React.useCallback((id:string) => {
+  const [pending, setPending] = useState<string>();
+  const [failed, setFailed] = useState<string>();
+  const enter = React.useCallback(async (id: string) => {
     if (launched.current) return;
     launched.current = true;
-    onSelectScenario(id);
+    setFailed(undefined);
+    setPending(id);
+    try {
+      if ((await onSelectScenario(id)) !== false) return;
+    } catch {
+      // A rejected launch should leave the chooser usable as well.
+    }
+    launched.current = false;
+    setPending(undefined);
+    openFile(undefined);
+    setFailed(id);
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>(`#case-file-${id} .scenario-cta`)?.focus();
+    });
   }, [onSelectScenario]);
+
+  React.useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      launched.current = false;
+      setPending(undefined);
+      openFile(undefined);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
   React.useEffect(() => {
     if (!brief) return;
     const timeout = window.setTimeout(() => enter(brief.id), 900);
@@ -154,11 +183,11 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
         <span className="scenario-sparkle scenario-sparkle--3">✦</span>
       </div>
 
-      {brief && <button autoFocus className="open-case" onClick={() => enter(brief.id)}>
+      {brief && <button autoFocus className="open-case" disabled={!!pending} onClick={() => enter(brief.id)}>
         <span><ClipboardList size={40} /> CASE 0{brief.number}
           <strong>{brief.title}</strong>
           <small>{brief.patient}</small>
-          <b>เปิดแฟ้มผู้ป่วย · แตะเพื่อข้าม</b>
+          <b role="status">{pending ? 'กำลังเปิดเคส…' : 'เปิดแฟ้มผู้ป่วย · แตะเพื่อข้าม'}</b>
         </span>
       </button>}
       <div className="scenario-stage-grid" ref={node => { if (node) node.inert = !!brief; }}>
@@ -213,11 +242,47 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
               <h1 id="scenario-heading">เลือกเคสผู้ป่วย</h1>
               <p>เล่นให้จบหนึ่งเคสเพื่อเรียนต่อ อีกเคสเป็นแบบฝึกเสริม</p>
             </div>
-            <div className="case-trail" aria-label="แผนที่ภารกิจ">
-              {(['case-01','case-02'] as const).map((id,i)=><span key={id} className={results?.[id]?'cleared':''}>{results?.[id]?'✓':i+1}</span>)}
-              <b>{Object.keys(results??{}).length}/2 เคส</b>
-            </div>
+            <button
+              type="button"
+              className="case-compare-toggle"
+              aria-haspopup="dialog"
+              onClick={() => compare.current?.showModal()}
+            >
+              <Columns2 size={17} aria-hidden /> เทียบสองเคส
+            </button>
           </header>
+
+          <dialog ref={compare} className="case-compare" aria-labelledby="case-compare-title">
+            <header>
+              <h2 id="case-compare-title">เทียบสองเคส</h2>
+              <button type="button" onClick={() => compare.current?.close()} aria-label="ปิดการเปรียบเทียบ">
+                <X size={18} aria-hidden />
+              </button>
+            </header>
+            <p>ดูรายละเอียดได้ก่อนเริ่มเล่น</p>
+            <div>
+              {scenarios.map(({ id, number, title, duration, skills }) => (
+                <section key={id}>
+                  <b>เคส {number} · {duration}</b>
+                  <h3>{title}</h3>
+                  <ul>
+                    {skills.map((skill) => <li key={skill}>{skill}</li>)}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      compare.current?.close();
+                      const card = document.getElementById('case-file-' + id);
+                      card?.focus({ preventScroll: true });
+                      card?.scrollIntoView({ block: 'start' });
+                    }}
+                  >
+                    ดูเคส {number} <ArrowRight size={16} aria-hidden />
+                  </button>
+                </section>
+              ))}
+            </div>
+          </dialog>
 
           <nav className="case-jump" aria-label="ไปที่แฟ้มเคส">
             {scenarios.map(({ id, number, cardVariant, duration }) => {
@@ -390,17 +455,28 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
 
                     <small className="scenario-note">{scenario.note}</small>
 
+                    {failed === scenario.id && (
+                      <p className="scenario-launch-error" role="alert">
+                        ยังเปิดเคสไม่ได้ ตรวจสิทธิ์เก็บข้อมูลแล้วเลือกเคสอีกครั้ง
+                      </p>
+                    )}
                     <button
                       type="button"
-                      disabled={!!brief}
+                      disabled={!!brief || !!pending}
+                      aria-busy={pending === scenario.id || undefined}
                       className={`scenario-cta scenario-cta--${scenario.ctaVariant}`}
                       onClick={() => {
                         clinicalAudio.playHeartBeep(880, 0.1);
-                        if (caseProgress === 'in_progress' || reducedMotion()) enter(scenario.id);
+                        setFailed(undefined);
+                        if (caseProgress === 'in_progress' || reducedMotion()) void enter(scenario.id);
                         else openFile(scenario);
                       }}
                     >
-                      <span>{caseProgress === 'in_progress' ? 'เล่นต่อ' : caseProgress === 'cleared' ? 'เล่นซ้ำ' : 'เริ่มเล่น'}สถานการณ์ที่ {scenario.number}</span>
+                      <span>
+                        {pending === scenario.id
+                          ? 'กำลังเปิดเคส…'
+                          : (caseProgress === 'in_progress' ? 'เล่นต่อ' : caseProgress === 'cleared' ? 'เล่นซ้ำ' : 'เริ่มเล่น') + 'สถานการณ์ที่ ' + scenario.number}
+                      </span>
                       <ArrowRight size={17} aria-hidden="true" />
                     </button>
                   </div>

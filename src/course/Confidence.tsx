@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { Stethoscope, Brain, HeartPulse, MessagesSquare, GraduationCap } from 'lucide-react';
 import { confidenceItems, domains } from '../data/confidence';
 import { Cards, type FormProps } from './Quiz';
@@ -9,6 +10,9 @@ export function Confidence(props: FormProps) {
   const field = pre ? 'confidenceBefore' : 'confidenceAfter';
   const values = round.telemetry[field] ?? {};
   const q = confidenceItems[round.cursor];
+  const hintId = useId();
+  const [focused, setFocused] = useState<{ id: number; level: number }>();
+  const tabStop = focused?.id === q.id ? focused.level : values[q.id] ?? 0;
   const Symbol = [Stethoscope, Brain, HeartPulse, MessagesSquare, GraduationCap][q.domain];
   return (
     <Cards
@@ -22,11 +26,34 @@ export function Confidence(props: FormProps) {
       <h2>
         {q.id}. {q.text}
       </h2>
-      <div className="confidence-scale" role="group" aria-label="ระดับความมั่นใจ 0 ถึง 10">
+      <div
+        className="confidence-scale"
+        role="toolbar"
+        aria-label="ระดับความมั่นใจ 0 ถึง 10"
+        aria-describedby={hintId}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(undefined);
+        }}
+      >
         {Array.from({ length: 11 }, (_, n) => (
           <button
             key={n}
+            aria-label={String(n)}
             aria-pressed={values[q.id] === n}
+            tabIndex={n === tabStop ? 0 : -1}
+            onFocus={() => setFocused({ id: q.id, level: n })}
+            onKeyDown={(event) => {
+              if (event.altKey || event.ctrlKey || event.metaKey) return;
+              const target = {
+                ArrowLeft: Math.max(0, n - 1),
+                ArrowRight: Math.min(10, n + 1),
+                Home: 0,
+                End: 10,
+              }[event.key];
+              if (target == null) return;
+              event.preventDefault();
+              event.currentTarget.parentElement?.querySelectorAll('button')[target]?.focus();
+            }}
             onClick={() => {
               clinicalAudio.playHeartBeep(670, 0.04);
               patch({ telemetry: { [field]: { ...values, [q.id]: n } } });
@@ -36,6 +63,9 @@ export function Confidence(props: FormProps) {
           </button>
         ))}
       </div>
+      <p className="confidence-key-hint" id={hintId}>
+        ใช้ปุ่ม ← → เลื่อนระดับ แล้วกด Enter เพื่อเลือก
+      </p>
       <div className="scale-ends">
         <span>0 · ไม่มั่นใจเลย</span>
         <span>10 · มั่นใจมากที่สุด</span>

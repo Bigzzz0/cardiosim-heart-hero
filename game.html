@@ -14,6 +14,17 @@
     <link rel="preload" as="image" href="/assets/patients/patient-case-02-bed.webp" />
     <link rel="preload" as="image" href="/assets/patients/patient-case-02-pillow.webp" />
     <link rel="preload" as="image" href="/assets/patients/patient-case-02.webp" />
+    <!-- A slow optional font service must not block the room or its recovery controls. -->
+    <link id="room-fonts" rel="stylesheet" media="print" referrerpolicy="no-referrer"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" />
+    <script>
+      (() => {
+        const fonts = document.getElementById('room-fonts');
+        const apply = () => { fonts.media = 'all'; };
+        if (fonts.sheet) apply();
+        else fonts.addEventListener('load', apply, { once: true });
+      })();
+    </script>
     <style>
       /* Preserve layout for Phaser's initial camera measurement, not a blank canvas with floating HUD. */
       #root[inert] > * { visibility: hidden; opacity: 0; }
@@ -28,7 +39,131 @@
         background: #e1efee url("/assets/environments/patient-room.webp") center / cover no-repeat;
         filter: blur(4px);
       }
+      /* The loader must work before React, Phaser or the game's font CSS arrives. */
+      #room-boot { display: none; }
+      #root[inert] + #room-boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        padding: 18px;
+        overflow: auto;
+        background: linear-gradient(150deg, #122f4929, #082b4b63);
+        text-align: center;
+        color: #143753;
+        font: 500 16px/1.6 system-ui, sans-serif;
+      }
+      #room-boot > div {
+        box-sizing: border-box;
+        width: min(100%, 330px);
+        margin: auto;
+        padding: 24px 22px;
+        background: #f7fcff;
+        border: 2px solid #fff;
+        border-radius: 22px;
+        box-shadow: 0 5px 0 #92b8cd, 0 16px 44px #18355044;
+      }
+      #room-boot strong {
+        display: block;
+        color: #165484;
+        font: 800 24px/1.3 system-ui, sans-serif;
+        letter-spacing: -.7px;
+      }
+      #room-boot strong span { color: #08736f; }
+      #room-boot p { margin: 8px 0 0; }
+      #room-boot .boot-track {
+        width: 100%;
+        height: 6px;
+        margin-top: 18px;
+        overflow: hidden;
+        background: #d2e8f1;
+        border-radius: 8px;
+      }
+      #room-boot .boot-track::before {
+        content: "";
+        display: block;
+        margin-inline: auto;
+        width: 40%;
+        height: 100%;
+        background: #087f87;
+        border-radius: inherit;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        html:not(.course-reduced) #room-boot .boot-track::before {
+          animation: boot-sweep 1.4s ease-in-out infinite alternate;
+        }
+      }
+      #room-boot [hidden] { display: none; }
+      #boot-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+      #boot-actions button, #boot-actions a {
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: 46px;
+        padding: 8px 14px;
+        border: 1px solid #146398;
+        border-radius: 12px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #boot-actions button { background: #146398; color: white; }
+      #boot-actions a { color: #145681; background: #e4f4fc; text-decoration: none; }
+      #boot-actions :focus-visible { outline: 3px solid #094868; outline-offset: 3px; }
+      @keyframes boot-sweep { from { transform: translateX(-75%); } to { transform: translateX(75%); } }
     </style>
+    <noscript><style>#room-boot .boot-wait { display: none; }</style></noscript>
   </head>
-  <body><div id="root" inert></div><script type="module" src="/src/game/main.tsx"></script></body>
+  <body>
+    <div id="root" inert></div>
+    <div id="room-boot">
+      <div>
+        <strong>Cardio<span>Sim</span></strong>
+        <div class="boot-wait">
+          <p role="status">กำลังเตรียมห้องผู้ป่วย…</p>
+          <div class="boot-track" aria-hidden="true"></div>
+          <div id="boot-actions" hidden>
+            <button type="button">ลองอีกครั้ง</button>
+            <a href="/">กลับหน้าหลัก</a>
+          </div>
+        </div>
+        <noscript><p>กรุณาเปิด JavaScript ในเบราว์เซอร์ แล้วโหลดหน้านี้อีกครั้งเพื่อเล่นเกม</p></noscript>
+      </div>
+    </div>
+    <!-- Independent of the module graph so a failed deployment can still recover. -->
+    <script>
+      (() => {
+        const root = document.getElementById('root');
+        const actions = document.getElementById('boot-actions');
+        const notice = document.querySelector('#room-boot [role=status]');
+        const track = document.querySelector('#room-boot .boot-track');
+        const retry = () => location.reload();
+        const offer = text => {
+          if (!root.hasAttribute('inert')) return;
+          clearTimeout(timer);
+          notice.textContent = text;
+          actions.hidden = false;
+          track.hidden = true;
+        };
+        const offline = () => offer('การเชื่อมต่อขาดหาย ลองอีกครั้งเมื่อกลับมาออนไลน์');
+        const failed = event => {
+          if (event.target instanceof HTMLScriptElement && event.target.type === 'module')
+            offer('โหลดเกมไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง');
+        };
+        const timer = setTimeout(() => offer('การโหลดใช้เวลานานกว่าปกติ รอต่อได้หรือลองอีกครั้ง'), 15000);
+        const ready = new MutationObserver(() => {
+          if (root.hasAttribute('inert')) return;
+          clearTimeout(timer);
+          ready.disconnect();
+          removeEventListener('error', failed, true);
+          removeEventListener('offline', offline);
+          actions.querySelector('button').removeEventListener('click', retry);
+        });
+        ready.observe(root, { attributes: true, attributeFilter: ['inert'] });
+        addEventListener('error', failed, true);
+        addEventListener('offline', offline);
+        actions.querySelector('button').addEventListener('click', retry);
+      })();
+    </script>
+    <script type="module" src="/src/game/main.tsx"></script>
+  </body>
 </html>

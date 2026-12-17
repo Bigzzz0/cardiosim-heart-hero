@@ -1,4 +1,5 @@
-import { Sparkles } from 'lucide-react';
+import { Clock3, Sparkles } from 'lucide-react';
+import { recordClock } from './bedsideUx';
 import type { ChartEntry, ChartSection, VitalSigns } from '../types';
 import { ChartHudArt } from './ChartHudArt';
 import { DiagnosisArt } from './DiagnosisArt';
@@ -62,12 +63,14 @@ function RecordedVitals({ vitals, formatVitals, sourceId }: {
   );
 }
 
-export function FindingCard({ entry, latest, compact, formatVitals }: {
+export function FindingCard({ entry, latest, compact, formatVitals, missionTitle }: {
   entry: ChartEntry;
   latest?: boolean;
+  missionTitle?: string;
   compact?: boolean;
   formatVitals?: (vitals: VitalSigns) => string;
 }) {
+  const elapsed = recordClock(entry.at);
   const snapshot = entry.captureVitals && entry.vitals;
   return (
     <article className={`finding-card${compact ? '' : ' chart-entry'}${latest ? ' is-latest' : ''}`} data-section={entry.section}>
@@ -82,7 +85,13 @@ export function FindingCard({ entry, latest, compact, formatVitals }: {
         <h3>{entry.title}</h3>
         {(!snapshot || compact) && <p>{entry.text}</p>}
         {snapshot && <RecordedVitals sourceId={entry.id} vitals={snapshot} formatVitals={formatVitals} />}
-        {!compact && <div className="finding-phase">พบระหว่าง {entry.mission.replace(/_/g, ' ')}</div>}
+        {!compact && <div className="finding-phase">
+          {elapsed && <span className="finding-time" title="เวลาตั้งแต่เริ่มรอบ">
+            <Clock3 size={13} aria-hidden="true" />
+            <span className="bedside-sr">เวลาตั้งแต่เริ่มรอบ </span>{elapsed}
+          </span>}
+          {missionTitle && <span>พบระหว่าง {missionTitle}</span>}
+        </div>}
       </div>
     </article>
   );

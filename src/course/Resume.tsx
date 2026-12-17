@@ -1,48 +1,111 @@
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { FolderOpen, ArrowRight, X } from 'lucide-react';
-import { rounds, type CourseSession } from './session';
-import { readResults, checkpointKey } from '../types/courseProgress';
+import { path, rounds, start, type CourseSession } from './session';
+import { readResults, checkpointKey, type Results } from '../types/courseProgress';
 import { writeGameReturn } from '../types/cardioGameBridge';
 import { names } from './TrailBar';
-import { path, start } from './session';
+
+const views = { all: 'ทั้งหมด', active: 'ยังไม่จบ', results: 'ดูผล' } as const;
+type View = keyof typeof views;
+
+function roundDetail(round: CourseSession) {
+  switch (round.step) {
+    case 'before': return 'ความมั่นใจก่อนเรียน · ข้อ ' + (round.cursor + 1);
+    case 'after': return 'ความมั่นใจหลังเรียน · ข้อ ' + (round.cursor + 1);
+    case 'pre':
+    case 'post':
+    case 'survey': return names[path.indexOf(round.step)] + ' · ข้อ ' + (round.cursor + 1);
+    case 'lessons': return 'บทเรียน · บทที่ ' + round.selectedLesson;
+    case 'results': return round.telemetry.certificateDates?.length ? 'ออกเกียรติบัตรแล้ว' : 'สรุปผลการเรียน';
+    default: return names[path.indexOf(round.step)];
+  }
+}
+
+function legacyRounds(owner: string): Results | undefined {
+  const results = readResults(owner);
+  if (Object.keys(results).length) return results;
+  try {
+    const checkpoints = ['cardiosim-vertical-slice', 'case-02-acute-decompensated-heart-failure'];
+    if (checkpoints.some((k) => localStorage.getItem(checkpointKey(k, owner)))) return results;
+  } catch {
+    // Separate legacy storage can be blocked without invalidating the IndexedDB results.
+  }
+}
+
 export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [id, setId] = useState(''),
-    [found, setFound] = useState<CourseSession[]>(),
-    [error, setError] = useState('');
-  const [legacy, setLegacy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const lookup = useRef(0);
+  const [id, setId] = useState('');
+  const [found, setFound] = useState<CourseSession[]>();
+  const [legacy, setLegacy] = useState<Results>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [view, setView] = useState<View>('all');
+  const all = found ?? [];
+  const groups = {
+    all,
+    active: all.filter((round) => round.step !== 'results'),
+    results: all.filter((round) => round.step === 'results'),
+  };
+
+  function reset(value: string) {
+    ++lookup.current;
+    setId(value);
+    setView('all');
+    setBusy(false);
+    setFound(undefined);
+    setLegacy(undefined);
+    setError('');
+  }
+
   async function find() {
+    const owner = id.trim();
+    // An empty owner means "all owners" in the research export API.
+    if (!owner || busy) return;
+    const request = ++lookup.current;
+    setBusy(true);
+    setView('all');
+    setError('');
+    setFound(undefined);
+    setLegacy(undefined);
     try {
-      const owner = id.trim();
       const saved = await rounds(owner);
+      if (request !== lookup.current) return;
       setFound(saved);
-      setLegacy(
-        !!Object.keys(readResults(owner)).length ||
-          ['cardiosim-vertical-slice', 'case-02-acute-decompensated-heart-failure'].some(
-            (k) => !!localStorage.getItem(checkpointKey(k, owner)),
-          ),
-      );
+      setLegacy(legacyRounds(owner));
     } catch {
-      setError('เปิดข้อมูลไม่ได้ โปรดตรวจสิทธิ์จัดเก็บของเบราว์เซอร์');
+      if (request === lookup.current) setError('เปิดแฟ้มไม่ได้ ตรวจสิทธิ์จัดเก็บข้อมูลแล้วค้นหาอีกครั้ง');
+    } finally {
+      if (request === lookup.current) setBusy(false);
     }
   }
+
   function review(key: string) {
     const { telemetry } = start({ studentId: id.trim(), name: '' });
     if (writeGameReturn({ student: telemetry.student, telemetry }))
       location.assign('/game.html?from=web&case=' + key);
     else setError('เปิดประวัติไม่ได้ กรุณาอนุญาตการจัดเก็บข้อมูล');
   }
+
   return (
     <>
-      <button className="resume-cover" onClick={() => dialog.current?.showModal()}>
-        <FolderOpen size={20} /> เล่นต่อ · ประวัติ
+      <button
+        className="resume-cover"
+        aria-haspopup="dialog"
+        onClick={() => {
+          dialog.current?.showModal();
+          input.current?.focus();
+        }}
+      >
+        <FolderOpen size={20} aria-hidden /> เล่นต่อ · ประวัติ
       </button>
-      <dialog ref={dialog} className="round-picker" aria-label="แฟ้มของฉัน">
-        <button aria-label="ปิดแฟ้ม" style={{ float: 'right' }} onClick={() => dialog.current?.close()}>
-          <X />
+      <dialog ref={dialog} className="round-picker" aria-label="แฟ้มของฉัน" onClose={() => reset('')}>
+        <button aria-label="ปิดแฟ้ม" className="round-close" onClick={() => dialog.current?.close()}>
+          <X aria-hidden />
         </button>
         <h2>แฟ้มของฉัน</h2>
-        <p>ประวัติบนเบราว์เซอร์นี้</p>
+        <p id="resume-hint">ใช้รหัสเดิมในเบราว์เซอร์ที่เริ่มเล่น</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -51,41 +114,55 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
         >
           <label htmlFor="resume-id">รหัสนักศึกษา</label>
           <input
+            ref={input}
             id="resume-id"
             required
-            pattern=".*\S.*"
+            maxLength={80}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-describedby="resume-hint"
             value={id}
-            autoFocus
-            onChange={(e) => {
-              setId(e.target.value);
-              setFound(undefined);
-              setLegacy(false);
-              setError('');
-            }}
+            onChange={(e) => reset(e.target.value)}
           />
-          <button className="resume-find" disabled={!id.trim()}>
-            ค้นหารอบเรียน
+          <button className="resume-find" disabled={busy || !id.trim()}>
+            {busy ? 'กำลังค้นหา…' : 'ค้นหารอบเรียน'}
           </button>
         </form>
-        <div role="status">
-          {error || (found?.length === 0 && !legacy ? 'ไม่พบรอบเรียนบนเครื่องนี้' : null)}
+        <div role="status" className="round-status">
+          {error || (busy ? 'กำลังเปิดแฟ้ม…' : found?.length
+            ? 'พบ ' + found.length + ' รอบ · ล่าสุดอยู่บนสุด'
+            : found && !legacy ? 'ไม่พบรอบเรียน ลองตรวจรหัสหรือเปิดในเบราว์เซอร์เดิม' : null)}
         </div>
-        {found?.map((s) => (
-          <button className="round-link" key={s.id} onClick={() => resume?.(s)}>
-            <span className="round-ticket">
-              <strong>{s.telemetry.student?.name} · {s.step === 'results' ? 'ดูผล' : 'เล่นต่อ'}</strong>
-              <span>{path.indexOf(s.step)+1}/{path.length} · {names[path.indexOf(s.step)]} · {new Date(s.updated).toLocaleString('th-TH')}</span>
-              <progress value={path.indexOf(s.step)+1} max={path.length} aria-label="ขั้นตอนปัจจุบัน" />
-            </span>
-            <ArrowRight size={18} />
-          </button>
-        ))}
+        {groups.active.length > 0 && groups.results.length > 0 && (
+          <div className="round-views" role="group" aria-label="กรองรอบเรียน">
+            {(Object.keys(views) as View[]).map((key) => (
+              <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}>
+                {views[key]} {groups[key].length}
+              </button>
+            ))}
+          </div>
+        )}
+        {groups[view].map((s) => {
+          const index = path.indexOf(s.step);
+          return (
+            <button className="round-link" key={s.id} data-complete={s.step === 'results'} onClick={() => resume?.(s)}>
+              <span className="round-ticket">
+                <strong>{s.telemetry.student.name} · {s.step === 'results' ? 'ดูผล' : 'เล่นต่อ'}</strong>
+                <span>{index + 1}/{path.length} · {roundDetail(s)}</span>
+                <time dateTime={s.updated}>{new Date(s.updated).toLocaleString('th-TH')}</time>
+                <progress value={index + 1} max={path.length} aria-label="ขั้นตอนปัจจุบัน" />
+              </span>
+              <ArrowRight size={18} aria-hidden />
+            </button>
+          );
+        })}
         {legacy && (
           <>
             <p>รอบเดิมสำหรับทบทวน · แยกจากรอบวิจัย</p>
             {(['case-01', 'case-02'] as const).map((k, i) => (
               <button key={k} onClick={() => review(k)}>
-                เคส {i + 1} · {readResults(id)[k]?.demoScore ?? 'ทบทวน'}
+                เคส {i + 1} · {legacy[k]?.demoScore ?? 'ทบทวน'}
               </button>
             ))}
           </>

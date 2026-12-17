@@ -1,8 +1,13 @@
 import { electrodeArt, leadSocketArt } from '../electrodeArt';
 import { toolIllustrationTexture } from '../toolIllustrationTexture';
 import {reducedMotion} from '../../course/preferences';
-import { BedsideMotion, blinkAt } from '../bedsideMotion';
+import { AmbientMotion, BedsideMotion, blinkAt, replyPose } from '../bedsideMotion';
 import Phaser from 'phaser';
+import { examCenterY, stationFrame } from '../roomFraming';
+import { instrumentPose, returnArc } from '../toolVisuals';
+import { createCables, createECGStation, leadTagOffsets, paintLeadGuides } from '../ecgVisuals';
+import { paintDrop, paintDwell, paintHint } from '../hintVisuals';
+import { createDaylight, createRoomMatte, groundBed, needsRoomMatte } from '../roomVisuals';
 import { ASSETS } from '../../constants/assets';
 import { clientToWorld, worldToClient, ROOM_UI_OCCLUDERS } from '../presentationCoordinates';
 import { suppliedPatientFrame, suppliedPatientPoint } from '../suppliedPatientPresentation';
@@ -27,13 +32,15 @@ export class PatientRoomScene extends Phaser.Scene {
   private patientMouthLayer?: { img: Phaser.GameObjects.Image; baseScaleY: number; baseY: number };
   private patientTintableParts: Phaser.GameObjects.Image[] = [];
   private motion = new BedsideMotion();
+  private ambient = new AmbientMotion();
   private nextBlinkAt = 2400;
   private blinkStart = -1000;
   private motionPaused = false;
   private talkZoom = 0;
   private replyAt = -5000;
+  private replyDuration = 1600;
   private toolGhost?: Phaser.GameObjects.Image;
-  private toolShadow?: Phaser.GameObjects.Ellipse;
+  private toolShadow?: Phaser.GameObjects.Image;
   private toolGhostLabel?: Phaser.GameObjects.Text;
   private toolDragPoint: Point | null | undefined;
   private patientBaseScale = { x: 1, y: 1 };
@@ -42,7 +49,8 @@ export class PatientRoomScene extends Phaser.Scene {
   private graphics?: Phaser.GameObjects.Graphics;
   private label?: Phaser.GameObjects.Text;
   private hotspotLabels = new Map<string, Phaser.GameObjects.Text>();
-  private lastDraggedTool: string|null=null;
+  private lastDragPoint?: Point;
+  private lastDraggedTool?: string;
   private lastKind = '';
   private lastMissionId = '';
   private cameraFrameSize = '';
@@ -50,18 +58,19 @@ export class PatientRoomScene extends Phaser.Scene {
   private cameraViewport = { width: 1000, height: 720 };
   private resizeObserver?: ResizeObserver;
   private resizeFrame = 0;
+  private leadTally?: Phaser.GameObjects.Text;
   private ecgBoard?: Phaser.GameObjects.Container;
   private leadLayer?: Phaser.GameObjects.Container;
   private leads = new Map<string, Phaser.GameObjects.Container>();
   private leadPorts = new Map<string, Phaser.GameObjects.Container>();
-  private leadWires?: Phaser.GameObjects.Graphics;
+  private leadGuides?: Phaser.GameObjects.Graphics;
+  private leadWires?: ReturnType<typeof createCables>;
+  private heldLead?: string;
   private activeInteraction: InteractionEventData | null = null;
   private unsubscribeBus?: () => void;
   private reduceMotion = false;
-  private skyOverlay?: Phaser.GameObjects.Image;
-  private curtainLeft?: Phaser.GameObjects.Image;
-  private curtainRight?: Phaser.GameObjects.Image;
-  private sunRays: Phaser.GameObjects.Polygon[] = [];
+  private roomMatte?: Phaser.GameObjects.Image;
+  private daylight?: ReturnType<typeof createDaylight>;
   private dustMotes: Array<{ shape: Phaser.GameObjects.Arc; baseX: number; baseY: number; speed: number; phase: number }> = [];
 
   constructor(readonly engine: CaseEngine, readonly gameAudio: AudioSystem, readonly debug: boolean) { super('PatientRoomScene'); }
@@ -122,37 +131,14 @@ export class PatientRoomScene extends Phaser.Scene {
     // exposes empty canvas edges on wide or portrait displays.
     const layout = this.engine.config.presentation!;
     this.add.image(layout.background.x, layout.background.y, 'room').setDisplaySize(layout.background.width, layout.background.height);
-    if (this.textures.exists('clinic-sky')) {
-      this.skyOverlay = this.add.image(layout.background.x + 140, 120, 'clinic-sky')
-        .setDisplaySize(1600, 175)
-        .setAlpha(0.16)
-        .setDepth(1);
-    }
-    if (this.textures.exists('clinic-curtain-l')) {
-      this.curtainLeft = this.add.image(layout.background.x + 88, 0, 'clinic-curtain-l')
-        .setOrigin(0.5, 0)
-        .setDisplaySize(62, 210)
-        .setAlpha(0.46)
-        .setDepth(2);
-    }
-    if (this.textures.exists('clinic-curtain-r')) {
-      this.curtainRight = this.add.image(layout.background.x + 425, 0, 'clinic-curtain-r')
-        .setOrigin(0.5, 0)
-        .setDisplaySize(76, 232)
-        .setAlpha(0.46)
-        .setDepth(2);
-    }
-    const ray1 = this.add.polygon(layout.background.x + 95, 115, [0, 0, 118, 0, 212, 238, 92, 238], 0xfffbeb, 0.08).setDepth(2);
-    const ray2 = this.add.polygon(layout.background.x + 250, 115, [0, 0, 92, 0, 182, 238, 86, 238], 0xfff8dc, 0.06).setDepth(2);
-    this.sunRays = [ray1, ray2];
+    this.daylight = createDaylight(this, layout.background);
+    this.dustMotes = [];
     for (let i = 0; i < 8; i += 1) {
       const bx = 360 + i * 74;
       const by = 140 + (i % 4) * 58;
       const mote = this.add.circle(bx, by, 2.2 + (i % 3) * 0.8, 0xfff8dc, 0.28).setDepth(3);
       this.dustMotes.push({ shape: mote, baseX: bx, baseY: by, speed: 0.45 + (i % 3) * 0.2, phase: i * 1.1 });
     }
-    // Extended lower hospital floor wash + bed base/caster completion so raw PSD bottom crop never leaves the bed cut off
-    this.add.rectangle(layout.background.x, layout.background.y + layout.background.height / 2 + 120, layout.background.width + 400, 260, 0xeef6fa).setDepth(0);
     const body = layout.patient;
     // Support layers share the patient's registration and stay above background window effects.
     if (assets.patientSupport) {
@@ -170,34 +156,51 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     this.graphics = this.add.graphics().setDepth(10);
     this.toolGhost = this.add.image(0, 0, 'ecg-leads').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
-    this.toolShadow = this.add.ellipse(0, 0, 38, 13, 0x0b2925, .24).setDepth(29).setVisible(false);
+    if (this.textures.exists('bedside-contact-shadow')) {
+      this.toolShadow = this.add.image(0, 0, 'bedside-contact-shadow').setDepth(29).setVisible(false);
+    }
     this.toolGhostLabel = this.add.text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#edfff2', backgroundColor: '#244b42', padding: { x: 10, y: 7 }, resolution: 2 }).setOrigin(.5).setDepth(30).setVisible(false);
     this.label = this.add.text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '13px', color: '#254c42', backgroundColor: '#f1f8ec', padding: { x: 10, y: 6 }, resolution: 2 }).setDepth(20);
     for (const hotspot of this.engine.hotspots.definitions) {
-      const name = this.add.text(hotspot.x + hotspot.radius + 10, hotspot.y, hotspot.label, {
-        fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#effaf2',
-        backgroundColor: '#214f78f0', padding: { x: 9, y: 7 }, stroke: '#9fdaff66', strokeThickness: 1, resolution: 2,
-      }).setOrigin(0, .5).setDepth(14).setVisible(false);
+      const name = this.add.text(0, 0, hotspot.label, {
+        fontFamily: 'sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#ffffff',
+        padding: { x: 12, y: 8 }, resolution: 2,
+      }).setOrigin(0).setDepth(14).setVisible(false);
       this.hotspotLabels.set(hotspot.id, name);
     }
     this.unsubscribeBus = this.engine.bus.subscribe(event => {
       this.showInteractionFeedback(event.interaction);
+      if (event.type === 'ASSESSMENT_RECORDED' && event.detail === 'history') {
+        this.replyAt = this.motion.time;
+        this.replyDuration = this.engine.config.id.includes('case-02') ? 2100 : 4050;
+      }
       if (event.type === 'QUESTION_ASKED' || (event.type === 'WRONG_ACTION' && event.detail.startsWith('ask-'))) {
         this.replyAt = this.motion.time;
+        this.replyDuration = 1600;
       }
-      if(event.type==='TOOL_DRAG_STARTED')this.lastDraggedTool=event.detail;
-      if(event.type==='TOOL_DRAG_ENDED'&&event.detail==='cancelled'&&this.lastDraggedTool&&this.toolGhost?.visible)this.returnTool(this.lastDraggedTool,{x:this.toolGhost.x,y:this.toolGhost.y});
-      if (event.interaction && event.interaction.phase !== 'started' && event.interaction.toolId && event.interaction.point) this.returnTool(event.interaction.toolId,event.interaction.point);
-      if (event.type === 'TOOL_DRAG_CANCELLED' && this.toolGhost?.visible) this.returnTool(event.detail,{x:this.toolGhost.x,y:this.toolGhost.y});
+      if (event.type === 'TOOL_DRAG_STARTED') {
+        this.lastDragPoint = undefined;
+        this.lastDraggedTool = event.detail;
+      }
+      if ((event.type === 'TOOL_DRAG_CANCELLED' || (event.type === 'TOOL_DRAG_ENDED' && event.detail === 'cancelled'))
+        && this.lastDragPoint && this.lastDraggedTool) {
+        this.returnTool(this.lastDraggedTool, this.lastDragPoint);
+      }
+      if (event.interaction && event.interaction.phase !== 'started' && event.interaction.toolId && event.interaction.point) {
+        this.returnTool(event.interaction.toolId, event.interaction.point);
+      }
       if (event.type === 'MISSION_CHANGED') this.syncMissionView();
-      if (['ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
+      if (['ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED','ECG_DROP_CANCELLED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
     });
     const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.reduceMotion = reducedMotion();
-    const onMotionPreferenceChange = () => { this.reduceMotion = reducedMotion(); this.applyCameraFrame(); };
+    const onMotionPreferenceChange = () => this.syncMotionPreference();
     motionPreference?.addEventListener?.('change', onMotionPreferenceChange);
+    const preferenceObserver = new MutationObserver(onMotionPreferenceChange);
+    preferenceObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribeBus?.(); this.unsubscribeBus = undefined;
+      preferenceObserver.disconnect();
       motionPreference?.removeEventListener?.('change', onMotionPreferenceChange);
     });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -208,18 +211,29 @@ export class PatientRoomScene extends Phaser.Scene {
     });
     this.input.on('drag', (_pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container, x: number, y: number) => {
       if (!this.engine.paused) {
+        if (this.heldLead !== object.name) {
+          this.tweens.killTweensOf(object);
+          this.leadPorts.get(object.name)?.setVisible(true);
+          (object.getAt(0) as Phaser.GameObjects.Image).setY(0);
+          (object.getByName('lead-label') as Phaser.GameObjects.Text).setPosition(0, -22);
+        }
+        this.heldLead = object.name;
         object.setPosition(x, y);
         this.leadLayer?.bringToTop(object);
       }
     });
     this.input.on('dragend', (pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container) => {
+      this.heldLead = undefined;
       this.place(object.name, this.gamePointToWorld(pointer.x, pointer.y));
+      this.queueResize();
     });
     this.scale.on(Phaser.Scale.Events.RESIZE, (gameSize: Phaser.Structs.Size) => this.applyCameraFrame(gameSize.width, gameSize.height));
     const host = this.game.canvas.parentElement;
     if (host && typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.queueResize());
       this.resizeObserver.observe(host);
+      host.closest('.storybook-game')?.querySelectorAll('.mission-panel, .monitor')
+        .forEach(element => this.resizeObserver?.observe(element));
     }
     window.addEventListener('resize', this.queueResize);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -406,17 +420,8 @@ export class PatientRoomScene extends Phaser.Scene {
     };
     const g = this.add.graphics().setDepth(4);
 
-    // Soft ambient floor shadows beneath left wheel, center caster, and footboard
-    const shRear = p(496, 944);
-    const shCenter = p(1055, 1102);
-    const shFoot = p(1360, 1103);
-    g.fillStyle(0x8aa4b8, 0.22);
-    g.fillEllipse(shRear.x, shRear.y, 72, 20);
-    g.fillEllipse(shCenter.x - 14, shCenter.y, 260, 34);
-    g.fillEllipse(shFoot.x, shFoot.y + 1, 130, 24);
-    g.fillStyle(0x6b8498, 0.24);
-    g.fillEllipse(shCenter.x + 8, shCenter.y + 1, 110, 16);
-    g.fillEllipse(shFoot.x - 12, shFoot.y + 1, 70, 14);
+    // Align contacts to the base of the painted wheel and the two extensions below.
+    groundBed(this, p(506, 934), p(1063, 1108), p(1350, 1103));
 
     // Left cropped piece (RML ry 1079.3): sloped chassis beam (964..1018) joining round caster cover (1018..1108)
     poly(g, [
@@ -540,7 +545,7 @@ export class PatientRoomScene extends Phaser.Scene {
   }
 
   private applyCameraFrame(width = this.scale.width, height = this.scale.height) {
-    if (!this.sys.isActive() || this.engine.tools.dragging) return;
+    if (!this.sys.isActive() || this.engine.tools.dragging || this.heldLead) return;
     width = Math.max(1, width);
     height = Math.max(1, height);
     const kind = this.engine.mission.current.kind;
@@ -559,8 +564,20 @@ export class PatientRoomScene extends Phaser.Scene {
     let centerY = center.y + (!portrait && kind !== 'placement' ? 38 : 0);
     const crisis = this.engine.mission.current.id==='EMERGENCY_TRANSITION' && !this.reduceMotion
       ? Math.sin(Math.PI * Math.min(1,this.engine.mission.phaseElapsed/5000)) : 0;
-    const appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35) * (1 + this.talkZoom * (portrait ? .12 : .36) + crisis * .1);
+    let appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35) * (1 + this.talkZoom * (portrait ? .12 : .36) + crisis * .1);
     const root = this.game.canvas.closest('.storybook-game');
+    if (root && !portrait && kind === 'placement') {
+      const panel = root.querySelector('.mission-panel.mode-procedure')?.getBoundingClientRect();
+      const monitor = root.querySelector('.monitor:not(.is-extended)')?.getBoundingClientRect();
+      const canvas = this.game.canvas.getBoundingClientRect();
+      if (canvas.width && panel?.width && monitor?.width) {
+        const toCanvas = (value: number) => (value - canvas.left) * width / canvas.width;
+        const fit = stationFrame(this.engine.config.ecg.layout.board, width, centerX, appliedZoom,
+          toCanvas(monitor.right), toCanvas(panel.left));
+        centerX = fit.centerX;
+        appliedZoom = fit.zoom;
+      }
+    }
     if (root && kind === 'interaction') {
       const style = getComputedStyle(root);
       const trayReserve = (parseFloat(style.getPropertyValue('--game-tray-height')) || 0)
@@ -568,6 +585,16 @@ export class PatientRoomScene extends Phaser.Scene {
         + (parseFloat(style.getPropertyValue('--game-safe-bottom')) || 0)
         + (parseFloat(style.getPropertyValue('--game-field-reserve')) || 0);
       const targets = this.engine.hotspots.definitions.filter(target => this.engine.mission.current.objectives?.some(objective => objective.target === target.id));
+      if (portrait && !this.talkZoom) {
+        const panel = root.querySelector('.mission-panel.mode-field')?.getBoundingClientRect();
+        const monitor = root.querySelector('.monitor:not(.is-extended)')?.getBoundingClientRect();
+        const canvas = this.game.canvas.getBoundingClientRect();
+        if (panel?.height && monitor?.height && canvas.height && panel.top > monitor.bottom) {
+          const toCanvas = (value: number) => (value - canvas.top) * height / canvas.height;
+          centerY = examCenterY(centerY, appliedZoom, height, targets,
+            toCanvas(monitor.bottom), toCanvas(panel.top));
+        }
+      }
       const lowestTarget = Math.max(...targets.map(target => target.y + target.radius));
       const projectedBottom = (lowestTarget - centerY) * appliedZoom + height / 2;
       const safeBottom = height - trayReserve - 14;
@@ -589,6 +616,10 @@ export class PatientRoomScene extends Phaser.Scene {
     this.cameraFrameSize = `${width}x${height}`;
     this.cameraViewport = { width, height };
     this.cameraWorldView = { x: centerX - width / appliedZoom / 2, y: centerY - height / appliedZoom / 2, width: width / appliedZoom, height: height / appliedZoom };
+    const room = this.engine.config.presentation.background;
+    const showMatte = needsRoomMatte(room, this.cameraWorldView);
+    if (showMatte && !this.roomMatte) this.roomMatte = createRoomMatte(this, room);
+    this.roomMatte?.setVisible(showMatte);
     const stage = this.game.canvas.parentElement?.parentElement;
     stage?.setAttribute('data-world-view', JSON.stringify(this.cameraWorldView));
   }
@@ -603,7 +634,10 @@ export class PatientRoomScene extends Phaser.Scene {
     label.setPosition(Phaser.Math.Clamp(x, view.x + padding, maxX), Phaser.Math.Clamp(y, view.y + padding, maxY));
   }
 
-  setToolDragPoint(point: Point | null | undefined) { this.toolDragPoint = point; }
+  setToolDragPoint(point: Point | null | undefined) {
+    this.toolDragPoint = point;
+    if (point) this.lastDragPoint = point;
+  }
 
   private showInteractionFeedback(interaction?: InteractionEventData) {
     if (!interaction) return;
@@ -640,13 +674,26 @@ export class PatientRoomScene extends Phaser.Scene {
 
   private returnTool(id: string, point: Point) {
     if (this.reduceMotion) return;
-    const token = document.querySelector<HTMLElement>(`[data-tool-id="${id}"]`);
-    if (!token || !this.textures.exists(`tool-${id}`)) return;
-    const bounds = this.game.canvas.getBoundingClientRect();
+    const token = document.querySelector<HTMLElement>(`[data-tool-id="${id}"] .tool-pad`);
+    const illustrated = this.textures.exists(`tool-illustrated-${id}`);
+    const texture = illustrated ? `tool-illustrated-${id}` : `tool-${id}`;
+    if (!token || !this.textures.exists(texture)) return;
     const slot = token.getBoundingClientRect();
-    const end = this.gamePointToWorld((slot.x+slot.width/2-bounds.x)*this.cameraViewport.width/bounds.width,(slot.y+25-bounds.y)*this.cameraViewport.height/bounds.height);
-    const sprite = this.add.image(point.x,point.y,`tool-${id}`).setDisplaySize(50,50).setDepth(35);
-    this.tweens.add({targets:sprite,x:end.x,y:end.y,alpha:0,scaleX:sprite.scaleX*.65,scaleY:sprite.scaleY*.65,duration:300,ease:'Cubic.InOut',onComplete:()=>sprite.destroy()});
+    const canvas = this.game.canvas.getBoundingClientRect();
+    if (!slot.width || !slot.height || !canvas.width || !canvas.height) return;
+    const start = this.worldToClient(point);
+    const end = { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 };
+    if (Math.hypot(end.x - start.x, end.y - start.y) < 40) return;
+    const sprite = this.add.image(point.x, point.y, texture).setDepth(35);
+    const ratio = sprite.height / sprite.width;
+    const draw = (t: number) => {
+      const pos = clientToWorld(returnArc(start, end, t), this.cameraWorldView, canvas);
+      const w = (52 - 21 * t) / this.cameras.main.zoom;
+      sprite.setPosition(pos.x, pos.y).setDisplaySize(w, w * ratio).setAlpha(1 - t * t);
+    };
+    draw(0);
+    this.tweens.addCounter({ from: 0, to: 1, duration: 290, ease: 'Sine.InOut',
+      onUpdate: tween => draw(tween.getValue() ?? 1), onComplete: () => sprite.destroy() });
   }
 
   private createToolTextures() {
@@ -773,72 +820,53 @@ export class PatientRoomScene extends Phaser.Scene {
     this.cameras.main.shake(420, 0.0025);
   }
 
+  private syncMotionPreference() {
+    const reduced = reducedMotion();
+    if (reduced === this.reduceMotion) return;
+    this.reduceMotion = reduced;
+    // Don't replay a half-finished reaction when motion is enabled again.
+    this.replyAt = this.patientResponseAt = this.blinkStart = Number.NEGATIVE_INFINITY;
+    if (reduced) {
+      this.talkZoom = 0;
+      this.cameras.main.shakeEffect.reset();
+      for (const tween of this.tweens.getTweens()) tween.complete();
+      if (!this.patientRigActive) {
+        const critical = this.engine.patient.state.animation === 'critical';
+        this.patient?.setAlpha(critical ? 0 : 1);
+        this.criticalPatient?.setAlpha(critical ? 1 : 0);
+      }
+      if (this.ecgBoard && !this.heldLead) this.syncLeadPositions(false);
+      this.leadPorts.forEach(port => port.setScale(1));
+    }
+    this.applyCameraFrame();
+  }
+
   private place(id: string, point: Point) {
-    const target = this.engine.ecg.targets.find(item => item.id === id);
-    const object = this.leads.get(id);
-    if (!target || !object) return;
-    const valid = this.engine.placeLead(id, point);
-    const snapped = this.engine.ecg.targets.find(t=>t.id===this.engine.ecg.placements[id]);
-    const index = this.engine.ecg.targets.indexOf(target);
-    const tray = this.engine.config.ecg.layout.tray;
-    this.tweens.add({ targets: object, x: snapped ? snapped.x : tray.x + index * tray.spacing, y: snapped ? snapped.y : tray.y, duration: valid ? 150 : 300, ease: 'Back.Out' });
-    if (valid) object.setAlpha(1);
+    if (!this.leads.has(id)) return;
+    // The synchronous result event owns the only snap or return tween.
+    if (this.engine.paused || this.engine.ecg.validated.has(id)) this.syncLeadPositions(false);
+    else this.engine.placeLead(id, point);
   }
 
   private makeECGBoard() {
-    const objects: Phaser.GameObjects.GameObject[] = [];
-    const { board: boardLayout, image: imageLayout } = this.engine.config.ecg.layout;
-    const casing = this.add.graphics();
-    casing.fillStyle(0x0c1b20, .5).fillRoundedRect(boardLayout.x + 7, boardLayout.y + 11, boardLayout.width, boardLayout.height, 19);
-    casing.fillStyle(0xc4dfef, .99).fillRoundedRect(boardLayout.x, boardLayout.y, boardLayout.width, boardLayout.height, 18);
-    casing.lineStyle(3, 0x7ca6c0, .98).strokeRoundedRect(boardLayout.x, boardLayout.y, boardLayout.width, boardLayout.height, 18);
-    casing.fillStyle(0x436b87, .99).fillRoundedRect(boardLayout.x + 7, boardLayout.y + 7, boardLayout.width - 14, 37, 11);
-    casing.fillStyle(0xf8fcff, .99).fillRoundedRect(boardLayout.x + 10, boardLayout.y + 47, boardLayout.width - 20, boardLayout.height - 58, 12);
-    casing.lineStyle(1, 0xa2bcae, .95).strokeRoundedRect(boardLayout.x + 10, boardLayout.y + 47, boardLayout.width - 20, boardLayout.height - 58, 12);
-    objects.push(casing);
-    for (const [x, y] of [[boardLayout.x + 19, boardLayout.y + 18], [boardLayout.x + boardLayout.width - 19, boardLayout.y + 18], [boardLayout.x + 19, boardLayout.y + boardLayout.height - 18], [boardLayout.x + boardLayout.width - 19, boardLayout.y + boardLayout.height - 18]]) {
-      objects.push(this.add.circle(x, y, 3, 0x9bb8a7, .9).setStrokeStyle(1, 0xd8ebdc, .55));
-    }
-    objects.push(this.add.image(imageLayout.x + imageLayout.width / 2, imageLayout.y + imageLayout.height / 2, 'ecg-chest').setDisplaySize(imageLayout.width, imageLayout.height));
-    ecgPreparationArt.forEach((item, index) => {
-      const x = boardLayout.x + 55, y = boardLayout.y + 86 + index * 64;
-      objects.push(this.add.image(x, y, `ecg-prep-${item.id}`).setDisplaySize(42, 42));
-      objects.push(this.add.text(x, y + 25, item.label, { fontFamily: 'sans-serif', fontSize: '10px', color: '#36566d' }).setOrigin(.5, 0));
-    });
-    const leadRail = this.add.graphics();
-    leadRail.fillStyle(0xdcecf5, .96).fillRoundedRect(boardLayout.x + 100, boardLayout.y + boardLayout.height - 55, boardLayout.width - 120, 40, 10);
-    leadRail.lineStyle(1, 0x9bb4a4, .95).strokeRoundedRect(boardLayout.x + 100, boardLayout.y + boardLayout.height - 55, boardLayout.width - 120, 40, 10);
-    objects.push(leadRail);
-    objects.push(this.add.text(boardLayout.x + 29, boardLayout.y + 12, 'ECG LEAD STATION', {fontFamily:'sans-serif',fontSize:'14px',fontStyle:'bold',color:'#ecf8ee'}));
-    objects.push(this.add.text(boardLayout.x + 280, boardLayout.y + 15, 'PRACTICE MAP · NOT CLINICAL', {fontFamily:'sans-serif',fontSize:'10px',fontStyle:'bold',color:'#b7d7c3'}));
-    objects.push(this.add.circle(boardLayout.x + boardLayout.width - 20, boardLayout.y + 22, 4, 0x8be3ac).setStrokeStyle(1, 0xd6ffdf, .9));
-    objects.push(this.add.text(imageLayout.x - 24, imageLayout.y + 46, 'R', {fontSize:'15px',color:'#7b8c75'}));
-    objects.push(this.add.text(imageLayout.x + imageLayout.width + 8, imageLayout.y + 46, 'L', {fontSize:'15px',color:'#7b8c75'}));
-    objects.push(this.add.text(boardLayout.x + 26, boardLayout.y + boardLayout.height - 41, 'LEAD TRAY', {fontFamily:'sans-serif',fontSize:'10.5px',fontStyle:'bold',color:'#527387'}));
-    this.ecgBoard = this.add.container(0, 0, objects).setDepth(11);
+    const station = createECGStation(this, this.engine.config.ecg.layout, this.engine.ecg.targets.length);
+    this.ecgBoard = station.panel;
+    this.leadTally = station.tally;
     this.leadLayer = this.add.container(0, 0).setDepth(13);
-    this.leadWires = this.add.graphics().setDepth(12);
+    this.leadGuides = this.add.graphics().setDepth(11.5);
+    this.leadWires = createCables(this, this.engine.ecg, this.engine.config.ecg.layout.tray);
     this.engine.ecg.targets.forEach((target, index) => {
       const placed = this.engine.ecg.placed.has(target.id);
       const tray = this.engine.config.ecg.layout.tray;
       const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18);
       const socketId = this.add.text(0, 10, target.label, {
-        fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#234768',
+        fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#234768', resolution: 2,
       }).setOrigin(.5);
       const port = this.add.container(tray.x + index * tray.spacing, tray.y, [socket, socketId]).setVisible(false);
       this.leadPorts.set(target.id, port);
       this.leadLayer?.addAt(port, 0);
       const disc = this.add.image(0, 0, target.art ? `ecg-electrode-${target.id}` : 'ecg-leads').setDisplaySize(24, 27);
-      const labelOffsets: Record<string, [number, number]> = {
-        V1: [-2, -21],
-        V2: [-8, -21],
-        V3: [12, -19],
-        V4: [-4, 21],
-        V5: [-14, -22],
-        V6: [12, 20],
-      };
-      const [lx, ly] = labelOffsets[target.id] ?? [0, index % 2 ? 20 : -21];
-      const label = this.add.text(lx, ly, target.label, {fontFamily:'sans-serif',fontSize:'11px',fontStyle:'bold',color:'#274c67',stroke:'#ffffff',strokeThickness:3}).setOrigin(.5);
+      const label = this.add.text(0, 15, target.label, {fontFamily:'sans-serif',fontSize:'12px',fontStyle:'bold',color:'#173e60',stroke:'#ffffff',strokeThickness:3,resolution:2}).setName('lead-label').setOrigin(.5);
       const lead = this.add.container(placed ? target.x : tray.x + index * tray.spacing, placed ? target.y : tray.y, [disc, label]);
       lead.setName(target.id).setSize(26, 28);
       if (!this.engine.ecg.validated.has(target.id)) {
@@ -851,15 +879,33 @@ export class PatientRoomScene extends Phaser.Scene {
   }
 
   private syncLeadPositions(animate=false) {
+    this.leadTally?.setText(`${this.engine.ecg.placed.size}/${this.engine.ecg.targets.length}`);
     const tray=this.engine.config.ecg.layout.tray;
     this.engine.ecg.targets.forEach((lead,index)=>{
       const object=this.leads.get(lead.id);if(!object)return;
       const target=this.engine.ecg.targets.find(t=>t.id===this.engine.ecg.placements[lead.id]);
       const port = this.leadPorts.get(lead.id);
+      // Larger pickup area in the well only. On the chest, adjacent electrodes
+      // must not capture each other's hits, especially in a compact tablet frame.
+      const hit = object.input?.hitArea as Phaser.Geom.Rectangle | undefined;
+      if (hit) {
+        const extent = target ? Math.min(22, target.snapRadius * 2) : 46;
+        hit.setTo((object.width - extent) / 2, (object.height - extent) / 2, extent, extent);
+      }
+      const label = object.getByName('lead-label') as Phaser.GameObjects.Text;
+      const disc = object.getAt(0) as Phaser.GameObjects.Image;
+      if (!target) {
+        label.setPosition(0, 15);
+        disc.setY(-5);
+      } else {
+        disc.setY(0);
+        const [lx, ly] = leadTagOffsets[target.id] ?? [0, -21];
+        label.setPosition(lx, ly);
+      }
       if (port && port.visible !== !!target) {
         this.tweens.killTweensOf(port);
         port.setVisible(!!target).setScale(1);
-        if (target && animate && !reducedMotion()) {
+        if (target && animate && !this.reduceMotion) {
           port.setScale(.72);
           this.tweens.add({targets: port, scale: 1, duration: 200, ease: 'Back.Out'});
         }
@@ -876,9 +922,13 @@ export class PatientRoomScene extends Phaser.Scene {
   private clearECGBoard() {
     this.ecgBoard?.destroy(true);
     this.leadLayer?.destroy(true);
+    this.leadGuides?.destroy();
+    this.leadGuides = undefined;
     this.leadWires?.destroy();
     this.leadWires = undefined;
+    this.heldLead = undefined;
     this.ecgBoard = undefined;
+    this.leadTally = undefined;
     this.leadLayer = undefined;
     this.leads.clear();
     this.leadPorts.clear();
@@ -889,6 +939,7 @@ export class PatientRoomScene extends Phaser.Scene {
     const kind = this.engine.mission.current.kind;
     const missionId = this.engine.mission.current.id;
     if (this.lastKind !== kind) {
+      this.hotspotLabels.forEach(name => name.setVisible(false));
       this.clearECGBoard();
       if (kind === 'placement' && window.innerWidth > 760) this.makeECGBoard();
       this.lastKind = kind;
@@ -896,6 +947,7 @@ export class PatientRoomScene extends Phaser.Scene {
     if (this.lastMissionId !== missionId) {
       this.applyCameraFrame();
       this.lastMissionId = missionId;
+      this.queueResize();
     }
     if (kind === 'placement' && window.innerWidth > 760 && !this.ecgBoard) this.makeECGBoard();
     if (kind === 'placement' && window.innerWidth <= 760 && this.ecgBoard) this.clearECGBoard();
@@ -922,34 +974,20 @@ export class PatientRoomScene extends Phaser.Scene {
       this.applyCameraFrame();
     }
     this.gameAudio.update(delta, this.engine.vitals.current.hr, this.engine.emergency.alarm);
-    if (!this.reduceMotion) {
-      const t = time * 0.001;
-      const pointer = this.input.activePointer;
-      const px = pointer && this.scale.width > 0 ? Math.max(-1, Math.min(1, (pointer.x / this.scale.width - 0.5) * 2)) : 0;
-      const layout = this.engine.config.presentation;
-      const inEmergency = this.engine.emergency.alarm;
-      if (this.skyOverlay && layout) {
-        this.skyOverlay.x = layout.background.x + 140 + Math.sin(t * 0.14) * 42 - px * 8;
-        this.skyOverlay.setAlpha(inEmergency ? 0.08 : 0.16);
-      }
-      if (this.curtainLeft) {
-        this.curtainLeft.setRotation(Math.sin(t * 0.85) * 0.022);
-        this.curtainLeft.setAlpha(inEmergency ? 0.26 : 0.46);
-      }
-      if (this.curtainRight) {
-        this.curtainRight.setRotation(Math.sin(t * 0.72 + 1.2) * -0.024);
-        this.curtainRight.setAlpha(inEmergency ? 0.26 : 0.46);
-      }
-      this.sunRays.forEach((ray, idx) => {
-        ray.setAlpha(inEmergency ? 0.02 : (idx === 0 ? 0.08 : 0.06) + Math.sin(t * 0.6 + idx * 1.4) * 0.015);
-      });
-      for (const mote of this.dustMotes) {
-        mote.shape.x = mote.baseX + Math.sin(t * mote.speed + mote.phase) * 14;
-        mote.shape.y = mote.baseY + Math.cos(t * mote.speed * 0.8 + mote.phase) * 10;
-        mote.shape.setAlpha(0.18 + 0.14 * Math.sin(t * 1.2 + mote.phase));
-      }
-    }
     const kind = this.engine.mission.current.kind;
+    const occupied = talking || this.engine.tools.selected !== null || !!this.engine.interaction.pending;
+    const quiet = occupied || this.engine.emergency.alarm || kind === 'placement' || kind === 'decision';
+    this.ambient.advance(delta, quiet, this.reduceMotion);
+    const { seconds: t, intensity } = this.ambient;
+    const px = this.scale.width ? Phaser.Math.Clamp(this.input.activePointer.x / this.scale.width * 2 - 1, -1, 1) : 0;
+    this.daylight?.(t, px * intensity, this.engine.emergency.alarm);
+    for (const mote of this.dustMotes) {
+      mote.shape.setVisible(intensity > 0);
+      if (!intensity) continue;
+      mote.shape.x = mote.baseX + Math.sin(t * mote.speed + mote.phase) * 14;
+      mote.shape.y = mote.baseY + Math.cos(t * mote.speed * .8 + mote.phase) * 10;
+      mote.shape.setAlpha(intensity * (.18 + .14 * Math.sin(t * 1.2 + mote.phase)));
+    }
     const frameSize = `${this.game.canvas.width}x${this.game.canvas.height}`;
     if (this.cameraFrameSize !== frameSize) this.applyCameraFrame(this.game.canvas.width, this.game.canvas.height);
     this.syncMissionView();
@@ -974,9 +1012,9 @@ export class PatientRoomScene extends Phaser.Scene {
     const skinTint = patient.condition === 'critical' ? 0xf2d4ce : patient.condition === 'unstable' ? 0xf7fafe : 0xffffff;
     const conditionTint = patient.condition === 'critical' ? 0xe4b5a8 : patient.condition === 'unstable' ? 0xdfe8f2 : 0xffffff;
     const replyAge = time - this.replyAt;
-    const speaking = !this.reduceMotion && current.id === 'PATIENT_INFORMATION' && replyAge < 1600;
-    const speechWeight = speaking ? Math.sin(replyAge / 1600 * Math.PI) : 0;
-    const nod = speechWeight * Math.sin(replyAge / 1600 * Math.PI * 3);
+    const speaking = !this.reduceMotion && current.id === 'PATIENT_INFORMATION'
+      && replyAge >= 0 && replyAge < this.replyDuration;
+    const { nod, mouth } = replyPose(speaking ? replyAge : 0, this.replyDuration);
     const breathing = this.reduceMotion ? 0 : this.motion.breath;
     const neck = this.reduceMotion ? 0 : this.motion.neckLift;
     const responseAge = (time - this.patientResponseAt) / 480;
@@ -1013,9 +1051,9 @@ export class PatientRoomScene extends Phaser.Scene {
         this.patientMouthLayer.img.setFlipY(inCrisisExpression);
         this.patientMouthLayer.img.setScale(
           this.patientMouthLayer.img.scaleX,
-          this.patientMouthLayer.baseScaleY * (speaking ? 1 + speechWeight * (.32 * Math.sin(replyAge / 54) + .12 * Math.sin(replyAge / 30)) : inCrisisExpression ? .68 : 1 + Math.max(0, breathing) * .035),
+          this.patientMouthLayer.baseScaleY * (speaking ? 1 + mouth : inCrisisExpression ? .68 : 1 + Math.max(0, breathing) * .035),
         );
-        this.patientMouthLayer.img.setY(this.patientMouthLayer.baseY + (inCrisisExpression ? 1.8 : 0));
+        this.patientMouthLayer.img.setY(this.patientMouthLayer.baseY + (inCrisisExpression ? 1.8 : mouth * 1.2));
       }
       if (!this.reduceMotion && time >= this.nextBlinkAt) {
         this.blinkStart = time;
@@ -1034,13 +1072,14 @@ export class PatientRoomScene extends Phaser.Scene {
       this.criticalPatient?.setX(this.engine.config.presentation!.patient.x + (patient.animation === 'critical' && !this.engine.paused && !this.reduceMotion ? Math.sin(time / 110) * 1.2 : 0));
     }
     const graphics = this.graphics; if (!graphics) return; graphics.clear();
-    if (!this.reduceMotion && !this.engine.paused && (patient.breathing === 'labored' || patient.breathing === 'severe') && patient.animation !== 'recovering') {
-      const patientFrame = this.engine.config.presentation?.patient;
-      if (patientFrame) {
+    if (!this.reduceMotion && !occupied && (kind === 'interaction' || kind === 'intro' || kind === 'transition')
+      && (patient.breathing === 'labored' || patient.breathing === 'severe') && patient.animation !== 'recovering') {
+      const chest = this.engine.hotspots.definitions.find(spot => spot.id === 'chest');
+      if (chest) {
         const waveCycle = (breathing / 2 + 1) * .5;
         const waveColor = patient.breathing === 'severe' ? 0xe88f75 : 0x7bc2e8;
-        const cx = patientFrame.x;
-        const cy = patientFrame.y - 52;
+        const cx = chest.x;
+        const cy = chest.y - breathing * 1.55;
         for (let ringIdx = 0; ringIdx < 2; ringIdx += 1) {
           const drift = ringIdx * 10 + waveCycle * 8;
           const alpha = (0.42 - ringIdx * 0.14) * (0.55 + waveCycle * 0.45);
@@ -1068,27 +1107,17 @@ export class PatientRoomScene extends Phaser.Scene {
     const showTool = kind === 'interaction' && Boolean(toolPoint) && Boolean(pending);
     const canShowSprite = showTool && Boolean(texture) && this.textures.exists(texture);
     this.toolShadow?.setVisible(false);
-    if (canShowSprite && toolPoint) {
-      const visual = activeTool?.visual;
-      const size = pending ? visual?.contactSize : visual?.heldSize;
-      const offset = pending ? visual?.contactOffset : visual?.heldOffset;
-      const lift = pending ? 0 : 5;
-      const anchor = pending ? visual?.contactAnchor : visual?.heldAnchor;
-      const effect = visual?.contactEffect;
-      const age = pending ? pending.total - pending.remaining : 0;
-      const progress = !pending || this.reduceMotion ? 1 : Math.min(1, age / Math.max(1, pending.total));
-      const settle = this.reduceMotion ? 0 : Math.max(0, 1 - age / 165) ** 2;
-      const scan = Math.sin(progress * Math.PI * 2) * Math.sin(progress * Math.PI);
-      const pressure = effect === 'pressure' ? Math.sin(progress * Math.PI) * .09 : 0;
-      const puff = 1 + pressure - .13 * settle;
-      const tilt = effect === 'listen' ? scan * 8 : effect === 'sensor' ? -settle * 12 : 0;
-      const sweep = effect === 'inspect' ? scan * 5 : 0;
-      this.toolGhost?.setTexture(texture).setOrigin(anchor?.x ?? .5,anchor?.y ?? .5)
-        .setDisplaySize((size?.x ?? 72) * puff, (size?.y ?? 72) * puff)
-        .setAlpha(pending ? 1 : .94)
-        .setPosition(toolPoint.x + (offset?.x ?? 11) + sweep, toolPoint.y + (offset?.y ?? -17) - lift - 12 * settle)
-        .setAngle(pending ? (visual?.contactAngle ?? 0) + tilt : this.engine.tools.dragging ? Phaser.Math.Clamp(pointer.velocity.x / 18, -9, 9) : 0)
-        .setVisible(true);
+    if (canShowSprite && toolPoint && activeTool && pending) {
+      const pose = instrumentPose(activeTool, illustration === texture, toolPoint,
+        pending.total - pending.remaining, pending.total, this.reduceMotion);
+      this.toolGhost?.setTexture(texture).setOrigin(pose.anchor.x, pose.anchor.y)
+        .setDisplaySize(pose.width, pose.height).setPosition(pose.x, pose.y)
+        .setAlpha(1).setAngle(pose.angle).setVisible(true);
+      if (activeTool.id !== 'interview') {
+        this.toolShadow?.setDisplaySize(pose.width * .83, pose.height * .55)
+          .setPosition(pose.x + (.5 - pose.anchor.x) * pose.width, pose.y + pose.height * .24)
+          .setAlpha(.32 * (1 - pose.settle)).setVisible(true);
+      }
       this.toolGhostLabel?.setVisible(false);
     } else {
       this.toolGhost?.setVisible(false);
@@ -1111,41 +1140,18 @@ export class PatientRoomScene extends Phaser.Scene {
         const hovered = Boolean(this.engine.tools.dragging && pointerPreview?.targetId === hotspot.id);
         // PatientHotspotLayer owns the interview target until the timed interaction begins.
         const talkTarget = validDrop && actionToolId === 'interview';
-        if (hovered && validDrop && !talkTarget && !this.reduceMotion) {
-          graphics.lineStyle(3.5, 0x45b4e8, 0.78).strokeCircle(hotspot.x, hotspot.y, hotspot.radius + 9 + Math.sin(time / 120) * 2.5);
-        }
         const name = this.hotspotLabels.get(hotspot.id);
         const focused = this.engine.tools.dragging || Boolean(this.engine.tools.selected) || this.engine.hints.visible || (onboardingActive && onboardingObjective?.target === hotspot.id);
         const showFocus = this.debug || validDrop || pending || hinted || hovered || (isNextTarget && focused);
-        const showName = this.debug || hinted;
-        if (name) {
-          name.setText(isNextTarget && !pending && focused ? `NEXT · ${hotspot.label}` : hotspot.label);
-          const view = this.cameraWorldView;
-          const padding = 10;
-          const preferredX = hotspot.x + hotspot.radius + 10 + name.width <= view.x + view.width - padding
-            ? hotspot.x + hotspot.radius + 10
-            : hotspot.x - hotspot.radius - 10 - name.width;
-          const minX = view.x + padding;
-          const maxX = Math.max(minX, view.x + view.width - name.width - padding);
-          const minY = view.y + name.height / 2 + padding;
-          const maxY = Math.max(minY, view.y + view.height - name.height / 2 - padding);
-          name.setPosition(Phaser.Math.Clamp(preferredX, minX, maxX), Phaser.Math.Clamp(hotspot.y, minY, maxY));
-          name.setVisible(showName).setAlpha(pending ? .55 : hovered ? 1 : .92);
-        }
-        if (this.debug || pending || (this.engine.tools.dragging && showFocus && !talkTarget)) {
-          const passiveNext = isNextTarget && !focused && !pending;
-          const color = pending || validDrop || (isNextTarget && !hovered) ? 0x79c7ed : hovered && pointerPreview?.outcome !== 'valid' ? 0xf07c70 : 0x9ad9ba;
-          if (passiveNext) {
-            const pulse = this.reduceMotion ? 0 : Math.sin(time / 420) * 1.5;
-            graphics.fillStyle(color, .85).fillCircle(hotspot.x, hotspot.y, 5 + pulse);
-            graphics.lineStyle(1, color, .45).strokeCircle(hotspot.x, hotspot.y, 11 + pulse);
-          } else {
-            const pulse = this.reduceMotion ? 0 : Math.sin(time / 125) * 3;
-            const radius = hotspot.radius + pulse;
-            if (!pending) {
-              graphics.lineStyle(validDrop || hovered ? 3 : 2, color, .92).strokeCircle(hotspot.x, hotspot.y, radius);
-            }
-          }
+        if (name && (this.debug || (hinted && !pending))) {
+          name.setText(isNextTarget && !pending && focused ? `ถัดไป · ${hotspot.label}` : hotspot.label);
+          paintHint(graphics, name, this.cameraWorldView, this.cameras.main.zoom, hotspot, this.engine.hotspots.definitions);
+        } else name?.setVisible(false);
+        if (hovered && pointerPreview && !talkTarget && !pending) {
+          paintDrop(graphics, hotspot, this.cameras.main.zoom, pointerPreview.outcome);
+        } else if (!pending && (this.debug || (this.engine.tools.dragging && showFocus && !talkTarget))) {
+          const pulse = this.reduceMotion ? 0 : Math.sin(time / 250) * 1.5;
+          graphics.lineStyle(validDrop ? 3 : 2, 0x3282b6, .82).strokeCircle(hotspot.x, hotspot.y, hotspot.radius + pulse);
         }
       }
       const currentPending = this.engine.interaction.pending;
@@ -1157,31 +1163,16 @@ export class PatientRoomScene extends Phaser.Scene {
             const wavePhase = (time % 900) / 900;
             graphics.lineStyle(2.5, 0x74cdfb, (1 - wavePhase) * 0.72).strokeCircle(target.x, target.y, target.radius + 7 + wavePhase * 20);
           }
-          graphics.lineStyle(7, 0xfffefb, 0.94).strokeCircle(target.x, target.y, target.radius + 6);
-          graphics.lineStyle(4.5, 0xd6eefc, 0.96).strokeCircle(target.x, target.y, target.radius + 6);
-          graphics.beginPath();
-          graphics.lineStyle(4.5, 0x2f94d1, 1).arc(target.x, target.y, target.radius + 6, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2).strokePath();
+          paintDwell(graphics, target, this.cameras.main.zoom, progress);
         }
       }
     }
-    if (kind === 'placement' && window.innerWidth > 760) for (const target of this.engine.ecg.targets) {
-      const emphasized = this.engine.hints.visible || this.debug || this.engine.ecg.validated.has(target.id);
-      graphics.lineStyle(emphasized ? 2 : 1, this.engine.ecg.validated.has(target.id) ? 0x347b62 : 0x63849a, emphasized ? .9 : .55).strokeCircle(target.x,target.y,target.snapRadius);
-      graphics.lineStyle(1,this.engine.ecg.validated.has(target.id) ? 0x347b62 : 0x63849a,emphasized ? .8 : .45).lineBetween(target.x-6,target.y,target.x+6,target.y).lineBetween(target.x,target.y-6,target.x,target.y+6);
-      this.leads.get(target.id)?.setScale(this.engine.ecg.selected === target.id ? 1.15 : 1);
+    if (this.leadGuides) {
+      paintLeadGuides(this.leadGuides, this.engine.ecg, this.engine.config.ecg.layout.tray,
+        this.gamePointToWorld(pointer.x, pointer.y), this.engine.hints.visible || this.debug);
+      this.leads.forEach((lead, id) => lead.setScale(this.engine.ecg.selected === id ? 1.08 : 1));
     }
-    this.leadWires?.clear();
-    if (kind === 'placement' && this.leadWires) this.engine.ecg.targets.forEach((lead, index) => {
-      if (!this.engine.ecg.placed.has(lead.id)) return;
-      const object = this.leads.get(lead.id);
-      if (!object) return;
-      const tray = this.engine.config.ecg.layout.tray;
-      const path = new Phaser.Curves.CubicBezier(new Phaser.Math.Vector2(object.x, object.y + 8), new Phaser.Math.Vector2(object.x + 10, object.y + 85), new Phaser.Math.Vector2(tray.x + index * tray.spacing, tray.y - 45), new Phaser.Math.Vector2(tray.x + index * tray.spacing, tray.y - 4));
-      this.leadWires!.lineStyle(4.5, 0x234768, .82);
-      path.draw(this.leadWires!, 30);
-      this.leadWires!.lineStyle(2.7, Phaser.Display.Color.HexStringToColor(lead.art?.color ?? '#587d96').color, 1);
-      path.draw(this.leadWires!, 30);
-    });
+    this.leadWires?.draw(this.leads, this.heldLead);
     this.game.canvas.style.cursor = this.engine.tools.dragging ? 'grabbing' : 'default';
   }
 }

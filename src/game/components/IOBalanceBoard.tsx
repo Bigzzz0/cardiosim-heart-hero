@@ -1,11 +1,13 @@
+import {nextWorksheetEntry,worksheetKeyHints} from './worksheetKeys';
 import React from 'react';
-import { Droplets } from 'lucide-react';
+import { Droplets, Undo2 } from 'lucide-react';
 import type { ActivityConfig, ActivityItem, Decision } from '../types';
 import { ActivityFields } from './ActivityFields';
 import { MissingDataCard } from './MissingDataCard';
 
 import { FluidArt } from './FluidArt';
 import './io-collection.css';
+import {focusPlayGrid} from './playNavigation';
 
 const fluidKind = (item: ActivityItem) =>
   item.visual ?? (item.id === 'iv-intake' ? 'iv' : item.id === 'urine-output' ? 'urine' : 'drink');
@@ -27,6 +29,35 @@ interface IOBalanceBoardProps {
 }
 
 export function IOBalanceBoard({ activity, decision, decisions, placements, selectedItemId, responses, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartItemDrag, onSelectItem, onPlaceItem }: IOBalanceBoardProps) {
+  const care=responses.care ?? '';
+  const [careHistory,setCareHistory]=React.useState<string[]>([]);
+  const updateCare=(value:string)=>{
+    if(confirmed || care===value) return;
+    setCareHistory(history=>[...history.slice(-11),care]);
+    onSetResponse('care',value);
+  };
+  const undoCare=()=>{
+    if(confirmed || !careHistory.length) return;
+    onSetResponse('care',careHistory[careHistory.length-1]);
+    setCareHistory(history=>history.slice(0,-1));
+  };
+  const board=React.useRef<HTMLElement>(null);
+  const [armed,setArmed]=React.useState(placements);
+  // A successful drag may bypass onPlaceItem. Never keep a stale tap selection.
+  const picked=confirmed || armed!==placements ? undefined : activity.items?.find(item=>item.id===selectedItemId);
+  const selectItem=(event:React.MouseEvent<HTMLButtonElement>,id:string)=>{
+    setArmed(placements);
+    onSelectItem(id);
+    if(event.detail===0) board.current?.querySelector<HTMLButtonElement>('[data-activity-zone]')?.focus();
+  };
+  const placeItem=(event:React.MouseEvent<HTMLButtonElement>,zone:string)=>{
+    if(!picked) return;
+    onPlaceItem(picked.id,zone);
+    if(event.detail!==0) return;
+    const next=Array.from(board.current?.querySelectorAll<HTMLButtonElement>('.io-item-token:not(.placed)') ?? [])
+      .find(button=>button.dataset.activityItem!==picked.id);
+    (next ?? board.current?.querySelector<HTMLElement>('.activity-field input, .activity-field select'))?.focus();
+  };
   if (activity.dataStatus === 'missing' && activity.allowMissingDataAcknowledgement) return <MissingDataCard activity={activity} acknowledged={responses['missing-data-ack'] === 'recorded'} onAcknowledge={onAcknowledgeMissing}/>;
   const sumZoneMl = (zoneId?: string) => (activity.items ?? []).reduce((total, item) => {
     if (zoneId && placements[item.id] !== zoneId) return total;
@@ -38,24 +69,25 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
   const capacity = Math.max(1,sumZoneMl());
   const net = intake-output;
   const placedCount = activity.items?.filter(item => placements[item.id] !== undefined).length ?? 0;
-  return <section className="activity-card io-balance-board">
+  return <section ref={board} className="activity-card io-balance-board">
     <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
     <div className="io-source-tray" aria-label="รายการจากบันทึกเวร">
       <b className="io-module-title">รายการที่พบ
         {!!activity.items?.length && <span className="io-placement-count" role="status">วางแล้ว {placedCount}/{activity.items.length}</span>}
       </b>
-      <div className="io-item-list">{activity.items?.map(item => {
-        const placed = placements[item.id] !== undefined;
-        return <button key={item.id} type="button" data-activity-item={item.id} className={`io-item-token ${selectedItemId === item.id ? 'selected' : ''} ${placed ? 'placed' : ''}`} onPointerDown={event => onStartItemDrag(item.id,event)} onClick={() => onSelectItem(item.id)} disabled={confirmed} aria-label={`ลาก ${item.label} ไปยัง Intake หรือ Output`}>
-          <FluidArt className="io-token-art" kind={fluidKind(item)} /><b>{item.label}</b>{placed && <small>วางแล้ว</small>}<span>⠿</span>
+      <div className="io-item-list" onKeyDown={event=>focusPlayGrid(event,'.io-item-token')}>{activity.items?.map(item => {
+        const placed = activity.zones?.find(zone=>zone.id===placements[item.id]);
+        return <button key={item.id} type="button" data-activity-item={item.id} className={`io-item-token ${picked?.id === item.id ? 'selected' : ''} ${placed ? 'placed' : ''}`} onPointerDown={event => onStartItemDrag(item.id,event)} onClick={event=>selectItem(event,item.id)} disabled={confirmed}
+          aria-pressed={picked?.id===item.id} aria-label={`${item.label} · ${placed ? 'อยู่ช่อง '+placed.label : 'ยังไม่ได้วาง'} · เลือกเพื่อจัดวาง`}>
+          <FluidArt className="io-token-art" kind={fluidKind(item)} /><b>{item.label}</b>{placed && <small>{placed.label.split(' · ')[0]}</small>}<span>⠿</span>
         </button>;
       })}</div>
-      <small>ลากรายการไปยังช่อง Intake หรือ Output · แตะเลือกแล้วแตะช่องได้</small>
+      <small role="status">{picked ? `เลือก ${picked.label} แล้ว · เลือกช่องที่จะวาง` : confirmed ? 'บันทึกรายการแล้ว' : 'ลากหรือแตะรายการแล้วเลือกช่อง · แตะรายการเดิมเพื่อย้ายได้'}</small>
     </div>
-    <div className="io-zones">{activity.zones?.map(zone => {
+    <div className="io-zones" data-picking={!!picked} onKeyDown={event=>focusPlayGrid(event,'.io-zone')}>{activity.zones?.map(zone => {
       const zoneItems = activity.items?.filter(item => placements[item.id] === zone.id) ?? [];
-      return <button key={zone.id} type="button" data-activity-zone={zone.id} className={`io-zone ${zoneItems.length ? 'has-items' : ''}`} onClick={() => selectedItemId && onPlaceItem(selectedItemId,zone.id)} disabled={confirmed}>
+      return <button key={zone.id} type="button" data-activity-zone={zone.id} className={`io-zone ${zoneItems.length ? 'has-items' : ''}`} onClick={event=>placeItem(event,zone.id)} disabled={confirmed}>
         <span className="ward-glass" aria-hidden="true">
           <i style={{height:((zone.id==='intake'?intake:output)/capacity)*100+'%'}}/>
         </span>
@@ -75,24 +107,27 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
       {activity.fields?.some(f=>f.id==='balance-total' && f.assessmentMode==='record-only') &&
        <small>ยอดที่คำนวณจากรายการต่างจากเฉลยในเอกสาร ช่องยอดสุทธิจึงใช้ฝึกเท่านั้น</small>}
     </section>}
-    <div className="io-calculation-panel">
+    <div className="io-calculation-panel" ref={worksheetKeyHints} onKeyDown={nextWorksheetEntry}>
       <b className="io-module-title">รวมและคำนวณจากข้อมูลใน Case</b>
       <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>
-      {decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>
+      {decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} aria-pressed={decisions.includes(option.id)} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>
         <Droplets size={16}/><b>{option.label}</b><small>{option.detail}</small>
       </button>)}</div>}
-      {activity.careChoices && <fieldset className="io-care">
-        <legend>เลือกการดูแลให้ครบ 4 ข้อ · {responses.care?.length ?? 0}/4</legend>
+      {activity.careChoices && <fieldset className="io-care" onKeyDown={event=>focusPlayGrid(event,'button')}>
+        <legend role="status">เลือกการดูแล {care.length}/4 · {confirmed ? 'บันทึกแล้ว' : care.length===4 ? 'แตะข้อที่เลือกเพื่อเปลี่ยน' : `เหลือ ${4-care.length} ข้อ`}</legend>
         {activity.careChoices.map((label,index) => {
           const key = String(index+1);
-          const selected = responses.care ?? '';
-          const active = selected.includes(key);
-          return <button key={key} type="button" aria-pressed={active} disabled={confirmed || (!active && selected.length===4)}
-            onClick={() => onSetResponse('care',active ? selected.replace(key,'') : (selected+key).split('').sort().join(''))}>
+          const active = care.includes(key);
+          return <button key={key} type="button" aria-pressed={active} disabled={confirmed || (!active && care.length===4)}
+            onClick={() => updateCare(active ? care.replace(key,'') : (care+key).split('').sort().join(''))}>
             {active ? '✓ ' : ''}{label}
           </button>;
         })}
       </fieldset>}
+      {activity.careChoices && !confirmed && <button type="button" className="io-undo-care"
+        disabled={!careHistory.length} onClick={undoCare}>
+        <Undo2 size={16} aria-hidden="true"/> ย้อนการเลือกการดูแล
+      </button>}
     </div>
   </section>;
 }

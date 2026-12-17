@@ -171,8 +171,11 @@ function Course() {
         throw Error();
       away.current = true;
       location.assign('/game.html?case=' + encodeURIComponent(key) + '&from=web');
+      return true;
     } catch {
+      away.current = false;
       setStatus('error');
+      return false;
     }
   }
   return (

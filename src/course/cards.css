@@ -161,7 +161,7 @@
   gap: 10px;
 }
 .quiz-options.has-art,
-.compare > div {
+.compare-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
@@ -231,10 +231,62 @@
 .compare::backdrop {
   background: #0e2a47aa;
 }
+.compare header,
+.compare header > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.compare header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+.compare header > div button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 6px;
+  border: 1px solid #96c0de;
+  border-radius: 13px;
+  background: #ecf7ff;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.compare-window {
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #98bdd6 #edf7fc;
+}
+.compare-window:focus-visible {
+  outline: 2px solid #377cb6;
+  outline-offset: 2px;
+}
+.compare-grid figcaption {
+  position: sticky;
+  left: 0;
+  width: fit-content;
+  padding: 0 10px;
+  background: #eaf6ff;
+  border-radius: 9px;
+}
 .compare img {
   width: 100%;
-  object-fit: contain;
-  max-height: 70vh;
+  height: auto;
+}
+@media (max-width: 540px) {
+  .compare {
+    max-width: 95vw;
+    padding: 10px;
+  }
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+  .compare .blue-course {
+    padding-inline: 8px;
+  }
 }
 .card-nav {
   justify-content: space-between;
@@ -435,4 +487,40 @@
  .card-stage .question-map {display:flex;gap:8px;min-height:44px;align-items:center;margin:8px 0}
  .card-stage .card-index[data-expanded=false]{display:none}
  .card-stage .card-index[data-expanded=true]{max-height:none;overflow:visible;flex-wrap:wrap}
+}
+
+/* A check is still readable when a learner cannot distinguish the tile colours. */
+.card-index .answered {
+  position: relative;
+}
+.card-index .answered svg {
+  position: absolute;
+  top: -2px;
+  right: -1px;
+  color: white;
+  background: #1263a3;
+  border-radius: 50%;
+  padding: 1px;
+}
+.card-index .question-skip-link {
+  flex-basis: 100%;
+  margin-top: 4px;
+  color: #824405;
+  border-color: #ecc06c;
+  background: #fff5db;
+  box-shadow: 0 2px #e4c98b;
+}
+.page-turn:focus-visible {
+  outline: 2px solid #72aad2;
+  outline-offset: 5px;
+  border-radius: 12px;
+}
+.card-nav .primary-course:disabled {
+  color: #435d73;
+  background: #e6f0f6;
+  border-color: #d0e4ed;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+  transform: none;
 }

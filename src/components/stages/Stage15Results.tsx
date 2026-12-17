@@ -12,13 +12,21 @@ import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import './outcome.css';
 
 function Compare({ title, before, after }: { title: string; before: number | null; after: number | null }) {
+  const change = before == null || after == null ? null : Number((after - before).toFixed(2));
   return (
     <div className="compare-row">
-      <b>{title}</b>
+      <header>
+        <b>{title}</b>
+        {change !== null && (
+          <span className="result-delta" data-direction={Math.sign(change)}>
+            {change === 0 ? 'เท่าเดิม' : (change > 0 ? 'เพิ่มขึ้น ' : 'ลดลง ') + Math.abs(change)}
+          </span>
+        )}
+      </header>
       {[before, after].map((n, i) => (
         <div key={i}>
           <span>{i ? 'หลัง' : 'ก่อน'}</span>
-          <i>
+          <i aria-hidden>
             <em style={{ width: (n ?? 0) * 10 + '%' }} />
           </i>
           <strong>{n == null ? '—' : Number(n.toFixed(2))}</strong>
@@ -101,7 +109,11 @@ export function Stage15Results({
         <StageReport results={results} retry={retry} playOptional={playOptional} />
         <h2>พัฒนาการของคุณ</h2>
         <Compare title="แบบทดสอบ · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />
-        <p>Learning Gain {t.learningGain == null ? '— คะแนนก่อนเรียนเต็ม' : t.learningGain.toFixed(2)}</p>
+        <p className="result-gain">
+          Learning Gain {t.learningGain != null
+            ? t.learningGain.toFixed(2)
+            : t.preTestScore === 10 ? '— คะแนนก่อนเรียนเต็ม' : '— ไม่มีข้อมูล'}
+        </p>
         <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall} />
         {domains.map((name, i) => (
           <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} />

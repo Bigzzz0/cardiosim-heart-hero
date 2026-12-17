@@ -1,0 +1,42 @@
+import React,{useId,useRef,useState} from 'react';
+import {Expand,Minus,Plus,X} from 'lucide-react';
+import './pack-viewer.css';
+
+export function PackViewer({photo}:{photo:string}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const pane=useRef<HTMLDivElement>(null);
+  const [scale,setScale]=useState(1);
+  const title=useId();
+  const zoom=(value:number)=>{
+    const box=pane.current;
+    if(!box || value===scale) return;
+    const x=(box.scrollLeft+box.clientWidth/2)/box.scrollWidth;
+    const y=(box.scrollTop+box.clientHeight/2)/box.scrollHeight;
+    setScale(value);
+    requestAnimationFrame(()=>{
+      if(!dialog.current?.open) return;
+      box.scrollLeft=x*box.scrollWidth-box.clientWidth/2;
+      box.scrollTop=y*box.scrollHeight-box.clientHeight/2;
+    });
+  };
+  return <>
+    <button type="button" className="pack-expand" aria-haspopup="dialog" onClick={()=>{
+      dialog.current?.showModal();
+      pane.current?.focus();
+    }}><Expand size={16} aria-hidden="true"/> ดูภาพเต็มจอ</button>
+    <dialog ref={dialog} className="pack-viewer" aria-labelledby={title} onClose={()=>setScale(1)}
+      onKeyDown={event=>event.stopPropagation()}>
+      <header>
+        <b id={title}>ภาพบรรจุภัณฑ์ · {photo}</b>
+        <button type="button" aria-label="ย่อภาพ" disabled={scale===1} onClick={()=>zoom(scale-1)}><Minus/></button>
+        <span role="status">{scale}×</span>
+        <button type="button" aria-label="ขยายภาพ" disabled={scale===3} onClick={()=>zoom(scale+1)}><Plus/></button>
+        <button type="button" aria-label="ปิดภาพเต็มจอ" onClick={()=>dialog.current?.close()}><X/></button>
+      </header>
+      <div ref={pane} className="pack-pane" tabIndex={0} role="region" aria-label="เลื่อนภาพด้วยลูกศรหรือปัดหน้าจอ">
+        <img src={'/assets/bedside-media/'+photo+'.jpg'} alt={'ภาพบรรจุภัณฑ์ '+photo} draggable="false"
+          style={{width:scale*100+'%',height:scale*100+'%'}}/>
+      </div>
+    </dialog>
+  </>;
+}

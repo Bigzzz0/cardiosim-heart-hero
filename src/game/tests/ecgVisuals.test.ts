@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { verticalSlice } from '../cases/verticalSlice';
+import { ECGSystem } from '../systems/ECGSystem';
+import { cablePath, leadDock, leadTagOffsets, paintLeadGuides } from '../ecgVisuals';
+
+test('all ECG docking wells sit inside the board, below the torso, centered on existing drag points', () => {
+  const { board, tray, image } = verticalSlice.ecg.layout;
+  const slots = verticalSlice.ecg.targets.map((_, index) => leadDock(tray, index));
+  slots.forEach((slot, index) => {
+    assert.equal(slot.x, tray.x + index * tray.spacing);
+    assert.equal(slot.y, tray.y);
+    assert(slot.x - slot.width / 2 > board.x && slot.x + slot.width / 2 < board.x + board.width);
+    assert(slot.y - slot.height / 2 > image.y + image.height);
+    assert(slot.y + slot.height / 2 < board.y + board.height);
+    if (index) assert(slot.x - slot.width / 2 > slots[index - 1].x + slots[index - 1].width / 2);
+  });
+});
+
+test('identification tags stay apart even when leads are swapped', () => {
+  const tags = verticalSlice.ecg.targets.map(t => ({
+    x: t.x + leadTagOffsets[t.id][0], y: t.y + leadTagOffsets[t.id][1],
+  }));
+  for (const a of tags) {
+    for (const b of tags) {
+      if (a !== b) assert(Math.abs(a.x - b.x) >= 24 || Math.abs(a.y - b.y) >= 18);
+    }
+  }
+});
+
+test('choosing different leads never reveals the answer on the torso', () => {
+  const { targets, layout } = verticalSlice.ecg;
+  const ecg = new ECGSystem(targets);
+  const render = (selected: string) => {
+    ecg.selected = selected;
+    const sites: number[][] = [];
+    const brush = {
+      fillStyle() { return this; }, lineStyle() { return this; }, clear() { return this; },
+      lineBetween() { return this; }, strokeRoundedRect() { return this; }, strokeCircle() { return this; },
+      fillCircle(...values: number[]) { sites.push(values); return this; },
+    };
+    paintLeadGuides(brush as unknown as Parameters<typeof paintLeadGuides>[0], ecg, layout.tray, targets[2], false);
+    return sites;
+  };
+  assert.equal(render('V1').length, targets.length);
+  assert.deepEqual(render('V2'), render('V4'));
+  ecg.place('V1', targets[3]);
+  const remaining = render('V3');
+  assert.equal(remaining.length, targets.length - 1);
+  assert(!remaining.some(([x, y]) => x === targets[3].x && y === targets[3].y));
+});
+
+test('lead cable bends remain attached at rest and in every drag direction', () => {
+  const socket = { x: 432, y: 485 };
+  for (const start of [...verticalSlice.ecg.targets, socket, { x: 320, y: 600 }]) {
+    const path = cablePath(start, socket);
+    assert.deepEqual(path[0], { x: start.x, y: start.y });
+    assert.deepEqual(path[path.length - 1], socket);
+    assert(path.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)));
+  }
+});

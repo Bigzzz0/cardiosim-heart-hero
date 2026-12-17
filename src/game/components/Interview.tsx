@@ -1,5 +1,7 @@
 /// <reference lib="es2022.intl" />
 import './interview-polish.css';
+import './bedside-ux.css';
+import { nextControl } from './bedsideUx';
 import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
 import { PatientBadge } from './PatientBadge';
@@ -36,6 +38,21 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   const total = questions.filter(q => q.interview === 'relevant').length;
   const list = React.useRef<HTMLDivElement>(null);
   const cue = React.useId();
+  const answer = React.useId();
+  React.useLayoutEffect(() => {
+    // Keep the bedside interaction continuous for keyboard players only.
+    if (document.activeElement?.matches('[data-patient-hotspot]:focus-visible')) {
+      list.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    }
+  }, []);
+  function moveQuestion(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled')];
+    const next = nextControl(event.key, buttons.indexOf(event.target as HTMLButtonElement), buttons.length, 'y');
+    if (next === undefined) return;
+    event.preventDefault();
+    buttons[next].focus();
+  }
   const [moreBelow, setMoreBelow] = useState(false);
   const syncCue = React.useCallback(() => {
     const el = list.current;
@@ -50,6 +67,20 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
     syncCue();
     return () => observer.disconnect();
   }, [engine.config, questions.length, syncCue]);
+  React.useLayoutEffect(() => {
+    // The reply and final CTA can shrink this scroller after a choice. Keep
+    // that row readable without moving the room or changing keyboard focus.
+    const panel = list.current;
+    const row = panel?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!panel || !row) return;
+    const bounds = panel.getBoundingClientRect();
+    const area = row.getBoundingClientRect();
+    if (area.top < bounds.top + 4 || area.height + 8 > bounds.height) {
+      panel.scrollTop += area.top - bounds.top - 4;
+    } else if (area.bottom > bounds.bottom - 4) {
+      panel.scrollTop += area.bottom - bounds.bottom + 4;
+    }
+  }, [current?.id]);
   if (!questions.length) return null;
   return <section {...gestures} className="interview-sheet" style={paused ? {visibility:'hidden'} : undefined} aria-hidden={paused} aria-label="ซักประวัติผู้ป่วย">
     <header>
@@ -61,16 +92,21 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
         <span>ประเด็นสำคัญ {count} / {total}</span>
       </strong>
     </header>
+    {/* Announce each full reply once, independently of the animated text. */}
+    <span id={answer} className="bedside-sr" role="status" aria-atomic="true">
+      {current && `ผู้ป่วยตอบ: ${current.text}`}
+    </span>
     <Reply key={current?.id ?? 'welcome'} second={engine.config.id.includes('case-02')}
-      text={current?.text} relevant={current?.interview === 'relevant'}/>
-    <div className="interview-choices" ref={list} onScroll={syncCue} role="region" aria-label="รายการคำถาม" aria-describedby={moreBelow ? cue : undefined}>{questions.map((q, index) => {
+      question={questions.findIndex(q => q.id === current?.id) + 1} text={current?.text} relevant={current?.interview === 'relevant'}/>
+    <div className="interview-choices" ref={list} onScroll={syncCue} onKeyDown={moveQuestion} role="region" aria-label="รายการคำถาม" aria-describedby={moreBelow ? cue : undefined}>{questions.map((q, index) => {
       const answered = asked.some(entry => entry.id === q.id);
       const Marker = q.interview === 'other' ? RotateCcw : Check;
       return <button type="button" key={q.id} data-question={q.id} aria-pressed={answered}
+        aria-controls={answer}
         aria-current={current?.id === q.id ? 'true' : undefined}
-        onClick={() => { engine.askPatient(q.id); setReading(q.id); }}>
+        onClick={() => { if (!answered) engine.askPatient(q.id); setReading(q.id); }}>
         <span className="interview-marker" aria-hidden="true">
-          {answered ? <Marker size={16} strokeWidth={3}/> : index + 1}
+          {index + 1}{answered && <Marker size={14} strokeWidth={3}/>}
         </span>
         <span>{q.title}</span>
         <ChevronRight className="interview-next" size={16} aria-hidden="true"/>
@@ -81,7 +117,7 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   </section>;
 }
 
-function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:boolean}) {
+function Reply({second,text,relevant,question}:{second:boolean;text?:string;relevant:boolean;question:number}) {
   const {paused} = React.useContext(Playback);
   const [count,setCount]=useState(0);
   const speakerId=React.useId();
@@ -101,10 +137,10 @@ function Reply({second,text,relevant}:{second:boolean;text?:string;relevant:bool
     <div className="interview-speech">
       <div id={speakerId} className="interview-speaker">
         <b className="speaker">{second?'ผู้ป่วยชาย · 68 ปี':'ผู้ป่วยหญิง · 65 ปี'}</b>
-        {text && <span>ผู้ป่วยตอบ</span>}
+        {text && <span>ตอบข้อ {question}</span>}
       </div>
       <button type="button" className="interview-reply" onClick={()=>setCount(full.length)}
-        aria-label={full} aria-describedby={speakerId} aria-live="polite">
+        aria-label={full} aria-describedby={speakerId}>
         {/* Reserve the complete reply so the questions stay still as it types. */}
         <span className="interview-line" aria-hidden="true" data-line={full}>
           <span>{typing ? glyphs.slice(0,count).join('') : full}</span>

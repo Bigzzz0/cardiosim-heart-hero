@@ -1,12 +1,15 @@
 import { VnNurseCoach } from './VnNurseCoach';
 import { CareArt } from './CareArt';
 import React,{useState} from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, Undo2, X } from 'lucide-react';
 import { ASSETS } from '../../constants/assets';
 import type { ActivityConfig, Decision } from '../types';
 import { decisionIcons } from './gameIcons';
 import { ActivityFields } from './ActivityFields';
 import './diagnosis-placement.css';
+import {pocketSpeed} from './pocketScroll';
+import {changedPocket} from './draftChange';
+import {focusPlayGrid} from './playNavigation';
 
 const decisionPropArt: Record<'assessment' | 'position' | 'monitor' | 'medication' | 'care' | 'device', string> = {
   assessment: ASSETS.nurseRig.props.clipboard,
@@ -32,11 +35,87 @@ type DecisionBoardProps = {
 
 export function DecisionBoard({ decision, selections, confirmed, activity, responses, onSetResponse, onStartDrag, onClickAnswer, onChoose, onRemoveSlot }: DecisionBoardProps) {
   const [activeSlot,setActiveSlot]=useState<string|null>(null);
+  const [hoverPocket,setHoverPocket]=useState<string|null>(null);
+  const board=React.useRef<HTMLDivElement>(null);
+  const scrollFrame=React.useRef<number|null>(null);
+  const stopScroll=React.useCallback(()=>{
+    if(scrollFrame.current!==null) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current=null;
+  },[]);
+  React.useEffect(()=>stopScroll,[stopScroll]);
+  const clearHover=()=>{stopScroll();setHoverPocket(null);};
+  const trackCard=(event:React.PointerEvent<HTMLButtonElement>)=>{
+    const {currentTarget:source,pointerId,clientX:x,clientY:y}=event;
+    if(confirmed || !source.hasPointerCapture(pointerId)) return;
+    stopScroll();
+    const updateHover=()=>{
+      const hit=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-answer-slot]');
+      setHoverPocket(hit && board.current?.contains(hit) ? hit.dataset.answerSlot ?? null : null);
+    };
+    updateHover();
+    // Independent trays: moving a pocket must not move the source or the page.
+    const tray=board.current?.querySelector<HTMLElement>('.answer-slots');
+    if(!tray || tray.scrollHeight<=tray.clientHeight) return;
+    const {left,right,top,height}=tray.getBoundingClientRect();
+    const speed=pocketSpeed(y-top,height);
+    if(x<left || x>right || !speed) return;
+    let previous=performance.now();
+    const tick=(now:number)=>{
+      if(!source.hasPointerCapture(pointerId) || !document.body.classList.contains('dragging')) {
+        clearHover();
+        return;
+      }
+      const elapsed=Math.max(0,Math.min(40,now-previous));
+      previous=now;
+      tray.scrollTop+=speed*elapsed/1000;
+      updateHover();
+      if(speed<0 ? tray.scrollTop>0 : tray.scrollTop+tray.clientHeight<tray.scrollHeight)
+        scrollFrame.current=requestAnimationFrame(tick);
+    };
+    scrollFrame.current=requestAnimationFrame(tick);
+  };
+  const [undo,setUndo]=useState<ReturnType<typeof changedPocket>>(null);
+  const previousDraft=React.useRef({decision,selections});
+  const restoring=React.useRef(false);
+  React.useLayoutEffect(()=>{
+    const prev=previousDraft.current;
+    previousDraft.current={decision,selections};
+    if(prev.decision!==decision || confirmed || !decision.slots) {
+      setUndo(null);
+      setActiveSlot(null);
+    } else if(prev.selections!==selections) {
+      setUndo(restoring.current ? null : changedPocket(prev.selections,selections));
+      setActiveSlot(null);
+    }
+    restoring.current=false;
+  },[decision,selections,confirmed]);
+  const undoLast=()=>{
+    if(!undo || confirmed) return;
+    restoring.current=true;
+    if(!undo.previous) onRemoveSlot(undo.id);
+    else if(!onClickAnswer(undo.previous,undo.id)) restoring.current=false;
+  };
+  const selectPocket=(event:React.MouseEvent<HTMLButtonElement>,id:string)=>{
+    const next=activeSlot===id ? null : id;
+    setActiveSlot(next);
+    if(event.detail===0 && next) {
+      const selected=selections.find(entry=>entry.startsWith(id+'::'))?.split('::')[1];
+      const cards=Array.from(board.current?.querySelectorAll<HTMLButtonElement>('[data-answer-option]') ?? []);
+      (cards.find(button=>button.dataset.answerOption===selected) ?? cards[0])?.focus();
+    }
+  };
+  const cancelPocket=(event:React.KeyboardEvent<HTMLDivElement>)=>{
+    if (event.key!=='Escape' || !activeSlot) return;
+    event.preventDefault();
+    event.stopPropagation();
+    board.current?.querySelector<HTMLButtonElement>('.answer-slot[aria-pressed=true]')?.focus();
+    setActiveSlot(null);
+  };
   if (!decision.slots) {
-    return <div className="decision-list">{decision.options.map(option => {
+    return <div className="decision-list" onKeyDown={event=>focusPlayGrid(event,'.decision-option')}>{decision.options.map(option => {
       const selected = selections.includes(option.id);
       const Icon = option.icon ? decisionIcons[option.icon] : Check;
-      return <button key={option.id} className={`decision-option ${selected ? 'chosen' : ''}`} onClick={() => onChoose(option.id)} disabled={confirmed}>
+      return <button key={option.id} aria-pressed={selected} className={`decision-option ${selected ? 'chosen' : ''}`} onClick={() => onChoose(option.id)} disabled={confirmed}>
         <span className="choice-dot">{selected ? <Check size={13}/> : <Icon size={14}/>}</span>
         <span><b>{option.label}</b><small>{option.detail}</small></span>
       </button>;
@@ -72,25 +151,37 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
   const multiSlots = decision.slots.length >= 6;
   const bedside = decision.presentation === 'bedside-clipboard';
   const pockets = decision.slots.map((slot, index) => ({ ...slot, number: String(index + 1).padStart(2, '0') }));
-  return <div className={`matching-board ${decision.rows?.length || activity?.fields?.length ? 'has-order' : ''} ${multiSlots ? 'has-multi-slots' : ''}`}>
+  return <div ref={board} onKeyDown={cancelPocket} className={`matching-board ${decision.rows?.length || activity?.fields?.length ? 'has-order' : ''} ${multiSlots ? 'has-multi-slots' : ''}`}>
     {Boolean(decision.rows?.length || activity?.fields?.length) && <section className="decision-order" aria-label="คำสั่งแพทย์ช่วงฉุกเฉิน"><dl>{decision.rows?.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>{activity && <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>}</section>}
-    <div className="panel-title">{confirmed && !textOnly && <b className="file-stamp">✓ บันทึกแล้ว</b>}{textOnly ? 'จัดการ์ดข้อความลงกรอบ' : 'จัดบัตรลงแฟ้ม'} <span>{selections.length}/{decision.slots.length}</span></div>
-    <div className="answer-slots">{pockets.map(slot => {
+    <div className="panel-title">{confirmed && !textOnly && <b className="file-stamp">✓ บันทึกแล้ว</b>}{textOnly ? 'จัดการ์ดข้อความลงกรอบ' : 'จัดบัตรลงแฟ้ม'} {!confirmed && <button type="button" className="pocket-undo" disabled={!undo} onClick={undoLast}
+      aria-label="ย้อนการจัดบัตรล่าสุด"><Undo2 size={15} aria-hidden="true"/>ย้อน</button>}
+      <span role="status">{selections.length}/{decision.slots.length}</span></div>
+    <div className="answer-slots" onKeyDown={event=>focusPlayGrid(event,'.answer-slot')}>{pockets.map(slot => {
       const optionId = selections.find(value => value.startsWith(`${slot.id}::`))?.split('::')[1];
       const option = decision.options.find(item => item.id === optionId);
 
-      return <div className="answer-slot-wrap" key={slot.id}><button type="button" onClick={()=>setActiveSlot(slot.id)} aria-pressed={activeSlot===slot.id} aria-label={bedside ? `ช่อง ${slot.number} ${slot.label}: ${option?.label ?? "ว่าง"}` : `เลือกช่อง ${slot.label} เพื่อแก้คำตอบ`} disabled={confirmed} className={`answer-slot ${option ? 'filled' : ''} ${confirmed ? 'locked' : ''}`} data-answer-slot={slot.id}>
+      return <div className="answer-slot-wrap" key={slot.id}><button type="button" onClick={event=>selectPocket(event,slot.id)} aria-pressed={activeSlot===slot.id} aria-label={bedside ? `ช่อง ${slot.number} ${slot.label}: ${option?.label ?? "ว่าง"}` : `เลือกช่อง ${slot.label} เพื่อแก้คำตอบ`} disabled={confirmed} className={`answer-slot ${option ? 'filled' : ''} ${confirmed ? 'locked' : ''}`} data-answer-slot={slot.id}
+          data-drop-preview={slot.id===hoverPocket && !confirmed ? option ? 'replace' : 'place' : undefined}>
         <span><i className="slot-number">{slot.number}</i>{slot.label}</span>
         {option ? <b className="placed-slip" key={option.id}>{!textOnly && <CareArt id={option.id}/>}{option.label}</b> : <small>{textOnly ? 'วางการ์ดที่นี่' : '＋ วางบัตรที่นี่'}</small>}
       </button>{option && !confirmed && <button type="button" className="answer-remove" onClick={()=>onRemoveSlot(slot.id)} aria-label={`นำบัตรออกจาก ${slot.label}`}><X size={16}/></button>}</div>;
     })}</div>
-    <div className="answer-options">{decision.options.map(option => {
+    <div className="answer-options" onKeyDown={event=>focusPlayGrid(event,'.answer-card')}>{decision.options.map(option => {
 
       const propImg = !textOnly && option.icon ? decisionPropArt[option.icon] : undefined;
       const destinations = pockets.filter(slot => selections.includes(`${slot.id}::${option.id}`));
-      return <button key={option.id} className={`answer-card ${destinations.length ? 'assigned' : ''}`} title={option.detail} data-answer-option={option.id} onPointerDown={event => onStartDrag(option.id, event)} onClick={() => {
+      return <button key={option.id} className={`answer-card ${destinations.length ? 'assigned' : ''}`} title={option.detail} data-answer-option={option.id} onPointerDown={event => onStartDrag(option.id, event)}
+        onPointerMove={trackCard} onPointerUp={clearHover} onPointerCancel={clearHover}
+        onLostPointerCapture={clearHover} onClick={event => {
         const target = pockets.find(slot => slot.id === activeSlot);
-        if (onClickAnswer(option.id, target?.id) && target) setActiveSlot(null);
+        if (onClickAnswer(option.id, target?.id) && target) {
+          if(event.detail===0) {
+            const slots=Array.from(board.current?.querySelectorAll<HTMLButtonElement>('.answer-slot') ?? []);
+            const current=slots.find(button=>button.dataset.answerSlot===target.id);
+            (slots.find(button=>button!==current && !button.classList.contains('filled')) ?? current)?.focus();
+          }
+          setActiveSlot(null);
+        }
       }} disabled={confirmed}>
         {!textOnly && (propImg ? <span className="answer-prop-badge" aria-hidden="true"><img src={propImg} alt="" draggable={false}/></span> : <CareArt id={option.id}/>)}
         <span className="answer-card-copy">
@@ -109,6 +200,10 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
         {!textOnly && <span className="drag-grip" aria-hidden="true">⠿</span>}
       </button>;
     })}</div>
-    <small className="drag-help">ลากบัตร → วางลงช่อง → ยืนยัน · แตะช่องแล้วแตะบัตรได้เช่นกัน</small>
+    <small className="drag-help" role="status">{hoverPocket && !confirmed ?
+      `ปล่อยเพื่อ${selections.some(entry=>entry.startsWith(hoverPocket+'::')) ? 'แทนที่บัตรใน' : 'วางบัตรลง'}ช่อง ${pockets.find(slot=>slot.id===hoverPocket)?.number}` :
+      activeSlot && !confirmed ?
+      `เลือกช่อง ${pockets.find(slot=>slot.id===activeSlot)?.number} · เลือกบัตร หรือกด Esc เพื่อยกเลิก` :
+      'ลากบัตรหรือแตะช่องแล้วแตะบัตร · ใช้ลูกศรเลื่อนและ Enter เลือก'}</small>
   </div>;
 }

@@ -3,8 +3,9 @@ import { ChartHudArt } from './ChartHudArt';
 import { EmergencyArt } from './EmergencyArt';
 import { PatientBadge } from './PatientBadge';
 import React from 'react';
-import { Activity, Bug, ClipboardCheck, Expand, Flame, Check, Pill, Stethoscope, HeartPulse } from 'lucide-react';
+import { Activity, Bug, ClipboardCheck, Expand, Minimize, Flame, Check, Pill, Stethoscope, HeartPulse } from 'lucide-react';
 import './play-hud.css';
+import './bedside-ux.css';
 import type { MissionDefinition, PatientState } from '../types';
 
 type GameHudProps = {
@@ -26,7 +27,6 @@ type GameHudProps = {
   onToggleAudio: () => void;
   onVolumeChange: (volume: number) => void;
   onTogglePause: () => void;
-  onFullscreen: () => void;
 };
 
 const CONDITION_BADGE: Record<PatientState['condition'], { label: string; className: string }> = {
@@ -34,6 +34,41 @@ const CONDITION_BADGE: Record<PatientState['condition'], { label: string; classN
   unstable: { label: 'UNSTABLE', className: 'is-unstable' },
   critical: { label: 'CRITICAL', className: 'is-critical' },
 };
+
+function FullscreenButton() {
+  const [active, setActive] = React.useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
+  const [notice, setNotice] = React.useState('');
+  React.useEffect(() => {
+    const sync = () => {
+      setActive(!!document.fullscreenElement);
+      setNotice('');
+    };
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  React.useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  if (typeof document === 'undefined' || !document.fullscreenEnabled) return null;
+  async function toggle() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setNotice(document.fullscreenElement ? 'กด Esc เพื่อออกจากโหมดเต็มจอ' : 'เบราว์เซอร์ไม่อนุญาตให้เปิดเต็มจอ');
+    }
+  }
+  const label = active ? 'ออกจากโหมดเต็มจอ' : 'เต็มจอ';
+  return <>
+    <button type="button" onClick={toggle} aria-label={label} title={label}>
+      {active ? <Minimize size={17}/> : <Expand size={17}/>}
+    </button>
+    {notice && <span className="fullscreen-notice" role="status">{notice}</span>}
+  </>;
+}
 
 export function GameHud(props: GameHudProps) {
   const {
@@ -55,7 +90,6 @@ export function GameHud(props: GameHudProps) {
     onToggleAudio,
     onVolumeChange,
     onTogglePause,
-    onFullscreen,
   } = props;
   const conditionMeta = CONDITION_BADGE[patientCondition];
   const milestones = [
@@ -153,7 +187,7 @@ export function GameHud(props: GameHudProps) {
     </>}
     <div className="hud-utilities">
       <HudAudioControls {...{audioEnabled, paused, volume, onToggleAudio, onTogglePause, onVolumeChange}}/>
-      <button onClick={onFullscreen} aria-label="เต็มจอ" title="เต็มจอ"><Expand size={17}/></button>
+      <FullscreenButton/>
       {debug && <span className="debug-pill"><Bug size={13}/> DEBUG</span>}
     </div>
   </header>;

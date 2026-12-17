@@ -1,4 +1,5 @@
 .storybook-game .hud-utilities .hud-audio-group {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -12,15 +13,127 @@
 .storybook-game .hud-utilities .hud-volume-toggle[aria-expanded="true"] {
   background: #d0ebfa !important;
 }
+.storybook-game .hud-utilities .hud-audio-panel {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(254px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 12px 16px 10px;
+  border: 2px solid #527991;
+  border-radius: 18px;
+  background: linear-gradient(#fff, #eff8fd);
+  box-shadow: 0 4px 0 #304e6333, 0 10px 24px #183d532b;
+  color: #204b67;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: start;
+}
+.hud-audio-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+}
+.hud-audio-percent {
+  padding: 2px 9px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  background: #dceef8;
+}
+.hud-audio-panel .hud-audio-tip {
+  margin: 0;
+  font-size: 13px;
+  color: #385e75;
+}
 .storybook-game .hud-utilities .hud-audio-range {
-  width: clamp(52px, 13vw, 90px);
+  display: block;
+  width: 100%;
   height: 44px;
-  margin: 0 3px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
   accent-color: #286b93;
   touch-action: pan-y;
 }
-.storybook-game .hud-utilities .hud-audio-range[hidden] { display: none; }
+.storybook-game .hud-utilities .hud-audio-panel[hidden] { display: none; }
 .storybook-game .hud-utilities .hud-audio-group :focus-visible {
   outline: 2px solid #164d73;
   outline-offset: 1px;
+}
+.storybook-game .hud-utilities .hud-audio-panel .hud-effects-switch {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0 !important;
+  border-top: 1px solid #bed8e7 !important;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+  font: inherit;
+  font-weight: 700;
+}
+.hud-effects-switch span {
+  padding: 2px 12px;
+  border-radius: 14px;
+  background: #dfe8ed;
+  color: #335167;
+  font-size: 14px;
+}
+.hud-effects-switch[aria-checked="true"] span {
+  background: #176a62;
+  color: white;
+}
+.hud-audio-warning {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(250px, calc(100vw - 48px));
+  padding: 8px 12px;
+  box-sizing: border-box;
+  background: #fff7de;
+  color: #654309;
+  border: 1px solid #97702b;
+  border-radius: 12px;
+  pointer-events: none;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* A phone held sideways can have only 130px left under the HUD. Put the
+   controls side by side rather than shrinking the hit targets or clipping. */
+@media (max-height: 365px) {
+  .storybook-game .hud-utilities .hud-audio-panel {
+    max-height: calc(100vh - 160px);
+    max-height: calc(100dvh - 160px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 12px;
+  }
+}
+@media (max-height: 365px) and (min-width: 460px) {
+  .storybook-game .hud-utilities .hud-audio-panel:not([hidden]) {
+    display: grid;
+    width: min(440px, calc(100vw - 80px));
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .hud-audio-panel > :is(.hud-audio-heading, .hud-audio-range, .hud-audio-tip) {
+    grid-column: 1;
+  }
+  .storybook-game .hud-utilities .hud-audio-panel .hud-effects-switch {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: start;
+    margin: 0;
+    border-top: 0 !important;
+  }
+  .hud-audio-panel .hud-effects-switch + .hud-audio-tip {
+    grid-area: 1 / 2 / 4 / 3;
+    margin-top: 44px;
+  }
 }

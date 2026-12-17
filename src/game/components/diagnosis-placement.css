@@ -162,3 +162,41 @@
 .storybook-game [data-mission="DIAGNOSIS"] .answer-slot.locked::after {
   content: none;
 }
+
+.storybook-game .matching-board :is(.answer-slot,.answer-card):focus-visible {
+  outline: 3px solid #134b7a !important;
+  outline-offset: -3px;
+  scroll-margin-block: 8px;
+}
+
+.storybook-game .matching-board .panel-title .pocket-undo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 4px;
+  margin: 0 6px 0 auto;
+  padding: 3px 9px;
+  border: 1px solid #8eb8d3;
+  border-radius: 13px;
+  background: #f4fbff;
+  color: #144d72;
+  font-size: 13px;
+}
+.storybook-game .matching-board .pocket-undo:disabled { opacity: .55; }
+
+/* Only show where a piece will land, never whether the placement is correct. */
+.storybook-game .surface-content .matching-board .answer-slot[data-drop-preview] {
+  outline: 3px solid #155f98 !important;
+  outline-offset: -4px !important;
+  background: #d5f1ff !important;
+}
+.storybook-game .surface-content .matching-board .answer-slot[data-drop-preview="replace"] {
+  outline-style: dashed !important;
+  outline-color: #9f5115 !important;
+  background: #fff1d5 !important;
+}
+/* The remove button sits above a slot: don't strand a dragged card on its X. */
+body.dragging .matching-board .answer-remove,
+.matching-board .answer-slot[data-drop-preview] + .answer-remove { pointer-events: none; }
