@@ -159,6 +159,7 @@ export function MissionPanel({
 
   return <aside
     id={panelId}
+    tabIndex={mission.id === 'CASE_INTRO' && isOpen ? 0 : undefined}
     aria-label={`ภารกิจ: ${mission.title.replace(/\n/g, ' ')}`}
     onKeyDown={event => {
       if (event.key !== 'Escape' || event.defaultPrevented || !isOpen || !field || engine.paused) return;

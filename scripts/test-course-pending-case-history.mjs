@@ -129,18 +129,19 @@ try {
   }, conflict.ids.active);
   const latest = await conflict.stored();
   await conflict.notice.getByRole('button', { name: 'บันทึกผลที่ค้าง' }).click();
-  const warning = conflict.page.getByRole('alert').filter({ hasText: 'อีกแท็บ' });
+  const warning = conflict.page.getByRole('region', { name: 'ผลเคสจากเซฟเก่า' });
   await warning.waitFor();
+  assert.equal(await conflict.page.getByRole('button', { name: 'บันทึกผลที่ค้าง', exact: true }).count(), 0);
   assert.deepEqual(await conflict.stored(), latest, 'manual recovery does not overwrite a newer round');
   assert.deepEqual(await conflict.readDraft(), conflict.draft, 'stale re-save retains the original draft');
   conflict.page.once('dialog', dialog => dialog.accept());
   const [download] = await Promise.all([conflict.page.waitForEvent('download'),
-    warning.getByRole('button', { name: 'สำรองข้อมูลแท็บนี้' }).click()]);
+    warning.getByRole('button', { name: 'สำรองผลเคส' }).click()]);
   const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
   assert.equal(exported.roundId, conflict.ids.active);
   assert.deepEqual(exported.pendingResult, conflict.draft);
   conflict.page.once('dialog', dialog => dialog.accept());
-  await warning.getByRole('button', { name: 'โหลดรอบล่าสุด' }).click();
+  await warning.getByRole('button', { name: 'ข้ามผลที่ค้าง' }).click();
   await conflict.page.getByText('✓ บันทึกแล้ว', { exact: true }).waitFor();
   assert.equal(await conflict.readDraft(), undefined);
   assert.deepEqual(await conflict.stored(), latest);

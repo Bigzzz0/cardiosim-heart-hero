@@ -4,6 +4,7 @@ import { Activity, Maximize2, Minimize2 } from 'lucide-react';
 import { MonitorHousing } from './MonitorHousing';
 import { reducedMotion } from '../../course/preferences';
 import './bedside-ux.css';
+import './short-monitor.css';
 import { CanvasEKG } from '../../components/ekg/CanvasEKG';
 import type { GameCase, PatientState, VitalSigns } from '../types';
 

@@ -1,6 +1,7 @@
 import type { GameResult, GameTelemetry, StudentProfile } from '../types/game';
 import type { PendingCaseResult } from '../types/cardioGameBridge';
 import { instruments } from '../data/confidence';
+import { guestOwner, isPrototypeOwner, queueCourseProgress } from '../backend/session';
 import { hasCompletedCase, keepPreferredCase } from '../types/courseProgress';
 
 export const path = [
@@ -20,6 +21,16 @@ export interface CourseSession {
   id: string;
   schema: 2;
   writeRevision?: number;
+  // For a fork, keep the old same-browser game checkpoint with its local copy.
+  gameStorageId?: string;
+  // Persisted in the same transaction as answers; the transient outbox is not
+  // authoritative about whether this device has unsent work.
+  cloud?: {
+    revision: number; dirty: boolean; forceLocal?: true; copyLabel?: string; unknownElapsed?: true;
+    confirmed?: { serverRevision: number; localRevision: number };
+    // Kept for rounds saved before ordinary acknowledgments gained receipts.
+    restored?: { serverRevision: number; localRevision: number };
+  };
   // At most one receipt per case/checkpoint lane, separate from research data.
   caseCompletions?: Record<string, string>;
   versions: typeof instruments;
@@ -72,7 +83,7 @@ export function update(s: CourseSession, patch: SessionPatch): CourseSession {
 export function nextStep(s: CourseSession): Step {
   return (
     path.find((step) =>
-      step === 'cases' ? !hasCompletedCase(s.telemetry.caseResults ?? {}) : !s.sent[step],
+      step === 'cases' ? !hasCompletedCase(s.telemetry.caseResults ?? {}) : s.sent[step] === undefined,
     ) ?? 'results'
   );
 }
@@ -154,7 +165,7 @@ export class RoundConflict extends Error {
 // Unversioned rounds already on disk are revision zero; null is a new round.
 export const roundVersion = (s?: CourseSession): number | null => s ? s.writeRevision ?? 0 : null;
 
-export async function saveRound(s: CourseSession, expected: number | null = s.writeRevision ?? null) {
+export async function saveRound(s: CourseSession, expected: number | null = s.writeRevision ?? null, options?: { skipBackend?: boolean }) {
   const db = await database();
   const saved = { ...s, writeRevision: (expected ?? 0) + 1 };
   return new Promise<CourseSession>((resolve, reject) => {
@@ -167,12 +178,83 @@ export async function saveRound(s: CourseSession, expected: number | null = s.wr
       const current = request.result as CourseSession | undefined;
       stale = roundVersion(current) !== expected || (!!current && current.owner !== s.owner);
       if (!stale) {
+        if (!options?.skipBackend && isPrototypeOwner(s.owner) && s.owner !== guestOwner) {
+          const cloud = current?.cloud ?? { revision: 0, dirty: false };
+          saved.cloud = cloud.forceLocal ? { ...cloud } : { ...cloud, dirty: true };
+        }
         try { store.put(saved); }
         catch (error) { writeError = error; tx.abort(); }
       }
     };
-    tx.oncomplete = () => stale ? reject(new RoundConflict()) : resolve(saved);
+    tx.oncomplete = () => {
+      if (stale) { reject(new RoundConflict()); return; }
+      // A sync/storage failure cannot turn a committed local transaction into a failed transaction.
+      if (!options?.skipBackend && saved.cloud?.dirty && !saved.cloud.forceLocal)
+        try { queueCourseProgress(saved); } catch { /* committed dirty round is retried after verified sign-in */ }
+      resolve(saved);
+    };
     tx.onabort = () => reject(writeError ?? tx.error ?? new Error('save failed'));
+  });
+}
+
+export async function listCourseRoundsForSync(owner: string) {
+  if (!isPrototypeOwner(owner) || owner === guestOwner) return [];
+  return (await rounds(owner)).filter(r => r.cloud && !r.cloud.forceLocal && (r.cloud.dirty || r.cloud.confirmed || r.cloud.restored));
+}
+
+export async function acknowledgeCourseRound(owner: string, id: string, writeRevision: number, serverRevision: number, baseRevision: number) {
+  if (!isPrototypeOwner(owner) || owner === guestOwner) return;
+  const db = await database();
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('rounds', 'readwrite');
+    const store = tx.objectStore('rounds');
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const current = request.result as CourseSession | undefined;
+      if (!current || current.owner !== owner || !current.cloud?.dirty || current.cloud.forceLocal ||
+        (current.cloud.revision !== baseRevision && current.cloud.revision !== 0) || (current.writeRevision ?? 0) < writeRevision) return;
+      store.put({ ...current, cloud: { ...current.cloud, revision: serverRevision, dirty: current.writeRevision !== writeRevision,
+        confirmed: { serverRevision, localRevision: writeRevision },
+      } });
+    };
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error('acknowledgment save failed'));
+  });
+}
+
+// Stage a replacement and (for an explicit conflict resolution) preserve the
+// device's whole course record in the same transaction. A quota failure or a
+// concurrently committed edit leaves both the original record and outbox as-is.
+export async function replaceRoundFromCloud(candidate: CourseSession, expected?: CourseSession, preserve = false) {
+  if (!isPrototypeOwner(candidate.owner) || candidate.owner === guestOwner || !candidate.cloud || candidate.cloud.dirty ||
+    (expected && (candidate.owner !== expected.owner || candidate.id !== expected.id))) return null;
+  const db = await database();
+  return new Promise<number | null>((resolve, reject) => {
+    const tx = db.transaction('rounds', 'readwrite');
+    const store = tx.objectStore('rounds');
+    const request = store.get(candidate.id);
+    let result: number | null = null;
+    request.onsuccess = () => {
+      const current = request.result as CourseSession | undefined;
+      if (roundVersion(current) !== roundVersion(expected) || (current && (
+        current.owner !== candidate.owner || current.cloud?.forceLocal ||
+        current.cloud?.revision !== expected?.cloud?.revision || current.cloud?.dirty !== expected?.cloud?.dirty ||
+        (!preserve && current.cloud?.dirty)
+      ))) return;
+      if (preserve && current) store.add({
+        ...current, id: crypto.randomUUID(), writeRevision: 1,
+        gameStorageId: current.gameStorageId ?? current.id,
+        cloud: { revision: 0, dirty: false, forceLocal: true, copyLabel: 'สำเนาในเครื่อง · ไม่ซิงก์', unknownElapsed: current.cloud?.unknownElapsed },
+      } satisfies CourseSession);
+      result = (roundVersion(expected) ?? 0) + 1;
+      store.put({ ...candidate, writeRevision: result, cloud: { ...candidate.cloud!,
+        confirmed: { serverRevision: candidate.cloud!.revision, localRevision: result },
+      },
+        gameStorageId: preserve ? crypto.randomUUID() : current?.gameStorageId,
+      } satisfies CourseSession);
+    };
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(tx.error ?? new Error('cloud restore failed'));
   });
 }
 

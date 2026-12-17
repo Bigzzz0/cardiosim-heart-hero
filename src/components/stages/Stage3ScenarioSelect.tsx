@@ -28,17 +28,25 @@ interface Stage3ScenarioSelectProps {
   onSelectScenario: (scenarioId: string) => void | Promise<boolean>;
 }
 
-type CaseProgressStatus = 'none' | 'in_progress' | 'cleared';
+type CaseProgressStatus = 'none' | 'in_progress' | 'summary_checkpoint' | 'cleared' | 'practice';
 
-function readCaseProgress(checkpointCaseId: string, studentId?: string): CaseProgressStatus {
+const progressLabels: Record<CaseProgressStatus, string> = {
+  none: 'ยังไม่เริ่ม',
+  in_progress: 'เล่นค้างไว้',
+  summary_checkpoint: 'มีจุดเล่นต่อ',
+  cleared: 'จบแล้ว',
+  practice: 'ฝึกแล้ว · ไม่คิดคะแนน',
+};
+
+function readCaseProgress(checkpointCaseId: string, studentId?: string, result?: Results[keyof Results]): CaseProgressStatus {
+  if (result) return result.scoreStatus === 'unscored' ? 'practice' : 'cleared';
   if (typeof window === 'undefined') return 'none';
   try {
     const raw = window.localStorage.getItem(checkpointKey(checkpointCaseId,studentId));
     if (!raw) return 'none';
-    const data = JSON.parse(raw) as { score?: { completionTime?: unknown }; mission?: unknown };
-    if (data?.score && typeof data.score.completionTime === 'number') {
-      return 'cleared';
-    }
+    const data = JSON.parse(raw) as { mission?: unknown };
+    // The room can reach its summary even if the separate course-result write failed.
+    if (data?.mission === 'CASE_SUMMARY') return 'summary_checkpoint';
     if (typeof data?.mission === 'string') {
       return 'in_progress';
     }
@@ -85,7 +93,7 @@ const scenarios = [
     description:
       'ผู้ป่วยใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล ฝึกประเมินผู้ป่วยและช่วยชีวิตเมื่อคลำชีพจรไม่ได้',
     skills: ['ประเมิน ABC', 'ความปลอดภัยของยา', 'สมดุล I/O', 'CPR & EKG'],
-    note: 'รอบฝึกบันทึกคำตอบและรับมือภาวะฉุกเฉิน',
+    note: 'มีแบบฝึกย่อยที่บันทึกคำตอบโดยไม่คิดคะแนน',
     nurseTip:
       'เคสที่ 2 เป็นเคสเร่งด่วน AF with RVR! เตรียมฝึกประเมิน ABC, การบริหารยาฉุกเฉิน และช่วยฟื้นคืนชีพนะคะ ♡',
   },
@@ -139,8 +147,8 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
 
   const progressMap = useMemo(
     () => ({
-      'case-01': results?.['case-01'] ? 'cleared' : readCaseProgress(scenarios[0].checkpointCaseId, studentId),
-      'case-02': results?.['case-02'] ? 'cleared' : readCaseProgress(scenarios[1].checkpointCaseId, studentId),
+      'case-01': readCaseProgress(scenarios[0].checkpointCaseId, studentId, results?.['case-01']),
+      'case-02': readCaseProgress(scenarios[1].checkpointCaseId, studentId, results?.['case-02']),
     }),
     [studentId,results]
   );
@@ -148,7 +156,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
   const vnDialogue = useMemo(() => {
     if (focusedCase === 'case-01') return scenarios[0].nurseTip;
     if (focusedCase === 'case-02') return scenarios[1].nurseTip;
-    return 'เลือกเล่นเคสไหนก็ได้ค่ะ จบหนึ่งเคสก็ไปทำแบบทดสอบหลังเรียนได้ อีกเคสเลือกฝึกเพิ่มได้ตามต้องการ';
+    return 'เลือกเล่นเคสไหนก็ได้ค่ะ พอจบเคสที่มีคะแนนจำลองหนึ่งเคส ก็เริ่มแบบทดสอบหลังเรียนได้เลย';
   }, [focusedCase]);
 
   const { typedText, isTyping } = useVnDialogue(vnDialogue, {
@@ -240,7 +248,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                 <span>ขั้นตอนที่ 4 · เลือกเคสผู้ป่วย</span>
               </span>
               <h1 id="scenario-heading" data-course-heading tabIndex={-1}>เลือกเคสผู้ป่วย</h1>
-              <p>เล่นให้จบหนึ่งเคสเพื่อเรียนต่อ อีกเคสเป็นแบบฝึกเสริม</p>
+              <p>จบเคสที่มีคะแนนจำลอง 1 เคสเพื่อทำแบบทดสอบหลังเรียน อีกเคสเล่นเพิ่มได้ ไม่บังคับ</p>
             </div>
             <button
               type="button"
@@ -287,7 +295,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
           <nav className="case-jump" aria-label="ไปที่แฟ้มเคส">
             {scenarios.map(({ id, number, cardVariant, duration }) => {
               const progress = progressMap[id as keyof typeof progressMap];
-              const status = progress === 'cleared' ? 'จบแล้ว' : progress === 'in_progress' ? 'เล่นค้างไว้' : 'ยังไม่เริ่ม';
+              const status = progressLabels[progress];
               return (
                 <a key={id} className={`case-jump__link case-jump__link--${cardVariant}`} href={`#case-file-${id}`}>
                   <ClipboardList className="case-jump__icon" size={19} aria-hidden="true" />
@@ -303,6 +311,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
           <div className="scenario-cards-grid">
             {scenarios.map(scenario => {
               const caseProgress = progressMap[scenario.id as 'case-01' | 'case-02'];
+              const canResume = caseProgress === 'in_progress' || caseProgress === 'summary_checkpoint';
               const score=results?.[scenario.id as keyof Results]?.demoScore;
               return (
                 <article
@@ -324,15 +333,26 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                         <span className="scenario-chip-status">{scenario.status}</span>
                       </div>
                       {caseProgress === 'cleared' && (
-                        <span className="scenario-progress-badge is-cleared font-mono">
+                        <span className="scenario-progress-badge is-cleared">
                           <Award size={11} aria-hidden="true" />
-                          <span>{score==null?'จบแล้ว':'★'.repeat(starsFor(score))+' '+score+'/100'}</span>
+                          {score == null ? progressLabels.cleared : (
+                            <span>
+                              <span aria-hidden="true">{'★'.repeat(starsFor(score))} </span>
+                              คะแนนจำลอง {score}/100
+                            </span>
+                          )}
                         </span>
                       )}
-                      {caseProgress === 'in_progress' && (
+                      {caseProgress === 'practice' && (
+                        <span className="scenario-progress-badge is-practice">
+                          <ClipboardList size={11} aria-hidden="true" />
+                          <span>{progressLabels.practice}</span>
+                        </span>
+                      )}
+                      {canResume && (
                         <span className="scenario-progress-badge is-in-progress">
                           <Clock size={11} aria-hidden="true" />
-                          <span>เล่นค้างไว้</span>
+                          <span>{progressLabels[caseProgress]}</span>
                         </span>
                       )}
                     </div>
@@ -475,7 +495,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                       <span>
                         {pending === scenario.id
                           ? 'กำลังเปิดเคส…'
-                          : (caseProgress === 'in_progress' ? 'เล่นต่อ' : caseProgress === 'cleared' ? 'เล่นซ้ำ' : 'เริ่มเล่น') + 'สถานการณ์ที่ ' + scenario.number}
+                          : (canResume ? 'เล่นต่อ' : caseProgress === 'cleared' || caseProgress === 'practice' ? 'เล่นซ้ำ' : 'เริ่มเล่น') + 'สถานการณ์ที่ ' + scenario.number}
                       </span>
                       <ArrowRight size={17} aria-hidden="true" />
                     </button>

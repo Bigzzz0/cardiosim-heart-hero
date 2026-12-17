@@ -30,6 +30,7 @@ export interface StageResult {
   practice:string[];
 }
 export interface GameResult {
+  cloudSummary?: true;
   stages?:StageResult[];
   originalStages?:StageResult[];
   starts?:import('../game/types').Checkpoint[];

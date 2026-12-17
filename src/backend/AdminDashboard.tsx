@@ -1,0 +1,736 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  Activity, ArrowLeft, ChevronRight, ClipboardList, HeartPulse, History, Layers3, Monitor, RefreshCw, Search, ShieldCheck,
+  TriangleAlert, UserRound, UsersRound,
+} from 'lucide-react';
+import { onBackendSessionChange } from './authSignal';
+import type { GameplayEvent, ProgressRecord } from './sync';
+import './admin.css';
+
+type Answers = Record<string, string | number>;
+type Round = Pick<ProgressRecord, 'roundId'> & { updatedAt: string; data: ProgressRecord['data'] | null; roundNumber: number };
+type Reason = 'out_of_order' | 'wrong_tool' | 'wrong_target';
+type Action = Omit<GameplayEvent, 'itemId' | 'targetId'> & {
+  itemId?: string | null;
+  targetId?: string | null;
+  reason?: Reason | null;
+  roundNumber?: number;
+  attemptNumber?: number;
+};
+type Account = { id: string; email: string; accountType: 'kku' | 'gmail' };
+type Totals = { roundCount: number; eventCount: number; mistakeCount: number };
+type IssueKey = Pick<Action, 'caseId' | 'stageId' | 'kind' | 'itemId' | 'targetId' | 'reason'>;
+type FrequentMistake = { caseId: string; stageId: string; count: number };
+type IssuesReport = {
+  issues: (IssueKey & { count: number })[];
+  issueTotal: number;
+  issueLimit: number;
+  issueOffset: number;
+  frequentMistakes: FrequentMistake[];
+  frequentMistakeTotal: number;
+  caseTotals: { caseId: string; count: number }[];
+  totals: Totals;
+};
+type Roster = IssuesReport & {
+  players: (Account & Totals)[];
+  total: number;
+  offset: number;
+  limit: number;
+};
+type PlayerReport = IssuesReport & {
+  player: Account & { rounds: Round[]; events: Action[] };
+  eventLimit: number;
+  eventOffset: number;
+  roundLimit: number;
+  roundOffset: number;
+};
+type Fault = 'signedOut' | 'forbidden';
+type QueryResult<T> = { status: 'loading' | 'inactive' | 'error' | 'rateLimited' | Fault } | { status: 'ok'; data: T };
+type Query<T> = QueryResult<T> & { retry: () => void };
+type Access = { owner: string | null; status: 'checking' | 'ready' | 'error' | Fault };
+type ReportRequest = { path: string; body: string };
+const AccessContext = createContext<Access>({ owner: null, status: 'checking' });
+type ReportCooldown = {
+  remaining: number;
+  blocked: (owner: string) => boolean;
+  untilFor: (owner: string) => number;
+  limit: (owner: string, header: string | null) => void;
+};
+const ReportCooldownContext = createContext<ReportCooldown>({
+  remaining: 0, blocked: () => false, untilFor: () => 0, limit: () => {},
+});
+const sessionCheckInterval = 15_000;
+const sessionTimeout = 5_000;
+const reportTimeout = 10_000;
+const pageSize = 25;
+const issuePageSize = 12;
+const texts = {
+  loading: 'กำลังโหลดผลการเล่น…',
+  signedOut: 'โปรดเข้าสู่ระบบด้วยบัญชีผู้ดูแล',
+  forbidden: 'เฉพาะผู้ดูแลระบบเท่านั้นที่ดูรายงานนี้ได้',
+  error: 'โหลดผลการเล่นไม่สำเร็จ กรุณาลองอีกครั้ง',
+  rateLimited: 'เรียกรายงานบ่อยเกินไป',
+};
+const endpoint = (path: string, params: Record<string, string | number>): ReportRequest => ({
+  path: '/api/cardiosim/v1/admin/' + path,
+  body: JSON.stringify(Object.fromEntries(Object.entries(params).filter(([, value]) => value !== ''))),
+});
+function knownReport(value: unknown, detail: boolean): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const report = value as Partial<Roster & PlayerReport>;
+  return Array.isArray(report.issues) && Array.isArray(report.frequentMistakes) && Array.isArray(report.caseTotals)
+    && Number.isSafeInteger(report.issueTotal) && Number.isSafeInteger(report.totals?.mistakeCount)
+    && (detail ? Array.isArray(report.player?.rounds) && Array.isArray(report.player?.events)
+      : Array.isArray(report.players) && Number.isSafeInteger(report.total));
+}
+// One gate for all report hooks, independent from the lightweight /session
+// revalidation. Read the ref at send time so queued work and independent panels
+// agree before React has even committed the rate-limit response.
+function useReportCooldown(owner: string | null) {
+  type Deadline = { owner: string; until: number };
+  const ref = useRef<Deadline>();
+  const [deadline, setDeadline] = useState<Deadline>();
+  const [clock, setClock] = useState(() => performance.now());
+  const untilFor = useCallback((account: string) => ref.current?.owner === account ? ref.current.until : 0, []);
+  const blocked = useCallback((account: string) => untilFor(account) > performance.now(), [untilFor]);
+  const limit = useCallback((account: string, header: string | null) => {
+    const value = header?.trim();
+    const seconds = value && /^\d+$/.test(value) ? Math.max(1, Math.min(60, Number(value))) : 5;
+    const now = performance.now();
+    const until = Math.max(now + seconds * 1000, ref.current?.owner === account ? ref.current.until : 0);
+    const next = { owner: account, until };
+    ref.current = next;
+    setDeadline(next);
+    setClock(now);
+  }, []);
+  const until = deadline?.owner === owner ? deadline.until : 0;
+  const remaining = Math.max(0, Math.ceil((until - Math.max(clock, performance.now())) / 1000));
+  useEffect(() => {
+    if (!until) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function tick() {
+      const now = performance.now();
+      setClock(now);
+      if (now < until) {
+        const fraction = (until - now) % 1000;
+        timer = setTimeout(tick, Math.max(1, fraction || 1000));
+      }
+    }
+    tick();
+    return () => clearTimeout(timer);
+  }, [until]);
+  // A new verified owner, or a confirmed sign-out, cannot inherit the old gate.
+  useEffect(() => {
+    if (ref.current && ref.current.owner !== owner) {
+      ref.current = undefined;
+      setDeadline(undefined);
+    }
+  }, [owner]);
+  return { remaining, blocked, untilFor, limit };
+}
+function useAdminQuery<T>(request: ReportRequest | null, reportFault: (state: Fault) => void, delay = 0): Query<T> {
+  const { owner, status } = useContext(AccessContext);
+  const { blocked, untilFor, limit } = useContext(ReportCooldownContext);
+  const enabled = status === 'ready';
+  const path = request?.path;
+  const body = request?.body;
+  const [retryVersion, setRetryVersion] = useState(0);
+  const retry = () => { if (owner && !blocked(owner)) setRetryVersion(n => n + 1); };
+  // One last successful snapshot per mounted panel, pinned to account and
+  // request scope. A failed paging/filter request does not overwrite it.
+  const [saved, setSaved] = useState<{ scope: string; data: T }>();
+  const [failure, setFailure] = useState<{ key: string; result: QueryResult<T> }>();
+  const scope = JSON.stringify([owner, path, body]);
+  const key = JSON.stringify([scope, retryVersion]);
+  const cached = saved?.scope === scope;
+  const failed = failure?.key === key;
+  useEffect(() => {
+    if (!path || !body || !owner || !enabled || cached || failed) return;
+    const answer = (result: QueryResult<T>) => setFailure({ key, result });
+    const queuedAgainst = untilFor(owner);
+    if (queuedAgainst > performance.now()) { answer({ status: 'rateLimited' }); return; }
+    const controller = new AbortController();
+    const { signal } = controller;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    async function load(url: string, payload: string, verifiedOwner: string) {
+      if (signal.aborted) return;
+      // A debounce queued before a limit cannot fire just because its
+      // wake time happens to fall after the cooldown.
+      if (blocked(verifiedOwner) || untilFor(verifiedOwner) !== queuedAgainst) {
+        answer({ status: 'rateLimited' }); return;
+      }
+      deadline = setTimeout(() => {
+        if (signal.aborted) return;
+        controller.abort();
+        answer({ status: 'error' });
+      }, reportTimeout);
+      try {
+        const res = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cardiosim-Owner': verifiedOwner },
+          body: payload, cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+        });
+        if (signal.aborted) return;
+        if (res.status === 429) {
+          limit(verifiedOwner, res.headers.get('Retry-After'));
+          answer({ status: 'rateLimited' });
+          return;
+        }
+        if (res.status === 401 || res.status === 403) {
+          reportFault(res.status === 401 ? 'signedOut' : 'forbidden');
+          return;
+        }
+        if (!res.ok) throw new Error('Report unavailable');
+        const data = await res.json() as unknown;
+        if (!knownReport(data, url.endsWith('/admin/player'))) throw new Error('Unsupported report');
+        if (!signal.aborted) {
+          setSaved({ scope, data: data as T });
+          setFailure(undefined);
+        }
+      } catch {
+        if (!signal.aborted) answer({ status: 'error' });
+      } finally { if (deadline !== undefined) clearTimeout(deadline); }
+    }
+    const timer = setTimeout(() => { void load(path, body, owner); }, delay);
+    return () => { clearTimeout(timer); if (deadline !== undefined) clearTimeout(deadline); controller.abort(); };
+  }, [blocked, body, cached, delay, enabled, failed, key, limit, owner, path, reportFault, scope, untilFor]);
+  if (!request) return { status: 'inactive', retry };
+  if (cached && saved) return { status: 'ok', data: saved.data, retry };
+  return { ...(failed && failure ? failure.result : { status: 'loading' as const }), retry };
+}
+function RequestState({ status, message, retry }: {
+  status: Exclude<QueryResult<unknown>['status'], 'ok'>; message?: string; retry?: () => void;
+}) {
+  const { remaining } = useContext(ReportCooldownContext);
+  return <div className="ca-fetch-state">
+    <p className="ca-note" role={status === 'loading' || status === 'inactive' || status === 'rateLimited' ? 'status' : 'alert'}>
+      {message ?? texts[status === 'inactive' ? 'loading' : status]}
+    </p>
+    {(status === 'error' || status === 'rateLimited') && retry && <button type="button" className="ca-btn"
+      disabled={remaining > 0} onClick={retry}>
+      <RefreshCw size={15} aria-hidden="true" />ลองอีกครั้ง
+    </button>}
+  </div>;
+}
+function Pager({ label, offset, limit, total, onPage, pending = false }: {
+  label: string; offset: number; limit: number; total: number; onPage: (offset: number) => void; pending?: boolean;
+}) {
+  if (total <= limit && offset === 0) return null;
+  return <div className="ca-pages" role="group" aria-label={label}>
+    <button type="button" className="ca-btn" disabled={pending || offset === 0} onClick={() => onPage(Math.max(0, offset - limit))}>ก่อนหน้า</button>
+    <span className="ca-note" role="status">{total <= offset ? 'ไม่มีรายการในหน้านี้' : `${offset + 1}–${Math.min(offset + limit, total)} จาก ${total}`}</span>
+    <button type="button" className="ca-btn" disabled={pending || offset + limit >= total} onClick={() => onPage(offset + limit)}>ถัดไป</button>
+  </div>;
+}
+const steps = new Map(Object.entries({
+  pre: 'ทดสอบก่อนเรียน', before: 'ประเมินก่อนเรียน', lessons: 'บทเรียน', cases: 'ฝึกในเกม',
+  report: 'สรุปผลเคส', post: 'ทดสอบหลังเรียน', after: 'ประเมินหลังเรียน', survey: 'แบบสอบถาม', results: 'สรุปผล',
+}));
+const stages = new Map(Object.entries({
+  PATIENT_INFORMATION: 'ซักประวัติ', ASSESSMENT: 'ตรวจประเมิน', DIAGNOSIS: 'ข้อวินิจฉัย',
+  NURSING_INTERVENTION: 'แผนการพยาบาล', MEDICATION: 'บริหารยา', IO_BALANCE: 'สมดุลสารน้ำ',
+  ABC_ASSESSMENT: 'ประเมิน ABC', ECG_PLACEMENT: 'ติดขั้ว ECG', ECG_INTERPRETATION: 'อ่านผล ECG',
+  EMERGENCY_TREATMENT: 'การพยาบาลฉุกเฉิน',
+}));
+const points = new Map(Object.entries({
+  head: 'ศีรษะ', chest: 'ทรวงอก', arm: 'ต้นแขน', wrist: 'ข้อมือ', finger: 'ปลายนิ้ว',
+  bp: 'เครื่องวัดความดัน', spo2: 'SpO₂', interview: 'ซักประวัติ', stethoscope: 'หูฟังแพทย์', hand: 'ประเมิน ABC',
+  'iv-intake': 'สารน้ำ IV', 'oral-intake': 'น้ำดื่ม', 'urine-output': 'ปัสสาวะ', intake: 'สารน้ำเข้า', output: 'สารน้ำออก',
+  'intake-total': 'ยอดสารน้ำเข้า', 'output-total': 'ยอดสารน้ำออก', 'balance-total': 'สมดุลสุทธิ',
+  care: 'การพยาบาล', selection: 'ตัวเลือก', positive: 'สมดุลบวก', negative: 'สมดุลลบ', decision: 'ผลที่เลือก',
+  'rhythm-answer': 'จังหวะหัวใจ', 'emergency-medication': 'ยาฉุกเฉิน', leads: 'ขั้ว ECG', board: 'แผงติดขั้ว',
+  form: 'แบบบันทึก', confirm: 'ยืนยัน', preparation: 'การเตรียมยา', sequence: 'ลำดับขั้นตอน', amount: 'ปริมาตรยา',
+  step_order_check: 'ตรวจคำสั่งยา', step_label_check: 'ตรวจฉลากยา', step_handwash_prep: 'เตรียมอุปกรณ์',
+  step_draw_med: 'เตรียมยาในกระบอก', step_recheck_label: 'ตรวจฉลากซ้ำ', step_patient_id: 'ยืนยันตัวผู้ป่วย',
+  step_administer_record: 'บันทึกให้ยา', syringe: 'กระบอกฉีดยา', needle: 'เข็ม', pad: 'แผ่นแอลกอฮอล์',
+  order: 'คำสั่งยา', allergy: 'ประวัติแพ้ยา', ampoule: 'แอมพูล', recheck: 'ตรวจซ้ำ', label: 'ฉลากยา',
+  wristband: 'สายรัดข้อมือ', 'patient-file': 'แฟ้มผู้ป่วย', monitor: 'มอนิเตอร์', mar: 'บันทึก MAR',
+  'missing-label': 'ข้อมูลฉลากที่ขาด', 'aseptic-review': 'ทบทวนขั้นปลอดเชื้อ',
+  drug: 'ชื่อยา', dose: 'ขนาดยา', route: 'วิธีให้ยา', 'side-effect': 'ผลข้างเคียง', monitoring: 'การติดตาม',
+  field: 'ช่องคำตอบ', 'label-reader': 'แท่นตรวจฉลาก', 'sterile-tray': 'ถาดเตรียมอุปกรณ์', 'syringe-label': 'ฉลากบนกระบอก',
+  'care-oxygen': 'ออกซิเจน', 'care-labs': 'ผลตรวจ', 'care-monitoring': 'ติดตามการไหลเวียน',
+  'care-diuresis': 'ยาขับปัสสาวะ', 'care-drinking': 'การดื่มน้ำ', 'care-supine': 'การจัดท่า',
+  'position-high-fowler': 'ท่า High Fowler', 'rapid-iv-fluid': 'เพิ่มสารน้ำ IV', 'monitor-ecg-vitals': 'ติดตาม ECG และสัญญาณชีพ',
+  'patient-walking': 'ลุกเดิน', 'oxygen-support': 'ให้ออกซิเจน', 'ordered-furosemide': 'ยา Furosemide',
+  response: 'การจัดท่า', oxygen: 'ออกซิเจน', medication: 'ยาตามคำสั่ง',
+  'care-output': 'ปริมาตรเลือดออกจากหัวใจ', 'care-gas': 'การแลกเปลี่ยนแก๊ส', 'care-fluid': 'สารน้ำ', 'care-electrolyte': 'เกลือแร่',
+}));
+function pointName(id: string) {
+  if (points.has(id)) return points.get(id);
+  if (/^ask-\d+$/.test(id)) return 'คำถามที่ ' + id.slice(4);
+  const match = /^(diagnosis|evidence)-([a-z]+|[1-4])$/.exec(id);
+  if (!match) return id;
+  const [, type, code] = match;
+  const label = type === 'diagnosis' ? 'ข้อวินิจฉัย' : 'หลักฐาน';
+  const detail = code === 'abdominal' ? 'อาการปวดท้อง' : code === 'secretions' ? 'น้ำมูกและเสมหะ'
+    : points.get('care-' + code) ?? code;
+  return label + ' ' + detail;
+}
+const kindLabel = (e: Pick<Action, 'kind' | 'reason'>) => {
+  if (e.kind === 'step_success') return 'ทำสำเร็จ';
+  if (e.kind === 'wrong_confirmation') return 'ยืนยันผิด';
+  switch (e.reason) {
+    case 'out_of_order': return 'ผิดลำดับ';
+    case 'wrong_tool': return 'ผิดอุปกรณ์';
+    case 'wrong_target': return 'ผิดตำแหน่ง';
+    default: return 'ไม่ตรงเงื่อนไข (บันทึกเดิม)';
+  }
+};
+const dateFormat = new Intl.DateTimeFormat('th-TH', {
+  day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  timeZone: 'Asia/Bangkok',
+});
+const date = (value: number | string) => {
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? 'ไม่มีเวลาที่อ่านได้' : dateFormat.format(at);
+};
+const caseName = (id: string) => id === 'case-01' ? 'เคส 1' : id === 'case-02' ? 'เคส 2' : id;
+const isMistake = (e: Action) => e.kind === 'wrong_confirmation' || e.kind === 'wrong_target';
+const stageName = (e: Pick<Action, 'caseId' | 'stageId'>) => caseName(e.caseId) + ' · ' + (stages.get(e.stageId) ?? e.stageId);
+const providers = [
+  { id: '', label: 'ทั้งหมด' }, { id: 'kku', label: 'KKU Mail' }, { id: 'gmail', label: 'Gmail' },
+] as const;
+const caseFilters = [
+  { id: '', label: 'ทุกเคส' }, { id: 'case-01', label: 'เคส 1' }, { id: 'case-02', label: 'เคส 2' },
+] as const;
+const ecgWave = 'M0 52H42L48 45H56L63 52H78L83 57L91 16L99 68L105 52H119L128 40H138L149 52H190'
+  + 'L196 45H204L211 52H226L231 57L239 16L247 68L253 52H267L276 40H286L297 52H340'
+  + 'L346 45H354L361 52H376L381 57L389 16L397 68L403 52H417L426 40H436L447 52H480';
+
+function Echo() {
+  return <aside className="ca-echo" aria-hidden="true">
+    <div><HeartPulse size={17} /> <span>ECG</span><small>ภาพประกอบ</small></div>
+    <svg viewBox="0 0 480 80" preserveAspectRatio="none" focusable="false">
+      <path d={ecgWave} className="ca-echo-glow" />
+      <path d={ecgWave} className="ca-echo-trace" />
+    </svg>
+    <svg className="ca-echo-mini" viewBox="22 7 146 71" preserveAspectRatio="none" focusable="false">
+      <path d={ecgWave} className="ca-echo-trace" />
+    </svg>
+  </aside>;
+}
+
+// The API expands confirmed errors in its per-point rollup. The timeline
+// keeps the original action together, even when one confirmation had many points.
+function pointPair(item?: string | null, target?: string | null) {
+  return [item, target].filter((id): id is string => !!id).map(pointName).join(' → ');
+}
+function actionPoints(event: Action) {
+  const items = event.itemId?.split(':') ?? [];
+  const targets = event.targetId?.split(':') ?? [];
+  return Array.from({ length: Math.max(items.length, targets.length) }, (_, i) =>
+    pointPair(items[i], targets[i] ?? (targets.length === 1 ? targets[0] : ''))).filter(Boolean).join(' / ');
+}
+const stageValue = (e: FrequentMistake) => e.caseId + '|' + e.stageId;
+function Issues({ base, path, params, reportFault }: {
+  base: IssuesReport; path: string; params: Record<string, string | number>; reportFault: (state: Fault) => void;
+}) {
+  const [filter, setFilter] = useState('');
+  const [caseId, setCaseId] = useState('');
+  const [offset, setOffset] = useState(0);
+  const frequent = base.frequentMistakes;
+  const options = frequent.filter(e => !caseId || e.caseId === caseId).sort((a, b) => stageName(a).localeCompare(stageName(b), 'th'));
+  const selected = options.find(e => stageValue(e) === filter);
+  const query = useAdminQuery<IssuesReport>(caseId || selected || offset ? endpoint(path, {
+    ...params, ...(path === 'player' ? { roundLimit: 1, roundOffset: 0, eventLimit: 1 } : { limit: 1, offset: 0 }), caseId: selected?.caseId ?? caseId, stageId: selected?.stageId ?? '',
+    issueLimit: issuePageSize, issueOffset: offset,
+  }) : null, reportFault);
+  const view = query.status === 'inactive' ? base : query.status === 'ok' ? query.data : null;
+  const rows = view?.issues ?? [];
+  const page = view ?? base;
+  const truncated = base.frequentMistakeTotal > frequent.length;
+  const totals = (id: string) => id ? base.caseTotals.find(e => e.caseId === id)?.count ?? 0 : base.totals.mistakeCount;
+  return (
+    <section className="ca-card ca-issues" aria-labelledby="ca-issues-title" aria-busy={query.status === 'loading'}>
+      <div className="ca-panel-top">
+        <span className="ca-icon ca-icon-warm"><TriangleAlert size={21} aria-hidden="true" /></span>
+        <div><h2 id="ca-issues-title">จุดที่พลาด</h2><p className="ca-note">เรียงจากจุดที่พลาดบ่อยที่สุด</p></div>
+      </div>
+      <div className="ca-issue-controls">
+        <div className="ca-chips ca-cases" role="group" aria-label="เลือกเคส">
+          {caseFilters.map(({ id, label }) => (
+            <button type="button" key={id} aria-pressed={caseId === id} onClick={() => {
+              setCaseId(id); setFilter(''); setOffset(0);
+            }}><span>{label}</span><b aria-hidden="true">{totals(id)}</b></button>
+          ))}
+        </div>
+        <select aria-label="กรองเคสและขั้นตอน" value={selected ? filter : ''} onChange={e => { setFilter(e.target.value); setOffset(0); }}>
+          <option value="">{caseId ? 'ทุกขั้นตอน' : 'ทุกเคสและขั้นตอน'}</option>
+          {options.map(e => <option key={stageValue(e)} value={stageValue(e)}>{stageName(e)}</option>)}
+        </select>
+      </div>
+      {truncated && <p className="ca-note">ตัวกรองขั้นตอนแสดง {frequent.length} จาก {base.frequentMistakeTotal} รายการที่พบบ่อย
+        แต่ยอดรวมและรายการจุดที่พลาดไม่ถูกตัด</p>}
+      {view ? <>
+        <p className="ca-note ca-count" aria-live="polite">
+          พลาด <b data-testid="admin-mistakes">{view.totals.mistakeCount}</b> ครั้ง · {view.issueTotal} จุด
+          {view.issueTotal > 0 && <span>ยืนยันผิดหลายช่องพร้อมกัน นับเป็น 1 ครั้ง</span>}
+        </p>
+        {rows.some(r => r.kind === 'wrong_target' && !r.reason) && <p className="ca-note">บันทึกเดิมไม่ได้แยกว่าผิดลำดับ อุปกรณ์ หรือตำแหน่ง</p>}
+        {view.issueTotal > view.issueLimit && <p className="ca-note">แถบเทียบความถี่เฉพาะจุดในหน้านี้</p>}
+        {rows.length ? <ol className="ca-issue-list" start={view.issueOffset + 1}>
+          {rows.map((row, index) =>
+            <li key={JSON.stringify([row.caseId, row.stageId, row.kind, row.reason, row.itemId, row.targetId])} data-testid="admin-problem">
+              <span className="ca-index" aria-hidden="true">{String(index + view.issueOffset + 1).padStart(2, '0')}</span>
+              <div>
+                <span className="ca-meta">{stageName(row)}</span>
+                <strong>{pointPair(row.itemId, row.targetId) || 'ไม่ระบุจุดที่พลาด'}</strong>
+                <span className="ca-meta ca-kind">{kindLabel(row)}</span>
+              </div>
+              <b className="ca-badge ca-warm">{row.count} ครั้ง</b>
+              <span className="ca-track" aria-hidden="true"><span style={{ width: (100 * row.count / Math.max(1, rows[0].count)) + '%' }} /></span>
+            </li>
+          )}
+        </ol> : <div className="ca-message ca-issue-empty"><Activity aria-hidden="true" />
+          <p>{view.issueTotal ? 'ไม่มีจุดที่พลาดในหน้านี้' : 'ยังไม่มีบันทึกการพลาดในเกม'}</p>
+          {(caseId || filter) && <small>ลองเลือกเคสหรือขั้นตอนอื่น</small>}
+        </div>}
+      </> : <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={query.retry} />}
+      <Pager label="หน้ารายการจุดที่พลาด" offset={offset} limit={page.issueLimit} total={page.issueTotal} onPage={setOffset} pending={query.status === 'loading'} />
+    </section>
+  );
+}
+
+function Responses({ title, values }: { title: string; values?: Answers }) {
+  if (!values || !Object.keys(values).length) return null;
+  return <div className="ca-answers"><strong>{title}</strong>
+    {Object.entries(values).map(([key, value]) => <span key={key}>{key}: {value}</span>)}
+  </div>;
+}
+
+function RoundData({ data }: { data: NonNullable<Round['data']> }) {
+  return <>
+    <p className="ca-meta">ขั้นล่าสุด: {steps.get(data.step) ?? data.step}
+      {['pre', 'post', 'before', 'after'].includes(data.step) && ` · ข้อที่ ${data.cursor + 1}`}
+      {data.step === 'lessons' && ` · บทที่ ${data.selectedLesson}`}
+    </p>
+    <p className="ca-meta">บทเรียนที่ทบทวน: {data.reviewed.join(', ') || 'ยังไม่มี'} · รุ่นแบบทดสอบ {data.version}</p>
+    {!!data.sent.length && <p className="ca-meta">ส่งแล้ว: {data.sent.map(step => steps.get(step) ?? step).join(', ')}</p>}
+    <p>คะแนนก่อนเรียน <b>{data.preScore ?? 'ยังไม่มีผล'}</b> · หลังเรียน <b>{data.postScore ?? 'ยังไม่มีผล'}</b></p>
+    {data.cases?.map(c => <p key={c.caseId}>
+      {caseName(c.caseId)} · ลอง {c.attempts} ครั้ง · นับผิดในผลเคส {c.mistakes} ครั้ง · ใช้คำใบ้ {c.hints} ครั้ง
+      {' · '}{Math.round(c.durationMs / 1000)} วินาที · {c.score == null ? 'ไม่คิดคะแนน' : `คะแนนฝึก ${c.score}`}
+    </p>)}
+    <Responses title="คำตอบก่อนเรียน" values={data.preAnswers} />
+    <Responses title="คำตอบหลังเรียน" values={data.postAnswers} />
+    <Responses title="ความมั่นใจก่อนเรียน" values={data.confidenceBefore} />
+    <Responses title="ความมั่นใจหลังเรียน" values={data.confidenceAfter} />
+    <Responses title="แบบสอบถาม" values={data.surveyScores} />
+  </>;
+}
+
+function Timeline({ base, params, reportFault }: {
+  base: PlayerReport; params: Record<string, string | number>; reportFault: (state: Fault) => void;
+}) {
+  const [offset, setOffset] = useState(0);
+  const query = useAdminQuery<PlayerReport>(offset ?
+    endpoint('player', { ...params, eventLimit: pageSize, eventOffset: offset, issueLimit: 1, roundLimit: 1, roundOffset: 0 }) : null, reportFault);
+  const view = query.status === 'inactive' ? base : query.status === 'ok' ? query.data : null;
+  return <details className="ca-card ca-toggle">
+    <summary><span className="ca-icon" aria-hidden="true"><History size={19} /></span>ลำดับการเล่น ({base.totals.eventCount} เหตุการณ์)</summary>
+    <p className="ca-note">เรียงจากเก่าไปใหม่ ตามเวลาที่บันทึกในเครื่องผู้เล่น · เวลาไทย</p>
+    {view ? <>
+      <ol className="ca-timeline" start={view.eventOffset + 1}>
+        {view.player.events.map(e => <li key={e.eventId} data-testid="admin-event">
+          <span className="ca-meta">{date(e.atMs)}{e.roundNumber && ` · รอบ ${e.roundNumber}`} · {stageName(e)}
+            {e.attemptNumber && ` · ครั้งที่เข้าเคส ${e.attemptNumber}`}</span>
+          <div><b className={isMistake(e) ? 'ca-wrong' : 'ca-right'}>{kindLabel(e)}</b>
+            {' '}{actionPoints(e)}</div>
+        </li>)}
+      </ol>
+      {!view.player.events.length && <p className="ca-note">ไม่มีเหตุการณ์ในหน้านี้</p>}
+    </> : <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={query.retry} />}
+    <Pager label="หน้าลำดับการเล่น" offset={offset} limit={base.eventLimit} total={(view ?? base).totals.eventCount}
+      onPage={setOffset} pending={query.status === 'loading'} />
+  </details>;
+}
+
+function PlayerDetail({ playerId, reportFault }: { playerId: string; reportFault: (state: Fault) => void }) {
+  const [round, setRound] = useState('');
+  const [roundOffset, setRoundOffset] = useState(0);
+  const selection = { playerId, roundLimit: pageSize, roundOffset, eventLimit: pageSize, eventOffset: 0, issueLimit: issuePageSize };
+  // The round picker is tied to a page of all rounds, regardless of which
+  // single round is being examined in the independent report below.
+  const listing = useAdminQuery<PlayerReport>(endpoint('player', selection), reportFault);
+  const query = useAdminQuery<PlayerReport>(round ? endpoint('player', { ...selection, roundId: round, roundLimit: 1, roundOffset: 0 }) : null, reportFault);
+  if (listing.status !== 'ok') return <section className="ca-card" data-testid="admin-player-detail"><RequestState status={listing.status} retry={listing.retry} /></section>;
+  const base = listing.data;
+  const report = query.status === 'inactive' ? base : query.status === 'ok' ? query.data : null;
+  // The picker still needs the page of all rounds. The scores must instead
+  // come from the same response as the visible issues and events: a player
+  // may have synced this round after the picker was loaded.
+  const scoreRounds = report?.player.rounds.filter(item => !round || item.roundId === round) ?? [];
+  const currentRound = round ? scoreRounds[0] : undefined;
+  const rounds = base.player.rounds.map(item => item.roundId === currentRound?.roundId ? currentRound : item);
+  return <>
+    <label className="ca-round">
+      <Layers3 size={19} aria-hidden="true" /><span>รอบการเล่น</span>
+      <select aria-label="รอบการเล่น" value={round} onChange={e => setRound(e.target.value)}>
+        <option value="">ทุกรอบ ({base.totals.roundCount})</option>
+        {rounds.map(r => <option key={r.roundId} value={r.roundId}>
+          รอบ {r.roundNumber} · {r.data ? date(r.updatedAt) : 'มีเฉพาะเหตุการณ์'}
+        </option>)}
+      </select>
+    </label>
+    <Pager label="หน้ารอบการเล่น" offset={roundOffset} limit={base.roundLimit} total={base.totals.roundCount}
+      onPage={n => { setRound(''); setRoundOffset(n); }} />
+    {report ? <>
+      <Issues key={'points-' + round} base={report} path="player" params={{ ...selection, roundId: round }} reportFault={reportFault} />
+      {report.totals.eventCount > 0 && <Timeline key={'log-' + round} base={report} params={{ ...selection, roundId: round }} reportFault={reportFault} />}
+      <section className="ca-card ca-scores" aria-labelledby="ca-scores-title">
+        <div className="ca-panel-top"><span className="ca-icon"><ClipboardList size={21} aria-hidden="true" /></span>
+          <h2 id="ca-scores-title">ผลการฝึกและคำตอบ</h2></div>
+        <p className="ca-note">คะแนนจากเกมจำลอง ไม่ใช่ผลรับรองอย่างเป็นทางการ</p>
+        {scoreRounds.some(r => r.data && r.data.cases.length > 0) &&
+          <p className="ca-note">ผลเคสอาจนับผิดน้อยกว่าจำนวนครั้งที่พลาด เพราะบางกิจกรรมให้ลองใหม่โดยไม่หักคะแนน</p>}
+        {scoreRounds.map(r =>
+          <details key={r.roundId} className="ca-toggle" open={round === r.roundId || base.totals.roundCount === 1}>
+            <summary>รอบ {r.roundNumber} · {r.data ? date(r.updatedAt) : 'ยังไม่มีผลการฝึก'}</summary>
+            {r.data && <RoundData data={r.data} />}
+          </details>)}
+        {!scoreRounds.length && <p className="ca-note ca-fetch-state">{round ? 'ยังไม่พบข้อมูลล่าสุดของรอบที่เลือก' : 'ยังไม่พบรอบที่บันทึก'}</p>}
+      </section>
+    </> : <section className="ca-card" data-testid="admin-player-detail">
+      <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={query.retry} />
+    </section>}
+  </>;
+}
+
+function ReportView({ reportFault, onBusy }: { reportFault: (state: Fault) => void; onBusy: (busy: boolean) => void }) {
+  const [query, setQuery] = useState('');
+  const [provider, setProvider] = useState('');
+  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState('');
+  const inspect = useRef<HTMLHeadingElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const wasReady = useRef(false);
+  const params = { q: query.trim(), accountType: provider, limit: pageSize, offset, issueLimit: issuePageSize };
+  const response = useAdminQuery<Roster>(endpoint('players', params), reportFault, query.trim() ? 250 : 0);
+  const data = response.status === 'ok' ? response.data : null;
+  useEffect(() => {
+    onBusy(response.status === 'loading');
+    if (data) wasReady.current = true;
+  }, [data, response.status, onBusy]);
+  const player = data?.players.find(p => p.id === selected);
+  function choose(id: string) {
+    setSelected(id);
+    requestAnimationFrame(() => {
+      const target = id ? inspect.current : search.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: id && window.matchMedia('(max-width: 760px)').matches ? 'start' : 'nearest' });
+    });
+  }
+  if (!data && !wasReady.current) return <section className="ca-card">
+    <RequestState status={response.status === 'ok' ? 'loading' : response.status} retry={response.retry} />
+  </section>;
+  if (data && !data.total && !query && !provider && !offset) {
+    return <p className="ca-card ca-message" role="status">ยังไม่มีผู้เล่นที่ส่งข้อมูล</p>;
+  }
+  return <>
+    <section className="ca-summary" aria-labelledby="ca-monitor-title" aria-busy={response.status === 'loading'}>
+      <div className="ca-monitor">
+        <div className="ca-monitor-label" id="ca-monitor-title"><Monitor size={17} aria-hidden="true" /> สรุปผลการเล่น <small>รวมทุกหน้าตามตัวกรอง</small></div>
+        <div className="ca-summary-stats">
+          <div><span><UsersRound size={16} aria-hidden="true" />ผู้เล่นที่พบ</span><b>{data?.total ?? '–'}</b></div>
+          <div><span><Layers3 size={16} aria-hidden="true" />รอบการเล่น</span><b>{data?.totals.roundCount ?? '–'}</b></div>
+          <div><span><TriangleAlert size={16} aria-hidden="true" />ครั้งที่พลาด</span><b>{data?.totals.mistakeCount ?? '–'}</b></div>
+        </div>
+        <Echo />
+      </div>
+    </section>
+    <div className="ca-columns">
+      <section className="ca-card ca-roster" aria-labelledby="ca-players-title">
+        <div className="ca-panel-top">
+          <span className="ca-icon"><UsersRound size={21} aria-hidden="true" /></span>
+          <div><h2 id="ca-players-title">ผู้เล่น</h2><p className="ca-note">เลือกบัญชีเพื่อดูรายรอบ</p></div>
+        </div>
+        <label className="ca-input">
+          <Search size={19} aria-hidden="true" />
+          <input ref={search} type="search" autoComplete="off" spellCheck={false} aria-label="ค้นหาอีเมล" placeholder="ค้นหาอีเมล"
+            maxLength={128} value={query} onChange={e => { setQuery(e.target.value); setSelected(''); setOffset(0); }} />
+        </label>
+        <div className="ca-chips ca-provider" role="group" aria-label="ประเภทบัญชี">
+          {providers.map(({ id, label }) => <button key={id} type="button" aria-pressed={provider === id} onClick={() => {
+            setProvider(id); setSelected(''); setOffset(0);
+          }}>{label}</button>)}
+        </div>
+        {data && <>
+          <p className="ca-note" role="status">{data.total ? `พบ ${data.total} บัญชี` : 'ไม่พบผู้เล่นที่ตรงกับตัวกรอง'}</p>
+          <div className="ca-list">
+            {data.players.map(p => <button type="button" key={p.id} data-testid="admin-player" aria-pressed={p.id === player?.id} onClick={() => choose(p.id)}>
+              <span className={`ca-avatar ca-avatar-${p.accountType}`} aria-hidden="true"><UserRound size={18} /></span>
+              <span className="ca-player-info">
+                <strong>{p.email}</strong>
+                <span className="ca-meta"><em className={`ca-badge ca-${p.accountType}`}>{p.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}</em>
+                  {p.roundCount} รอบ · พลาด {p.mistakeCount} ครั้ง</span>
+              </span>
+              <ChevronRight aria-hidden="true" size={17} />
+            </button>)}
+          </div>
+          <Pager label="หน้ารายชื่อผู้เล่น" offset={offset} limit={data.limit} total={data.total}
+            onPage={n => { choose(''); setOffset(n); }} />
+        </>}
+        {!data && <RequestState status={response.status === 'ok' ? 'loading' : response.status} retry={response.retry} />}
+      </section>
+      <section className="ca-focus" aria-labelledby="ca-inspect">
+        {player && <button type="button" className="ca-return" onClick={() => choose('')}><ArrowLeft size={17} aria-hidden="true" />กลับไปดูภาพรวม</button>}
+        <h2 ref={inspect} tabIndex={-1} id="ca-inspect">{player?.email ?? (query.trim() || provider ? 'ภาพรวมผลค้นหา' : 'ภาพรวมทุกบัญชี')}</h2>
+        {player ? <PlayerDetail key={player.id} playerId={player.id} reportFault={reportFault} />
+          : data && <Issues key={query.trim() + '|' + provider} base={data} path="players" params={params} reportFault={reportFault} />}
+      </section>
+    </div>
+  </>;
+}
+
+function useAdminAccess() {
+  const [access, setAccess] = useState<Access>({ owner: null, status: 'checking' });
+  const controls = useRef<{ recheck: () => void; deny: (fault: Fault) => void }>();
+  const recheck = useCallback(() => controls.current?.recheck(), []);
+  const deny = useCallback((fault: Fault) => controls.current?.deny(fault), []);
+  useEffect(() => {
+    let active: AbortController | undefined;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let poll: ReturnType<typeof setTimeout> | undefined;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
+    function stop() {
+      active?.abort();
+      active = undefined;
+      clearTimeout(timeout); clearTimeout(poll); clearTimeout(expiry);
+    }
+    function schedule(ms = sessionCheckInterval) {
+      clearTimeout(poll);
+      if (alive && !document.hidden) poll = setTimeout(() => check(), ms);
+    }
+    function blocked(status: Fault | 'error') {
+      clearTimeout(expiry);
+      // An unavailable check hides the report while retaining the layout.
+      // A verified denial removes the old account subtree and all its data.
+      setAccess(prev => ({ owner: status === 'error' ? prev.owner : null, status }));
+      schedule();
+    }
+    function check(redact = false, restart = false) {
+      if (!alive || document.hidden) return;
+      clearTimeout(poll);
+      if (redact) setAccess(prev => prev.status === 'checking' ? prev : { ...prev, status: 'checking' });
+      if (active && !restart) return;
+      active?.abort();
+      clearTimeout(timeout);
+      const controller = new AbortController();
+      active = controller;
+      const { signal } = controller;
+      timeout = setTimeout(() => {
+        if (active !== controller || !alive) return;
+        controller.abort();
+        active = undefined;
+        blocked('error');
+      }, sessionTimeout);
+      async function load() {
+        try {
+          const response = await fetch('/api/cardiosim/v1/session', {
+            cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+          });
+          if (signal.aborted || document.hidden) return;
+          if (response.status === 401 || response.status === 403) {
+            blocked(response.status === 401 ? 'signedOut' : 'forbidden');
+            return;
+          }
+          if (!response.ok) throw new Error('Session unavailable');
+          const { user, expiresAt } = await response.json() as {
+            user?: null | { id?: string; role?: string }; expiresAt?: number | null;
+          };
+          if (signal.aborted || document.hidden) return;
+          clearTimeout(expiry);
+          if (user === null) { blocked('signedOut'); return; }
+          if (user?.role === 'player') { blocked('forbidden'); return; }
+          if (user?.role !== 'admin' || typeof user.id !== 'string' || !/^[A-Za-z0-9_.:-]{1,262}$/.test(user.id)
+              || (expiresAt != null && !Number.isSafeInteger(expiresAt))) {
+            throw new Error('Unsupported session response');
+          }
+          const remaining = expiresAt == null ? null : expiresAt - Date.now();
+          if (remaining !== null && remaining <= 0) { blocked('signedOut'); return; }
+          if (remaining !== null) expiry = setTimeout(() => check(true), Math.min(remaining, 2_147_483_647));
+          const owner = user.id;
+          setAccess(prev => prev.owner === owner && prev.status === 'ready' ? prev : { owner, status: 'ready' });
+          schedule();
+        } catch {
+          if (!signal.aborted && !document.hidden) blocked('error');
+        } finally {
+          if (active === controller) { clearTimeout(timeout); active = undefined; }
+        }
+      }
+      void load();
+    }
+    function deactivate() {
+      stop();
+      setAccess(prev => ({ ...prev, status: 'checking' }));
+    }
+    function visibility() {
+      if (document.hidden) deactivate();
+      else check(true, true);
+    }
+    function focus() { check(); }
+    function pageShow(event: PageTransitionEvent) { if (event.persisted) visibility(); }
+    const unsubscribe = onBackendSessionChange(() => { check(true, true); });
+    controls.current = { recheck: () => check(true, true), deny: fault => { stop(); blocked(fault); } };
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('focus', focus);
+    window.addEventListener('pagehide', deactivate);
+    window.addEventListener('pageshow', pageShow);
+    if (!document.hidden) check(true);
+    return () => {
+      alive = false;
+      controls.current = undefined;
+      stop();
+      unsubscribe();
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('focus', focus);
+      window.removeEventListener('pagehide', deactivate);
+      window.removeEventListener('pageshow', pageShow);
+    };
+  }, []);
+  return { access, recheck, deny };
+}
+
+export default function AdminDashboard() {
+  const { access, recheck, deny } = useAdminAccess();
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(true);
+  const cooldown = useReportCooldown(access.owner);
+  const refresh = () => {
+    if (access.status === 'ready' && access.owner && cooldown.blocked(access.owner)) return;
+    setBusy(true); setReload(n => n + 1); recheck();
+  };
+  return <main className="ca-admin" data-testid="admin-dashboard">
+    <div className="ca-wrap">
+      <nav className="ca-nav" aria-label="หน้าผู้ดูแล">
+        <span className="ca-brand"><span className="ca-logo"><HeartPulse size={24} aria-hidden="true" /></span><span>CardioSim <small>HEART HERO</small></span></span>
+        <a className="ca-btn" href="/?backend=1"><ArrowLeft size={17} aria-hidden="true" /> กลับหน้าเกม</a>
+      </nav>
+      <div className="ca-title">
+        <p className="ca-eyebrow"><ShieldCheck size={17} aria-hidden="true" /> สำหรับผู้ดูแล</p>
+        <h1>ผลการเล่น</h1>
+        <p className="ca-note">รวม KKU Mail และ Gmail ที่ซิงก์แล้ว · ไม่รวม Guest</p>
+        <button type="button" className="ca-btn" disabled={access.status === 'checking' || (access.status === 'ready' && (busy || cooldown.remaining > 0))} onClick={refresh}>
+          <RefreshCw aria-hidden="true" size={17} /> โหลดใหม่
+        </button>
+      </div>
+      {access.status !== 'ready' && <section className="ca-card ca-message">
+        <RequestState status={access.status === 'checking' ? 'loading' : access.status}
+          message={access.status === 'error' ? 'ตรวจสอบสิทธิ์ผู้ดูแลไม่สำเร็จ จึงซ่อนรายงานไว้' : undefined}
+          retry={recheck} />
+      </section>}
+      {access.owner && <div hidden={access.status !== 'ready'}>
+        {cooldown.remaining > 0 && <div className="ca-card ca-report-cooldown" data-testid="admin-report-cooldown" role="status">
+          <TriangleAlert size={19} aria-hidden="true" />
+          <div><strong>ระบบกำลังจำกัดการเรียกรายงาน</strong>
+            <p className="ca-note">รอ <span aria-live="off">{cooldown.remaining}</span> วินาที แล้วกดลองอีกครั้ง</p></div>
+        </div>}
+        <AccessContext.Provider value={access}>
+          <ReportCooldownContext.Provider value={cooldown}>
+            <ReportView key={access.owner + ':' + reload} reportFault={deny} onBusy={setBusy} />
+          </ReportCooldownContext.Provider>
+        </AccessContext.Provider>
+      </div>}
+    </div>
+  </main>;
+}

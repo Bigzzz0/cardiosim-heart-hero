@@ -5,7 +5,8 @@ export const cases = ['case-01','case-02'] as const;
 type CaseKey = typeof cases[number];
 
 function isStoredResult(key: CaseKey, entry?: GameResult): entry is GameResult {
-  return !!entry && entry.caseId === key && Number.isFinite(Date.parse(entry.completedAt)) &&
+  return !!entry && entry.caseId === key &&
+    (Number.isFinite(Date.parse(entry.completedAt)) || (entry.cloudSummary === true && entry.completedAt === '')) &&
     ((entry.scoreStatus === 'demo' && typeof entry.demoScore === 'number' &&
       Number.isFinite(entry.demoScore) && entry.demoScore >= 0 && entry.demoScore <= 100) ||
       (entry.scoreStatus === 'unscored' && entry.demoScore === null)) &&
@@ -17,6 +18,8 @@ function preferredResult(key: CaseKey, current?: GameResult, candidate?: GameRes
   if (!isStoredResult(key, candidate)) return isStoredResult(key, current) ? current : undefined;
   if (!isStoredResult(key, current)) return candidate;
   if (current.scoreStatus !== candidate.scoreStatus) return current.scoreStatus === 'demo' ? current : candidate;
+  if (current.completedAt === '') return candidate;
+  if (candidate.completedAt === '') return current;
   return Date.parse(current.completedAt) <= Date.parse(candidate.completedAt) ? candidate : current;
 }
 

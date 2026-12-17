@@ -70,7 +70,13 @@ export function PatientChartModal({
         indexLeft: tabs?.scrollLeft ?? 0,
       };
       dialog.close();
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      // The interview is still visibility:hidden during this cleanup. Wait
+      // until React has revealed it, without stealing focus from a new control.
+      queueMicrotask(() => {
+        if (opener?.isConnected && document.activeElement === document.body) {
+          opener.focus({ preventScroll: true });
+        }
+      });
     };
   }, []);
   React.useLayoutEffect(() => {

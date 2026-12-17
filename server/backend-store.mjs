@@ -1,0 +1,383 @@
+import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } from 'node:fs';
+import { dirname, isAbsolute, normalize } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { isDeepStrictEqual } from 'node:util';
+
+export class WriteConflict extends Error {}
+
+function liveDirectoryOwner(file) {
+  if (typeof process.geteuid !== 'function' || !isAbsolute(file) || normalize(file) !== file) {
+    throw new Error('Live SQLite requires a normalized absolute path on POSIX');
+  }
+  const owner = process.geteuid();
+  const directory = dirname(file);
+  if (realpathSync(directory) !== directory) throw new Error('Live SQLite directory must not use symlinks');
+  const parent = lstatSync(directory);
+  if (!parent.isDirectory() || parent.uid !== owner || (parent.mode & 0o777) !== 0o700) {
+    throw new Error('Live SQLite directory must be owned by the service user and mode 0700');
+  }
+  // Trust the service owner and system administrators, not writable shared
+  // directories. Sticky system parents (such as /tmp) are safe with the
+  // service-owned private child and trusted ancestor ownership.
+  for (let path = dirname(directory); ; path = dirname(path)) {
+    const ancestor = lstatSync(path);
+    if (!ancestor.isDirectory() || (ancestor.uid !== 0 && ancestor.uid !== owner) ||
+        ((ancestor.mode & 0o022) !== 0 && (ancestor.mode & 0o1000) === 0)) {
+      throw new Error('Live SQLite needs trusted ancestor directories');
+    }
+    if (path === dirname(path)) break;
+  }
+  return owner;
+}
+
+function privateFile(info, owner) {
+  if (!info.isFile() || info.nlink !== 1 || info.uid !== owner || (info.mode & 0o077) !== 0) {
+    throw new Error('Live SQLite database and sidecars must be private, service-owned regular files (mode 0600 recommended)');
+  }
+}
+
+function checkLiveFiles(file, owner) {
+  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+    const info = lstatSync(file + suffix, { throwIfNoEntry: false });
+    if (info) privateFile(info, owner);
+  }
+}
+
+// A wrong file path must never expose real records via the fixture login.
+// Reserve separate application IDs for CardioSim Demo v1 and Live v1.
+function openScoped(file, scope) {
+  const marker = scope === 'demo' ? 0x43534431 : scope === 'live' ? 0x43534c31 : 0;
+  if (!marker) throw new TypeError('Unknown CardioSim store scope');
+  if (typeof file !== 'string' || !file) throw new TypeError('A SQLite path is required');
+  let empty = true;
+  if (file !== ':memory:') {
+    const liveOwner = scope === 'live' ? liveDirectoryOwner(file) : undefined;
+    if (liveOwner !== undefined) checkLiveFiles(file, liveOwner);
+    const fd = openSync(file, constants.O_RDWR | constants.O_CREAT | (constants.O_NOFOLLOW ?? 0), 0o600);
+    try {
+      const info = fstatSync(fd);
+      if (!info.isFile()) throw new Error('Not a regular SQLite file');
+      if (liveOwner !== undefined) privateFile(info, liveOwner);
+      empty = info.size === 0;
+    } finally {
+      closeSync(fd);
+    }
+  }
+  const db = new DatabaseSync(file);
+  try {
+    db.exec('PRAGMA busy_timeout=3000; BEGIN IMMEDIATE');
+    const id = db.prepare('PRAGMA application_id').get().application_id;
+    if (id !== marker) {
+      if (id !== 0 || !empty || db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get()) {
+        throw new Error('Unrecognized database or wrong CardioSim store scope');
+      }
+      db.exec('PRAGMA application_id=' + marker);
+    }
+    db.exec('COMMIT; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL');
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
+// The caller supplies a private location outside the web root, or explicitly
+// chooses :memory: for tests. A live store must be explicitly requested.
+export function createBackendStore(file, { scope = 'demo' } = {}) {
+  const db = openScoped(file, scope);
+  try {
+    db.exec(`
+    CREATE TABLE IF NOT EXISTS players (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      account_type TEXT NOT NULL CHECK(account_type IN ('kku','gmail'))
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS rounds (
+      player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      round_id TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      payload TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (player_id,round_id)
+    ) STRICT;
+    -- Events may arrive before their round when a device reconnects.
+    CREATE TABLE IF NOT EXISTS play_events (
+      player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      event_id TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      received_at TEXT NOT NULL,
+      PRIMARY KEY (player_id,event_id)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS round_order (
+      player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      round_id TEXT NOT NULL,
+      first_seen_at TEXT NOT NULL,
+      PRIMARY KEY (player_id,round_id)
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS events_round_idx ON play_events(player_id,json_extract(payload, '$.roundId'));
+    CREATE INDEX IF NOT EXISTS events_timeline_idx ON play_events(player_id,json_extract(payload, '$.atMs'));
+    CREATE VIEW IF NOT EXISTS report_events AS
+      SELECT rowid AS seq,player_id,event_id,received_at,payload,
+        json_extract(payload, '$.roundId') AS round_id,
+        json_extract(payload, '$.attemptId') AS attempt_id,
+        json_extract(payload, '$.caseId') AS case_id,
+        json_extract(payload, '$.stageId') AS stage_id,
+        json_extract(payload, '$.kind') AS kind,
+        json_extract(payload, '$.itemId') AS item_id,
+        json_extract(payload, '$.targetId') AS target_id,
+        json_extract(payload, '$.reason') AS reason,
+        json_extract(payload, '$.atMs') AS at_ms
+      FROM play_events;
+    `);
+    // Populate round order for an existing prototype db once, before accepting
+    // writes. For old records preserve the former snapshot insertion order,
+    // then append those known by events only. New rounds use first receipt order.
+    db.exec('BEGIN IMMEDIATE');
+    const { user_version } = db.prepare('PRAGMA user_version').get();
+    if (user_version === 0) {
+      db.exec(`
+        INSERT OR IGNORE INTO round_order(player_id,round_id,first_seen_at)
+          SELECT player_id,round_id,updated_at FROM rounds ORDER BY rowid;
+        INSERT OR IGNORE INTO round_order(player_id,round_id,first_seen_at)
+          SELECT player_id,round_id,MIN(received_at) FROM report_events GROUP BY player_id,round_id ORDER BY MIN(seq);
+        PRAGMA user_version=1;
+      `);
+    } else if (user_version !== 1) throw new Error('Unsupported CardioSim database version');
+    db.exec('COMMIT');
+    if (scope === 'live' && file !== ':memory:') checkLiveFiles(file, process.geteuid());
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+
+  const profile = db.prepare(`
+    INSERT INTO players(id,email,account_type) VALUES(?,?,?)
+    ON CONFLICT(id) DO UPDATE SET email=excluded.email, account_type=excluded.account_type
+    WHERE email<>excluded.email OR account_type<>excluded.account_type`);
+  const roundQuery = `
+    SELECT round_id AS roundId,revision,updated_at AS updatedAt,payload
+    FROM rounds WHERE player_id=?`;
+  const listRounds = db.prepare(roundQuery + ' ORDER BY updated_at DESC,round_id');
+  const firstRoundPage = db.prepare(roundQuery + ' ORDER BY round_id LIMIT ?');
+  const nextRoundPage = db.prepare(roundQuery + ' AND round_id>? ORDER BY round_id LIMIT ?');
+  const findRound = db.prepare(`
+    SELECT round_id AS roundId,revision,updated_at AS updatedAt,payload
+    FROM rounds WHERE player_id=? AND round_id=?`);
+  const saveRound = db.prepare(`
+    INSERT INTO rounds(player_id,round_id,revision,payload,updated_at) VALUES(?,?,?,?,?)
+    ON CONFLICT(player_id,round_id) DO UPDATE SET
+      revision=excluded.revision, payload=excluded.payload, updated_at=excluded.updated_at`);
+  const addRoundOrder = db.prepare('INSERT OR IGNORE INTO round_order(player_id,round_id,first_seen_at) VALUES(?,?,?)');
+  const findEvent = db.prepare('SELECT payload FROM play_events WHERE player_id=? AND event_id=?');
+  const saveEvent = db.prepare('INSERT INTO play_events(player_id,event_id,payload,received_at) VALUES(?,?,?,?)');
+  const unpack = ({ payload, ...fields }) => ({ ...fields, data: JSON.parse(payload) });
+  const rounds = (id) => listRounds.all(id).map(unpack);
+  function roundPage(id, after = null, limit = 50) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
+        (after !== null && (typeof after !== 'string' || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(after)))) {
+      throw new TypeError('Invalid progress pagination');
+    }
+    // Primary key (player_id, round_id) bounds the scan. Use the immutable ID,
+    // never updated_at or an offset, so changed and newly inserted rounds
+    // cannot repeat records that a client has already visited.
+    const page = after === null ? firstRoundPage.all(id, limit + 1) : nextRoundPage.all(id, after, limit + 1);
+    const hasMore = page.length > limit;
+    if (hasMore) page.pop();
+    return { rounds: page.map(unpack), nextCursor: hasMore ? page.at(-1).roundId : null };
+  }
+
+  const roster = `
+    WITH RECURSIVE scope AS (
+      SELECT id,email,account_type AS accountType FROM players
+      WHERE (?='' OR INSTR(LOWER(email), ?) > 0) AND (? IS NULL OR account_type=?)
+    ), chosen AS (SELECT e.* FROM report_events e JOIN scope p ON p.id=e.player_id)`;
+  const single = `
+    WITH RECURSIVE scope AS (
+      SELECT id,email,account_type AS accountType FROM players WHERE id=?
+    ), chosen AS (
+      SELECT e.* FROM report_events e JOIN scope p ON p.id=e.player_id
+      WHERE (? IS NULL OR e.round_id=?)
+    )`;
+  const roundStats = `
+    SELECT o.player_id,COUNT(*) AS roundCount,MAX(COALESCE(r.updated_at,o.first_seen_at)) AS lastRound
+    FROM round_order o JOIN scope p ON p.id=o.player_id
+    LEFT JOIN rounds r ON r.player_id=o.player_id AND r.round_id=o.round_id
+    GROUP BY o.player_id`;
+  const matchingPoint = '(? IS NULL OR case_id=?) AND (? IS NULL OR stage_id=?)';
+  const mistakes = "kind IN ('wrong_target','wrong_confirmation')";
+  const totalsSql = `
+    , eu AS (
+      SELECT player_id, COUNT(*) AS eventCount, MAX(received_at) AS lastEvent,
+        SUM(CASE WHEN ${mistakes} AND ${matchingPoint} THEN 1 ELSE 0 END) AS mistakeCount
+      FROM chosen GROUP BY player_id
+    ), ru AS (${roundStats}), summary AS (
+      SELECT p.*, COALESCE(ru.roundCount,0) AS roundCount, COALESCE(eu.eventCount,0) AS eventCount,
+        COALESCE(eu.mistakeCount,0) AS mistakeCount,
+        NULLIF(MAX(COALESCE(ru.lastRound,''), COALESCE(eu.lastEvent,'')),'') AS updatedAt
+      FROM scope p LEFT JOIN ru ON ru.player_id=p.id LEFT JOIN eu ON eu.player_id=p.id
+    )`;
+  const totalsResult = `
+    SELECT COUNT(*) AS total,COALESCE(SUM(roundCount),0) AS roundCount,
+      COALESCE(SUM(eventCount),0) AS eventCount,COALESCE(SUM(mistakeCount),0) AS mistakeCount
+    FROM summary`;
+
+  // Split the engine's colon-joined confirmation pairs before aggregation.
+  // One committed confirmation can identify several wrong points, but counts
+  // once in the event totals and at most once for any given pair.
+  const issueSql = `
+    , bad AS (
+      SELECT player_id,event_id,case_id,stage_id,kind,reason,
+        CASE WHEN item_id IS NULL OR item_id='' THEN '' ELSE item_id || ':' END AS items,
+        CASE WHEN target_id IS NULL OR target_id='' THEN '' ELSE target_id || ':' END AS targets,
+        CASE WHEN INSTR(COALESCE(target_id,''),':')=0 THEN target_id END AS single_target
+      FROM chosen WHERE ${mistakes} AND ${matchingPoint}
+    ), parts(player_id,event_id,case_id,stage_id,kind,reason,item_id,target_id,items,targets,single_target,depth) AS (
+      SELECT player_id,event_id,case_id,stage_id,kind,reason,NULL,NULL,items,targets,single_target,0 FROM bad
+      UNION ALL
+      SELECT player_id,event_id,case_id,stage_id,kind,reason,
+        NULLIF(SUBSTR(items,1,INSTR(items,':')-1),''),
+        CASE WHEN targets='' THEN single_target ELSE NULLIF(SUBSTR(targets,1,INSTR(targets,':')-1),'') END,
+        SUBSTR(items,INSTR(items,':')+1), SUBSTR(targets,INSTR(targets,':')+1),single_target,depth+1
+      FROM parts WHERE items<>'' OR targets<>'' OR depth=0
+    ), distinct_points AS (
+      SELECT DISTINCT player_id,event_id,case_id,stage_id,kind,reason,item_id,target_id FROM parts WHERE depth>0
+    ), issues AS (
+      SELECT case_id AS caseId,stage_id AS stageId,kind,reason,item_id AS itemId,target_id AS targetId,COUNT(*) AS count
+      FROM distinct_points GROUP BY case_id,stage_id,kind,reason,item_id,target_id
+    )`;
+
+  function reportIssues(cte, scopeParams, { caseId = null, stageId = null, issueLimit, issueOffset }) {
+    const pointParams = [caseId, caseId, stageId, stageId];
+    const issueArgs = [...scopeParams, ...pointParams];
+    const issueTotal = db.prepare(cte + issueSql + ' SELECT COUNT(*) AS n FROM issues').get(...issueArgs).n;
+    const issues = db.prepare(cte + issueSql + `
+      SELECT * FROM issues ORDER BY count DESC,caseId,stageId,kind,reason,itemId,targetId LIMIT ? OFFSET ?`)
+      .all(...issueArgs, issueLimit, issueOffset).map(({ reason, ...r }) => reason ? { ...r, reason } : r);
+    const frequent = cte + `, grouped AS (
+      SELECT case_id AS caseId,stage_id AS stageId,COUNT(*) AS count
+      FROM chosen WHERE ${mistakes} GROUP BY case_id,stage_id
+    )`;
+    const frequentMistakes = db.prepare(frequent + ' SELECT * FROM grouped ORDER BY count DESC,caseId,stageId LIMIT 100')
+      .all(...scopeParams);
+    const frequentMistakeTotal = db.prepare(frequent + ' SELECT COUNT(*) AS n FROM grouped').get(...scopeParams).n;
+    const caseTotals = db.prepare(frequent + ' SELECT caseId,SUM(count) AS count FROM grouped GROUP BY caseId ORDER BY caseId')
+      .all(...scopeParams);
+    return { issues, issueTotal, issueLimit, issueOffset, frequentMistakes, frequentMistakeTotal, caseTotals };
+  }
+
+  const allOrdered = `
+    SELECT o.round_id,o.first_seen_at,ROW_NUMBER() OVER (ORDER BY o.rowid) AS roundNumber
+    FROM round_order o WHERE o.player_id=?`;
+  const listAdminRounds = db.prepare(`
+    WITH ordered AS (${allOrdered})
+    SELECT o.round_id AS roundId,o.roundNumber,r.revision,r.payload,COALESCE(r.updated_at,o.first_seen_at) AS updatedAt
+    FROM ordered o LEFT JOIN rounds r ON r.player_id=? AND r.round_id=o.round_id
+    WHERE (? IS NULL OR o.round_id=?)
+    ORDER BY o.roundNumber LIMIT ? OFFSET ?`);
+  const listAdminEvents = db.prepare(`
+    WITH ordered AS (${allOrdered}), attempts AS (
+      SELECT round_id,case_id,attempt_id,
+        ROW_NUMBER() OVER (PARTITION BY round_id,case_id ORDER BY MIN(seq)) AS attemptNumber
+      FROM report_events WHERE player_id=? AND attempt_id IS NOT NULL AND (? IS NULL OR round_id=?)
+      GROUP BY round_id,case_id,attempt_id
+    )
+    SELECT e.payload,o.roundNumber,a.attemptNumber FROM report_events e
+    JOIN ordered o ON o.round_id=e.round_id
+    LEFT JOIN attempts a ON a.round_id=e.round_id AND a.case_id=e.case_id AND a.attempt_id=e.attempt_id
+    WHERE e.player_id=? AND (? IS NULL OR e.round_id=?)
+    ORDER BY e.at_ms,e.seq LIMIT ? OFFSET ?`);
+
+  function read(fn) {
+    db.exec('BEGIN');
+    try { return fn(); }
+    finally { db.exec('ROLLBACK'); }
+  }
+
+  // Serialize compare-and-swap across separate SQLite connections. No
+  // network operations, async callbacks or read-then-write gaps inside.
+  function write(user, fn) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      profile.run(user.id, user.email, user.accountType);
+      const result = fn(new Date().toISOString());
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  return {
+    close: () => db.close(),
+    rounds,
+    roundPage,
+    putRound(user, { roundId, revision, data }) {
+      return write(user, updatedAt => {
+        const existing = findRound.get(user.id, roundId);
+        if ((existing?.revision ?? 0) !== revision) {
+          // A lost HTTP response must not cause an extra revision. A stale
+          // device may not overwrite data that changed on another device.
+          if (existing?.revision === revision + 1 && isDeepStrictEqual(JSON.parse(existing.payload), data)) {
+            return unpack(existing);
+          }
+          throw new WriteConflict('revision_conflict');
+        }
+        saveRound.run(user.id, roundId, revision + 1, JSON.stringify(data), updatedAt);
+        addRoundOrder.run(user.id, roundId, updatedAt);
+        return { roundId, revision: revision + 1, data, updatedAt };
+      });
+    },
+    addEvents(user, events) {
+      return write(user, receivedAt => {
+        const accepted = new Set();
+        for (const event of events) {
+          const existing = findEvent.get(user.id, event.eventId);
+          if (!existing) {
+            saveEvent.run(user.id, event.eventId, JSON.stringify(event), receivedAt);
+            addRoundOrder.run(user.id, event.roundId, receivedAt);
+          }
+          else if (!isDeepStrictEqual(JSON.parse(existing.payload), event)) {
+            throw new WriteConflict('event_conflict');
+          }
+          accepted.add(event.eventId);
+        }
+        return [...accepted];
+      });
+    },
+    players(query = {}) {
+      const options = { limit: 25, offset: 0, issueLimit: 25, issueOffset: 0, ...query };
+      const { q = '', accountType = null, caseId = null, stageId = null, limit, offset } = options;
+      const search = q.trim().toLowerCase();
+      const scopeParams = [search, search, accountType, accountType];
+      const stats = roster + totalsSql;
+      const countArgs = [...scopeParams, caseId, caseId, stageId, stageId];
+      return read(() => {
+        const { total, ...totals } = db.prepare(stats + totalsResult).get(...countArgs);
+        const players = db.prepare(stats + ' SELECT * FROM summary ORDER BY id LIMIT ? OFFSET ?')
+          .all(...countArgs, limit, offset);
+        return { players, total, totals, limit, offset, ...reportIssues(roster, scopeParams, options) };
+      });
+    },
+    player(query) {
+      const options = { eventLimit: 25, eventOffset: 0, issueLimit: 25, issueOffset: 0, roundLimit: 25, roundOffset: 0, ...query };
+      const { playerId, roundId = null, caseId = null, stageId = null, eventLimit, eventOffset, roundLimit, roundOffset } = options;
+      const scopeParams = [playerId, roundId, roundId];
+      return read(() => {
+        const summary = db.prepare(single + totalsSql + ' SELECT * FROM summary')
+          .get(...scopeParams, caseId, caseId, stageId, stageId);
+        if (!summary) return null;
+        const { id, email, accountType, roundCount, eventCount, mistakeCount } = summary;
+        // Apply the selected round after numbering the complete history.
+        // A scoped report must not materialize unrelated response payloads.
+        const rounds = listAdminRounds.all(id, id, roundId, roundId, roundLimit, roundOffset).map(unpack);
+        const events = listAdminEvents.all(id, id, roundId, roundId, id, roundId, roundId, eventLimit, eventOffset)
+          .map(({ payload, roundNumber, attemptNumber }) => ({
+            ...JSON.parse(payload), roundNumber, ...(attemptNumber == null ? {} : { attemptNumber }),
+          }));
+        return { player: { id, email, accountType, rounds, events }, totals: { roundCount, eventCount, mistakeCount },
+          eventLimit, eventOffset, roundLimit, roundOffset, ...reportIssues(single, scopeParams, options) };
+      });
+    },
+  };
+}

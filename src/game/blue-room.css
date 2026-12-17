@@ -292,8 +292,58 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
 }
 .storybook-game .evidence-reading p { margin:4px 0; }
 .storybook-game .evidence-strip summary { min-height:44px; align-content:center; }
-.pause-volume {display:flex;align-items:center;justify-content:center;gap:12px;color:#234f6b}
-.pause-volume input {height:44px;max-width:52%;accent-color:#368aca}
+.pause-heading,
+.pause-progress,
+.pause-progress span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.pause-heading > svg {
+  color: #22628a;
+  fill: currentColor;
+}
+.pause-progress {
+  flex-wrap: wrap;
+  gap: 3px 0;
+  padding: 8px 0;
+  border: 1px solid #b0d8ee;
+  border-radius: 14px;
+  background: #edf8ff;
+  color: #214d70;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pause-progress span {
+  flex: 1 0 auto;
+  padding-inline: 4px;
+}
+.pause-progress span + span {
+  border-left: 1px solid #afcddd;
+}
+.pause-volume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+  color: #234f6b;
+  font-size: 14px;
+}
+.pause-volume input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: #286b93;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.pause-volume .hud-audio-percent {
+  min-width: 4em;
+  font-weight: 700;
+}
 
 .storybook-game .pause-card :is(.eyebrow, p) {
   color: #355a70;
@@ -310,8 +360,11 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
     width: min(480px, 100%);
     padding: 14px 20px 18px;
   }
-  .storybook-game .pause-card > svg {
-    margin-bottom: 4px;
+  .pause-progress {
+    padding-block: 4px;
+  }
+  .pause-volume {
+    margin-block: 3px 6px;
   }
   .storybook-game .pause-card h2 {
     margin-block: 4px;

@@ -1,13 +1,23 @@
 import type { MedicalTool, MissionDefinition, Objective } from '../types';
-export type Resolution = { valid: true; objective: Objective } | { valid: false; feedback: string; duplicate?: boolean };
+export type RejectedInteractionReason = 'out_of_order' | 'wrong_tool' | 'wrong_target';
+export type Resolution = { valid: true; objective: Objective } | {
+  valid: false;
+  feedback: string;
+  disposition: RejectedInteractionReason | 'no_tool' | 'duplicate';
+  duplicate?: boolean;
+};
 export class InteractionResolver {
   preview(tool: MedicalTool | undefined, target: string, mission: MissionDefinition, completed: ReadonlySet<string>): Resolution {
-    if (!tool) return { valid: false, feedback: 'เลือกเครื่องมือจาก Toolbar ก่อนเริ่มตรวจ' };
-    if (!tool.allowedTargets.includes(target)) return { valid: false, feedback: '✕ เครื่องมือนี้ไม่เหมาะกับบริเวณที่เลือก ลองตำแหน่งอื่นได้' };
+    if (!tool) return { valid: false, disposition: 'no_tool', feedback: 'เลือกเครื่องมือจาก Toolbar ก่อนเริ่มตรวจ' };
+    // A station-inappropriate tool at an actual station target is a tool error.
+    // Using one of this station's tools on the wrong hotspot is a target error.
+    const placementError = () => mission.objectives?.some(item => item.target === target) &&
+      !mission.objectives.some(item => item.tool === tool.id) ? 'wrong_tool' : 'wrong_target';
+    if (!tool.allowedTargets.includes(target)) return { valid: false, disposition: placementError(), feedback: '✕ เครื่องมือนี้ไม่เหมาะกับบริเวณที่เลือก ลองตำแหน่งอื่นได้' };
     const objective = mission.objectives?.find(item => item.tool === tool.id && item.target === target);
-    if (!objective) return { valid: false, feedback: '✕ การตรวจนี้ไม่อยู่ในภารกิจปัจจุบัน ดูรายการประเมินแล้วลองใหม่' };
-    if (completed.has(objective.id)) return { valid: false, duplicate: true, feedback: 'บันทึกการตรวจนี้แล้ว ตรวจรายการที่เหลือต่อได้เลย' };
-    if (mission.ordered && mission.objectives?.find(item => !completed.has(item.id))?.id !== objective.id) return { valid: false, feedback: '✕ ประเมินตามลำดับใน Checklist ก่อน แล้วลองใหม่ได้' };
+    if (!objective) return { valid: false, disposition: placementError(), feedback: '✕ การตรวจนี้ไม่อยู่ในภารกิจปัจจุบัน ดูรายการประเมินแล้วลองใหม่' };
+    if (completed.has(objective.id)) return { valid: false, duplicate: true, disposition: 'duplicate', feedback: 'บันทึกการตรวจนี้แล้ว ตรวจรายการที่เหลือต่อได้เลย' };
+    if (mission.ordered && mission.objectives?.find(item => !completed.has(item.id))?.id !== objective.id) return { valid: false, disposition: 'out_of_order', feedback: '✕ ประเมินตามลำดับใน Checklist ก่อน แล้วลองใหม่ได้' };
     return { valid: true, objective };
   }
   resolve(tool: MedicalTool | undefined, target: string, mission: MissionDefinition, completed: ReadonlySet<string>): Resolution {

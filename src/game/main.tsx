@@ -15,6 +15,8 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
 import { Bug, Check, ClipboardList, HeartPulse, X } from 'lucide-react';
+import { initGameAnalytics } from '../backend/session';
+import { observeCommittedAttempts } from './core/committedAttempts';
 import { PlayableCaseEngine } from './core/PlayableCaseEngine';
 import { openCheckpoint, readCheckpoint, type CheckpointWrite, type StoredCheckpoint } from './core/checkpoint';
 import { getGameCase } from './cases';
@@ -63,6 +65,7 @@ const checkpointSession = openCheckpoint(activeCase);
 const launchInfo=launchedFromWeb?readGameReturn():null;
 function matchesGameLaunch(bridge: ReturnType<typeof readGameReturn>) {
   return Boolean(bridge && launchInfo && bridge.roundId===launchInfo.roundId
+    && bridge.gameStorageId===launchInfo.gameStorageId
     && bridge.student.studentId===launchInfo.student.studentId && bridge.retryStage===launchInfo.retryStage);
 }
 const currentKey=activeCase.scenarios[0].id as 'case-01'|'case-02';
@@ -91,6 +94,15 @@ function checkpointWithReceipt(value: StoredCheckpoint): StoredCheckpoint {
   if(value.mission!=='CASE_SUMMARY') return { ...value, attemptId };
   completion ??= { id: attemptId, at: new Date().toISOString() };
   return { ...value, attemptId, completion };
+}
+// Only a deliberate course launch can bind a room to an account. A direct
+// game.html visit must never reuse a prior account's stale handoff.
+if (launchedFromWeb && launchInfo?.roundId && new URLSearchParams(location.search).get('backend') === '1') {
+  initGameAnalytics();
+  observeCommittedAttempts(app, () => ({
+    roundId: launchInfo?.roundId,
+    attemptId: attemptId ??= crypto.randomUUID(),
+  }), detail => window.dispatchEvent(new CustomEvent('cardiosim:telemetry', { detail })));
 }
 const sound = new AudioSystem();
 sound.setVolume(preferences().volume);
@@ -711,7 +723,7 @@ function App() {
         ? staged : prepared;
       resultDraft.current=pendingResult;
       const finished=pendingResult.result;
-      const owner=bridge.roundId?runKey(bridge.roundId):bridge.student.studentId;
+      const owner=bridge.roundId?runKey(bridge.gameStorageId ?? bridge.roundId):bridge.student.studentId;
       const write=async()=>{
         let combined=keepPreferredCase(readResults(owner,bridge.telemetry),finished);
         let returned={...bridge,retryStage:undefined,pendingResult:undefined as typeof bridge.pendingResult};
@@ -909,6 +921,8 @@ function App() {
         onSelectActivityItem={selectActivityItem}
         onPlaceActivityItem={placeActivityItem}
       />{paused && !chartOpen && <PauseDialog opener={pauseOpener.current} volume={volume}
+        caseLabel={currentKey.toUpperCase()} step={app.mission.index + 1} total={activeCase.missions.length}
+        elapsedLabel={fmtTime(app.elapsed)}
         onVolumeChange={changeVolume} onResume={() => setPaused(false)} />}</main>
     <footer><span><span className="live-dot" /> ห้องจำลองพร้อมใช้งาน</span><span>PHASER 3 <i /> MOUSE & TOUCH <i /> {debug ? 'DEBUG ENABLED' : 'DEMO BUILD 0.1'}</span></footer>
     {toolGhost && <div ref={toolGhostRef} className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true"><ToolCustomArt toolId={toolGhost.id} sprite={toolGhost.sprite} /><span>{toolGhost.name}</span></div>}

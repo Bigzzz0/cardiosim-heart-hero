@@ -5,6 +5,17 @@ import type { Results } from '../types/courseProgress';
 import { average, cases, completedCaseKeys } from '../types/courseProgress';
 import { starsFor } from '../game/systems/ScoreSystem';
 
+export function demoScoreCaption(completedCount: number) {
+  if (completedCount === 2) return 'คะแนนจำลองเฉลี่ยจากสองเคส';
+  return completedCount ? 'คะแนนจำลองจากเคสที่เล่นจบ' : 'ยังไม่มีคะแนนจำลอง';
+}
+
+function caseTime(durationMs: number) {
+  const seconds = Math.round(durationMs / 1000);
+  if (durationMs > 0 && !seconds) return 'น้อยกว่า 1 วิ';
+  return seconds < 60 ? seconds + ' วิ' : Math.floor(seconds / 60) + ' นาที ' + (seconds % 60) + ' วิ';
+}
+
 export function StageReport({
   results,
   retry,
@@ -15,7 +26,7 @@ export function StageReport({
   playOptional?: (key: string) => void;
 }) {
   const completed = completedCaseKeys(results);
-  const [active, choose] = useState(completed[0]);
+  const [active, choose] = useState(completed[0] ?? cases.find(key => results[key]));
   const [reviewOnly, setReviewOnly] = useState(false);
   const caseButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const pages = cases.map((key, i) => {
@@ -55,7 +66,7 @@ export function StageReport({
       <h2 data-course-heading={!retry || undefined} tabIndex={retry ? undefined : -1}>
         <BookOpenCheck size={24} aria-hidden /> สมุดภารกิจ · {score ?? '—'} / 100
       </h2>
-      <p>{completed.length === 2 ? 'คะแนนเฉลี่ยจากสองเคส' : 'คะแนนจากเคสที่เล่นจบ'} · คะแนนรายด่านใช้ทบทวนจุดที่ควรฝึก</p>
+      <p>{demoScoreCaption(completed.length)} · รอบฝึกไม่นับรวม</p>
       <div className="journal-index" role="group" aria-label="เปิดสมุดรายเคส">
         {cases.map((key, i) => {
           const score = results[key]?.demoScore;
@@ -71,7 +82,7 @@ export function StageReport({
                 setReviewOnly(false);
               }}
             >
-              เคส {i + 1} · {score ?? '—'}/100
+              เคส {i + 1} · {results[key]?.scoreStatus === 'unscored' ? 'ฝึก · ไม่คิดคะแนน' : score != null ? score + '/100' : 'ยังไม่มีผล'}
               {score != null && <span aria-label={starsFor(score) + ' ดาว'}>{'★'.repeat(starsFor(score))}</span>}
             </button>
           );
@@ -83,11 +94,21 @@ export function StageReport({
         return (
           <section key={key} className="journal-page" hidden={active !== key} aria-label={'ด่านของเคส '+(i+1)}>
             {stages.length === 0 ? (
-              <p>รอบเดิมไม่มีคะแนนรายด่าน</p>
+              result.cloudSummary ? (
+                <>
+                  <dl className="journal-summary" aria-label={'สรุปผลเคส ' + (i + 1)}>
+                    <div><dt>การกระทำในเกม</dt><dd>{result.attempts} ครั้ง</dd></div>
+                    <div><dt>ทำพลาด</dt><dd>{result.mistakes} ครั้ง</dd></div>
+                    <div><dt>ใช้คำใบ้</dt><dd>{result.hints} ครั้ง</dd></div>
+                    <div><dt>เวลาที่ใช้</dt><dd>{caseTime(result.durationMs)}</dd></div>
+                  </dl>
+                  <p>ข้อมูลที่ซิงก์มีเฉพาะผลรวม ไม่มีรายละเอียดรายด่าน</p>
+                </>
+              ) : <p>รอบนี้ไม่มีรายละเอียดรายด่าน</p>
             ) : (
               <div className="journal-filter">
                 <span role="status">
-                  {review.length ? `ควรทบทวน ${review.length} จาก ${stages.length} ด่าน` : 'ไม่มีด่านที่ตอบผิดหรือใช้คำใบ้'}
+                  {review.length ? `ควรทบทวน ${review.length} จาก ${stages.length} ด่าน` : 'ไม่พบรายการตอบผิดหรือใช้คำใบ้'}
                 </span>
                 {review.length > 0 && review.length < stages.length && (
                   <button
@@ -100,28 +121,38 @@ export function StageReport({
                 )}
               </div>
             )}
-            {(filtering ? review : stages).map((s) => (
-              <div key={s.stage} className="stage-row" data-review={!!(s.mistakes || s.hints)}>
-                <div>
-                  <strong>
-                    {s.stage}. {stageNames[s.stage - 1]}
-                  </strong>
-                  <small>
-                    {s.mistakes || s.hints ? <>ตอบผิด {s.mistakes} · ใบ้ {s.hints}</> : <><BookmarkCheck size={15} aria-hidden/> ผ่านโดยไม่ใช้คำใบ้</>}
-                  </small>
+            {(filtering ? review : stages).map((s) => {
+              // A record-only stage can have a penalty score of 100 without any evaluated answer.
+              const practiceCount = s.practice?.length ?? 0;
+              const practiceOnly = result.scoreStatus === 'unscored' || (practiceCount > 0 && s.attempts === 0);
+              return (
+                <div key={s.stage} className="stage-row" data-review={!!(s.mistakes || s.hints)}>
+                  <div>
+                    <strong>
+                      {s.stage}. {stageNames[s.stage - 1]}
+                    </strong>
+                    {s.mistakes || s.hints ? (
+                      <small>ตอบผิด {s.mistakes} · ใบ้ {s.hints}</small>
+                    ) : !practiceOnly && (
+                      <small><BookmarkCheck size={15} aria-hidden/> {practiceCount ? 'ส่วนที่คิดคะแนน · ไม่ได้ใช้คำใบ้' : 'ผ่านโดยไม่ใช้คำใบ้'}</small>
+                    )}
+                    {practiceCount > 0 ? (
+                      <small>บันทึกเพื่อฝึก {practiceCount} รายการ · ไม่คิดคะแนน</small>
+                    ) : practiceOnly && <small>รอบฝึก · ไม่คิดคะแนน</small>}
+                  </div>
+                  {!practiceOnly && <b>{s.score}%</b>}
+                  {retry && result.starts?.[s.stage - 1] && (
+                    <button
+                      className="blue-course"
+                      onClick={() => retry(key, s.stage)}
+                      aria-label={'เล่นแก้เคส ' + (i + 1) + ' ด่าน ' + s.stage}
+                    >
+                      เล่นแก้
+                    </button>
+                  )}
                 </div>
-                <b>{s.score}%</b>
-                {retry && result.starts?.[s.stage - 1] && (
-                  <button
-                    className="blue-course"
-                    onClick={() => retry(key, s.stage)}
-                    aria-label={'เล่นแก้เคส ' + (i + 1) + ' ด่าน ' + s.stage}
-                  >
-                    เล่นแก้
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </section>
         );
       })}

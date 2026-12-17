@@ -39,18 +39,30 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
     const tray = bulb?.closest('.toolbar');
     if (!bulb || !popover || !tray) return;
     const room = tray.closest('main');
+    const hud = room?.parentElement?.querySelector('.game-hud');
+    const utilities = hud?.querySelector('.hud-utilities');
     const position = () => {
       const button = bulb.getBoundingClientRect();
       if (!button.width) { setOpen(false); return; }
       const center = button.left + button.width / 2;
       const width = popover.offsetWidth;
       const left = Math.max(10, Math.min(center - width * .68, window.innerWidth - width - 10));
-      const bottom = window.innerHeight - tray.getBoundingClientRect().top + 13;
+      const safeTop = Math.max(hud?.getBoundingClientRect().bottom ?? 0,
+        utilities?.getBoundingClientRect().bottom ?? 0, 8) + 8;
+      const anchor = tray.getBoundingClientRect().top - 13;
+      const anchoredRoom = Math.floor(anchor - safeTop);
+      // When a shallow landscape layout can't fit the note above the tray,
+      // prefer an in-bounds reading card over an offscreen speech bubble.
+      const docked = anchoredRoom < 82;
+      const top = Math.min(safeTop, Math.max(8, window.innerHeight - 82));
+      popover.toggleAttribute('data-docked', docked);
       popover.style.left = left + 'px';
-      popover.style.bottom = bottom + 'px';
+      popover.style.top = docked ? top + 'px' : '';
+      popover.style.bottom = docked ? '' : (window.innerHeight - anchor) + 'px';
       popover.style.setProperty('--bulb-x', (center - left) + 'px');
-      popover.style.setProperty('--card-room', Math.max(76, window.innerHeight - bottom - 82) + 'px');
-      room?.style.setProperty('--tray-hint-offset', (popover.offsetHeight + 9) + 'px');
+      const roomHeight = docked ? window.innerHeight - top - 12 : anchoredRoom;
+      popover.style.setProperty('--card-room', Math.max(44, roomHeight - 24) + 'px');
+      room?.style.setProperty('--tray-hint-offset', docked ? '0px' : (popover.offsetHeight + 9) + 'px');
     };
     position();
     // A portal lives after the game in the DOM. For a keyboard reveal, place
@@ -62,6 +74,8 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
     resize.observe(tray);
     resize.observe(bulb);
     resize.observe(popover);
+    if (hud) resize.observe(hud);
+    if (utilities) resize.observe(utilities);
     window.addEventListener('resize', position);
     const outside = (event: Event) => {
       if (event.target instanceof Node && !bulb.contains(event.target) && !popover.contains(event.target)) setOpen(false);
@@ -117,8 +131,12 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
         </div>
         <button type="button" className="tray-hint-close" aria-label="ปิดคำแนะนำ"
           onKeyDown={event => {
-            // Resume the tray's normal tab sequence after the last portal control.
-            if (event.key === 'Tab' && !event.shiftKey) dismiss();
+            // Native Tab would continue into the end of the portal tree, not
+            // the room. Return to the trigger; the next Tab follows room order.
+            if (event.key === 'Tab' && !event.shiftKey) {
+              event.preventDefault();
+              dismiss();
+            }
           }} onClick={dismiss}><X size={19} strokeWidth={2.6}/></button>
       </div>,
       document.body

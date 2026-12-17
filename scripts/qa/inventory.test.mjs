@@ -35,3 +35,33 @@ for (const extra of ['assets/old.js', 'local-draft.json', 'assets/entry.js.map']
     assert.throws(check, /Unexpected trial content/);
   });
 }
+
+test('trial inventory includes only reachable deferred JS/CSS and requires the complete room graph', t => {
+  const { root, check } = fixture(t);
+  const write = (path, contents) => writeFileSync(join(root, path), contents);
+  write('assets/music.mp3', 'music');
+  write('assets/entry.js', `
+    const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/room.js","assets/room.css"])))=>i.map(i=>d[i]);
+    import('./room.js');
+  `);
+  write('assets/room.js', "import './phaser.js';");
+  write('assets/phaser.js', 'export default 1;');
+  assert.throws(check, /Missing build file: \/assets\/room.css/);
+  write('assets/room.css', '.room { color: navy; }');
+  check();
+  rmSync(join(root, 'assets/phaser.js'));
+  assert.throws(check, /Missing build file: \/assets\/phaser.js/);
+  write('assets/phaser.js', 'export default 1;');
+  write('assets/abandoned-room.css', '.old { color: black; }');
+  assert.throws(check, /Unexpected trial content: \/assets\/abandoned-room.css/);
+});
+
+test('neither an HTML link nor the JS dependency graph approves an unreviewed media file', t => {
+  const { root, check } = fixture(t);
+  const write = (path, contents) => writeFileSync(join(root, path), contents);
+  write('assets/music.mp3', 'music');
+  write('assets/stale.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  write('game.html', '<script type="module" src="/assets/entry.js"></script><link rel="preload" href="/assets/stale.svg">');
+  write('assets/entry.js', "import './stale.svg';");
+  assert.throws(check, /Unexpected trial content: \/assets\/stale.svg/);
+});

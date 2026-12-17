@@ -2,17 +2,16 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { readBuildReferences } from '../check-backend-build.mjs';
 
 export function checkInventory(root, reviewed) {
   assert(lstatSync(root).isDirectory(), 'Build the site before packaging');
   const expected = new Set(['/index.html', '/game.html', '/manifest.webmanifest', ...reviewed.keys()]);
-  for (const entry of ['index.html', 'game.html']) {
-    const html = readFileSync(join(root, entry), 'utf8');
-    // Both Vite entries expose their complete, static JS/CSS graph as
-    // script/stylesheet/modulepreload tags. Old chunks must not ride along.
-    const links = [...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="(\/assets\/[\w.-]+\.(?:js|css))"/gi)];
-    assert(links.some(([, href]) => href.endsWith('.js')), 'Missing application bundle in ' + entry);
-    for (const [, href] of links) expected.add(href);
+  // Keep only the generated JS/CSS reachable from the two app entries.
+  // Lesson media and other assets still have to match their reviewed hashes.
+  const { assets } = readBuildReferences(root);
+  for (const path of assets) {
+    if (/^\/assets\/[\w.-]+\.(?:js|css)$/.test(path)) expected.add(path);
   }
   const found = new Set();
   for (const item of readdirSync(root, { recursive: true, withFileTypes: true })) {

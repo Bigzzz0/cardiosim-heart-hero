@@ -45,7 +45,7 @@ export function researchRow(s: CourseSession) {
     gain: s.sent.post ? t.learningGain : null,
     reviewed: s.reviewed.join('|'),
     game_mean: sum.average,
-    duration_s: Math.round(t.totalTimeSeconds),
+    duration_s: s.cloud?.unknownElapsed ? null : Math.round(t.totalTimeSeconds),
     eligible: Number(sum.eligible),
     issued: t.certificateDates?.join('|'),
     feedback: t.feedbackText,

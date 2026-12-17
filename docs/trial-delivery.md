@@ -11,10 +11,10 @@
 
 ## สร้างไฟล์ส่งทดลอง
 
-เรียก `npm run trial:package` จาก repository บนเครื่องที่มี Node/npm และ `tar` ที่รองรับ ZIP คำสั่งจะตรวจชุด clinical review, unit/provenance tests, build และตรวจภาพในไฟล์ production ก่อนสร้าง ZIP พร้อม checksum ใน `tmp`
+เรียก `npm run trial:package` จาก repository บนเครื่องที่มี Node 24/npm และ Python 3 คำสั่งจะตรวจชุด clinical review, เทสต์ และไฟล์ production ก่อนสร้าง ZIP พร้อม checksum ใน `tmp` รวมไฟล์ JS/CSS ที่หน้าเกมโหลดภายหลัง แต่ไม่รวมบันเดิลเก่าที่ไม่มีหน้าใดเรียกใช้
 
 ZIP มีตัวเว็บ, `TRIAL_README.md` และ `trial-manifest.json` ที่ระบุ commit, สถานะ working tree, hashes และสถานะรอรับรอง ไม่มี source PSD/AI หรือภาพ prototype ที่แยกเก็บใน archive
 
-แตกไฟล์แล้วให้บริการผ่าน HTTP server ที่รากโดเมน เช่น `python -m http.server 8080` แล้วเปิด `http://localhost:8080/` การเปิด HTML โดยตรงผ่าน `file://` หรือการวางใต้ subfolder ต้องจัดเส้นทางเพิ่มเติม
+แตก ZIP ทั้งโฟลเดอร์ แล้วรัน `py -3 play-trial.py` บน Windows หรือ `python3 play-trial.py` บน macOS/Linux เปิดลิงก์ที่แสดงในเทอร์มินัล ตัวเปิดเกมรับการเชื่อมต่อจากคอมเครื่องนี้เท่านั้น การเปิด HTML โดยตรงผ่าน `file://` ไม่ใช่วิธีทดสอบชุดนี้
 
 การทำ ZIP ไม่ใช่การ deploy เว็บไซต์สาธารณะ ทีมสามารถใช้ชุดนี้ทดลองก่อนเลือกโฮสต์ได้ ส่วนการรับรองยา เฉลย และ protocol ต้องรอผู้เชี่ยวชาญกรอกผลตรวจต่อไป

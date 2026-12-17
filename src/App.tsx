@@ -21,8 +21,10 @@ import {
   nextStep,
   readActiveRoundId,
   rememberActiveRound,
+  replaceRoundFromCloud,
   RoundConflict,
   roundVersion,
+  rounds,
   runKey,
   saveCaseReturn,
   saveRound,
@@ -33,20 +35,30 @@ import {
 } from './course/session';
 import { Confidence } from './course/Confidence';
 import { TrailBar } from './course/TrailBar';
-import { clearGameReturn, readGameReturn, writeGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
+import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
 import { hasCompletedCase, readResults } from './types/courseProgress';
 import './course/course.css';
+import { BackendEntry } from './backend/BackendEntry';
+import AdminDashboard from './backend/AdminDashboard';
+import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
+import { onBackendSessionChange } from './backend/authSignal';
+import { restoredRound, retainLocalDetails } from './backend/restore';
+import type { BackendUser, ProgressRecord } from './backend/sync';
 
 export function App() {
-  if (new URLSearchParams(location.search).get('research') === '1') return <Research />;
-  return <Course />;
+  if (pendingBackendLogout()) return <Course prototype />;
+  const params = new URLSearchParams(location.search);
+  if (params.get('backend-admin') === '1') return <AdminDashboard />;
+  if (params.get('research') === '1') return <Research />;
+  return <Course prototype={backendRoute()} />;
 }
 type PendingHandoff = CardioGameReturn & { pendingResult: NonNullable<CardioGameReturn['pendingResult']> };
 
 function samePendingHandoff(current: CardioGameReturn | null, expected: PendingHandoff) {
   const draft = current?.pendingResult;
   if (!current || !draft) return false;
-  return current.roundId === expected.roundId && current.student.studentId === expected.student.studentId
+  return current.roundId === expected.roundId && current.gameStorageId === expected.gameStorageId &&
+    current.student.studentId === expected.student.studentId
     && current.roundRevision === expected.roundRevision && current.retryStage === expected.retryStage
     && draft.completionId === expected.pendingResult.completionId && draft.result.caseId === expected.pendingResult.result.caseId
     && draft.result.completedAt === expected.pendingResult.result.completedAt;
@@ -57,15 +69,109 @@ type RoundWriter = {
   expected: number | null;
   stale: boolean;
   returnDraft?: PendingHandoff;
+  exportOnly?: boolean;
 };
+type CloudChoice = { record: ProgressRecord; local: CourseSession };
 
-function Course() {
+function Course({ prototype }: { prototype: boolean }) {
+  const [account, setAccount] = useState<BackendUser | null>(null);
+  const [historyRows, setHistoryRows] = useState<CourseSession[]>([]);
+  const [backendNote, setBackendNote] = useState('');
+  const [syncNote, setSyncNote] = useState('');
+  const [cloudChoices, setCloudChoices] = useState<CloudChoice[]>([]);
+  const [accountIssue, setAccountIssue] = useState<BackendAccountError['reason']>();
+  const [bootAttempt, setBootAttempt] = useState(0);
+  const [logoutState, setLogoutState] = useState<'pending' | 'retry' | 'different-account'>();
+  const [logoutDraft, setLogoutDraft] = useState<PendingHandoff>();
+  const [launchBlocked, setLaunchBlocked] = useState(false);
+  const logoutFlight = useRef(false);
+  const logoutDiscard = useRef<PendingHandoff>();
+  const bootOwner = useRef<string | null>(null);
+  useEffect(() => {
+    if (!account) return;
+    const client = accountSync(account);
+    function refresh() {
+      const status = client.status();
+      setSyncNote(status.conflict ? 'เซิร์ฟเวอร์มีเซฟอีกฉบับ กลับหน้าหลักแล้วเลือกโหลดรอบเพื่อจัดการทั้งสองฉบับ'
+        : status.state === 'session' ? 'เซสชันหมดอายุ ข้อมูลในเครื่องยังอยู่ กรุณาเข้าสู่ระบบด้วยบัญชีเดิมอีกครั้ง'
+        : status.state === 'invalid' ? 'ส่งบางรายการไม่ได้ เซฟในเครื่องยังอยู่'
+        : status.state === 'storage' ? 'พื้นที่ในเครื่องไม่พอที่จะพักข้อมูลรอส่ง'
+        : status.pending ? 'มีข้อมูลเก็บไว้ในเครื่อง รอส่งขึ้นเซิร์ฟเวอร์' : '');
+    }
+    void client.flush().then(refresh).catch(refresh);
+    const interval = window.setInterval(refresh, 1200);
+    return () => window.clearInterval(interval);
+  }, [account]);
+  async function refreshHistory(owner: string) {
+    const list = await rounds(owner);
+    if (bootOwner.current === owner) setHistoryRows(list);
+  }
+  async function restore() {
+    if (!account) return;
+    const owner = ownerOf(account.id);
+    const sync = accountSync(account);
+    const saved = await sync.pull();
+    let imported = 0, current = 0, skipped = 0, pendingCase = 0;
+    const conflicts: CloudChoice[] = [];
+    for (const record of saved) {
+      const remote = restoredRound(record, account);
+      if (!remote) { skipped++; continue; }
+      const local = await loadRound(record.roundId);
+      if (bootOwner.current !== owner) return;
+      if (local && (local.owner !== owner || local.cloud?.forceLocal)) { skipped++; continue; }
+      const outbox = sync.inspectRound(record.roundId);
+      const base = Math.max(local?.cloud?.revision ?? 0, outbox.revision);
+      if (local && record.revision <= base) { current++; continue; }
+      if (local && pendingCourseCase(local)) { pendingCase++; continue; }
+      const withLocal = local && retainLocalDetails(remote, local);
+      if (local && (!local.cloud || local.cloud.dirty || outbox.pending || outbox.conflict || withLocal?.preserve)) {
+        conflicts.push({ record, local }); continue;
+      }
+      const applied = await sync.reconcileRemote(record.roundId, base, record.revision, () =>
+        bootOwner.current === owner && (!local || !pendingCourseCase(local))
+          ? replaceRoundFromCloud(withLocal ? withLocal.candidate : remote, local) : Promise.resolve(null));
+      if (applied) imported++; else skipped++;
+    }
+    await refreshHistory(owner);
+    if (bootOwner.current !== owner) return;
+    setCloudChoices(conflicts);
+    setBackendNote(saved.length === 0 ? 'ยังไม่มีรอบบนเซิร์ฟเวอร์'
+      : 'โหลดเซฟใหม่จากเซิร์ฟเวอร์ ' + imported + ' รอบ' + (current ? ' · เป็นฉบับล่าสุดแล้ว ' + current + ' รอบ' : '')
+      + (skipped ? ' · ยังเปิดไม่ได้ ' + skipped + ' รอบ ลองโหลดอีกครั้ง' : '')
+      + (pendingCase ? ' · เปิดรอบในเครื่องเพื่อจัดการผลเคสที่ยังค้างก่อน ' + pendingCase + ' รอบ' : ''));
+  }
+  function pendingCourseCase(local: CourseSession) {
+    const bridge = readGameReturn();
+    return Boolean(bridge?.roundId === local.id && bridge.student.studentId === local.owner &&
+      bridge.pendingResult && !hasCaseReceipt(local, bridge.pendingResult, bridge.retryStage));
+  }
+  async function resolveCloud(record: ProgressRecord, local: CourseSession) {
+    if (!account || bootOwner.current !== local.owner || local.owner !== ownerOf(account.id) || pendingCourseCase(local))
+      throw new RoundConflict();
+    const sync = accountSync(account);
+    const latest = (await sync.pull()).find(item => item.roundId === record.roundId);
+    if (!latest || latest.revision !== record.revision) {
+      await restore();
+      throw new RoundConflict();
+    }
+    const remote = restoredRound(latest, account);
+    if (!remote) throw new RoundConflict();
+    const { candidate } = retainLocalDetails(remote, local);
+    const base = Math.max(local.cloud?.revision ?? 0, sync.inspectRound(local.id).revision);
+    if (latest.revision <= base || !await sync.reconcileRemote(local.id, base, latest.revision, () =>
+      bootOwner.current === local.owner && !pendingCourseCase(local)
+        ? replaceRoundFromCloud(candidate, local, true) : Promise.resolve(null), true)) throw new RoundConflict();
+    if (bootOwner.current !== local.owner) return;
+    setCloudChoices(previous => previous.filter(item => item.local.id !== local.id));
+    await refreshHistory(local.owner);
+    setBackendNote('โหลดเซฟเซิร์ฟเวอร์แล้ว ฉบับเดิมเก็บเป็นสำเนาในเครื่องและไม่ซิงก์');
+  }
   const [round, show] = useState<CourseSession>();
   const courseContent = useRef<HTMLElement | null>(null);
   const previousStep = useRef<CourseSession['step']>();
   const courseWasReady = useRef(false);
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState<'saving' | 'saved' | 'error' | 'conflict' | 'pending'>('saved');
+  const [status, setStatus] = useState<'saving' | 'saved' | 'error' | 'conflict' | 'pending' | 'backup-only'>('saved');
   const [autoResume, setAutoResume] = useState(true);
   const live = useRef<CourseSession>();
   const revision = useRef(0);
@@ -84,6 +190,35 @@ function Course() {
     return () => document.removeEventListener('visibilitychange', visibility);
   }, []);
   const queued = useRef(Promise.resolve());
+  function hideBackendAccount() {
+    suspendBackendAccount();
+    bootOwner.current = null;
+    ++revision.current;
+    writer.current = undefined;
+    live.current = undefined;
+    show(undefined);
+    setStatus('saved');
+    setAccount(null);
+    setAccountIssue(undefined);
+    setHistoryRows([]);
+    setCloudChoices([]);
+    setBackendNote('');
+    setSyncNote('');
+    setLogoutDraft(undefined);
+  }
+  function retryAccountCheck() {
+    hideBackendAccount();
+    setReady(false);
+    setBootAttempt(previous => previous + 1);
+  }
+  useEffect(() => {
+    if (!prototype) return;
+    return onBackendSessionChange(() => {
+      // Auth changed elsewhere. Hide the signed-in view until the cookie is
+      // verified again. An intentional Guest session stays on the device.
+      if (bootOwner.current !== guestOwner && !logoutFlight.current && !pendingBackendLogout()) retryAccountCheck();
+    });
+  }, [prototype]);
   function remember(id: string) {
     const remembered = rememberActiveRound(id);
     setAutoResume(remembered);
@@ -96,6 +231,7 @@ function Course() {
     live.current = next;
     show(next);
     setReloadFailed(false);
+    setLaunchBlocked(false);
     if (exists) remember(next.id);
     setStatus('saved');
   }
@@ -117,7 +253,8 @@ function Course() {
       const context = writer.current!;
       context.returnDraft = draft;
       context.stale = true; // Keep draft and committed round separate until resolved.
-      setStatus('pending');
+      context.exportOnly = !pendingMatchesRound(saved, draft);
+      setStatus(context.exportOnly ? 'backup-only' : 'pending');
       return context;
     }
     if (!clearUnusedHandoff) return;
@@ -125,23 +262,50 @@ function Course() {
     if (liveBridge?.roundId === saved.id && liveBridge.student.studentId === saved.owner && !liveBridge.pendingResult)
       clearGameReturn();
   }
+  async function resumeLatest(selected: CourseSession) {
+    if (prototype ? selected.owner !== bootOwner.current : isPrototypeOwner(selected.owner)) return;
+    const intent = ++revision.current;
+    const stillSelected = () => revision.current === intent && !live.current &&
+      (!prototype || bootOwner.current === selected.owner);
+    try {
+      // A visible history row is only a shortcut, not a writable snapshot:
+      // this tab or a second tab may have committed since the list was loaded.
+      await queued.current;
+      if (!stillSelected()) return;
+      const latest = await loadRound(selected.id);
+      if (!stillSelected()) return;
+      if (!latest || latest.owner !== selected.owner) throw new Error('Missing round');
+      if (prototype && latest.owner === guestOwner) enableBackendGuest();
+      openSavedRound(latest, readGameReturn());
+    } catch {
+      if (stillSelected()) setStatus('error');
+    }
+  }
+  function pendingMatchesRound(saved: CourseSession, draft: PendingHandoff) {
+    return saved.gameStorageId === draft.gameStorageId && roundVersion(saved) === (draft.roundRevision ?? 0);
+  }
   async function savePendingCase(isActive = () => true) {
     const context = writer.current;
     const pending = context?.returnDraft;
     const current = live.current;
-    if (!context || !pending || !current || savingPending.current) return;
+    if (!context || !pending || !current || context.exportOnly || savingPending.current) return;
     savingPending.current = true;
     setStatus('saving');
     try {
       if (!samePendingHandoff(readGameReturn(), pending)) throw new Error('Changed result handoff');
       const saved = await loadRound(current.id);
       if (!saved || saved.owner !== current.owner) throw new Error('Missing round');
+      if (!hasCaseReceipt(saved, pending.pendingResult, pending.retryStage) && !pendingMatchesRound(saved, pending))
+        throw new RoundConflict();
       const persisted = await saveCaseReturn(saved, pending.pendingResult, pending.roundRevision ?? 0, pending.retryStage);
       if (!isActive() || writer.current !== context) return;
       if (samePendingHandoff(readGameReturn(), pending)) clearGameReturn();
       openRound(courseView(persisted));
     } catch (error) {
-      if (isActive() && writer.current === context) setStatus(error instanceof RoundConflict ? 'conflict' : 'error');
+      if (isActive() && writer.current === context) {
+        context.exportOnly = error instanceof RoundConflict;
+        setStatus(context.exportOnly ? 'backup-only' : 'error');
+      }
     } finally {
       savingPending.current = false;
     }
@@ -219,11 +383,101 @@ function Course() {
     writer.current = undefined;
     show(undefined);
     // If storage refused to forget, do not reopen the old round on refresh.
-    history.replaceState(forgotten && clearedReturn ? null : { skipCourseResume: true }, '', '/');
+    history.replaceState(forgotten && clearedReturn ? null : { skipCourseResume: true }, '', prototype ? '/?backend=1' : '/');
+    if (bootOwner.current) void refreshHistory(bootOwner.current).catch(() => setBackendNote('เปิดประวัติไม่ได้'));
+  }
+  function isOwnedDraft(draft: PendingHandoff, owner: string) {
+    return bootOwner.current === owner && draft.student.studentId === owner &&
+      samePendingHandoff(readGameReturn(), draft);
+  }
+  async function attemptLogout(actor: string) {
+    if (logoutFlight.current) return;
+    logoutFlight.current = true;
+    hideBackendAccount();
+    setLogoutState('pending');
+    try {
+      await logoutBackend(actor);
+      forgetActiveRound();
+      const discard = logoutDiscard.current;
+      if (discard?.student.studentId === ownerOf(actor) && samePendingHandoff(readGameReturn(), discard))
+        clearGameReturn(); // The player explicitly chose to skip this exact draft.
+      logoutDiscard.current = undefined;
+      location.replace('/?backend=1');
+    } catch (error) {
+      setLogoutState(error instanceof BackendLogoutError && error.reason === 'different-account' ? 'different-account' : 'retry');
+    } finally {
+      logoutFlight.current = false;
+    }
+  }
+  async function requestLogout() {
+    if (!account || logoutFlight.current || bootOwner.current !== ownerOf(account.id)) return;
+    const handoff = readGameReturn();
+    if (handoff?.pendingResult && handoff.student.studentId === ownerOf(account.id)) {
+      setLogoutDraft({ ...handoff, pendingResult: handoff.pendingResult });
+      return;
+    }
+    await attemptLogout(account.id);
+  }
+  async function viewLogoutDraft(draft: PendingHandoff) {
+    const owner = account && ownerOf(account.id);
+    if (!owner || !isOwnedDraft(draft, owner) || !draft.roundId) throw new Error('No matching draft');
+    const saved = await loadRound(draft.roundId);
+    if (!saved || saved.owner !== owner || !isOwnedDraft(draft, owner)) throw new Error('No matching draft');
+    setLogoutDraft(undefined);
+    openSavedRound(saved, draft);
+  }
+  function backupLogoutDraft(draft: PendingHandoff) {
+    const owner = account && ownerOf(account.id);
+    if (!owner || !isOwnedDraft(draft, owner)) return;
+    if (!confirm('ไฟล์สำรองมีข้อมูลส่วนบุคคล ต้องการดาวน์โหลดหรือไม่') || !isOwnedDraft(draft, owner)) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify({
+      roundId: draft.roundId, owner, pendingResult: draft.pendingResult,
+    })], { type: 'application/json' }));
+    const file = document.createElement('a');
+    file.href = url;
+    file.download = 'CardioSim-case-draft.json';
+    file.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function discardAndLogout(draft: PendingHandoff) {
+    const actor = account?.id;
+    if (!actor || !isOwnedDraft(draft, ownerOf(actor)) ||
+      !confirm('ข้ามผลเคสที่ยังไม่ได้บันทึกและออกจากระบบใช่ไหม?') ||
+      !isOwnedDraft(draft, ownerOf(actor))) return;
+    logoutDiscard.current = draft;
+    await attemptLogout(actor);
   }
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      if (prototype) {
+        if (pendingBackendLogout()) {
+          setLogoutState('retry');
+          return;
+        }
+        let user: BackendUser | null = null;
+        try { user = await currentBackendAccount(); }
+        catch (error) {
+          if (!cancelled) {
+            const reason = error instanceof BackendAccountError ? error.reason : 'unavailable';
+            setAccountIssue(reason);
+            setBackendNote(reason === 'unavailable'
+              ? 'ยังตรวจบัญชีไม่ได้ ข้อมูลของบัญชีเดิมยังอยู่ในเครื่อง ลองตรวจอีกครั้งเมื่อเชื่อมต่อได้'
+              : 'เซสชันของบัญชีนี้สิ้นสุดแล้ว เข้าสู่ระบบด้วยบัญชีเดิมเพื่อเปิดเซฟเดิม');
+          }
+          return; // Do not expose a history or outbox based on an unverified account marker.
+        }
+        if (cancelled) return;
+        if (user) {
+          accountSync(user); setAccount(user);
+          bootOwner.current = ownerOf(user.id);
+        } else bootOwner.current = guestOwner;
+        await refreshHistory(bootOwner.current);
+        const authError = new URLSearchParams(location.search).get('authError');
+        if (authError && !cancelled) setBackendNote(authError === 'blocked'
+          ? 'บัญชีนี้ไม่ใช่ KKU Mail หรือ Gmail ที่รองรับ' : 'ล็อกอิน Google ไม่สำเร็จ ลองใหม่อีกครั้ง');
+      }
+      await queued.current;
       if (history.state?.skipCourseResume) return;
       const id = readActiveRoundId();
       const bridge = readGameReturn();
@@ -234,7 +488,7 @@ function Course() {
       const gameRound = gameId ? await loadRound(gameId) : undefined;
       const saved = gameRound && gameRound.owner === bridge?.student.studentId
         ? gameRound : id ? await loadRound(id) : undefined;
-      if (cancelled || !saved) return;
+      if (cancelled || !saved || (prototype ? saved.owner !== bootOwner.current : isPrototypeOwner(saved.owner))) return;
       // The explicit game-return route keeps its existing conditional write.
       // An ordinary reopen or History selection only exposes the pending draft.
       const context = openSavedRound(saved, bridge, true);
@@ -247,7 +501,7 @@ function Course() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [prototype, bootAttempt]);
   useEffect(() => {
     const prior = previousStep.current;
     const current = round?.step;
@@ -269,6 +523,38 @@ function Course() {
   }, [ready, round?.step]);
   if (!ready) return <div className="course-loading">กำลังเปิดแฟ้ม…</div>;
   if (!round) {
+    if (prototype) return <BackendEntry
+      user={account} rounds={historyRows} syncNote={syncNote} cloudChoices={cloudChoices}
+      logoutState={logoutState}
+      onRetryLogout={() => { const actor = pendingBackendLogout(); if (actor) void attemptLogout(actor); }}
+      onGuestAfterMismatch={() => {
+        if (!returnToBackendGuestAfterMismatch()) return;
+        forgetActiveRound();
+        location.replace('/?backend=1');
+      }}
+      logoutDraft={account && logoutDraft && isOwnedDraft(logoutDraft, ownerOf(account.id)) ? {
+        onOpen: () => viewLogoutDraft(logoutDraft),
+        onBackup: () => backupLogoutDraft(logoutDraft),
+        onDiscard: () => discardAndLogout(logoutDraft),
+        onCancel: () => setLogoutDraft(undefined),
+      } : undefined}
+      onResolveCloud={resolveCloud}
+      onRetryAccount={accountIssue === 'unavailable' ? retryAccountCheck : undefined}
+      note={status === 'error' ? 'เปิดแฟ้มไม่ได้ โปรดตรวจสิทธิ์เก็บข้อมูลของเบราว์เซอร์' : backendNote}
+      onStart={() => {
+        if (!account) {
+          enableBackendGuest();
+          bootOwner.current = guestOwner;
+          setAccountIssue(undefined); setBackendNote('');
+        }
+        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: account ? 'ผู้เล่น' : 'Guest' });
+        openRound(next, false);
+        void commit(next);
+      }}
+      onResume={saved => void resumeLatest(saved)}
+      onRestore={restore}
+      onLogout={requestLogout}
+    />;
     const bridge = readGameReturn();
     // Isolated legacy / QA previews never award credit or a certificate.
     const requested = new URLSearchParams(location.search).get('stage');
@@ -297,7 +583,7 @@ function Course() {
           </p>
         )}
         <Stage0Landing
-          onResume={(s) => openSavedRound(s,readGameReturn())}
+          onResume={saved => void resumeLatest(saved)}
           onStartGame={(profile) => {
             const next = start(profile);
             openRound(next, false);
@@ -309,18 +595,28 @@ function Course() {
   }
   const { step, telemetry: t } = round;
   async function launch(key: string, retryStage?: number) {
-    if (writer.current?.returnDraft) return false;
+    const context = writer.current;
+    const current = live.current;
+    if (!context || !current || context.returnDraft) return false;
+    const stillSelected = () => writer.current === context && live.current?.id === current.id &&
+      (!prototype || bootOwner.current === current.owner);
+    setLaunchBlocked(false);
+    if (readGameReturn()?.pendingResult) { setLaunchBlocked(true); return false; }
     try {
-      const saved = await commit(live.current!);
-      if (!writeGameReturn({ student: saved.telemetry.student, telemetry: saved.telemetry,
-        roundId: saved.id, roundRevision: saved.writeRevision, retryStage }))
-        throw Error();
+      const saved = await commit(current);
+      if (!stillSelected() || context.stale) return false;
+      // Another unfinished case may have returned while this round was saving.
+      const handoff = prepareFreshGameReturn({ student: saved.telemetry.student, telemetry: saved.telemetry,
+        roundId: saved.id, roundRevision: saved.writeRevision, gameStorageId: saved.gameStorageId, retryStage });
+      if (handoff === 'pending') { setLaunchBlocked(true); return false; }
+      if (handoff !== 'ready') throw Error();
       away.current = true;
-      location.assign('/game.html?case=' + encodeURIComponent(key) + '&from=web');
+      location.assign('/game.html?case=' + encodeURIComponent(key) + '&from=web' +
+        (prototype && !saved.cloud?.forceLocal ? '&backend=1' : ''));
       return true;
     } catch (error) {
       away.current = false;
-      setStatus(error instanceof RoundConflict ? 'conflict' : 'error');
+      if (stillSelected()) setStatus(error instanceof RoundConflict ? 'conflict' : 'error');
       return false;
     }
   }
@@ -332,6 +628,11 @@ function Course() {
         home={home}
         status={status}
       />
+      {prototype && (round.cloud?.forceLocal || syncNote) &&
+        <p className="course-alert" role="status">{round.cloud?.forceLocal ? 'กำลังใช้สำเนาในเครื่อง รอบนี้จะไม่ซิงก์' : syncNote}</p>}
+      {launchBlocked && <p className="course-alert" role="alert">
+        ยังเริ่มเคสนี้ในแท็บเดิมไม่ได้ กรุณาจัดการผลเคสที่ค้างหรือเปิดแท็บใหม่
+      </p>}
       {status === 'pending' && (
         <section className="course-alert" aria-label="ผลเคสที่ยังไม่ได้บันทึก">
           <span>มีผลเคสค้างในแท็บนี้ ยังไม่ได้เพิ่มเข้าในรอบเรียน</span>
@@ -359,6 +660,14 @@ function Course() {
           {reloadFailed && <span>เปิดรอบล่าสุดไม่ได้ ลองอีกครั้งหรือสำรองข้อมูลก่อนออก</span>}
         </div>
       )}
+      {status === 'backup-only' && (
+        <section className="course-alert" aria-label="ผลเคสจากเซฟเก่า">
+          <span>รอบต้นทางเปลี่ยนแล้ว จึงเพิ่มผลเคสนี้ลงรอบล่าสุดไม่ได้ ผลเคสเดิมยังอยู่ในแท็บนี้</span>
+          <button type="button" onClick={downloadCurrent}>สำรองผลเคส</button>
+          <button type="button" onClick={() => void reloadLatest()}>ข้ามผลที่ค้าง</button>
+          {reloadFailed && <span role="alert">เปิดรอบล่าสุดไม่ได้ ผลค้างยังอยู่</span>}
+        </section>
+      )}
       {status === 'saved' && !autoResume && (
         <p className="course-alert" role="status">
           บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้ เลือก “เล่นต่อ · ประวัติ” จากหน้าหลัก แล้วกรอกรหัสเดิม
@@ -381,7 +690,7 @@ function Course() {
         {step === 'cases' && (
           <Stage3ScenarioSelect
             results={t.caseResults}
-            studentId={runKey(round.id)}
+            studentId={runKey(round.gameStorageId ?? round.id)}
             onSelectScenario={launch}
           />
         )}
@@ -400,7 +709,7 @@ function Course() {
         {step === 'results' && (
           <Stage15Results round={round} retry={launch} playOptional={launch}>
             <div className="end-actions">
-              <CertificateModal
+              {!prototype && <CertificateModal
                 round={round}
                 saved={status === 'saved'}
                 issue={(date) =>
@@ -408,7 +717,7 @@ function Course() {
                     update(round, { telemetry: { certificateDates: [...(t.certificateDates ?? []), date] } }),
                   ).then(() => {})
                 }
-              />
+              />}
             </div>
           </Stage15Results>
         )}

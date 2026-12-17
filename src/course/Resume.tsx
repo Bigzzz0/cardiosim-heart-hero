@@ -1,8 +1,9 @@
+import { isPrototypeOwner } from '../backend/session';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { FolderOpen, ArrowRight, X } from 'lucide-react';
 import { path, rounds, start, type CourseSession } from './session';
 import { readResults, checkpointKey, type Results } from '../types/courseProgress';
-import { writeGameReturn } from '../types/cardioGameBridge';
+import { prepareFreshGameReturn } from '../types/cardioGameBridge';
 import { names } from './TrailBar';
 
 const views = { all: 'ทั้งหมด', active: 'ยังไม่จบ', results: 'ดูผล' } as const;
@@ -75,7 +76,7 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   async function find() {
     const owner = id.trim();
     // An empty owner means "all owners" in the research export API.
-    if (!owner || busy) return;
+    if (!owner || busy || isPrototypeOwner(owner)) return;
     const request = ++lookup.current;
     setBusy(true);
     setView('all');
@@ -96,8 +97,11 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
 
   function review(key: string) {
     const { telemetry } = start({ studentId: id.trim(), name: '' });
-    if (writeGameReturn({ student: telemetry.student, telemetry }))
+    const launch = prepareFreshGameReturn({ student: telemetry.student, telemetry });
+    if (launch === 'ready')
       location.assign('/game.html?from=web&case=' + key);
+    else if (launch === 'pending')
+      setError('ยังเปิดเคสทบทวนในแท็บนี้ไม่ได้ กรุณาจัดการผลเคสที่ค้าง หรือเปิดเกมในแท็บใหม่');
     else setError('เปิดประวัติไม่ได้ กรุณาอนุญาตการจัดเก็บข้อมูล');
   }
 

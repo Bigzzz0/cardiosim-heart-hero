@@ -24,6 +24,21 @@ const keyboardChecks = [320, 1280].map(width => ({
     assert.equal(await page.locator('[data-question][aria-pressed=true]').count(), 0);
     for (const index of [1, 3, 5, 6, 7]) {
       await page.locator(`[data-question=ask-${index}]`).press('Enter');
+      if (index === 5) {
+        // Opening the chart hides the interview until after dialog cleanup.
+        // Resume at the actual question, not at the start of the document.
+        for (const close of ['Escape', 'f']) {
+          await press('f');
+          await focused('.chart-header button');
+          await press(close);
+          await focused('[data-question=ask-5]');
+          await press('ArrowDown');
+          await focused('[data-question=ask-6]');
+          assert.equal(await page.locator('[data-question=ask-6]').getAttribute('aria-pressed'), 'false');
+          await press('ArrowUp');
+          await focused('[data-question=ask-5]');
+        }
+      }
     }
     await page.locator('.interview-sheet .primary').press('Enter');
     await focused('[data-tool-id=stethoscope]');

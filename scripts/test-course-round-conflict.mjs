@@ -148,11 +148,15 @@ try {
   assert.equal((await pending())?.result?.caseId, 'case-01');
   assert.deepEqual(await read(a, id), courseAfter);
   await b.getByRole('button', { name: 'กลับรอบเรียน', exact: true }).click();
-  await conflict(b).getByText('ผลจากเคสนี้ยังไม่ได้บันทึกในรอบเรียน', { exact: false }).waitFor();
+  const staleCase = b.getByRole('region', { name: 'ผลเคสจากเซฟเก่า' });
+  await staleCase.waitFor();
+  assert.equal(await b.getByRole('button', { name: 'บันทึกผลที่ค้าง', exact: true }).count(), 0);
+  assert(await b.locator('main[data-course]').evaluate(element => element.inert));
   assert.equal((await pending())?.result?.caseId, 'case-01', 'conflict never consumes the result bridge');
   assert.deepEqual(await read(b, id), courseAfter, 'return from stale game cannot overwrite committed record');
-  const resultDraft = await getDraft(b, 'สำรองข้อมูลแท็บนี้');
+  const resultDraft = await getDraft(b, 'สำรองผลเคส');
   assert.equal(resultDraft.pendingResult.result.scoreStatus, 'demo');
+  assert.equal(resultDraft.pendingResult.completionId, (await pending()).completionId);
   assert.deepEqual(errors, []);
   console.log('PASS stale course edits and passive autosave are rejected atomically; reopen is read-only and game result draft is preserved.');
 } finally {

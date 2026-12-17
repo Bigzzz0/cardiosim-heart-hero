@@ -1,18 +1,26 @@
 import { useId, useLayoutEffect, useRef } from 'react';
-import { ArrowLeft, Pause, Play } from 'lucide-react';
+import { ArrowLeft, Clock3, Pause, Play } from 'lucide-react';
 
 interface PauseDialogProps {
   opener: HTMLButtonElement | null;
+  caseLabel: string;
+  step: number;
+  total: number;
+  elapsedLabel: string;
   volume: number;
   onVolumeChange: (volume: number) => void;
   onResume: () => void;
 }
 
-export function PauseDialog({ opener, volume, onVolumeChange, onResume }: PauseDialogProps) {
+export function PauseDialog({
+  opener, caseLabel, step, total, elapsedLabel, volume, onVolumeChange, onResume,
+}: PauseDialogProps) {
   const layer = useRef<HTMLDialogElement>(null);
   const resume = useRef<HTMLButtonElement>(null);
   const title = useId();
   const description = useId();
+  const progress = useId();
+  const percent = Math.round(volume * 100) + '%';
 
   useLayoutEffect(() => {
     const dialog = layer.current;
@@ -27,7 +35,7 @@ export function PauseDialog({ opener, volume, onVolumeChange, onResume }: PauseD
   }, [opener]);
 
   return (
-    <dialog ref={layer} className="pause-overlay" aria-labelledby={title} aria-describedby={description}
+    <dialog ref={layer} className="pause-overlay" aria-labelledby={title} aria-describedby={`${description} ${progress}`}
       onCancel={event => { event.preventDefault(); onResume(); }}
       onKeyDown={event => {
         // Keep practice shortcuts out of the modal. Do not cancel native Escape.
@@ -43,21 +51,29 @@ export function PauseDialog({ opener, volume, onVolumeChange, onResume }: PauseD
       }}
     >
       <div className="pause-card">
-        <Pause size={28} aria-hidden="true" />
-        <span className="eyebrow">SIMULATION PAUSED</span>
+        <div className="pause-heading">
+          <Pause size={20} aria-hidden="true" />
+          <span className="eyebrow">SIMULATION PAUSED</span>
+        </div>
         <h2 id={title}>พักภารกิจชั่วคราว</h2>
         <p id={description}>ผู้ป่วยและเวลาในภารกิจหยุดไว้แล้ว</p>
+        <div className="pause-progress" id={progress}>
+          <span>{caseLabel}</span>
+          <span>ขั้น {step}/{total}</span>
+          <span><Clock3 size={15} role="img" aria-label="เวลาในภารกิจ" /> {elapsedLabel}</span>
+        </div>
         <label className="pause-volume">
           ระดับเสียง
-          <input type="range" min="0" max="1" step="0.01" value={volume}
+          <input type="range" min="0" max="1" step="0.01" value={volume} aria-valuetext={percent}
             onChange={event => onVolumeChange(Number(event.target.value))} />
+          <span className="hud-audio-percent" aria-hidden="true">{percent}</span>
         </label>
         <div className="pause-actions">
           <button ref={resume} type="button" className="primary" onClick={onResume}>
             <Play size={16} aria-hidden="true" /> กลับไปเล่น
           </button>
           <a className="pause-change-case" href="/?stage=SCENARIO_SELECT">
-            <ArrowLeft size={15} aria-hidden="true" /> เปลี่ยนเคส (กลับหน้าเลือกเคส)
+            <ArrowLeft size={15} aria-hidden="true" /> เปลี่ยนเคส
           </a>
         </div>
       </div>

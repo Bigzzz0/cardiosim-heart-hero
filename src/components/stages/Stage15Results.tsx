@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Medal, Star, HeartPulse, ClipboardCheck, Pill, Siren } from 'lucide-react';
 import { ExportButtons } from '../../course/Research';
 import { Guide } from '../../course/Quiz';
-import { StageReport } from '../../course/StageReport';
+import { demoScoreCaption, StageReport } from '../../course/StageReport';
 import type { CourseSession } from '../../course/session';
 import { average, completedCaseKeys } from '../../types/courseProgress';
 import { confidenceSummary, domains } from '../../data/confidence';
@@ -10,14 +10,19 @@ import { computeSurveySummary } from '../../data/surveyData';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import './outcome.css';
 
-function Compare({ title, before, after }: { title: string; before: number | null; after: number | null }) {
+function Compare({ title, before, after, selfReported = false }: {
+  title: string;
+  before: number | null;
+  after: number | null;
+  selfReported?: boolean;
+}) {
   const change = before == null || after == null ? null : Number((after - before).toFixed(2));
   return (
     <div className="compare-row">
       <header>
         <b>{title}</b>
         {change !== null && (
-          <span className="result-delta" data-direction={Math.sign(change)}>
+          <span className="result-delta" data-direction={selfReported ? undefined : Math.sign(change)}>
             {change === 0 ? 'เท่าเดิม' : (change > 0 ? 'เพิ่มขึ้น ' : 'ลดลง ') + Math.abs(change)}
           </span>
         )}
@@ -25,15 +30,24 @@ function Compare({ title, before, after }: { title: string; before: number | nul
       {[before, after].map((n, i) => (
         <div key={i}>
           <span>{i ? 'หลัง' : 'ก่อน'}</span>
-          <i aria-hidden>
-            <em style={{ width: (n ?? 0) * 10 + '%' }} />
-          </i>
-          <strong>{n == null ? '—' : Number(n.toFixed(2))}</strong>
+          {n == null ? <strong className="compare-missing">ไม่มีข้อมูล</strong> : (
+            <>
+              <i aria-hidden><em style={{ width: n * 10 + '%' }} /></i>
+              <strong>{Number(n.toFixed(2))}</strong>
+            </>
+          )}
         </div>
       ))}
     </div>
   );
 }
+
+function gainCopy(t: CourseSession['telemetry']) {
+  if (t.preTestScore == null || t.postTestScore == null) return 'ต้องมีคะแนนทั้งก่อนและหลังเรียน';
+  if (t.preTestScore === 10) return 'คำนวณไม่ได้ เพราะคะแนนก่อนเรียนเต็ม';
+  return t.learningGain != null ? t.learningGain.toFixed(2) : 'ไม่มีค่าที่บันทึกไว้';
+}
+
 export function Stage15Results({
   round,
   retry,
@@ -52,7 +66,11 @@ export function Stage15Results({
   const before = confidenceSummary(t.confidenceBefore),
     after = confidenceSummary(t.confidenceAfter);
   const survey = computeSurveySummary(t.surveyScores);
+  const surveyComplete = survey.answeredCount === survey.totalItems;
   const [settled, settle] = useState(false);
+  const knowledgeHeading = useId();
+  const confidenceHeading = useId();
+  const satisfactionHeading = useId();
   const finished = completed.length > 0;
   useEffect(() => {
     if (finished) clinicalAudio.playSuccessChime();
@@ -83,7 +101,8 @@ export function Stage15Results({
             <small> / 100</small>
             {score != null && <span className="reward-gauge" aria-hidden><i style={{width:score+'%'}} /></span>}
           </div>
-          <p>{completed.length === 2 ? 'คะแนนเฉลี่ยจากสองเคส' : finished ? 'คะแนนจากเคสที่เล่นจบ' : 'ยังไม่พบผลการเล่น'}</p>
+          <p>{demoScoreCaption(completed.length)}</p>
+          <small>ใช้ทบทวนเท่านั้น ไม่ใช้ตัดเกรด · เนื้อหาคลินิกยังรอผู้เชี่ยวชาญตรวจรับรอง</small>
           {children}
         </div>
         <div className="medals">
@@ -95,18 +114,37 @@ export function Stage15Results({
           ))}
         </div>
         <StageReport results={results} retry={retry} playOptional={playOptional} />
-        <h2>พัฒนาการของคุณ</h2>
-        <Compare title="แบบทดสอบ · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />
-        <p className="result-gain">
-          Learning Gain {t.learningGain != null
-            ? t.learningGain.toFixed(2)
-            : t.preTestScore === 10 ? '— คะแนนก่อนเรียนเต็ม' : '— ไม่มีข้อมูล'}
-        </p>
-        <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall} />
-        {domains.map((name, i) => (
-          <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} />
-        ))}
-        <p>ความพึงพอใจเฉลี่ย {survey.overallMean?.toFixed(2) ?? '—'} / 5</p>
+        <section aria-labelledby={knowledgeHeading}>
+          <h2 id={knowledgeHeading}>คะแนนแบบทดสอบก่อนและหลังเรียน</h2>
+          <Compare title="แบบทดสอบในเกม · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />
+          <p className="result-gain">
+            <b>Learning Gain: {gainCopy(t)}</b>
+            <span> เทียบคะแนนที่เปลี่ยนไปกับคะแนนที่ยังเพิ่มได้จากก่อนเรียน</span>
+          </p>
+        </section>
+        <section aria-labelledby={confidenceHeading}>
+          <h2 id={confidenceHeading}>ความมั่นใจที่ประเมินด้วยตนเอง</h2>
+          <p className="result-comparison-note">มาจากแบบประเมินตนเอง ไม่ใช่คะแนนทดสอบทักษะหรือผลรับรองสมรรถนะ</p>
+          <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall} selfReported />
+          {domains.map((name, i) => (
+            <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} selfReported />
+          ))}
+        </section>
+        <section className="result-satisfaction" aria-labelledby={satisfactionHeading}>
+          <h2 id={satisfactionHeading}>ความพึงพอใจที่ประเมินด้วยตนเอง</h2>
+          {survey.overallMean === null ? (
+            <p>ไม่มีคำตอบแบบประเมินในรอบนี้</p>
+          ) : (
+            <div className="satisfaction-values">
+              <p>ความพึงพอใจเฉลี่ย{surveyComplete ? '' : 'เฉพาะข้อที่ตอบ'} {survey.overallMean.toFixed(2)} / 5</p>
+              <small data-partial={!surveyComplete}>
+                {surveyComplete
+                  ? 'มีคำตอบครบ ' + survey.totalItems + ' ข้อ'
+                  : 'มีคำตอบ ' + survey.answeredCount + ' จาก ' + survey.totalItems + ' ข้อ · ข้อมูลไม่ครบ'}
+              </small>
+            </div>
+          )}
+        </section>
         <details className="personal-record">
           <summary>ข้อมูลการเรียน · ดาวน์โหลดสำเนา</summary>
           <ExportButtons data={[round]} />

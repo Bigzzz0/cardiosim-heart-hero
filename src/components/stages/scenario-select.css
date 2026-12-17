@@ -472,6 +472,12 @@
   color: #92400e;
 }
 
+.scenario-progress-badge.is-practice {
+  background: #edf6ff;
+  border: 1px solid #8bbad7;
+  color: #255370;
+}
+
 /* Bright Pastel Hospital Room Preview Window */
 .scenario-portrait-stage {
   position: relative;

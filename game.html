@@ -145,9 +145,10 @@
           track.hidden = true;
         };
         const offline = () => offer('การเชื่อมต่อขาดหาย ลองอีกครั้งเมื่อกลับมาออนไลน์');
+        const moduleFailed = () => offer('โหลดเกมไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง');
         const failed = event => {
           if (event.target instanceof HTMLScriptElement && event.target.type === 'module')
-            offer('โหลดเกมไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง');
+            moduleFailed();
         };
         const timer = setTimeout(() => offer('การโหลดใช้เวลานานกว่าปกติ รอต่อได้หรือลองอีกครั้ง'), 15000);
         const ready = new MutationObserver(() => {
@@ -156,14 +157,16 @@
           ready.disconnect();
           removeEventListener('error', failed, true);
           removeEventListener('offline', offline);
+          removeEventListener('cardiosim:room-load-failed', moduleFailed);
           actions.querySelector('button').removeEventListener('click', retry);
         });
         ready.observe(root, { attributes: true, attributeFilter: ['inert'] });
         addEventListener('error', failed, true);
         addEventListener('offline', offline);
+        addEventListener('cardiosim:room-load-failed', moduleFailed);
         actions.querySelector('button').addEventListener('click', retry);
       })();
     </script>
-    <script type="module" src="/src/game/main.tsx"></script>
+    <script type="module" src="/src/game/entry.ts"></script>
   </body>
 </html>

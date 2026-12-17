@@ -58,23 +58,55 @@ export const launchChecks = [
     },
   },
   {
-    name: 'Failed module • retry by keyboard without losing the requested case or local draft',
+    name: 'Failed module • keyboard retry keeps real bedside progress and mistakes',
     options: { viewport: { width: 360, height: 640 } },
     async run(page) {
-      await page.route('**/assets/game-*.js', route => route.abort(), { times: 1 });
+      const scene = page.locator('main[data-mission=PATIENT_INFORMATION]');
+      const interview = page.locator('.interview-sheet');
+      const openInterview = async () => {
+        await page.locator('[data-tool-id=interview]').press('Enter');
+        await page.locator('[data-patient-hotspot=head]').press('Enter');
+        await interview.waitFor();
+      };
+      const question = id => interview.locator('[data-question=ask-' + id + ']');
       await page.goto('/game.html?case=case-02');
+      await page.locator('#root:not([inert]) .mission-panel .full-primary').press('Enter');
+      await scene.waitFor();
+      await openInterview();
+      for (const id of [1, 3]) {
+        await question(id).press('Enter');
+        await interview.locator('[data-question=ask-' + id + '][aria-pressed=true]').waitFor();
+      }
+      assert.equal(await scene.getAttribute('data-mistakes'), '1');
+      const attempts = await scene.getAttribute('data-attempts');
+      assert(Number(attempts) > 0);
+
+      await page.route('**/assets/game-*.js', route => route.abort(), { times: 1 });
+      await page.reload();
       const actions = page.locator('#boot-actions');
       const retry = actions.getByRole('button', { name: 'ลองอีกครั้ง' });
       await retry.waitFor({ timeout: 5000 });
       assert.match(await page.locator('#room-boot [role=status]').innerText(), /โหลดเกมไม่สำเร็จ/);
       assert.equal(await actions.getByRole('link').getAttribute('href'), '/');
-      await page.evaluate(() => localStorage.setItem('qa.draft', 'kept'));
       await page.keyboard.press('Tab');
       assert.ok(await retry.evaluate(el => document.activeElement === el));
       await Promise.all([page.waitForEvent('domcontentloaded'), page.keyboard.press('Enter')]);
       await page.locator('#root:not([inert]) .phaser-host canvas').waitFor();
       assert.equal(new URL(page.url()).searchParams.get('case'), 'case-02');
-      assert.equal(await page.evaluate(() => localStorage.getItem('qa.draft')), 'kept');
+      await page.locator('.saved-round-resume').press('Enter');
+      await scene.waitFor();
+      assert.equal(await scene.getAttribute('data-mistakes'), '1');
+      assert.equal(await scene.getAttribute('data-attempts'), attempts);
+      if (!await interview.isVisible()) await openInterview();
+      assert.equal(await question(1).getAttribute('aria-pressed'), 'true');
+      assert.equal(await question(3).getAttribute('aria-pressed'), 'true');
+      assert.equal(await question(2).getAttribute('aria-pressed'), 'false');
+      assert.equal(await interview.locator('[data-interview-finish]').count(), 0);
+      await question(3).press('Enter');
+      assert.equal(await scene.getAttribute('data-mistakes'), '1', 'Reading an answered distractor cannot charge again');
+      await question(2).press('Enter');
+      await interview.locator('[data-question=ask-2][aria-pressed=true]').waitFor();
+      assert.equal(await scene.getAttribute('data-mistakes'), '1');
       await page.evaluate(() => dispatchEvent(new Event('offline')));
       assert.equal(await actions.isVisible(), false, 'connectivity events never interrupt a live game');
     },

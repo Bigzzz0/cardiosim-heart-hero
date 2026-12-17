@@ -1,0 +1,76 @@
+import { path, start, type CourseSession } from '../course/session';
+import { cases } from '../types/courseProgress';
+import { ownerOf } from './session';
+import type { BackendUser, ProgressRecord } from './sync';
+
+export function restoredRound(record: ProgressRecord & { updatedAt?: string }, user: BackendUser): CourseSession | null {
+  const row = record.data;
+  const round = start({ studentId: ownerOf(user.id), name: 'ผู้เล่น' });
+  const step = path.find(candidate => candidate === row.step);
+  if (!step || row.version !== round.versions.knowledge || (row.instrumentVersions &&
+    Object.keys(round.versions).some(key => {
+      const instrument = key as keyof CourseSession['versions'];
+      return row.instrumentVersions?.[instrument] !== round.versions[instrument];
+    }))) return null;
+  // Legacy snapshots contain completion flags but not their dates. Empty
+  // dates mean “unknown”, not the time this device downloaded the record.
+  const timestamp = validDate(record.updatedAt) ?? '';
+  const sent = Object.fromEntries(row.sent.filter(key => path.some(step => step === key))
+    .map(key => [key, validDate(row.sentAt?.[key]) ?? ''])) as CourseSession['sent'];
+  const elapsed = row.totalTimeSeconds;
+  const knownElapsed = elapsed !== undefined && Number.isFinite(elapsed) && elapsed >= 0;
+  const pre = row.preScore, post = row.postScore;
+  const caseResults: NonNullable<CourseSession['telemetry']['caseResults']> = {};
+  for (const item of row.cases) {
+    const key = cases.find(candidate => candidate === item.caseId);
+    if (!key) continue;
+    caseResults[key] = {
+      caseId: key, completedAt: validDate(item.completedAt) ?? '', cloudSummary: true, durationMs: item.durationMs, attempts: item.attempts,
+      mistakes: item.mistakes, hints: item.hints, findings: [], clinicalStatus: 'simulation',
+      scoreStatus: item.score === null ? 'unscored' : 'demo', demoScore: item.score,
+    };
+  }
+  const maxCursor = step === 'pre' || step === 'post' || step === 'survey' ? 9 : step === 'before' || step === 'after' ? 16 : 0;
+  return {
+    ...round, id: record.roundId, created: validDate(row.createdAt) ?? '', updated: timestamp,
+    cloud: { revision: record.revision, dirty: false, ...(!knownElapsed && { unknownElapsed: true as const }) },
+    step, cursor: Math.max(0, Math.min(row.cursor, maxCursor)), reviewed: row.reviewed.filter(n => n >= 1 && n <= 6),
+    selectedLesson: Math.max(1, Math.min(6, row.selectedLesson)), sent,
+    telemetry: {
+      ...round.telemetry, preTestAnswers: row.preAnswers, postTestAnswers: row.postAnswers,
+      preTestScore: pre, postTestScore: post, caseResults,
+      learningGain: sent.post !== undefined && pre !== undefined && post !== undefined && pre < 10 ? (post - pre) / (10 - pre) : undefined,
+      completedAt: step === 'results' ? validDate(row.completedAt) : undefined,
+      totalTimeSeconds: knownElapsed ? elapsed : 0,
+      confidenceBefore: row.confidenceBefore, confidenceAfter: row.confidenceAfter, surveyScores: row.surveyScores ?? {},
+    },
+  };
+}
+
+function validDate(date: string | undefined) {
+  return date && Number.isFinite(Date.parse(date)) ? date : undefined;
+}
+
+// A shared snapshot deliberately excludes comments, case checkpoint details,
+// and the local receipt IDs used to deduplicate case returns. Preserve matching
+// local detail when the cloud moves forward; copy the local round if a server
+// case replaced a richer, different local case summary.
+export function retainLocalDetails(remote: CourseSession, local: CourseSession) {
+  const telemetry = { ...remote.telemetry, feedbackText: local.telemetry.feedbackText };
+  telemetry.caseResults = { ...telemetry.caseResults };
+  const receipts: CourseSession['caseCompletions'] = {};
+  let preserve = false;
+  for (const key of cases) {
+    const previous = local.telemetry.caseResults?.[key], current = telemetry.caseResults[key];
+    if (!previous) continue;
+    const matching = current && previous.durationMs >= 0 && Math.round(previous.durationMs) === current.durationMs &&
+      previous.demoScore === current.demoScore && previous.completedAt === current.completedAt &&
+      previous.attempts === current.attempts && previous.hints === current.hints && previous.mistakes === current.mistakes;
+    if (matching) {
+      telemetry.caseResults[key] = previous;
+      for (const [slot, id] of Object.entries(local.caseCompletions ?? {}))
+        if (slot === key || slot.startsWith(key + ':')) receipts[slot] = id;
+    } else if (!previous.cloudSummary) preserve = true;
+  }
+  return { candidate: { ...remote, caseCompletions: receipts, telemetry }, preserve };
+}

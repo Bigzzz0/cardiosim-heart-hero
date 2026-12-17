@@ -1,0 +1,101 @@
+/* The illustrated arm takes more vertical space than the readings. For a
+   shallow landscape viewport, keep the same live glass in a wider bezel. */
+@media (orientation: landscape) and (max-width: 760px) and (max-height: 430px) {
+  .storybook-game main.presentation-field .room-stage .monitor.is-extended {
+    position: fixed !important;
+    inset: 82px max(12px, env(safe-area-inset-right)) auto max(12px, env(safe-area-inset-left)) !important;
+    width: auto !important;
+    height: auto !important;
+    aspect-ratio: auto;
+    max-width: 590px;
+    max-height: calc(100dvh - 82px - max(8px, var(--game-safe-bottom)));
+    margin-inline: auto;
+    padding: 7px !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+    align-items: center;
+    overflow: auto;
+    overscroll-behavior: contain;
+    transform: none !important;
+    border: 2px solid #526878;
+    border-radius: 17px;
+    background: linear-gradient(150deg, #fff, #d7e6ee);
+    box-shadow: inset 0 0 0 2px #f3fbff, 0 4px #486f8866;
+    filter: none;
+  }
+
+  .storybook-game main.presentation-field .room-stage .monitor.is-extended > :is(.monitor-housing, .monitor-wall-mount) {
+    display: none;
+  }
+
+  .storybook-game main.presentation-field .room-stage .monitor.is-extended .monitor-screen {
+    position: static;
+    width: auto;
+    height: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 16px clamp(22px, calc(100dvh - 196px), 60px) 34px auto;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 8px;
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended .monitor-title {
+    gap: 5px;
+    font-size: 11px;
+    grid-column: 1 / -1;
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended .monitor-title svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended .monitor-title > span {
+    font-size: 9px;
+    padding: 2px 5px;
+    gap: 3px;
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended :is(.monitor-no-trace, .monitor-footer) {
+    font-size: 10px;
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended .monitor-footer {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended .monitor-screen :is(.vital-large, .vital-small > div) {
+    align-items: flex-start;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+    padding-inline: clamp(3px, 1.2vw, 9px);
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--channel) 22%, transparent);
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended .monitor-screen :is(.vital-large, .vital-small) span {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 3px;
+    font-size: 10px;
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended .monitor-screen :is(.vital-large, .vital-small) small {
+    font-size: 8px;
+  }
+
+  .storybook-game .presentation-field .monitor.is-extended .monitor-screen :is(.vital-large, .vital-small) b {
+    font-size: clamp(14px, 3vw, 21px);
+  }
+
+  .storybook-game main.presentation-field .room-stage .monitor.is-extended .monitor-zoom-btn {
+    position: static;
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+}

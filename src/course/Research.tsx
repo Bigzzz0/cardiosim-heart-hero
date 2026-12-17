@@ -1,4 +1,4 @@
-/// <reference types="vite/client" />
+import { isPrototypeOwner } from '../backend/session';
 import { useState } from 'react';
 import { rounds, type CourseSession } from './session';
 import { download } from '../services/researchExporter';
@@ -26,7 +26,7 @@ export function Research() {
         setMessage('ไฟล์กุญแจไม่ตรงกับเครื่องที่ตั้งค่า');
         return;
       }
-      const all = await rounds();
+      const all = (await rounds()).filter(row => !isPrototypeOwner(row.owner));
       setData(all);
       setMessage('พบ ' + all.length + ' รอบในเบราว์เซอร์นี้');
     } catch {

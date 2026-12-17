@@ -1,0 +1,314 @@
+import { performance } from 'node:perf_hooks';
+import { WriteConflict } from './backend-store.mjs';
+
+const base = '/api/cardiosim/v1';
+const routes = new Map([
+  [base + '/progress', ['GET', 'PUT']],
+  [base + '/events', ['POST']],
+  [base + '/admin/players', ['POST']],
+  [base + '/admin/player', ['POST']],
+]);
+const steps = ['pre', 'before', 'lessons', 'cases', 'report', 'post', 'after', 'survey', 'results'];
+const cases = ['case-01', 'case-02'];
+const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const shape = (v, required, optional = []) =>
+  record(v) && required.every(k => Object.hasOwn(v, k)) &&
+  Object.keys(v).every(k => required.includes(k) || optional.includes(k));
+const integer = (v, max, min = 0) => Number.isSafeInteger(v) && v >= min && v <= max;
+const slug = (v, max = 128) => typeof v === 'string' && v.length > 0 && v.length <= max &&
+  /^[a-zA-Z0-9_.:-]+$/.test(v);
+const uniqueArray = (v, max, check) => Array.isArray(v) && v.length <= max &&
+  new Set(v).size === v.length && v.every(check);
+const ratings = (v, key, check) => record(v) && Object.entries(v).every(([k, n]) => key.test(k) && check(n));
+const answers = v => ratings(v, /^(?:[1-9]|10)$/, s => ['ก', 'ข', 'ค', 'ง'].includes(s));
+const confidence = v => ratings(v, /^(?:[1-9]|1[0-7])$/, n => integer(n, 10));
+const version = v => typeof v === 'string' && /^[a-zA-Z0-9_.:/|+,-]{1,128}$/.test(v);
+const iso = v => typeof v === 'string' && /^[1-9]\d{3}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) &&
+  Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;
+
+function caseSummary(c) {
+  return shape(c, ['caseId', 'durationMs', 'attempts', 'mistakes', 'hints', 'score'], ['completedAt']) &&
+    cases.includes(c.caseId) && Number.isFinite(c.durationMs) && c.durationMs >= 0 && c.durationMs <= 31_536_000_000 &&
+    [c.attempts, c.mistakes, c.hints].every(n => integer(n, 1_000_000)) &&
+    (c.score === null || (Number.isFinite(c.score) && c.score >= 0 && c.score <= 100)) &&
+    (c.completedAt === undefined || iso(c.completedAt));
+}
+
+// This is a learning-progress snapshot, not an official grade, privileged
+// claim, certificate or general-purpose backup of browser storage.
+function validProgress(body) {
+  if (!shape(body, ['roundId', 'revision', 'data']) || !slug(body.roundId) ||
+      !integer(body.revision, Number.MAX_SAFE_INTEGER - 1)) return false;
+  const d = body.data;
+  return shape(d,
+    ['step', 'cursor', 'reviewed', 'selectedLesson', 'version', 'sent', 'preAnswers', 'postAnswers', 'cases'],
+    ['preScore', 'postScore', 'confidenceBefore', 'confidenceAfter', 'surveyScores',
+      'createdAt', 'completedAt', 'sentAt', 'totalTimeSeconds', 'instrumentVersions']) &&
+    steps.includes(d.step) && integer(d.cursor, ['before', 'after'].includes(d.step) ? 16 : 9) &&
+    uniqueArray(d.reviewed, 6, v => integer(v, 6, 1)) && integer(d.selectedLesson, 6, 1) &&
+    version(d.version) &&
+    uniqueArray(d.sent, steps.length, s => steps.includes(s)) &&
+    answers(d.preAnswers) && answers(d.postAnswers) &&
+    [d.preScore, d.postScore].every(v => v === undefined || integer(v, 10)) &&
+    [d.confidenceBefore, d.confidenceAfter].every(v => v === undefined || confidence(v)) &&
+    (d.surveyScores === undefined || ratings(d.surveyScores, /^q(?:[1-9]|10)$/, n => integer(n, 5, 1))) &&
+    [d.createdAt, d.completedAt].every(v => v === undefined || iso(v)) &&
+    (d.sentAt === undefined || (record(d.sentAt) &&
+      Object.entries(d.sentAt).every(([step, timestamp]) => d.sent.includes(step) && iso(timestamp)))) &&
+    (d.totalTimeSeconds === undefined || (Number.isFinite(d.totalTimeSeconds) &&
+      d.totalTimeSeconds >= 0 && d.totalTimeSeconds <= 31_536_000)) &&
+    (d.instrumentVersions === undefined || (shape(d.instrumentVersions, ['knowledge', 'confidence', 'satisfaction']) &&
+      Object.values(d.instrumentVersions).every(version) && d.instrumentVersions.knowledge === d.version)) &&
+    Array.isArray(d.cases) && d.cases.length <= cases.length && d.cases.every(caseSummary) &&
+    new Set(d.cases.map(c => c.caseId)).size === d.cases.length;
+}
+
+function validEvent(e) {
+  return shape(e, ['eventId', 'roundId', 'caseId', 'stageId', 'kind', 'atMs'], ['attemptId', 'itemId', 'targetId', 'reason']) &&
+    slug(e.eventId) && slug(e.roundId) && (e.attemptId === undefined || slug(e.attemptId)) &&
+    cases.includes(e.caseId) && slug(e.stageId) &&
+    ['wrong_target', 'wrong_confirmation', 'step_success'].includes(e.kind) &&
+    (e.reason === undefined || (e.kind === 'wrong_target' &&
+      ['out_of_order', 'wrong_tool', 'wrong_target'].includes(e.reason))) &&
+    [e.itemId, e.targetId].every(v => v == null || slug(v, 256)) &&
+    integer(e.atMs, 8_640_000_000_000_000, 1);
+}
+
+function reportQuery(body, detail) {
+  const allowed = ['caseId', 'stageId', 'issueLimit', 'issueOffset',
+    ...(detail ? ['roundId', 'roundLimit', 'roundOffset', 'eventLimit', 'eventOffset']
+      : ['q', 'accountType', 'limit', 'offset'])];
+  if (!shape(body, detail ? ['playerId'] : [], allowed)) return null;
+  const v = { ...body };
+  if (v.accountType === '') delete v.accountType;
+  if (v.caseId === '') delete v.caseId;
+  if (v.stageId === '') delete v.stageId;
+  if (v.roundId === '') delete v.roundId;
+  if ((v.q !== undefined && (typeof v.q !== 'string' || v.q.length > 254 || /[\p{C}]/u.test(v.q))) ||
+      (v.accountType !== undefined && !['kku', 'gmail'].includes(v.accountType)) ||
+      (detail && !slug(v.playerId, 262)) || (v.roundId !== undefined && !slug(v.roundId)) ||
+      (v.caseId !== undefined && !cases.includes(v.caseId)) || (v.stageId !== undefined && !slug(v.stageId))) return null;
+  const paging = detail ? ['round', 'event', 'issue'] : ['', 'issue'];
+  for (const section of paging) {
+    const limit = section ? section + 'Limit' : 'limit';
+    const offset = section ? section + 'Offset' : 'offset';
+    for (const key of [limit, offset]) {
+      if (v[key] === undefined) v[key] = key === limit ? 25 : 0;
+      else if (!integer(v[key], key === limit ? 100 : Number.MAX_SAFE_INTEGER, key === limit ? 1 : 0)) return null;
+    }
+  }
+  return v;
+}
+
+const maxBytes = 256 * 1024;
+const maxReportBytes = 4 * 1024;
+const progressPageSize = 50;
+const defaultAuditTimeoutMs = 1_500;
+
+function encodeProgressCursor(roundId) {
+  return Buffer.from(roundId, 'utf8').toString('base64url');
+}
+function decodeProgressCursor(cursor) {
+  if (typeof cursor !== 'string' || !/^[A-Za-z0-9_-]{1,171}$/.test(cursor)) return null;
+  const value = Buffer.from(cursor, 'base64url').toString('utf8');
+  return slug(value) && encodeProgressCursor(value) === cursor ? value : null;
+}
+
+// Live servers share one budget across both admin routes and all actors.
+// Only authorized, valid requests admitted to the store consume the budget.
+export function createAdminReportLimiter({
+  limit = 60, globalLimit = 240, windowMs = 60_000, maxActors = 256,
+  now = () => performance.now(),
+} = {}) {
+  if (![limit, globalLimit, windowMs, maxActors].every(n => Number.isSafeInteger(n) && n > 0)) {
+    throw new TypeError('Invalid admin report limits');
+  }
+  const actors = new Map();
+  let global = { used: 0, until: -Infinity };
+  return actor => {
+    const time = now();
+    if (global.until <= time) global = { used: 0, until: time + windowMs };
+    let entry = actors.get(actor);
+    if (entry && entry.until <= time) {
+      actors.delete(actor);
+      entry = undefined;
+    }
+    let availableAt = global.used >= globalLimit ? global.until : time;
+    if (entry && entry.used >= limit) availableAt = Math.max(availableAt, entry.until);
+    if (!entry && actors.size >= maxActors) {
+      let next = Infinity;
+      for (const [id, state] of actors) {
+        if (state.until <= time) actors.delete(id);
+        else next = Math.min(next, state.until);
+      }
+      if (actors.size >= maxActors) availableAt = Math.max(availableAt, next);
+    }
+    if (availableAt > time) return Math.ceil((availableAt - time) / 1000);
+    if (!entry) actors.set(actor, entry = { used: 0, until: time + windowMs });
+    global.used++;
+    entry.used++;
+    return 0;
+  };
+}
+
+async function waitForAudit(write, timeoutMs) {
+  let timer;
+  try {
+    await Promise.race([
+      write,
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('Admin audit deadline exceeded')), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+class BodyError extends Error {
+  constructor(status) {
+    super('invalid_request_body');
+    this.status = status;
+  }
+}
+async function readJson(req, limit = maxBytes) {
+  if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
+      req.headers['content-encoding']) throw new BodyError(415);
+  if (Number(req.headers['content-length']) > limit) throw new BodyError(413);
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > limit) throw new BodyError(413);
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+  } catch {
+    throw new BodyError(400);
+  }
+}
+
+// Only the verified server session selects the owner and grants admin access.
+// The owner header is an additional guard against account changes between tabs.
+export async function handleBackendRequest(req, res, {
+  store, authenticate, origin, auditAdminAccess, auditActorId,
+  auditTimeoutMs = defaultAuditTimeoutMs, limitAdminReport,
+}) {
+  const split = req.url.indexOf('?');
+  const path = split < 0 ? req.url : req.url.slice(0, split);
+  const methods = routes.get(path);
+  if (!methods) return false;
+  const admin = path.startsWith(base + '/admin/');
+  const detail = path === base + '/admin/player';
+  const expected = req.headers['x-cardiosim-owner'];
+  let auditUser = null;
+  async function writeAudit(status) {
+    const actor = auditUser ? auditActorId(auditUser.id) : null;
+    // Never include the path URL, filter values, returned rows or raw subject.
+    if (auditUser && (typeof actor !== 'string' || !/^[0-9a-f]{64}$/.test(actor))) {
+      throw new Error('Missing audit pseudonym');
+    }
+    await auditAdminAccess({ actor, report: detail ? 'player' : 'players', status, at: new Date().toISOString() });
+  }
+  function respond(status, body, audit = true) {
+    if (admin && audit && auditAdminAccess) {
+      // A denial or non-report error does not wait for log transport.
+      void writeAudit(status).catch(() => {});
+    }
+    if (!req.readableEnded) {
+      const incomingBody = req.headers['transfer-encoding'] || Number(req.headers['content-length']) > 0;
+      if (incomingBody && !req.complete) {
+        // An early rejection can leave the upload unfinished. Do not keep
+        // that connection open to consume the rest after rejecting the body.
+        res.setHeader('Connection', 'close');
+      } else {
+        req.resume();
+      }
+    }
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+    });
+    res.end(JSON.stringify(body));
+    return true;
+  }
+  async function sessionUser() {
+    const user = await authenticate(req);
+    return user && slug(user.id, 262) && ['kku', 'gmail'].includes(user.accountType) &&
+      ['player', 'admin'].includes(user.role) && typeof user.email === 'string' && user.email ? user : null;
+  }
+  try {
+    if (!methods.includes(req.method)) {
+      res.setHeader('Allow', methods.join(', '));
+      return respond(405, { error: 'method_not_allowed' });
+    }
+    if (!origin || req.headers.host !== new URL(origin).host ||
+        ((req.method !== 'GET' || req.headers.origin) && req.headers.origin !== origin) ||
+        (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
+      return respond(403, { error: 'origin_denied' });
+    }
+    const user = await sessionUser();
+    if (admin) auditUser = user;
+    if (!user) return respond(401, { error: 'authentication_required' });
+    if ((!admin || expected !== undefined) && expected !== user.id) {
+      return respond(403, { error: 'owner_mismatch' });
+    }
+    if (admin && user.role !== 'admin') return respond(403, { error: 'admin_required' });
+    if (req.method === 'GET') {
+      // Cursors are only ordering hints; ownership comes from the signed session.
+      // Keep the cursor outside the URL and use the stable, immutable round ID.
+      const cursor = req.headers['x-cardiosim-after'];
+      const after = cursor === undefined ? null : decodeProgressCursor(cursor);
+      if (cursor !== undefined && after === null) return respond(400, { error: 'invalid_progress_cursor' });
+      const { rounds, nextCursor } = store.roundPage(user.id, after, progressPageSize);
+      return respond(200, { rounds, nextCursor: nextCursor === null ? null : encodeProgressCursor(nextCursor) });
+    }
+    if (admin && split >= 0) return respond(400, { error: 'invalid_report_query' });
+    const body = await readJson(req, admin ? maxReportBytes : maxBytes);
+    // Reading a request body yields to logout, expiry, or a different tab's
+    // sign-in. Recheck before touching the store, without another await.
+    const current = await sessionUser();
+    if (!current) return respond(401, { error: 'authentication_required' });
+    if (current.id !== user.id) return respond(403, { error: 'owner_mismatch' });
+    if (admin) {
+      if (current.role !== 'admin') return respond(403, { error: 'admin_required' });
+      const query = reportQuery(body, detail);
+      if (!query) return respond(400, { error: 'invalid_report_query' });
+      const retryAfter = limitAdminReport?.(current.id);
+      if (retryAfter > 0) {
+        res.setHeader('Retry-After', String(retryAfter));
+        return respond(429, { error: 'report_rate_limited' });
+      }
+      const report = detail ? store.player(query) : store.players(query);
+      if (!report) return respond(404, { error: 'player_not_found' });
+      if (auditAdminAccess) {
+        try {
+          await waitForAudit(writeAudit(200), auditTimeoutMs);
+        } catch {
+          // No protected rows without acknowledgement from the configured sink.
+          return respond(503, { error: 'audit_unavailable' }, false);
+        }
+        const final = await sessionUser();
+        if (!final) return respond(401, { error: 'authentication_required' });
+        if (final.id !== current.id) return respond(403, { error: 'owner_mismatch' });
+        if (final.role !== 'admin') return respond(403, { error: 'admin_required' });
+      }
+      return respond(200, report, false);
+    }
+    if (req.method === 'PUT') {
+      if (!validProgress(body)) return respond(400, { error: 'invalid_progress' });
+      return respond(200, store.putRound(current, body));
+    }
+    if (!shape(body, ['events']) || !Array.isArray(body.events) ||
+        !integer(body.events.length, 200, 1) || !body.events.every(validEvent)) {
+      return respond(400, { error: 'invalid_events' });
+    }
+    return respond(200, { accepted: store.addEvents(current, body.events) });
+  } catch (error) {
+    if (error instanceof BodyError) return respond(error.status, { error: error.message });
+    if (error instanceof WriteConflict) return respond(409, { error: error.message });
+    return respond(500, { error: 'backend_error' });
+  }
+}
