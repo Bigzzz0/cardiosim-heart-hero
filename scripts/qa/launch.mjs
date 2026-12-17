@@ -2,6 +2,32 @@ import assert from 'node:assert/strict';
 
 export const launchChecks = [
   {
+    name: 'Course opens on a narrow phone while optional Thai fonts are stalled',
+    options: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true },
+    async run(page) {
+      let release;
+      const hold = new Promise(resolve => { release = resolve; });
+      await page.route('https://fonts.googleapis.com/**', async route => {
+        await hold;
+        await route.fulfill({ contentType: 'text/css', body: 'html { --qa-course-font-sheet: loaded; }' });
+      });
+      try {
+        const fontRequest = page.waitForRequest('https://fonts.googleapis.com/**');
+        await page.goto('/', { waitUntil: 'commit' });
+        const start = page.locator('.illustrated-cover-start .illustrated-button');
+        await Promise.all([start.tap(), fontRequest]);
+        await page.locator('#entry-student-id').waitFor();
+        const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
+        assert.doesNotMatch(viewport, /user-scalable\s*=\s*(?:no|0)|maximum-scale\s*=\s*1(?:\D|$)/i);
+        assert.equal(await page.locator('#course-fonts').getAttribute('media'), 'print');
+      } finally {
+        release();
+      }
+      await page.waitForFunction(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--qa-course-font-sheet').trim() === 'loaded');
+    },
+  },
+  {
     name: 'Optional font CSS cannot hold up first play or clip the Thai start label',
     options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     async run(page) {
@@ -76,6 +102,50 @@ export const launchChecks = [
       }
       await page.locator('#root:not([inert]) .phaser-host canvas').waitFor();
       assert.equal(await page.locator('#room-boot').isVisible(), false);
+    },
+  },
+  {
+    name: 'Short landscape • both case briefings expose the Start action',
+    options: { viewport: { width: 768, height: 352 }, isMobile: true, hasTouch: true },
+    async run(page) {
+      for (const id of ['case-01', 'case-02']) {
+        await page.goto('/game.html?case=' + id);
+        const start = page.locator('#root:not([inert]) .mission-panel .full-primary');
+        await start.waitFor();
+        const action = await start.boundingBox();
+        assert.ok(action && action.y >= 0 && action.y + action.height <= 352, id + ' Start is outside the viewport');
+        await start.tap();
+        await page.locator('main[data-mission="PATIENT_INFORMATION"]').waitFor();
+      }
+    },
+  },
+  {
+    name: 'Course module retry preserves local progress and returns to the cover',
+    async run(page) {
+      await page.route('**/assets/app-*.js', route => route.abort(), { times: 1 });
+      await page.goto('/');
+      const panel = page.locator('#course-start-recovery');
+      const retry = panel.getByRole('button', { name: 'ลองโหลดใหม่' });
+      await retry.waitFor();
+      assert.match(await panel.getByRole('status').innerText(), /โหลดบทเรียนไม่สำเร็จ/);
+      await page.evaluate(() => localStorage.setItem('qa.course-draft', 'kept'));
+      await page.keyboard.press('Tab');
+      assert.ok(await retry.evaluate(el => document.activeElement === el));
+      await Promise.all([page.waitForEvent('domcontentloaded'), page.keyboard.press('Enter')]);
+      await page.locator('.illustrated-cover-start .illustrated-button').waitFor();
+      assert.equal(await page.evaluate(() => localStorage.getItem('qa.course-draft')), 'kept');
+      assert.equal(await panel.isVisible(), false);
+    },
+  },
+  {
+    name: 'Course without JavaScript explains how to open the lesson',
+    options: { javaScriptEnabled: false, viewport: { width: 320, height: 640 } },
+    async run(page) {
+      await page.goto('/');
+      const notice = page.getByRole('heading', { name: /เปิด JavaScript เพื่อเริ่มบทเรียน/ });
+      await notice.waitFor();
+      assert.ok(await notice.evaluate(el => el.getBoundingClientRect().right <= innerWidth), 'notice must fit a narrow phone');
+      await page.getByText(/ให้รันตัวเปิดเกมก่อน/).waitFor();
     },
   },
   {

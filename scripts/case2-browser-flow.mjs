@@ -69,7 +69,28 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
   await case2Page.locator('.activity-surface-instruction b').getByText('คำนวณสมดุล สารน้ำเข้าและออก').waitFor();
   if(await case2Page.locator('.io-item-token').count()!==3)throw new Error('Case 2 I/O should expose the three source-documented items');
-  for(const [item,zone] of [['oral-intake','intake'],['iv-intake','intake'],['urine-output','output']]){
+  const oralIntake=case2Page.locator('[data-activity-item="oral-intake"]');
+  const intakeZone=case2Page.locator('[data-activity-zone="intake"]');
+  await oralIntake.focus();
+  await case2Page.keyboard.press('Enter');
+  await intakeZone.and(case2Page.locator(':focus')).waitFor();
+  await case2Page.keyboard.press('Escape');
+  await oralIntake.and(case2Page.locator('[aria-pressed=false]:focus')).waitFor();
+  await intakeZone.click();
+  if(await case2Page.locator('.io-item-token.placed').count())throw new Error('I/O Escape must cancel without letting a later zone click place the item');
+  await oralIntake.click();
+  await oralIntake.and(case2Page.locator('[aria-pressed=true]')).waitFor();
+  await oralIntake.click();
+  await oralIntake.and(case2Page.locator('[aria-pressed=false]')).waitFor();
+  await intakeZone.click();
+  if(await case2Page.locator('.io-item-token.placed').count())throw new Error('Tapping the picked I/O item again must cancel without placing it');
+  await oralIntake.focus();
+  await case2Page.keyboard.press('Enter');
+  await intakeZone.and(case2Page.locator(':focus')).waitFor();
+  await case2Page.keyboard.press('Enter');
+  await oralIntake.and(case2Page.locator('.placed')).waitFor();
+  await case2Page.locator('[data-activity-item="iv-intake"]:focus').waitFor();
+  for(const [item,zone] of [['iv-intake','intake'],['urine-output','output']]){
     await case2Page.locator(`[data-activity-item="${item}"]`).click();
     await case2Page.locator(`[data-activity-zone="${zone}"]`).click();
   }

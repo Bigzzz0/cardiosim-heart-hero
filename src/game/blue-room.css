@@ -207,3 +207,33 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
 .storybook-game .evidence-strip summary { min-height:44px; align-content:center; }
 .pause-volume {display:flex;align-items:center;justify-content:center;gap:12px;color:#234f6b}
 .pause-volume input {height:44px;max-width:52%;accent-color:#368aca}
+
+.storybook-game .pause-card :is(.eyebrow, p) {
+  color: #355a70;
+}
+
+.storybook-game .pause-card :is(button, a, input):focus-visible {
+  outline: 3px solid #17547e;
+  outline-offset: 3px;
+}
+
+/* Keep both exits visible on phones lying sideways without shrinking touch targets. */
+@media (max-height: 420px) and (min-width: 440px) {
+  .storybook-game .pause-card {
+    width: min(480px, 100%);
+    padding: 14px 20px 18px;
+  }
+  .storybook-game .pause-card > svg {
+    margin-bottom: 4px;
+  }
+  .storybook-game .pause-card h2 {
+    margin-block: 4px;
+    line-height: 1.25;
+  }
+  .storybook-game .pause-card p {
+    margin-bottom: 6px;
+  }
+  .storybook-game .pause-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

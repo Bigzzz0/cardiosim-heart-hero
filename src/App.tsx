@@ -120,8 +120,9 @@ function Course() {
     };
   }, []);
   useEffect(() => {
+    // Entering a course stage resets the page; the question deck manages its own focus and scroll.
     window.scrollTo(0, 0);
-  }, [round?.step, round?.cursor]);
+  }, [round?.step]);
   if (!ready) return <div className="course-loading">กำลังเปิดแฟ้ม…</div>;
   if (!round) {
     const bridge = readGameReturn();

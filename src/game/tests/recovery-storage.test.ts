@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { stageResults, stageStarts } from '../../course/stages';
 import { GAME_RETURN_KEY } from '../../types/cardioGameBridge';
 import { checkpointKey } from '../../types/courseProgress';
 import { caseRegistry } from '../cases';
@@ -131,5 +132,43 @@ test('declined writes keep the previous save usable; blocked reads never throw',
     local.removeItem = unavailable;
     assert.equal(readCheckpoint(config), null);
     assert.doesNotThrow(() => clearCheckpoint(config.id));
+  });
+});
+
+test('damaged retry history does not invalidate the current mission or fabricate a stage result', () => {
+  withStorage((local) => {
+    for (const config of caseRegistry) {
+      const snap = new CaseEngine(config).checkpoint();
+      const finding = config.findings[0];
+      const current = {
+        ...snap, mission: 'MEDICATION' as const, elapsed: 4200,
+        chart: [{ ...finding, mission: 'PATIENT_INFORMATION' as const, at: 900 }],
+        score: { ...snap.score, hintCount: 1 },
+      };
+      const first = { ...snap, mission: stageStarts[0], elapsed: 600 };
+      const second = { ...snap, mission: stageStarts[1], elapsed: 1800 };
+      const third = { ...snap, mission: stageStarts[2], elapsed: 2400 };
+      const slot = checkpointKey(config.id);
+      for (const badStart of [null, { ...second, chart: [null] }, { ...second, stageStarts: [first] }, third]) {
+        local.setItem(slot, JSON.stringify({ ...current, stageStarts: [first, badStart, third] }));
+        const recovered = readCheckpoint(config);
+        assert.ok(recovered);
+        assert.deepEqual(recovered.stageStarts?.map(entry => entry.mission), [stageStarts[0]]);
+        assert.deepEqual(stageResults(recovered), {}, 'incomplete history produces no stage scores');
+        const resumed = new CaseEngine(config);
+        resumed.restore(recovered);
+        assert.equal(resumed.mission.current.id, 'MEDICATION');
+        assert.equal(resumed.elapsed, 4200);
+        assert.equal(resumed.score.data.hintCount, 1);
+        assert.equal(resumed.chart[0]?.id, finding.id);
+        assert.equal(saveCheckpoint(resumed.checkpoint()), true);
+        assert.equal(readCheckpoint(config)?.stageStarts?.length, 1);
+      }
+
+      local.setItem(slot, JSON.stringify({ ...current, stageStarts: false }));
+      assert.deepEqual(readCheckpoint(config)?.stageStarts, []);
+      local.setItem(slot, JSON.stringify({ ...current, elapsed: -1, stageStarts: [first, second] }));
+      assert.equal(readCheckpoint(config), null, 'invalid live progress is still rejected');
+    }
   });
 });

@@ -25,7 +25,7 @@ type MissionWorksheetProps = {
   onPlaceSyringeTool: (stepId: string, targetId: string) => void;
   onSetSyringeAmount: (stepId: string, amount: number) => void;
   onStartItemDrag: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
-  onSelectItem: (id: string) => void;
+  onSelectItem: (id: string | null) => boolean;
   onPlaceItem: (id: string, zoneId: string) => void;
 };
 

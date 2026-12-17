@@ -18,11 +18,11 @@ class TrialZipTests(unittest.TestCase):
         self.stage = root / 'stage'
         self.stage.mkdir()
         self.path = root / 'trial.zip'
-        entries = {'index.html': 'ทดสอบ', 'game.html': 'Game', 'TRIAL_README.md': 'Trial'}
+        entries = {'index.html': 'ทดสอบ', 'game.html': 'Game', 'TRIAL_README.md': 'Trial', 'play-trial.py': 'print(1)'}
         for name, text in entries.items():
             (self.stage / name).write_bytes(text.encode())
         manifest = {
-            'clinicalApproval': 'pending', 'intendedUse': 'trial-and-review', 'hostingBase': '/',
+            'clinicalApproval': 'pending', 'intendedUse': 'trial-and-review', 'hostingBase': '/', 'localLauncher': 'play-trial.py',
             'hashes': {name: hashlib.sha256(text.encode()).hexdigest() for name, text in entries.items()},
         }
         (self.stage / 'trial-manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
@@ -38,6 +38,16 @@ class TrialZipTests(unittest.TestCase):
         page.chmod(0o755)
         create(self.stage, self.path)
         self.assertEqual(self.path.read_bytes(), original)
+        verify(self.path)
+
+    def test_missing_launcher_preserves_previous_package(self):
+        manifest_path = self.stage / 'trial-manifest.json'
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        del manifest['hashes']['play-trial.py']
+        manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
+        (self.stage / 'play-trial.py').unlink()
+        with self.assertRaisesRegex(ValueError, 'Incomplete'):
+            create(self.stage, self.path)
         verify(self.path)
 
     def test_outer_checksum(self):

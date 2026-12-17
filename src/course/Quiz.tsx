@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId, type ReactNode } from 'react';
+import { useState, useLayoutEffect, useRef, useId, useCallback, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardList, ZoomIn, ZoomOut, X } from 'lucide-react';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
@@ -53,20 +53,39 @@ export function Cards({
   const skipped = missing.find((id) => id < i + 1);
   const onlyCurrent = missing.length === 1 && missing[0] === i + 1;
   const question = useRef<HTMLDivElement>(null);
+  const nextQuestionFocus = useRef<number>();
   const [expanded, expand] = useState(false);
+  const [mapFocus, setMapFocus] = useState<{ question: number; tile: number }>();
   const indexBar = useRef<HTMLElement>(null);
   const confidence = round.step === 'before' || round.step === 'after';
   const indexId = useId();
+  const indexKeysId = useId();
   const mapButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const current = indexBar.current?.querySelector<HTMLElement>('[aria-current=step]');
-    if (current && indexBar.current) indexBar.current.scrollTop = current.offsetTop - 4;
-  }, [i]);
+  const focusQuestion = useCallback(() => {
+    const target = question.current;
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    // The previous answer/Next control can be at the bottom of a long card.
+    const prompt = target.querySelector('h2') ?? target.firstElementChild ?? target;
+    const { top, bottom } = prompt.getBoundingClientRect();
+    if (top < 12 || bottom > window.innerHeight - 12) target.scrollIntoView({ block: 'start' });
+  }, []);
+  useLayoutEffect(() => {
+    if (nextQuestionFocus.current !== i) return;
+    nextQuestionFocus.current = undefined;
+    focusQuestion();
+  }, [i, focusQuestion]);
   const go = (cursor: number) => {
     clinicalAudio.playHeartBeep(680, 0.05);
     expand(false);
-    if (cursor !== i) patch({ cursor });
-    window.requestAnimationFrame(() => question.current?.focus({ preventScroll: true }));
+    setMapFocus(undefined);
+    if (cursor === i) {
+      // Wait for the collapsible map to close before measuring the question.
+      window.requestAnimationFrame(focusQuestion);
+    } else {
+      nextQuestionFocus.current = cursor;
+      patch({ cursor });
+    }
   };
   return (
     <div className="card-stage" data-confidence={confidence || undefined}>
@@ -86,6 +105,7 @@ export function Cards({
           if (expanded && event.key === 'Escape' && !(event.target as HTMLElement).closest('dialog')) {
             event.preventDefault();
             expand(false);
+            setMapFocus(undefined);
             mapButton.current?.focus();
           }
         }}
@@ -103,17 +123,38 @@ export function Cards({
           className="question-map blue-course"
           aria-controls={indexId}
           aria-expanded={expanded}
-          onClick={() => expand(!expanded)}
+          onClick={() => {
+            setMapFocus(undefined);
+            expand(!expanded);
+          }}
         >
           <ClipboardList size={18}/> {expanded ? 'ซ่อนแผนที่ข้อ' : 'เลือกข้อ'} · เหลือ {total - count} ข้อ
           {confidence && <ChevronDown size={17} aria-hidden />}
         </button>
         <nav id={indexId} data-expanded={expanded} ref={indexBar} className="card-index" aria-label="เลือกข้อ">
+          <span className="sr-only" id={indexKeysId}>ใช้ปุ่มลูกศรซ้ายหรือขวาเพื่อเลื่อน แล้วกด Enter เพื่อเลือกข้อ</span>
           {ids.map((n) => (
             <button
               key={n}
+              data-question-tile={n}
+              tabIndex={(mapFocus?.question === i ? mapFocus.tile : i + 1) === n ? 0 : -1}
+              onFocus={() => setMapFocus({ question: i, tile: n })}
+              onKeyDown={(event) => {
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                const destinations: Partial<Record<string, number>> = {
+                  ArrowLeft: Math.max(1, n - 1),
+                  ArrowRight: Math.min(total, n + 1),
+                  Home: 1,
+                  End: total,
+                };
+                const target = destinations[event.key];
+                if (target == null) return;
+                event.preventDefault();
+                indexBar.current?.querySelector<HTMLButtonElement>(`[data-question-tile="${target}"]`)?.focus();
+              }}
               onClick={() => go(n - 1)}
               aria-label={'ข้อ ' + n + (done(n) ? ' ตอบแล้ว' : ' ยังไม่ตอบ')}
+              aria-describedby={indexKeysId}
               aria-current={n === i + 1 ? 'step' : undefined}
               className={done(n) ? 'answered' : ''}
             >

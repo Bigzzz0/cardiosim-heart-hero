@@ -57,7 +57,7 @@ type MissionPanelProps = {
   onPlaceSyringeTool: (stepId: string, targetId: string) => void;
   onSetSyringeAmount: (stepId: string, amount: number) => void;
   onStartActivityItemDrag: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
-  onSelectActivityItem: (id: string) => void;
+  onSelectActivityItem: (id: string | null) => boolean;
   onPlaceActivityItem: (id: string, zoneId: string) => void;
 };
 

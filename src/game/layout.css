@@ -196,8 +196,32 @@ main.presentation-worksheet {
 
 .interaction-toast { top: 13%; max-width: min(560px, calc(100% - 32px)); min-height: 48px; padding: 10px 16px; font-size: 15px; }
 .debug-panel { z-index: 16; bottom: 132px; width: min(260px, 30vw); font-size: 10px; }
-.pause-overlay { position: absolute; z-index: 35; inset: 0; display: grid; place-items: center; background: #06151dc9; backdrop-filter: blur(7px); }
-.pause-card { width: min(390px, calc(100% - 32px)); padding: 28px; border: 1px solid #607b7a; border-radius: 17px; background: #132a32f2; box-shadow: 0 22px 70px #0008; text-align: center; color: #bfe5cf; }
+.pause-overlay {
+  position: absolute;
+  z-index: 46; /* Cover the HUD and resume banner while the game is paused. */
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+           max(10px, var(--game-safe-bottom)) max(10px, env(safe-area-inset-left));
+  background: #06151dc9;
+  backdrop-filter: blur(7px);
+}
+.pause-card {
+  width: min(390px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+  padding: 28px;
+  border: 1px solid #607b7a;
+  border-radius: 17px;
+  background: #132a32f2;
+  box-shadow: 0 22px 70px #0008;
+  text-align: center;
+  color: #bfe5cf;
+}
 .pause-card > svg { display: block; margin: 0 auto 12px; color: #a7e2be; }
 .pause-card h2 { margin: 8px 0; font-size: 24px; }
 .pause-card p { margin: 0 0 18px; color: #c3d4cb; font-size: 14px; }

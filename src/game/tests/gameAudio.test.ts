@@ -341,6 +341,59 @@ test('phone interruption drops stale notes, never stacks frozen-clock cues and r
   sound.dispose();
 });
 
+test('the first valid reading sounds immediately after unknown or invalid monitor data', async t => {
+  const device = installAudio(t);
+  installMedia(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene(false, false);
+  await sound.toggle();
+  for (const reading of [null, 0, -1, Infinity, NaN]) sound.update(16, reading, false);
+  assert.equal(device.notes.length, 0);
+  sound.update(16, 80, false);
+  sound.update(749, 80, false);
+  assert.deepEqual(device.notes.map(note => note.hz), [640]);
+  sound.update(1, 80, false);
+  assert.deepEqual(device.notes.map(note => note.hz), [640, 640]);
+});
+
+test('alarm changes interrupt only stale monitor tones, never the separate listening exercise', async t => {
+  const device = installAudio(t);
+  installMedia(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene(false, false);
+  await sound.toggle();
+  sound.cue('auscultation');
+  assert.equal(device.notes.length, 12);
+  sound.update(16, 80, false);
+  sound.update(16, 80, true);
+  assert.deepEqual(device.notes.slice(12).map(note => note.hz), [640, 780, 620]);
+  assert.equal(device.cancelled, 1, 'Only the old pulse should stop as the alarm starts');
+  sound.update(16, 80, false);
+  assert.equal(device.notes[device.notes.length - 1]?.hz, 640);
+  assert.equal(device.cancelled, 3, 'The queued second alarm tone should stop on recovery');
+  sound.update(16, null, false);
+  assert.equal(device.cancelled, 4, 'Disconnecting a reading should stop the remaining pulse');
+  assert.equal(device.notes.length, 16);
+});
+
+test('returning from a pause starts a new pulse instead of carrying over the old countdown', async t => {
+  const device = installAudio(t);
+  installMedia(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene(false, false);
+  await sound.toggle();
+  sound.update(16, 80, false);
+  sound.scene(false, true);
+  sound.update(16, 80, false);
+  assert.equal(device.notes.length, 1);
+  sound.scene(false, false);
+  sound.update(16, 80, false);
+  assert.equal(device.notes.length, 2);
+});
+
 test('a browser without Web Audio gets a clear silent-mode status and can keep playing', async t => {
   replaceGlobal(t, 'window', {});
   const sound = new AudioSystem();

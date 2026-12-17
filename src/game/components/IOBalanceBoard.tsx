@@ -24,7 +24,7 @@ interface IOBalanceBoardProps {
   onChoose: (id: string) => void;
   onAcknowledgeMissing: () => void;
   onStartItemDrag: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
-  onSelectItem: (id: string) => void;
+  onSelectItem: (id: string | null) => boolean;
   onPlaceItem: (id: string, zoneId: string) => void;
 }
 
@@ -46,9 +46,17 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
   // A successful drag may bypass onPlaceItem. Never keep a stale tap selection.
   const picked=confirmed || armed!==placements ? undefined : activity.items?.find(item=>item.id===selectedItemId);
   const selectItem=(event:React.MouseEvent<HTMLButtonElement>,id:string)=>{
+    const next=picked?.id===id ? null : id;
+    if(!onSelectItem(next)) return;
     setArmed(placements);
-    onSelectItem(id);
-    if(event.detail===0) board.current?.querySelector<HTMLButtonElement>('[data-activity-zone]')?.focus();
+    if(next && event.detail===0) board.current?.querySelector<HTMLButtonElement>('[data-activity-zone]')?.focus();
+  };
+  const cancelItem=(event:React.KeyboardEvent<HTMLDivElement>)=>{
+    if(event.key!=='Escape' || !picked || !onSelectItem(null)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const tokens=Array.from(board.current?.querySelectorAll<HTMLButtonElement>('[data-activity-item]') ?? []);
+    tokens.find(button=>button.dataset.activityItem===picked.id)?.focus();
   };
   const placeItem=(event:React.MouseEvent<HTMLButtonElement>,zone:string)=>{
     if(!picked) return;
@@ -72,7 +80,7 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
   return <section ref={board} className="activity-card io-balance-board">
     <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
-    <div className="io-source-tray" aria-label="รายการจากบันทึกเวร">
+    <div className="io-source-tray" aria-label="รายการจากบันทึกเวร" onKeyDown={cancelItem}>
       <b className="io-module-title">รายการที่พบ
         {!!activity.items?.length && <span className="io-placement-count" role="status">วางแล้ว {placedCount}/{activity.items.length}</span>}
       </b>
@@ -83,9 +91,9 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
           <FluidArt className="io-token-art" kind={fluidKind(item)} /><b>{item.label}</b>{placed && <small>{placed.label.split(' · ')[0]}</small>}<span>⠿</span>
         </button>;
       })}</div>
-      <small role="status">{picked ? `เลือก ${picked.label} แล้ว · เลือกช่องที่จะวาง` : confirmed ? 'บันทึกรายการแล้ว' : 'ลากหรือแตะรายการแล้วเลือกช่อง · แตะรายการเดิมเพื่อย้ายได้'}</small>
+      <small role="status">{picked ? `เลือก ${picked.label} แล้ว · เลือกช่องที่จะวาง หรือแตะรายการซ้ำ / กด Esc เพื่อยกเลิก` : confirmed ? 'บันทึกรายการแล้ว' : 'ลากหรือแตะรายการแล้วเลือกช่อง · แตะรายการที่วางแล้วเพื่อย้ายได้'}</small>
     </div>
-    <div className="io-zones" data-picking={!!picked} onKeyDown={event=>focusPlayGrid(event,'.io-zone')}>{activity.zones?.map(zone => {
+    <div className="io-zones" data-picking={!!picked} onKeyDown={event=>{cancelItem(event);if(!event.defaultPrevented) focusPlayGrid(event,'.io-zone');}}>{activity.zones?.map(zone => {
       const zoneItems = activity.items?.filter(item => placements[item.id] === zone.id) ?? [];
       return <button key={zone.id} type="button" data-activity-zone={zone.id} className={`io-zone ${zoneItems.length ? 'has-items' : ''}`} onClick={event=>placeItem(event,zone.id)} disabled={confirmed}>
         <span className="ward-glass" aria-hidden="true">

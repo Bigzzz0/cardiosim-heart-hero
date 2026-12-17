@@ -35,6 +35,8 @@ def verify(path: Path, check_sidecar: bool = True) -> None:
         if (manifest.get('clinicalApproval') != 'pending' or
                 manifest.get('intendedUse') != 'trial-and-review' or manifest.get('hostingBase') != '/'):
             raise ValueError('Missing trial status or unexpected hosting base')
+        if 'localLauncher' in manifest and (manifest['localLauncher'] != 'play-trial.py' or 'play-trial.py' not in names):
+            raise ValueError('Incomplete local launcher')
         hashes = manifest.get('hashes')
         if not isinstance(hashes, dict) or set(hashes) != set(names) - {'trial-manifest.json'}:
             raise ValueError('Trial manifest and ZIP contain different file lists')

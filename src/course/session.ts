@@ -85,18 +85,36 @@ export const activeKey = 'cardiosim.active.v2';
 export const runKey = (id: string) => 'round:' + id;
 let connection: Promise<IDBDatabase> | undefined;
 function database() {
-  if (!connection)
-    connection = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('cardiosim.course', 1);
-      request.onupgradeneeded = () =>
-        request.result.createObjectStore('rounds', { keyPath: 'id' }).createIndex('owner', 'owner');
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => reject(new Error('close other tabs'));
-      request.onsuccess = () => resolve(request.result);
-    }).catch((e) => {
-      connection = undefined;
-      throw e;
-    });
+  if (connection) return connection;
+  const opening = new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('cardiosim.course', 1);
+    let blocked = false;
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore('rounds', { keyPath: 'id' }).createIndex('owner', 'owner');
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error('close other tabs'));
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      // A blocked request can succeed later, after a retry has already started.
+      // Do not let that abandoned connection block future changes to the store.
+      if (blocked) { db.close(); return; }
+      db.onversionchange = () => {
+        db.close(); // Pending transactions can finish before the upgrade proceeds.
+        if (connection === opening) connection = undefined;
+      };
+      db.onclose = () => {
+        if (connection === opening) connection = undefined;
+      };
+      resolve(db);
+    };
+  }).catch((error) => {
+    if (connection === opening) connection = undefined;
+    throw error;
+  });
+  connection = opening;
   return connection;
 }
 // A successful request alone does not mean IndexedDB committed the transaction.

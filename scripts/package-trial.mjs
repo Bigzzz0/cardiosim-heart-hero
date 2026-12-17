@@ -37,14 +37,15 @@ assert(readFileSync('dist/game.html', 'utf8').includes('type="module"'));
 const stage = join(staging, String(Date.now()));
 mkdirSync(stage, { recursive: true });
 cpSync('dist', stage, { recursive: true });
-writeFileSync(join(stage, 'TRIAL_README.md'), `# CardioSim — ชุดเว็บสำหรับทดลอง\n\nเวอร์ชัน ${revision}${dirty ? ' (มีการแก้ไขที่ยังไม่ commit)' : ''}\n\nสถานะเนื้อหา: รอผู้เชี่ยวชาญรับรอง คะแนน Case 1 เป็นเดโม ส่วน Case 2 เป็นรอบฝึกไม่ให้คะแนนทางคลินิก ช่องผลข้างเคียงของ Case 1 บันทึกคำตอบโดยยังไม่ตัดสินถูกผิด\n\n## เปิดทดลอง\n\nแตก ZIP แล้วเปิดผ่าน HTTP server หรือ static hosting ที่รากโดเมน เช่น ใช้ Python ในโฟลเดอร์ที่แตกไฟล์: python -m http.server 8080 แล้วเปิด http://localhost:8080/\n\n- หน้าแรก: /\n- Case 1: /game.html?case=case-01\n- Case 2: /game.html?case=case-02\n\nต้องอัปโหลด index.html, game.html, assets, icons, manifest และไฟล์อื่นทั้งหมดร่วมกัน การเปิดไฟล์ HTML โดยตรงผ่าน file:// ไม่ใช่วิธีทดสอบชุดนี้ การติดตั้งใต้ subfolder ต้องปรับเส้นทางก่อน\n\nชุดนี้ใช้รูปเวชนิทัศน์และ favicon ที่ผู้ใช้ให้มา ไม่รวมภาพ AI ที่เก็บไว้ใน archive ของ repository\n\nเอกสารตรวจเนื้อหา: https://github.com/Bigzzz0/cardiosim-heart-hero/tree/${revision}/docs/clinical-review\n\nการเผยแพร่ชุด ZIP นี้ยังไม่ใช่การ deploy เว็บไซต์สาธารณะ และยังไม่มี clinical sign-off\n`);
+cpSync('scripts/qa/play-trial.py', join(stage, 'play-trial.py'));
+writeFileSync(join(stage, 'TRIAL_README.md'), `# CardioSim — ชุดเว็บสำหรับทดลอง\n\nเวอร์ชัน ${revision}${dirty ? ' (มีการแก้ไขที่ยังไม่ commit)' : ''}\n\nสถานะเนื้อหา: รอผู้เชี่ยวชาญรับรอง คะแนน Case 1 เป็นเดโม ส่วน Case 2 เป็นรอบฝึกไม่ให้คะแนนทางคลินิก ช่องผลข้างเคียงของ Case 1 บันทึกคำตอบโดยยังไม่ตัดสินถูกผิด\n\n## เปิดทดลอง\n\nแตก ZIP ทั้งโฟลเดอร์ แล้วเปิดเทอร์มินัลในโฟลเดอร์นั้น:\n\n- Windows: py -3 play-trial.py\n- macOS / Linux: python3 play-trial.py\n\nเปิดลิงก์ที่แสดงในเทอร์มินัล เลือกหน้าแรกหรือเข้า Case 1 / Case 2 โดยตรง ตัวเปิดเกมรับการเชื่อมต่อจากคอมเครื่องนี้เท่านั้น และเลือกพอร์ตที่ว่างให้เอง กด Ctrl+C เมื่อต้องการปิด\n\n- หน้าแรก: /\n- Case 1: /game.html?case=case-01\n- Case 2: /game.html?case=case-02\n\nต้องอัปโหลด index.html, game.html, assets, icons, manifest และไฟล์อื่นทั้งหมดร่วมกัน การเปิดไฟล์ HTML โดยตรงผ่าน file:// ไม่ใช่วิธีทดสอบชุดนี้ การติดตั้งใต้ subfolder ต้องปรับเส้นทางก่อน\n\nชุดนี้ใช้รูปเวชนิทัศน์และ favicon ที่ผู้ใช้ให้มา ไม่รวมภาพ AI ที่เก็บไว้ใน archive ของ repository\n\nเอกสารตรวจเนื้อหา: โฟลเดอร์ docs/clinical-review ในโค้ดเวอร์ชันเดียวกัน\n\nการเผยแพร่ชุด ZIP นี้ยังไม่ใช่การ deploy เว็บไซต์สาธารณะ และยังไม่มี clinical sign-off\n`);
 // Optional reproducible-build convention. Default trial builds retain their actual timestamp.
 const epoch = process.env.SOURCE_DATE_EPOCH;
 if (epoch !== undefined) assert(/^\d+$/.test(epoch), 'SOURCE_DATE_EPOCH must be UTC seconds');
 const builtAt = (epoch === undefined ? new Date() : new Date(Number(epoch) * 1000)).toISOString();
 const manifest = {
   revision, worktreeDirty: dirty, builtAt, clinicalApproval: 'pending',
-  intendedUse: 'trial-and-review', hostingBase: '/',
+  intendedUse: 'trial-and-review', hostingBase: '/', localLauncher: 'play-trial.py',
   hashes: Object.fromEntries(files(stage).sort().map(file => [file.slice(stage.length + 1).replaceAll('\\', '/'), digest(file)])),
 };
 writeFileSync(join(stage, 'trial-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

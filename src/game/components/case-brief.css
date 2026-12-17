@@ -63,3 +63,49 @@
   .case-brief-vitals > span {min-block-size:40px}
   .case-brief-vitals > span > b {font-size:14px}
 }
+
+/* Short landscape screens need a readable brief even above the desktop width breakpoint. */
+@media (min-width: 440px) and (max-height: 430px) {
+  .app-shell.storybook-game main.presentation-briefing[data-mission="CASE_INTRO"] .mission-panel.case-brief-panel:not(.mission-collapsed) {
+    top: calc(max(78px, var(--game-hud-height)) + 8px) !important;
+    bottom: max(10px, var(--game-safe-bottom)) !important;
+    left: max(12px, env(safe-area-inset-left)) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    width: auto !important;
+    max-width: 620px;
+    max-height: none !important;
+    margin-inline: auto;
+    padding: 8px 12px 12px !important;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-bottom: 64px;
+    transform: none !important;
+  }
+
+  .storybook-game .presentation-briefing .case-brief-panel .mission-heading {
+    margin: 0 0 2px !important;
+    padding: 0 6px !important;
+  }
+
+  .storybook-game .presentation-briefing .case-brief-panel > .case-brief-summary {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .storybook-game .presentation-briefing .case-brief-panel > :is(.full-primary, .saved-round-actions) {
+    position: sticky !important;
+    bottom: 0;
+    z-index: 3;
+    flex-shrink: 0;
+  }
+
+  .storybook-game .presentation-briefing .case-brief-panel:has(.saved-round-actions) {
+    scroll-padding-bottom: 108px;
+  }
+
+  .storybook-game .presentation-briefing .case-brief-panel > .saved-round-actions {
+    background: #edf8fd;
+    border-radius: 11px;
+    box-shadow: 0 -6px 10px 4px #edf8fd;
+  }
+}

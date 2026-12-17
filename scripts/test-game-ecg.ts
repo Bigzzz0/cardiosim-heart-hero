@@ -16,7 +16,8 @@ try{
   page.on('response',response=>{if(response.url().includes('/assets/ecg/')&&response.status()>=400)errors.push(`${response.status()} ${response.url()}`);});
   await page.addInitScript(()=>{const trace:any[]=[];(window as any).__ecgTrace=trace;for(const type of ['pointerdown','pointerup'])window.addEventListener(type,event=>{const e=event as PointerEvent;const bounds=document.querySelector('.ecg-mobile-map>img')?.getBoundingClientRect();trace.push({type,x:e.clientX,y:e.clientY,pointed:(document.elementFromPoint(e.clientX,e.clientY) as HTMLElement)?.className,map:bounds?{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height}:null});},true);});
   await page.addInitScript(checkpoint=>{const key=`cardiosim.phaser.checkpoint.${checkpoint.caseId}.v2`;if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(checkpoint));},game.checkpoint());
-  await page.goto(`http://127.0.0.1:${port}/game.html`);await page.locator('.resume-banner button').first().click();
+  const resumeButton=page.getByRole('button',{name:'เล่นต่อจากจุดบันทึก',exact:true});
+  await page.goto(`http://127.0.0.1:${port}/game.html`);await resumeButton.click();
   await page.waitForFunction(()=>document.querySelector('main')?.getAttribute('data-mission')==='ECG_PLACEMENT');
   await page.waitForTimeout(250);
   const drop=async(id:string,targetId:string,useLabel=false)=>{
@@ -49,7 +50,7 @@ try{
   await drop('V1','V2');await drop('V2','V1');for(const t of verticalSlice.ecg.targets.slice(2))await drop(t.id,t.id);
   await page.screenshot({path:`screenshots/bedside-ecg-tentative-${width}x${height}.png`});
   const next=page.locator(width<760?'.ecg-mobile-actions .primary':'.mission-panel .primary:visible').first();await next.waitFor();assert(await next.isEnabled(),`${width}px: all six tentative leads allow Confirm`);
-  await page.reload();await page.locator('.resume-banner button').first().click();
+  await page.reload();await resumeButton.click();
   await page.waitForFunction(()=>document.querySelector('main')?.getAttribute('data-ecg-placed')==='6');
   await next.click();await page.locator(width<760?'.ecg-mobile-feedback.error':'.mission-panel .feedback.error').waitFor();
   await page.waitForTimeout(300);await drop('V1','V1',true);await drop('V2','V2');await next.click();

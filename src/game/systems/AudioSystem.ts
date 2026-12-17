@@ -14,7 +14,8 @@ const spacing = {
   'tool-pickup': .055, 'tool-contact': .055, 'file-result': .1, 'seal-folder': .1,
   success: .12, error: .12, reward: 1.16,
 };
-type Channel = 'game' | 'patient';
+type Channel = 'game' | 'patient' | 'monitor';
+type MonitorMode = 'quiet' | 'pulse' | 'alarm';
 
 export class AudioSystem {
   private context: AudioContext | null = null;
@@ -24,6 +25,7 @@ export class AudioSystem {
   private unsubscribeEffects?: () => void;
   private textures = new Map<Texture, AudioBuffer>();
   private lastCue = new Map<AudioCue, number>();
+  private monitorMode: MonitorMode = 'quiet';
   private nextBeat = 0;
   private music?: HTMLAudioElement;
   private failedTrack = false;
@@ -210,6 +212,7 @@ export class AudioSystem {
     if (!level) {
       this.stopFade();
       this.cancelVoices();
+      this.resetMonitor();
       this.music?.pause();
       this.mixMusic();
       return;
@@ -231,16 +234,23 @@ export class AudioSystem {
     this.voices.delete(source);
   }
 
-  private cancelVoices(scope: 'game' | 'all' = 'all') {
+  private cancelVoices(scope: Channel | 'all' = 'all') {
     // Cancel even the notes scheduled *after* the pause, e.g. the final clasp.
     for (const [voice, { channel }] of this.voices) {
       if (scope !== 'all' && channel !== scope) continue;
       voice.stop();
       this.releaseVoice(voice);
     }
-    this.lastCue.clear();
-    this.effectsDuckMs = 0;
+    if (scope === 'game' || scope === 'all') {
+      this.lastCue.clear();
+      this.effectsDuckMs = 0;
+    }
     if (scope === 'all') this.duckMs = 0;
+  }
+
+  private resetMonitor() {
+    this.monitorMode = 'quiet';
+    this.nextBeat = 0;
   }
 
   private texture(kind: Texture) {
@@ -360,11 +370,21 @@ export class AudioSystem {
       this.effectsDuckMs = Math.max(0, this.effectsDuckMs - delta);
       this.mixMusic();
     }
+    const pulse = hr !== null && Number.isFinite(hr) && hr > 0 ? hr : null;
+    const mode: MonitorMode = alarm ? 'alarm' : pulse === null ? 'quiet' : 'pulse';
+    if (mode !== this.monitorMode) {
+      // A new reading or alarm should not inherit silence/countdown from
+      // the previous mode. Do not cut off the separate listening exercise.
+      this.cancelVoices('monitor');
+      this.monitorMode = mode;
+      this.nextBeat = 0;
+    }
+    if (mode === 'quiet') return;
     this.nextBeat -= delta;
     if (this.nextBeat > 0) return;
-    this.nextBeat = alarm ? 1100 : hr ? 60000 / hr : 60000;
-    if (hr !== null || alarm) this.tone(alarm ? 780 : 640, .07);
-    if (alarm) this.tone(620, .10, .18);
+    this.nextBeat = pulse !== null && mode === 'pulse' ? 60000 / pulse : 1100;
+    this.synthesize('monitor', mode === 'alarm' ? 780 : 640, .07);
+    if (mode === 'alarm') this.synthesize('monitor', 620, .10, .18);
   }
 
   dispose() {
@@ -376,6 +396,7 @@ export class AudioSystem {
     this.suspended = true;
     this.stopFade();
     this.cancelVoices();
+    this.resetMonitor();
     this.releaseTrack();
     this.textures.clear();
     this.gain?.disconnect();

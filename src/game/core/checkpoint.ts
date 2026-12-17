@@ -43,7 +43,7 @@ function parseSnapshot(data: unknown, config: GameCase): Checkpoint | null {
     if (data.score.review !== undefined && (!strings(data.score.review) || data.score.review.some(id => !config.missions.some(m => m.id === id)))) return null;
     if (legacySecond) {
       data.completed = data.completed.filter(id => id !== 'case2-start-cpr');
-      data.chart = data.chart.filter(entry => entry.id !== 'cpr-started');
+      data.chart = data.chart.filter(entry => !record(entry) || entry.id !== 'cpr-started');
     }
     if (!strings(data.completed) || !Array.isArray(data.chart)) return null;
     const objectives = config.missions.flatMap(m => (m.objectives ?? []).map(o => o.id));
@@ -101,18 +101,21 @@ function parseSnapshot(data: unknown, config: GameCase): Checkpoint | null {
     }));
     if (active.activity?.steps?.length && data.activityStepProgress === undefined && !data.decisionConfirmed) resetCurrentStep = true;
     for (const entry of data.chart) if (!record(entry) || !config.findings.some(f => f.id === entry.id) || !nonnegative(entry.at) || !config.missions.some(m => m.id === entry.mission) || (entry.vitals !== undefined && !vitals(entry.vitals))) return null;
-    // Replace saved text with trusted configuration text; storage only owns progress.
-    if(data.stageStarts!==undefined){
-      if(!Array.isArray(data.stageStarts)||data.stageStarts.length>7)return null;
-      const starts=[];
-      for(const [i,entry] of data.stageStarts.entries()){
-        if(!record(entry)||entry.stageStarts!==undefined||entry.mission!==stageStarts[i])return null;
-        const parsed=parseSnapshot(entry,config);
-        if(!parsed)return null;
-        starts.push(parsed);
+    // Retry history is optional. A bad historical snapshot must not discard the
+    // live attempt. Keep only a contiguous prefix so stage indices never shift.
+    if (data.stageStarts !== undefined) {
+      const starts: Checkpoint[] = [];
+      if (Array.isArray(data.stageStarts)) {
+        for (const [index, entry] of data.stageStarts.slice(0, stageStarts.length).entries()) {
+          if (!record(entry) || entry.stageStarts !== undefined || entry.mission !== stageStarts[index]) break;
+          const parsed = parseSnapshot(entry, config);
+          if (!parsed) break;
+          starts.push(parsed);
+        }
       }
-      data.stageStarts=starts;
+      data.stageStarts = starts;
     }
+    // Replace saved text with trusted configuration text; storage only owns progress.
     const chart = data.chart.map(entry => ({ ...config.findings.find(f => f.id === entry.id)!, at: entry.at as number, mission: entry.mission as Checkpoint['mission'], ...(entry.vitals ? { vitals: entry.vitals as VitalSigns } : {}) }));
     const sourceVitals = { ...config.initialVitals };
     for (const mission of config.missions.slice(0, config.missions.indexOf(active) + 1)) Object.assign(sourceVitals, mission.onEnter?.vitals);

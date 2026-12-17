@@ -23,8 +23,9 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
     blocked: 'เปิดเสียงไม่สำเร็จ กดรูปลำโพงเพื่อลองใหม่',
     track: 'โหลดเสียงพื้นหลังไม่ได้ ลองปิดแล้วเปิดเสียงอีกครั้ง',
   }[issue] : '';
-  const group = useRef<HTMLDivElement>(null);
+  const master = useRef<HTMLButtonElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const range = useRef<HTMLInputElement>(null);
   const lastAudible = useRef(volume || .2);
@@ -55,7 +56,9 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
     if (!expanded) return;
     range.current?.focus({ preventScroll: true });
     const closeOutside = (event: Event) => {
-      if (event.target instanceof Node && !group.current?.contains(event.target)) setExpanded(false);
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (![master, toggle, panel].some(control => control.current?.contains(target))) setExpanded(false);
     };
     document.addEventListener('pointerdown', closeOutside, true);
     document.addEventListener('focusin', closeOutside, true);
@@ -65,16 +68,19 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
     };
   }, [expanded]);
 
-  return <div className="hud-audio-group" role="group" aria-label="เสียงและพักเกม" ref={group}
+  return <div className="hud-audio-group" role="group" aria-label="เสียงและพักเกม"
     onKeyDown={event => {
-      if (event.key === 'Escape' && expanded) {
+      if (!expanded) return;
+      // Keep gameplay shortcuts out of audio settings without blocking native
+      // Tab navigation, slider arrows, or Space on the effects switch.
+      event.stopPropagation();
+      if (event.key === 'Escape') {
         event.preventDefault();
-        event.stopPropagation();
         setExpanded(false);
-        toggle.current?.focus();
+        toggle.current?.focus({ preventScroll: true });
       }
     }}>
-    <button type="button" onClick={toggleMaster} aria-label={audioLabel} title={hint || audioLabel + ' · ' + percent}
+    <button ref={master} type="button" onClick={toggleMaster} aria-label={audioLabel} title={hint || audioLabel + ' · ' + percent}
       aria-describedby={hint ? panelId + '-issue' : undefined} disabled={issue === 'unsupported'}>
       {audible ? <Volume2 size={17}/> : <VolumeX size={17}/>}
     </button>
@@ -84,7 +90,7 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
       aria-controls={panelId} aria-expanded={expanded} onClick={() => setExpanded(open => !open)}>
       <SlidersHorizontal size={17}/>
     </button>
-    <div id={panelId} className="hud-audio-panel" hidden={!expanded} role="group" aria-label="ตั้งค่าเสียง">
+    <div ref={panel} id={panelId} className="hud-audio-panel" hidden={!expanded} role="group" aria-label="ตั้งค่าเสียง">
       <div className="hud-audio-heading">
         <span>ระดับเสียง</span>
         <span className="hud-audio-percent" aria-hidden="true">{percent}</span>

@@ -20,6 +20,7 @@ type ECGMobileProcedureProps = {
   hintsVisible: boolean;
   onDragStart: (id: string, event: React.PointerEvent<HTMLButtonElement>) => void;
   onSelect: (id: string) => void;
+  onCancelSelection: () => void;
   onTarget: (id: string) => void;
   onHint: () => void;
   onChart: () => void;
@@ -63,34 +64,45 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
             <div><span>ECG LEAD STATION</span><h2 id={titleId}>ติดสาย ECG ด้วยแป้นพิมพ์</h2></div>
             <button type="button" onClick={dismiss} aria-label="ปิดแผงติดสาย ECG"><X size={22} aria-hidden="true"/></button>
           </header>
-          <p className="ecg-keyboard-tips" id={tipsId}>ใช้ลูกศรเลื่อนไปที่สายหรือจุด A ถึง F แล้วกด Enter เพื่อเลือก · Tab เลื่อนไปปุ่มถัดไป · Esc ปิด</p>
+          <p className="ecg-keyboard-tips" id={tipsId}>ใช้ลูกศรเลื่อนไปที่สายหรือจุด A ถึง F แล้วกด Enter เพื่อเลือก · Esc ยกเลิกสายที่ถือ หรือปิดแผงเมื่อไม่ได้ถือสาย</p>
           <ECGProcedureContent {...props} keyboard/>
         </dialog>
       : <ECGProcedureContent {...props}/>}
   </>;
 }
 
-function focusNextLead(dialog: HTMLDialogElement) {
-  (dialog.querySelector<HTMLButtonElement>('.ecg-mobile-lead:not(.placed):enabled, .ecg-mobile-actions .primary:enabled')
-    ?? dialog.querySelector<HTMLButtonElement>('.ecg-mobile-lead:enabled'))?.focus();
+function focusNextLead(board: HTMLElement, preferredId?: string) {
+  const available = Array.from(board.querySelectorAll<HTMLButtonElement>('.ecg-mobile-lead:enabled'));
+  const preferred = available.find(lead => lead.dataset.ecgTrayLead === preferredId);
+  (preferred ?? available.find(lead => !lead.classList.contains('placed'))
+    ?? board.querySelector<HTMLButtonElement>('.ecg-mobile-actions .primary:enabled') ?? available[0])?.focus();
 }
 
 function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boolean }) {
   const { keyboard = false } = props;
-  const { targets, image, imageSrc, placed, placements, validated, confirmed, onRemove, selected, feedback, canContinue, hintsVisible, onDragStart, onSelect, onTarget, onHint, onChart, onConfirm } = props;
-  const selectLead = (id: string, event: React.MouseEvent<HTMLButtonElement>) => {
-    onSelect(id);
-    if (!keyboard || event.detail!==0) return;
-    const dialog = event.currentTarget.closest('dialog');
-    if (dialog) window.requestAnimationFrame(() => {
-      if (!dialog.open) return;
-      const available=dialog.querySelectorAll<HTMLButtonElement>('.ecg-mobile-target:enabled');
-      const current=Array.from(available).find(target=>target.dataset.occupied===id);
-      (current ?? available[0])?.focus();
+  const { targets, image, imageSrc, placed, placements, validated, confirmed, onRemove, selected, feedback, canContinue, hintsVisible, onDragStart, onSelect, onCancelSelection, onTarget, onHint, onChart, onConfirm } = props;
+  const boardRef = useRef<HTMLDivElement>(null);
+  const afterUpdate = (focus: (board: HTMLElement) => void) => {
+    const board = boardRef.current;
+    const dialog = board?.closest('dialog');
+    const origin = document.activeElement;
+    requestAnimationFrame(() => {
+      const current = document.activeElement;
+      // Don't steal focus if the learner has already moved on before this update.
+      if (current !== origin && current !== document.body) return;
+      if (board === boardRef.current && board?.isConnected && (!dialog || dialog.open)) focus(board);
     });
   };
-  const returnFocus = (dialog: HTMLDialogElement | null) => {
-    if (keyboard && dialog) window.requestAnimationFrame(() => { if (dialog.open) focusNextLead(dialog); });
+  const focusTarget = (id: string) => afterUpdate(board => {
+    const available = Array.from(board.querySelectorAll<HTMLButtonElement>('.ecg-mobile-target:enabled'));
+    (available.find(target => target.dataset.occupied === id) ?? available[0])?.focus();
+  });
+  const selectLead = (id: string, event: React.MouseEvent<HTMLButtonElement>) => {
+    onSelect(id);
+    if (event.detail === 0) focusTarget(id);
+  };
+  const returnFocus = (event: React.MouseEvent<HTMLButtonElement>, preferredId?: string) => {
+    if (keyboard || event.detail === 0) afterUpdate(board => focusNextLead(board, preferredId));
   };
   const selectTarget = (id: string, parked: string | undefined, event: React.MouseEvent<HTMLButtonElement>) => {
     if (!selected) {
@@ -99,16 +111,24 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
       return;
     }
     onTarget(id);
-    returnFocus(event.currentTarget.closest('dialog'));
+    returnFocus(event);
   };
   const tray = <div className="ecg-mobile-tray" role="group" aria-label="ถาด ECG leads"
-    onKeyDown={event=>focusPlayGrid(event,'.ecg-mobile-lead')}>{targets.map(target=><button key={target.id} type="button" className={`ecg-mobile-lead ${selected===target.id?'selected':''} ${placed.has(target.id)?'placed':''}`} onPointerDown={event=>onDragStart(target.id,event)} onClick={event => selectLead(target.id, event)} disabled={validated.has(target.id)} aria-pressed={selected===target.id} aria-label={keyboard ? `เลือกสาย ${target.id}${placed.has(target.id) ? ' · วางแล้ว' : ''}` : `กดค้างแล้วลาก ${target.id} ไปยังตำแหน่งบนผัง`}>{target.art&&<img src={electrodeArt(target.art.color)} alt="" draggable="false"/>}<span>{validated.has(target.id)&&<Check size={12}/>} {target.id}</span><small>{validated.has(target.id)?'ผ่านแล้ว':placed.has(target.id)?'วางแล้ว':'หยิบ'}</small></button>)}</div>;
+    onKeyDown={event=>focusPlayGrid(event,'.ecg-mobile-lead')}>{targets.map(target=><button key={target.id} type="button" data-ecg-tray-lead={target.id} className={`ecg-mobile-lead ${selected===target.id?'selected':''} ${placed.has(target.id)?'placed':''}`} onPointerDown={event=>onDragStart(target.id,event)} onClick={event => selectLead(target.id, event)} disabled={validated.has(target.id)} aria-pressed={selected===target.id} aria-label={`เลือกสาย ${target.id}${validated.has(target.id) ? ' · ตรวจแล้ว' : placed.has(target.id) ? ' · วางแล้ว' : ''}`}>{target.art&&<img src={electrodeArt(target.art.color)} alt="" draggable="false"/>}<span>{validated.has(target.id)&&<Check size={12}/>} {target.id}</span><small>{validated.has(target.id)?'ผ่านแล้ว':placed.has(target.id)?'วางแล้ว':'หยิบ'}</small></button>)}</div>;
   const status = <div className="lead-status">
-    {selected&&placed.has(selected)&&!validated.has(selected)&&<button className="ecg-return-lead" type="button" onClick={event => { onRemove(selected); returnFocus(event.currentTarget.closest("dialog")); }}>คืน {selected} เข้าถาด</button>}
+    {selected && <button className="ecg-clear-selection" type="button" onClick={event => { onCancelSelection(); returnFocus(event, selected); }}>ยกเลิกการเลือก {selected}</button>}
+    {selected&&placed.has(selected)&&!validated.has(selected)&&<button className="ecg-return-lead" type="button" onClick={event => { onRemove(selected); returnFocus(event, selected); }}>คืน {selected} เข้าถาด</button>}
     <div className={`ecg-mobile-feedback ${feedback.kind}`} role="status" aria-live="polite">{feedback.text}</div></div>;
-  return <div className={`ecg-mobile-procedure ${hintsVisible ? 'show-hints' : ''}${keyboard ? ' ecg-keyboard-procedure' : ''}`} aria-label="ฝึกติดสาย ECG">
+  return <div ref={boardRef} className={`ecg-mobile-procedure ${hintsVisible ? 'show-hints' : ''}${keyboard ? ' ecg-keyboard-procedure' : ''}`} aria-label="ฝึกติดสาย ECG"
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !selected) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onCancelSelection();
+      afterUpdate(board => focusNextLead(board, selected));
+    }}>
     {!keyboard && <div className="ecg-mobile-heading"><div><span className="eyebrow">PROCEDURE · ECG</span><b>ติดสาย EKG <span>{placed.size}/{targets.length}</span></b></div><small role="status">{selected ? `ถือ ${selected} · วางทับเพื่อคืนสายเดิมเข้าถาด` : placed.size && !confirmed ? 'แตะจุดที่มีสายเพื่อย้ายหรือคืนเข้าถาด' : confirmed ? 'บันทึก ECG เพื่อไปต่อ' : 'ผังสาธิต · ลากสายหรือแตะสายแล้วเลือกจุด'}</small></div>}
-    {keyboard && <><div className="ecg-keyboard-progress">ติดสายแล้ว <b>{placed.size}/{targets.length}</b></div>{tray}{status}</>}
+    {keyboard && <><div className="ecg-keyboard-progress" role="status">ติดสายแล้ว <b>{placed.size}/{targets.length}</b>{selected && ` · ถือสาย ${selected}`}</div>{tray}{status}</>}
     <div className="ecg-mobile-map" style={{ aspectRatio: `${image.width} / ${image.height}` }}>
       <img src={imageSrc} alt="ผังแสดงตำแหน่ง ECG V1 ถึง V6 สำหรับสาธิต" draggable="false"/>
       <svg className="ecg-mobile-leaders" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
@@ -127,7 +147,7 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
             <image className="ecg-wire-port" x={end-42} y={952} width={84} height={60} href={leadSocketArt(lead?.art?.color)}/>
           </g>;})}
       </svg>
-      {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={()=>onSelect(id)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={electrodeArt(lead.art.color)} alt="" draggable="false"/>}<b style={{top:targets.findIndex(t=>t.id===id)%2?'100%':'-14px'}}>{id}</b></button>;})}
+      {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" tabIndex={-1} className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={event=>selectLead(id,event)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={electrodeArt(lead.art.color)} alt="" draggable="false"/>}<b style={{top:targets.findIndex(t=>t.id===id)%2?'100%':'-14px'}}>{id}</b></button>;})}
       <div className="ecg-mobile-targets" role="group" aria-label="จุดวางสาย"
         onKeyDown={event=>focusPlayGrid(event,'.ecg-mobile-target',2)}>{targets.map((target,index)=>{
         const complete=validated.has(target.id);
@@ -154,6 +174,6 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
       })}</div>
     </div>
     {!keyboard && <>{tray}{status}</>}
-    <div className="ecg-mobile-actions"><button onClick={onHint}><Lightbulb size={17}/> ใบ้</button>{!keyboard && <button onClick={onChart}><ClipboardList size={17}/> แฟ้ม</button>}<button className="primary" onClick={event => { onConfirm(); returnFocus(event.currentTarget.closest("dialog")); }} disabled={!canContinue}>{confirmed?'บันทึก ECG':'ยืนยัน ECG'} <ChevronRight size={17}/></button></div>
+    <div className="ecg-mobile-actions"><button onClick={onHint}><Lightbulb size={17}/> ใบ้</button>{!keyboard && <button onClick={onChart}><ClipboardList size={17}/> แฟ้ม</button>}<button className="primary" onClick={event => { onConfirm(); returnFocus(event); }} disabled={!canContinue}>{confirmed?'บันทึก ECG':'ยืนยัน ECG'} <ChevronRight size={17}/></button></div>
   </div>;
 }

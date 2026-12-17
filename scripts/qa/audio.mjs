@@ -60,11 +60,22 @@ export const audioChecks = [{
     await slider.press('ArrowRight');
     await playing();
     assert.equal(await slider.getAttribute('aria-valuetext'), '1%');
+    await slider.press('Tab');
+    assert.ok(await effects.evaluate(el => document.activeElement === el), 'Tab should reach the effects switch');
+    await effects.press('f');
+    assert.equal(await page.getByRole('dialog', { name: 'แฟ้มผู้ป่วย' }).isVisible(), false,
+      'The chart shortcut must stay inactive in audio settings');
+    assert.ok(await effects.evaluate(el => document.activeElement === el), 'Effects should retain keyboard focus');
     await effects.tap();
     assert.equal(await effects.getAttribute('aria-checked'), 'false');
     await effects.press('Escape');
     await slider.waitFor({ state: 'hidden' });
     assert.ok(await settings.evaluate(el => document.activeElement === el));
+    await settings.press('Enter');
+    await slider.press('Tab');
+    await effects.press('Tab');
+    assert.ok(await button('พักเกม').evaluate(el => document.activeElement === el));
+    await slider.waitFor({ state: 'hidden' });
     await button('พักเกม').tap();
     await silent();
     await page.waitForFunction(() => window.peak() === 0);
