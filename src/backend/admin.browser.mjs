@@ -227,6 +227,12 @@ try {
     'cardiosim-rounds.xlsx', 'CardioSim-Admin-Example.xlsx');
   assert.match(allRounds['xl/worksheets/sheet1.xml'], /มีเฉพาะเหตุการณ์/);
   assert.match(allRounds['xl/worksheets/sheet2.xml'], /12\.345/);
+  // Four actual events in round A (three mistakes, not the two scored penalties);
+  // the event-only round B still exports its own 1/1 without raw event history.
+  const totalsSheet = allRounds['xl/worksheets/sheet1.xml'];
+  for (const [cell, value] of [['L2', 4], ['M2', 3], ['L3', 1], ['M3', 1]]) {
+    assert.ok(totalsSheet.includes(`<c r="${cell}"><v>${value}</v></c>`), 'Missing synced count at ' + cell);
+  }
   assert.match(allRounds['xl/worksheets/sheet3.xml'], /ก<\/t>/);
   await round.selectOption('A');
   await stage.selectOption({ label: 'เคส 1 · ติดขั้ว ECG' });

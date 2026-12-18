@@ -49,10 +49,21 @@ async function issuedDates(page, id) {
   return db.stores.find(s => s.name === 'rounds').records.find(r => r.value.id === id).value.telemetry.certificateDates;
 }
 
+// Hold a single synthetic artwork request until the keyboard state has been checked.
+async function holdRetry(page, files) {
+  let release;
+  const decision = new Promise(resolve => { release = resolve; });
+  await page.route('**/assets/achievement-*.jpg?retry=*', async route => {
+    if (await decision) await route.fulfill({ path: files.get(new URL(route.request().url()).pathname) });
+    else await route.abort();
+  }, { times: 1 });
+  return release;
+}
+
 export const certificateChecks = [{
   name: 'Course certificate • retry missing artwork, print one issuance and regain keyboard focus',
   options: { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' },
-  async run(page) {
+  async run(page, files) {
     const id = await finishFixture(page);
     await page.route('**/assets/achievement-*.jpg', route => route.abort(), { times: 1 });
     await page.reload();
@@ -64,7 +75,28 @@ export const certificateChecks = [{
     const issuance = await issuedDates(page, id);
     assert.equal(issuance?.length, 1);
     assert.ok(Number.isFinite(Date.parse(issuance[0])));
-    await dialog.getByRole('button', { name: 'โหลดภาพอีกครั้ง' }).press('Enter');
+    const retry = dialog.getByRole('button', { name: 'โหลดภาพอีกครั้ง' });
+    const failRetry = await holdRetry(page, files);
+    try {
+      await retry.focus();
+      await page.keyboard.press('Enter');
+      await dialog.getByRole('status').waitFor();
+      assert.equal(await dialog.evaluate(node => node.contains(document.activeElement)), true,
+        'activating Retry must not drop keyboard focus out of the open certificate');
+      assert.equal(await retry.evaluate(node => node === document.activeElement), true);
+      assert.ok(await retry.isDisabled(), 'pending retry must not enqueue duplicates');
+      await page.keyboard.press('Enter');
+      assert.equal(await dialog.locator('#certificate-canvas img').evaluate(node =>
+        new URL(node.src).searchParams.get('retry')), '1');
+    } finally { failRetry(false); }
+    await dialog.getByRole('alert').waitFor();
+    assert.equal(await retry.evaluate(node => node === document.activeElement), true,
+      'a second failure should allow an immediate keyboard retry');
+    assert.ok(await retry.isEnabled());
+    if (process.env.CARDIOSIM_CERTIFICATE_RETRY_SHOT) {
+      await dialog.screenshot({ path: process.env.CARDIOSIM_CERTIFICATE_RETRY_SHOT, animations: 'disabled' });
+    }
+    await page.keyboard.press('Enter');
     const card = dialog.locator('#certificate-canvas');
     await card.waitFor();
     assert.ok(await card.locator('img').evaluate(image => image.complete && image.naturalWidth > 0));
@@ -74,7 +106,9 @@ export const certificateChecks = [{
 
     // Exercise the print button without accessing a system printer.
     await page.evaluate(() => { window.print = () => { document.documentElement.dataset.qaPrinted = 'yes'; }; });
-    await print.press('Enter');
+    assert.equal(await print.evaluate(node => node === document.activeElement), true,
+      'successful keyboard retry should focus Print without triggering it');
+    await page.keyboard.press('Enter');
     assert.equal(await page.locator('html').getAttribute('data-qa-printed'), 'yes');
     await page.emulateMedia({ media: 'print' });
     assert.ok(await card.isVisible());
@@ -91,5 +125,28 @@ export const certificateChecks = [{
     await reopen.press('Enter');
     await card.waitFor();
     assert.deepEqual(await issuedDates(page, id), issuance, 'Retry and reprint cannot reissue or change the saved date');
+  },
+}, {
+  name: 'Course certificate • delayed artwork recovery does not steal the learner’s new focus',
+  options: { viewport: { width: 1280, height: 720 } },
+  async run(page, files) {
+    await finishFixture(page);
+    await page.route('**/assets/achievement-*.jpg', route => route.abort(), { times: 1 });
+    await page.reload();
+    await page.getByRole('button', { name: 'รับเกียรติบัตร', exact: true }).press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'เกียรติบัตร CardioSim' });
+    const retry = dialog.getByRole('button', { name: 'โหลดภาพอีกครั้ง' });
+    const close = dialog.getByRole('button', { name: 'ปิด', exact: true });
+    const recover = await holdRetry(page, files);
+    try {
+      await retry.press('Enter');
+      await dialog.getByRole('status').waitFor();
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await close.evaluate(node => node === document.activeElement), true);
+    } finally { recover(true); }
+    await dialog.locator('#certificate-canvas').waitFor();
+    assert.equal(await close.evaluate(node => node === document.activeElement), true);
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
   },
 }];

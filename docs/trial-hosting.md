@@ -21,4 +21,12 @@ GitHub branch นี้ยังเป็นต้นทางของโค้
 
 ใช้ project ID เดิมเสมอ และเปิด/refresh credential ด้วย native Sites tools ก่อนใช้ source helper คัดลอก build ล่าสุดไป `dist` ของ publication checkout แล้วใช้ workflow helper ส่ง source/package จาก checkout นั้น อย่าเปลี่ยน remote ของ repository เกมหรือบังคับ merge ประวัติ GitHub กับประวัติ publication ซึ่งเป็นคนละชุด
 
+หลังคัดลอกแล้วและก่อนส่ง package ให้รันจาก repository เกม โดยใช้ `dist` ที่ผ่านการทดสอบแล้วเป็นต้นฉบับ:
+
+```sh
+npm run trial:check-staging -- ../sites/cardiosim-trial-0032640/dist
+```
+
+คำสั่งนี้อ่านไฟล์ใน `dist` ทั้งสองชุดเท่านั้น ไม่ต้องใช้ credential และไม่เผยแพร่เว็บ ถ้าไฟล์หาย มีไฟล์รุ่นเก่าค้าง เนื้อหาไม่ตรงกัน หรือเจอ symlink คำสั่งจะจบด้วยข้อผิดพลาด ให้เตรียมโฟลเดอร์ `dist` ปลายทางใหม่จาก build เดิมแล้วตรวจซ้ำ ไม่ต้องลบหรือคัดลอก metadata ของ checkout การตรวจนี้ยืนยันเฉพาะว่าคัดลอก build มาครบ ไม่ได้ยืนยันว่าเว็บออนไลน์ใช้รุ่นนั้นแล้ว
+
 ก่อนเผยแพร่ให้ตรวจ clinical-review hashes, tests, build และที่มาของภาพ คง audience เดิมไว้ เว้นแต่ผู้ใช้สั่งเปลี่ยน จากนั้นบันทึก source commit, saved version และ deployment ที่สำเร็จลง metadata นี้ โดยไม่เก็บ credential/token

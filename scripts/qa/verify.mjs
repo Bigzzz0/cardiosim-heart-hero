@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import { runBuildChecks } from './browser.mjs';
+import { assessmentCheckpointCheck } from './assessment-checkpoint.mjs';
 import { audioChecks } from './audio.mjs';
 import { bundleChecks } from './budget.mjs';
+import { courseRoomMotionChecks } from './course-room-motion.mjs';
 import { certificateChecks } from './certificate.mjs';
+import { confidenceKeyboardCheck } from './confidence-keyboard.mjs';
 import { launchChecks } from './launch.mjs';
 import { interruptionChecks } from './interruptions.mjs';
+import { interviewRereadCheck } from './interview-reread.mjs';
 import { resumeChecks } from './resume.mjs';
+import { lessonResumeCheck } from './lesson-resume.mjs';
 import { rotationChecks } from './rotation.mjs';
 
 const cases = ['case-01', 'case-02'].map(id => ({
@@ -27,9 +32,9 @@ const cases = ['case-01', 'case-02'].map(id => ({
 
 const suites = new Map([
   ['startup', [...bundleChecks, ...launchChecks]],
-  ['bedside', cases],
-  ['controls', [...interruptionChecks, ...rotationChecks]],
-  ['resume', resumeChecks],
+  ['bedside', [...cases, interviewRereadCheck, assessmentCheckpointCheck]],
+  ['controls', [...interruptionChecks, ...rotationChecks, ...courseRoomMotionChecks, confidenceKeyboardCheck]],
+  ['resume', [...resumeChecks, lessonResumeCheck]],
   ['certificate', certificateChecks],
   ['audio', audioChecks],
 ]);

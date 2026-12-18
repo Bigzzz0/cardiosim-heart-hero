@@ -26,6 +26,8 @@ type GameHudProps = {
   volume: number;
   onToggleAudio: (action?: 'retry') => void;
   onVolumeChange: (volume: number) => void;
+  onVolumeCommit: (volume: number) => void;
+  recallVolume: number;
   onTogglePause: (trigger: HTMLButtonElement) => void;
 };
 
@@ -89,6 +91,8 @@ export function GameHud(props: GameHudProps) {
     volume,
     onToggleAudio,
     onVolumeChange,
+    onVolumeCommit,
+    recallVolume,
     onTogglePause,
   } = props;
   const conditionMeta = CONDITION_BADGE[patientCondition];
@@ -186,7 +190,7 @@ export function GameHud(props: GameHudProps) {
     </div>
     </>}
     <div className="hud-utilities">
-      <HudAudioControls {...{audioEnabled, paused, volume, onToggleAudio, onTogglePause, onVolumeChange}}/>
+      <HudAudioControls {...{audioEnabled, paused, volume, onToggleAudio, onTogglePause, onVolumeChange, onVolumeCommit, recallVolume}}/>
       <FullscreenButton/>
       {debug && <span className="debug-pill"><Bug size={13}/> DEBUG</span>}
     </div>

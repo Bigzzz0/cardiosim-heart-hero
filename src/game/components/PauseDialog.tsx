@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef } from 'react';
+import { BedsideVolumeRange } from './BedsideVolumeRange';
 import { ArrowLeft, Clock3, Pause, Play } from 'lucide-react';
 
 interface PauseDialogProps {
@@ -9,11 +10,12 @@ interface PauseDialogProps {
   elapsedLabel: string;
   volume: number;
   onVolumeChange: (volume: number) => void;
+  onVolumeCommit: (volume: number) => void;
   onResume: () => void;
 }
 
 export function PauseDialog({
-  opener, caseLabel, step, total, elapsedLabel, volume, onVolumeChange, onResume,
+  opener, caseLabel, step, total, elapsedLabel, volume, onVolumeChange, onVolumeCommit, onResume,
 }: PauseDialogProps) {
   const layer = useRef<HTMLDialogElement>(null);
   const resume = useRef<HTMLButtonElement>(null);
@@ -64,8 +66,7 @@ export function PauseDialog({
         </div>
         <label className="pause-volume">
           ระดับเสียง
-          <input type="range" min="0" max="1" step="0.01" value={volume} aria-valuetext={percent}
-            onChange={event => onVolumeChange(Number(event.target.value))} />
+          <BedsideVolumeRange {...{ volume, onVolumeChange, onVolumeCommit }}/>
           <span className="hud-audio-percent" aria-hidden="true">{percent}</span>
         </label>
         <div className="pause-actions">

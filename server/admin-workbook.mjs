@@ -61,12 +61,16 @@ export function buildAdminWorkbook(report, detail) {
   const prefix = ['อีเมล', 'รอบที่'];
   return workbook([
     { name: 'รอบการเล่น', rows: [
-      [...prefix, 'ประเภทบัญชี', 'สถานะข้อมูล', 'อัปเดตล่าสุด (UTC)', ...roundFields.map(([header]) => header)],
-      ...rounds.map(({ roundNumber, lastActivityAt, data }) => [email, roundNumber, group(accountType),
-        data ? 'มีข้อมูลการฝึก' : 'มีเฉพาะเหตุการณ์', lastActivityAt, ...roundFields.map(([, key]) => data?.[key])]),
+      [...prefix, 'ประเภทบัญชี', 'สถานะข้อมูล', 'อัปเดตล่าสุด (UTC)', ...roundFields.map(([header]) => header),
+        'เหตุการณ์ที่ซิงก์ (ครั้ง)', 'พลาดจากเหตุการณ์ที่ซิงก์ (ครั้ง)',
+        'รุ่นแบบทดสอบความรู้', 'รุ่นแบบประเมินความมั่นใจ', 'รุ่นแบบประเมินความพึงพอใจ'],
+      ...rounds.map(({ roundNumber, lastActivityAt, eventCount, mistakeCount, data }) => [email, roundNumber, group(accountType),
+        data ? 'มีข้อมูลการฝึก' : 'มีเฉพาะเหตุการณ์', lastActivityAt, ...roundFields.map(([, key]) => data?.[key]), eventCount, mistakeCount,
+        // The original snapshot's version identifies the knowledge test only.
+        data?.version, data?.instrumentVersions?.confidence, data?.instrumentVersions?.satisfaction]),
     ] },
     { name: 'ผลเคส', rows: [
-      [...prefix, 'เคส', 'คะแนนจำลอง', 'การกระทำ', 'ครั้งที่พลาด', 'คำใบ้', 'เวลา (วินาที)', 'จบ (UTC)'],
+      [...prefix, 'เคส', 'คะแนนจำลอง', 'การกระทำ', 'นับผิดในผลเคส (ครั้ง)', 'คำใบ้', 'เวลา (วินาที)', 'จบ (UTC)'],
       ...rounds.flatMap(r => (r.data?.cases ?? []).map(c => [email, r.roundNumber, c.caseId === 'case-01' ? 'เคส 1' : 'เคส 2',
         c.score, c.attempts, c.mistakes, c.hints, c.durationMs / 1000, c.completedAt])),
     ] },

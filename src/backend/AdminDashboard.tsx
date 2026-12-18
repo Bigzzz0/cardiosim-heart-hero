@@ -128,7 +128,7 @@ function useReportCooldown(owner: string | null) {
   }, [owner]);
   return { remaining, blocked, untilFor, limit };
 }
-function useAdminQuery<T>(request: ReportRequest | null, reportFault: (state: Fault) => void, delay = 0): Query<T> {
+function useAdminQuery<T>(request: ReportRequest | null, reportFault: (state: Fault) => void, delay = 0, refresh = 0): Query<T> {
   const { owner, status } = useContext(AccessContext);
   const { blocked, untilFor, limit } = useContext(ReportCooldownContext);
   const enabled = status === 'ready';
@@ -140,7 +140,7 @@ function useAdminQuery<T>(request: ReportRequest | null, reportFault: (state: Fa
   // request scope. A failed paging/filter request does not overwrite it.
   const [saved, setSaved] = useState<{ scope: string; data: T }>();
   const [failure, setFailure] = useState<{ key: string; result: QueryResult<T> }>();
-  const scope = JSON.stringify([owner, path, body]);
+  const scope = JSON.stringify([owner, path, body, refresh]);
   const key = JSON.stringify([scope, retryVersion]);
   const cached = saved?.scope === scope;
   const failed = failure?.key === key;
@@ -339,23 +339,32 @@ function actionPoints(event: Action) {
   return Array.from({ length: Math.max(items.length, targets.length) }, (_, i) =>
     pointPair(items[i], targets[i] ?? (targets.length === 1 ? targets[0] : ''))).filter(Boolean).join(' / ');
 }
-const stageValue = (e: FrequentMistake) => e.caseId + '|' + e.stageId;
-function Issues({ base, path, params, reportFault }: {
-  base: IssuesReport; path: string; params: Record<string, string | number>; reportFault: (state: Fault) => void;
-}) {
-  const [filter, setFilter] = useState('');
+type StageSelection = Pick<FrequentMistake, 'caseId' | 'stageId'>;
+const stageValue = (e: StageSelection) => e.caseId + '|' + e.stageId;
+function useIssueNavigation() {
+  const [selected, setSelected] = useState<StageSelection>();
   const [caseId, setCaseId] = useState('');
-  const [offset, setOffset] = useState(0);
+  const page = useReportPage();
+  return { selected, setSelected, caseId, setCaseId, page, clear: () => { setSelected(undefined); setCaseId(''); page.reset(); } };
+}
+function Issues({ base, path, params, reportFault, navigation }: {
+  base: IssuesReport; path: string; params: Record<string, string | number>; reportFault: (state: Fault) => void;
+  navigation: ReturnType<typeof useIssueNavigation>;
+}) {
+  const { selected, setSelected, caseId, setCaseId } = navigation;
+  const { offset, move, reset, restore } = navigation.page;
   const frequent = base.frequentMistakes;
-  const options = frequent.filter(e => !caseId || e.caseId === caseId).sort((a, b) => stageName(a).localeCompare(stageName(b), 'th'));
-  const selected = options.find(e => stageValue(e) === filter);
+  const options: StageSelection[] = frequent.filter(e => !caseId || e.caseId === caseId);
+  // If the active stage drops out of the top 100 after refresh, do not
+  // silently broaden the query to all stages.
+  if (selected && !options.some(e => stageValue(e) === stageValue(selected))) options.push(selected);
+  options.sort((a, b) => stageName(a).localeCompare(stageName(b), 'th'));
   const query = useAdminQuery<IssuesReport>(caseId || selected || offset ? endpoint(path, {
     ...params, ...(path === 'player' ? { roundLimit: 1, roundOffset: 0, eventLimit: 1 } : { limit: 1, offset: 0 }), caseId: selected?.caseId ?? caseId, stageId: selected?.stageId ?? '',
     issueLimit: issuePageSize, issueOffset: offset,
   }) : null, reportFault);
   const view = query.status === 'inactive' ? base : query.status === 'ok' ? query.data : null;
   const rows = view?.issues ?? [];
-  const page = view ?? base;
   const truncated = base.frequentMistakeTotal > frequent.length;
   const totals = (id: string) => id ? base.caseTotals.find(e => e.caseId === id)?.count ?? 0 : base.totals.mistakeCount;
   return (
@@ -368,11 +377,14 @@ function Issues({ base, path, params, reportFault }: {
         <div className="ca-chips ca-cases" role="group" aria-label="เลือกเคส">
           {caseFilters.map(({ id, label }) => (
             <button type="button" key={id} aria-pressed={caseId === id} onClick={() => {
-              setCaseId(id); setFilter(''); setOffset(0);
+              setCaseId(id); setSelected(undefined); reset();
             }}><span>{label}</span><b aria-hidden="true">{totals(id)}</b></button>
           ))}
         </div>
-        <select aria-label="กรองเคสและขั้นตอน" value={selected ? filter : ''} onChange={e => { setFilter(e.target.value); setOffset(0); }}>
+        <select aria-label="กรองเคสและขั้นตอน" value={selected ? stageValue(selected) : ''} onChange={e => {
+          const stage = options.find(item => stageValue(item) === e.target.value);
+          setSelected(stage && { caseId: stage.caseId, stageId: stage.stageId }); reset();
+        }}>
           <option value="">{caseId ? 'ทุกขั้นตอน' : 'ทุกเคสและขั้นตอน'}</option>
           {options.map(e => <option key={stageValue(e)} value={stageValue(e)}>{stageName(e)}</option>)}
         </select>
@@ -401,10 +413,10 @@ function Issues({ base, path, params, reportFault }: {
           )}
         </ol> : <div className="ca-message ca-issue-empty"><Activity aria-hidden="true" />
           <p>{view.issueTotal ? 'ไม่มีจุดที่พลาดในหน้านี้' : 'ยังไม่มีบันทึกการพลาดในเกม'}</p>
-          {(caseId || filter) && <small>ลองเลือกเคสหรือขั้นตอนอื่น</small>}
+          {(caseId || selected) && <small>ลองเลือกเคสหรือขั้นตอนอื่น</small>}
         </div>}
-      </> : <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={query.retry} />}
-      <Pager label="หน้ารายการจุดที่พลาด" offset={offset} limit={page.issueLimit} total={page.issueTotal} onPage={setOffset} pending={query.status === 'loading'} />
+        <Pager label="หน้ารายการจุดที่พลาด" offset={view.issueOffset} limit={view.issueLimit} total={view.issueTotal} onPage={move} />
+      </> : <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={query.retry} backToPage={restore} />}
     </section>
   );
 }
@@ -541,9 +553,11 @@ function ExportExcel({ request, detail, single = false, reportFault }: {
   </div>;
 }
 
-function PlayerDetail({ playerId, reportFault }: { playerId: string; reportFault: (state: Fault) => void }) {
-  const [round, setRound] = useState('');
-  const { offset: roundOffset, move: setRoundOffset, restore: restoreRoundPage } = useReportPage();
+function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issueNavigation }: {
+  playerId: string; reportFault: (state: Fault) => void; round: string; setRound: (round: string) => void;
+  roundPage: ReturnType<typeof useReportPage>; issueNavigation: ReturnType<typeof useIssueNavigation>;
+}) {
+  const { offset: roundOffset, move: setRoundOffset, restore: restoreRoundPage } = roundPage;
   const roundPicker = useRef<HTMLSelectElement>(null);
   const selection = { playerId, roundLimit: pageSize, roundOffset, eventLimit: pageSize, eventOffset: 0, issueLimit: issuePageSize };
   // The round picker is tied to a page of all rounds, regardless of which
@@ -576,7 +590,7 @@ function PlayerDetail({ playerId, reportFault }: { playerId: string; reportFault
     <Pager label="หน้ารอบการเล่น" offset={roundOffset} limit={base.roundLimit} total={base.totals.roundCount}
       onPage={n => { setRound(''); setRoundOffset(n); }} />
     {report ? <>
-      <Issues key={'points-' + round} base={report} path="player" params={{ ...selection, roundId: round }} reportFault={reportFault} />
+      <Issues key={'points-' + round} navigation={issueNavigation} base={report} path="player" params={{ ...selection, roundId: round }} reportFault={reportFault} />
       {report.totals.eventCount > 0 && <Timeline key={'log-' + round} base={report} params={{ ...selection, roundId: round }} reportFault={reportFault} />}
       <section className="ca-card ca-scores" aria-labelledby="ca-scores-title">
         <div className="ca-panel-top"><span className="ca-icon"><ClipboardList size={21} aria-hidden="true" /></span>
@@ -599,26 +613,42 @@ function PlayerDetail({ playerId, reportFault }: { playerId: string; reportFault
   </>;
 }
 
-function ReportView({ reportFault, onBusy }: { reportFault: (state: Fault) => void; onBusy: (busy: boolean) => void }) {
+function ReportView({ reportFault, onBusy, refresh }: {
+  reportFault: (state: Fault) => void; onBusy: (busy: boolean) => void; refresh: number;
+}) {
   const [query, setQuery] = useState('');
   const [provider, setProvider] = useState('');
   const { offset, move: setOffset, reset: resetPage, restore: restorePage } = useReportPage();
   const [selected, setSelected] = useState('');
+  // Hold navigation, not report data, across a user-requested refresh. The
+  // player panel is unmounted until fresh results confirm this row still exists.
+  const [round, setRound] = useState('');
+  const roundPage = useReportPage();
+  const issueNavigation = useIssueNavigation();
+  function selectPlayer(id: string) {
+    if (id !== selected) { setRound(''); roundPage.reset(); }
+    setSelected(id);
+  }
   const inspect = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const selectedRow = useRef<HTMLButtonElement>(null);
   const wasReady = useRef(false);
   const params = { q: query.trim(), accountType: provider, limit: pageSize, offset, issueLimit: issuePageSize };
-  const response = useAdminQuery<Roster>(endpoint('players', params), reportFault, query.trim() ? 250 : 0);
+  const response = useAdminQuery<Roster>(endpoint('players', params), reportFault, query.trim() ? 250 : 0, refresh);
   const data = response.status === 'ok' ? response.data : null;
   useEffect(() => {
     onBusy(response.status === 'loading');
     if (data) wasReady.current = true;
   }, [data, response.status, onBusy]);
   const player = data?.players.find(p => p.id === selected);
-  function choose(id: string) {
-    setSelected(id);
+  // If newly synced accounts moved this row off the page, drop its drill-down
+  // before showing the refreshed overview. Never carry one player's round forward.
+  if (data && selected && !player) { selectPlayer(''); issueNavigation.clear(); }
+  function choose(id: string, returnTo?: HTMLButtonElement | null) {
+    if (id !== selected) issueNavigation.clear();
+    selectPlayer(id);
     requestAnimationFrame(() => {
-      const target = id ? inspect.current : search.current;
+      const target = id ? inspect.current : returnTo?.isConnected ? returnTo : search.current;
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: id && window.matchMedia('(max-width: 760px)').matches ? 'start' : 'nearest' });
     });
@@ -650,11 +680,11 @@ function ReportView({ reportFault, onBusy }: { reportFault: (state: Fault) => vo
         <label className="ca-input">
           <Search size={19} aria-hidden="true" />
           <input ref={search} type="search" autoComplete="off" spellCheck={false} aria-label="ค้นหาอีเมล" placeholder="ค้นหาอีเมล"
-            maxLength={128} value={query} onChange={e => { setQuery(e.target.value); setSelected(''); resetPage(); }} />
+            maxLength={128} value={query} onChange={e => { setQuery(e.target.value); selectPlayer(''); resetPage(); issueNavigation.clear(); }} />
         </label>
         <div className="ca-chips ca-provider" role="group" aria-label="ประเภทบัญชี">
           {providers.map(({ id, label }) => <button key={id} type="button" aria-pressed={provider === id} onClick={() => {
-            setProvider(id); setSelected(''); resetPage();
+            setProvider(id); selectPlayer(''); resetPage(); issueNavigation.clear();
           }}>{label}</button>)}
         </div>
         {data && <>
@@ -662,7 +692,8 @@ function ReportView({ reportFault, onBusy }: { reportFault: (state: Fault) => vo
           {data.total > 0 && <ExportExcel request={endpoint('players', { q: query.trim(), accountType: provider, format: 'xlsx' })}
             detail={false} reportFault={reportFault} />}
           <div className="ca-list">
-            {data.players.map(p => <button type="button" key={p.id} data-testid="admin-player" aria-pressed={p.id === player?.id} onClick={() => choose(p.id)}>
+            {data.players.map(p => <button type="button" key={p.id} data-testid="admin-player"
+              ref={p.id === player?.id ? selectedRow : undefined} aria-pressed={p.id === player?.id} onClick={() => choose(p.id)}>
               <span className={`ca-avatar ca-avatar-${p.accountType}`} aria-hidden="true"><UserRound size={18} /></span>
               <span className="ca-player-info">
                 <strong>{p.email}</strong>
@@ -673,16 +704,17 @@ function ReportView({ reportFault, onBusy }: { reportFault: (state: Fault) => vo
             </button>)}
           </div>
           <Pager label="หน้ารายชื่อผู้เล่น" offset={offset} limit={data.limit} total={data.total}
-            onPage={n => { choose(''); setOffset(n); }} />
+            onPage={n => { choose(''); setOffset(n); issueNavigation.clear(); }} />
         </>}
         {!data && <RequestState status={response.status === 'ok' ? 'loading' : response.status} retry={response.retry}
           backToPage={restorePage && (() => { restorePage(); choose(''); })} />}
       </section>
       <section className="ca-focus" aria-labelledby="ca-inspect">
-        {player && <button type="button" className="ca-return" onClick={() => choose('')}><ArrowLeft size={17} aria-hidden="true" />กลับไปดูภาพรวม</button>}
+        {player && <button type="button" className="ca-return" onClick={() => choose('', selectedRow.current)}><ArrowLeft size={17} aria-hidden="true" />กลับไปดูภาพรวม</button>}
         <h2 ref={inspect} tabIndex={-1} id="ca-inspect">{player?.email ?? (query.trim() || provider ? 'ภาพรวมผลค้นหา' : 'ภาพรวมทุกบัญชี')}</h2>
-        {player ? <PlayerDetail key={player.id} playerId={player.id} reportFault={reportFault} />
-          : data && <Issues key={query.trim() + '|' + provider} base={data} path="players" params={params} reportFault={reportFault} />}
+        {player ? <PlayerDetail key={player.id} playerId={player.id} reportFault={reportFault}
+            round={round} setRound={id => { setRound(id); issueNavigation.clear(); }} roundPage={roundPage} issueNavigation={issueNavigation} />
+          : data && <Issues key={query.trim() + '|' + provider} navigation={issueNavigation} base={data} path="players" params={params} reportFault={reportFault} />}
       </section>
     </div>
   </>;
@@ -834,7 +866,7 @@ export default function AdminDashboard() {
         </div>}
         <AccessContext.Provider value={access}>
           <ReportCooldownContext.Provider value={cooldown}>
-            <ReportView key={access.owner + ':' + reload} reportFault={deny} onBusy={setBusy} />
+            <ReportView key={access.owner} reportFault={deny} onBusy={setBusy} refresh={reload} />
           </ReportCooldownContext.Provider>
         </AccessContext.Provider>
       </div>}

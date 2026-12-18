@@ -319,6 +319,10 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                   {activeTopic.title.replace(/^\d+\.\s*/, '')}
                 </h3>
 
+                {/* The visual mentor types one character at a time. Keep its complete
+                    guidance in reading order beneath the focused lesson heading. */}
+                <p className="sr-only" role="note" aria-label="คำแนะนำจากพี่พยาบาล">{vnDialogue}</p>
+
                 <div className="lesson-page-content" key={selectedId} data-turn={turn}>
                   <section className="hub-summary-card" aria-label="สรุปหัวข้อ">
                     <h4>

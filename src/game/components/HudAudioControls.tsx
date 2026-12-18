@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Pause, Play, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { gameEffectsEnabled, onGameEffectsChange, setGameEffects } from '../systems/gameEffects';
 import { audioIssue, onAudioIssue } from '../systems/audioStatus';
-import { preferences, setPreference } from '../../course/preferences';
+import { BedsideVolumeRange } from './BedsideVolumeRange';
 import './HudAudioControls.css';
 
 type Props = {
@@ -12,9 +12,11 @@ type Props = {
   onToggleAudio: (action?: 'retry') => void;
   onTogglePause: (trigger: HTMLButtonElement) => void;
   onVolumeChange: (volume: number) => void;
+  onVolumeCommit: (volume: number) => void;
+  recallVolume: number;
 };
 
-export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, onTogglePause, onVolumeChange }: Props) {
+export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, onTogglePause, onVolumeChange, onVolumeCommit, recallVolume }: Props) {
   const [expanded, setExpanded] = useState(false);
   const effects = useSyncExternalStore(onGameEffectsChange, gameEffectsEnabled);
   const issue = useSyncExternalStore(onAudioIssue, audioIssue);
@@ -30,17 +32,6 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const range = useRef<HTMLInputElement>(null);
-  const [previousLevel] = useState(() => preferences().bedsideAudibleVolume);
-  const lastAudible = useRef(volume || previousLevel || .2);
-  const savedLevel = useRef(previousLevel);
-  const rememberLevel = useCallback((next: number) => {
-    if (!(next > 0 && next <= 1)) return;
-    lastAudible.current = next;
-    if (savedLevel.current === next) return;
-    savedLevel.current = next;
-    setPreference({ bedsideAudibleVolume: next });
-  }, []);
-  const volumeDrag = useRef<{ pointerId: number } | null>(null);
   const percent = Math.round(volume * 100) + '%';
   const interrupted = issue === 'interrupted';
   const audible = audioEnabled && volume > 0 && !interrupted;
@@ -54,15 +45,11 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
     return () => window.clearTimeout(hide);
   }, [issue]);
 
-  useEffect(() => {
-    if (!volumeDrag.current) rememberLevel(volume);
-  }, [volume, rememberLevel]);
-
   const toggleMaster = () => {
     if (interrupted) return onToggleAudio('retry');
     // Zero can come from the pause dialog too. Restore an audible level only
     // on an explicit speaker press, never when resuming or loading a scene.
-    if (volume === 0) onVolumeChange(lastAudible.current);
+    if (volume === 0) onVolumeChange(recallVolume);
     if (!audioEnabled || audible) onToggleAudio();
   };
 
@@ -74,36 +61,13 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
       if (!(target instanceof Node)) return;
       if (![master, toggle, panel].some(control => control.current?.contains(target))) setExpanded(false);
     };
-    const commitLevel = () => {
-      if (!volumeDrag.current) return;
-      volumeDrag.current = null;
-      const value = range.current?.valueAsNumber;
-      if (value !== undefined) rememberLevel(value);
-    };
-    const finishDrag = (event: PointerEvent) => {
-      const drag = volumeDrag.current;
-      if (drag?.pointerId !== event.pointerId) return;
-      // Let the browser deliver any final input event before we remember the
-      // settled level. The intermediate steps on a drag toward zero aren't
-      // the volume the player wanted to return to.
-      window.setTimeout(() => {
-        if (volumeDrag.current === drag) commitLevel();
-      }, 0);
-    };
     document.addEventListener('pointerdown', closeOutside, true);
     document.addEventListener('focusin', closeOutside, true);
-    window.addEventListener('pointerup', finishDrag, true);
-    window.addEventListener('pointercancel', finishDrag, true);
-    window.addEventListener('blur', commitLevel);
     return () => {
       document.removeEventListener('pointerdown', closeOutside, true);
       document.removeEventListener('focusin', closeOutside, true);
-      window.removeEventListener('pointerup', finishDrag, true);
-      window.removeEventListener('pointercancel', finishDrag, true);
-      window.removeEventListener('blur', commitLevel);
-      commitLevel();
     };
-  }, [expanded, rememberLevel]);
+  }, [expanded]);
 
   return <div className="hud-audio-group" role="group" aria-label="เสียงและพักเกม"
     onKeyDown={event => {
@@ -132,12 +96,7 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
         <span>ระดับเสียง</span>
         <span className="hud-audio-percent" aria-hidden="true">{percent}</span>
       </div>
-      <input ref={range} aria-label="ระดับเสียง" aria-valuetext={percent}
-        className="hud-audio-range" type="range" min="0" max="1" step=".01" value={volume}
-        onPointerDown={event => {
-          if (event.isPrimary && event.button === 0) volumeDrag.current = { pointerId: event.pointerId };
-        }}
-        onChange={event => onVolumeChange(Number(event.currentTarget.value))}/>
+      <BedsideVolumeRange sliderRef={range} className="hud-audio-range" {...{ volume, onVolumeChange, onVolumeCommit }}/>
       {(hint || !audible) && <p className="hud-audio-tip">{hint || 'กดรูปลำโพงเพื่อเปิดเสียง'}</p>}
       {interrupted && <button type="button" className="hud-interrupted-mute"
         onClick={() => { onToggleAudio(); setExpanded(false); master.current?.focus({ preventScroll: true }); }}>ปิดเสียง</button>}

@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+
+export const lessonResumeCheck = {
+  name: 'Tablet • keep the selected lesson and exact reviewed topics on reload, then continue to case selection',
+  options: { viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true },
+  async run(page) {
+    const button = name => page.getByRole('button', { name, exact: true });
+    await page.goto('/');
+    await button('เริ่มเกม START').tap();
+    await page.locator('#entry-student-id').fill('QA-LESSON-CONTINUE');
+    await page.locator('#entry-name').fill('ผู้เรียนทดสอบ');
+    await button('เข้าสู่บทเรียน').tap();
+
+    // Reach the library through the learner UI. Do not seed a stored course,
+    // fake a completion, or depend on the correctness of the synthetic answers.
+    for (const [total, choices] of [[10, '.quiz-choice'], [17, '.confidence-scale button']]) {
+      for (let n = 1; n <= total; n++) {
+        const group = page.getByRole('group', { name: `ข้อที่ ${n} จาก ${total}`, exact: true });
+        await group.locator(choices).first().tap();
+        await group.locator('[aria-pressed="true"]').waitFor();
+        await button(n === total ? 'ยืนยันและส่ง' : 'ข้อถัดไป').tap();
+      }
+    }
+
+    const library = page.getByRole('region', { name: 'คลังความรู้ประจำวอร์ด' });
+    const index = library.getByRole('navigation', { name: 'หัวข้อใบความรู้' });
+    const topic = n => index.locator(`[data-knowledge-topic="${n}"]`);
+    const mark = button('บันทึกว่าอ่านหัวข้อนี้แล้ว');
+    const unmark = button('ทบทวนหัวข้อนี้แล้ว · กดเพื่อยกเลิก');
+    const progress = library.getByRole('progressbar');
+    const saved = page.getByText('✓ บันทึกแล้ว', { exact: true });
+    for (const n of [2, 6]) {
+      await topic(n).tap();
+      await mark.tap();
+    }
+    await saved.waitFor();
+    assert.equal(await progress.getAttribute('value'), '2');
+
+    // The last sheet is not the first reviewed sheet and the two are not
+    // adjacent: restoring just a count or a default chapter cannot pass.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.reload();
+    await unmark.waitFor();
+    assert.equal(await topic(6).getAttribute('aria-pressed'), 'true');
+    assert.equal(await progress.getAttribute('value'), '2');
+    await library.getByRole('button', { name: /เฉพาะบทที่ยังไม่ทบทวน/ }).tap();
+    assert.deepEqual(await index.getByRole('button').evaluateAll(nodes =>
+      nodes.map(node => node.dataset.knowledgeTopic)), ['1', '3', '4', '5']);
+
+    // Undo the visible sheet even though it is filtered out; it re-enters
+    // the index and does not also clear the other completed topic.
+    await unmark.tap();
+    assert.equal(await progress.getAttribute('value'), '1');
+    assert.equal(await topic(2).count(), 0);
+    assert.equal(await topic(6).getAttribute('aria-pressed'), 'true');
+    await mark.tap();
+    await button('ทบทวนต่อ · บทที่ 1').tap();
+    assert.equal(await topic(1).getAttribute('aria-pressed'), 'true', 'continue wraps to the first unread topic');
+    assert.equal(await progress.getAttribute('value'), '2', 'opening an unread topic must not mark it read');
+    if (process.env.CARDIOSIM_LESSON_RESUME_SHOT) {
+      await progress.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: process.env.CARDIOSIM_LESSON_RESUME_SHOT, animations: 'disabled' });
+    }
+    await button('เข้าสู่การเลือกสถานการณ์ (เลือกเคส)').tap();
+    await button('เริ่มเล่นสถานการณ์ที่ 1').waitFor();
+    await button('เริ่มเล่นสถานการณ์ที่ 2').waitFor();
+  },
+};

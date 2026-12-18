@@ -55,12 +55,23 @@ export function CertificateModal({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const printButton = useRef<HTMLButtonElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const advanceAfterRetry = useRef(false);
   const [art, setArt] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [revealed, reveal] = useState(false);
   const history = round.telemetry.certificateDates ?? [];
   const issued = history[history.length - 1];
   const name = round.telemetry.student.name;
+  useLayoutEffect(() => {
+    if (art !== 'ready' || !advanceAfterRetry.current) return;
+    advanceAfterRetry.current = false;
+    if (!dialog.current?.open) return;
+    const print = printButton.current;
+    (print && !print.disabled ? print : closeButton.current)?.focus({ preventScroll: true });
+  }, [art]);
   if (!eligible(round)) return null;
   const image = new URL(template);
   if (attempt) image.searchParams.set('retry', String(attempt));
@@ -103,6 +114,7 @@ export function CertificateModal({
           <div className="award-tools">
             <button
               className="primary-course"
+              ref={printButton}
               disabled={art !== 'ready' || !saved || !issued}
               onClick={() => {
                 if (eligible(round)) window.print();
@@ -111,25 +123,31 @@ export function CertificateModal({
               <Printer size={18} />
               พิมพ์ / บันทึก PDF
             </button>
-            <button className="blue-course" onClick={() => dialog.current?.close()}>
+            <button ref={closeButton} className="blue-course" onClick={() => dialog.current?.close()}>
               <X size={16} />
               ปิด
             </button>
           </div>
-          {art === 'loading' && <p className="award-status" role="status">กำลังเตรียมเกียรติบัตร…</p>}
-          {art === 'failed' && (
+          {art !== 'ready' && (
             <div className="award-status">
-              <p role="alert">โหลดภาพเกียรติบัตรไม่ได้ ลองใหม่ได้โดยใช้วันออกเดิม</p>
-              <button
-                type="button"
-                className="blue-course"
-                onClick={() => {
-                  setArt('loading');
-                  setAttempt((n) => n + 1);
-                }}
-              >
-                <RefreshCw size={18} aria-hidden /> โหลดภาพอีกครั้ง
-              </button>
+              {art === 'failed'
+                ? <p role="alert">โหลดภาพเกียรติบัตรไม่ได้ ลองใหม่ได้โดยใช้วันออกเดิม</p>
+                : <p role="status">กำลังเตรียมเกียรติบัตร…</p>}
+              {(art === 'failed' || attempt > 0) && (
+                <button
+                  ref={retryButton}
+                  type="button"
+                  className="blue-course"
+                  aria-disabled={art === 'loading'}
+                  onClick={() => {
+                    if (art !== 'failed') return;
+                    setArt('loading');
+                    setAttempt((n) => n + 1);
+                  }}
+                >
+                  <RefreshCw size={18} aria-hidden /> โหลดภาพอีกครั้ง
+                </button>
+              )}
             </div>
           )}
           {art === 'ready' && <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>}
@@ -138,7 +156,11 @@ export function CertificateModal({
               key={attempt}
               src={image.href}
               alt="เกียรติบัตร CardioSim มหาวิทยาลัยขอนแก่น"
-              onLoad={() => setArt('ready')}
+              onLoad={() => {
+                // Only replace focus when the successful retry removes its own button.
+                advanceAfterRetry.current = !!retryButton.current && document.activeElement === retryButton.current;
+                setArt('ready');
+              }}
               onError={() => setArt('failed')}
             />
             <RecipientName name={name} />

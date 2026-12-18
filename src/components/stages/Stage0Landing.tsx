@@ -1,6 +1,6 @@
 import {Opening} from '../../course/Opening';
-import {reducedMotion} from '../../course/preferences';
-import React, { useEffect, useRef, useState } from 'react';
+import { observeReducedMotion, reducedMotion } from '../../course/preferences';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -39,6 +39,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
   const [soundOpen, setSoundOpen] = useState(false);
   const lastNonZeroVolumeRef = useRef(Math.max(10, Math.round(clinicalAudio.getVolume() * 100) || 70));
   const soundControlRef = useRef<HTMLDivElement>(null);
+  const soundToggleRef = useRef<HTMLButtonElement>(null);
   const [studentId, setStudentId] = useState('');
   const [name, setName] = useState('');
   const [institution, setInstitution] = useState('');
@@ -50,6 +51,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
   const start = useRef<HTMLDivElement>(null);
   const coverSceneRef = useRef<HTMLDivElement>(null);
   const shouldRestoreStartFocus = useRef(false);
+  const prefersReduced = useSyncExternalStore(observeReducedMotion, reducedMotion, () => true);
 
   useEffect(() => {
     const syncAudio = () => clinicalAudio.syncVisibility();
@@ -71,10 +73,8 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
   }, [showLogin]);
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      reducedMotion();
-    if (prefersReduced) return undefined;
+    const scene = coverSceneRef.current;
+    if (!scene || prefersReduced) return;
 
     const target = { x: 0, y: 0 };
     const current = { x: 0, y: 0 };
@@ -99,11 +99,8 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
       current.x += (target.x - current.x) * ease;
       current.y += (target.y - current.y) * ease;
 
-      const el = coverSceneRef.current;
-      if (el) {
-        el.style.setProperty('--mx', current.x.toFixed(4));
-        el.style.setProperty('--my', current.y.toFixed(4));
-      }
+      scene.style.setProperty('--mx', current.x.toFixed(4));
+      scene.style.setProperty('--my', current.y.toFixed(4));
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -115,8 +112,12 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('mouseleave', onPointerLeave);
       window.cancelAnimationFrame(rafId);
+      // Restore the neutral CSS pose as soon as motion is reduced, without
+      // replacing the active login form or moving focus out of a field.
+      scene.style.removeProperty('--mx');
+      scene.style.removeProperty('--my');
     };
-  }, []);
+  }, [prefersReduced]);
 
   useEffect(() => {
     if (!soundOpen) return undefined;
@@ -125,14 +126,9 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
         setSoundOpen(false);
       }
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSoundOpen(false);
-    };
     document.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
     };
   }, [soundOpen]);
 
@@ -297,7 +293,35 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
         className="entry-sound-control"
         role="group"
         aria-label="ควบคุมเสียงเกม"
+        onKeyDown={(event) => {
+          if (soundOpen && event.key === 'Escape') {
+            event.preventDefault();
+            soundToggleRef.current?.focus({ preventScroll: true });
+            setSoundOpen(false);
+          }
+        }}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setSoundOpen(false);
+        }}
       >
+        <button
+          ref={soundToggleRef}
+          type="button"
+          className={`entry-sound-toggle ${soundOpen ? 'is-open' : ''}`}
+          onClick={toggleSoundPanel}
+          aria-expanded={soundOpen}
+          aria-controls="entry-sound-popover"
+          aria-label={soundOpen ? 'ซ่อนตัวปรับระดับเสียง' : 'เปิด/ปรับระดับเสียงเกม'}
+          title={soundOpen ? 'ซ่อนแถบปรับเสียง' : 'ปรับระดับเสียง'}
+        >
+          {effectiveVolume === 0 ? (
+            <VolumeX size={20} aria-hidden="true" />
+          ) : effectiveVolume < 50 ? (
+            <Volume1 size={20} aria-hidden="true" />
+          ) : (
+            <Volume2 size={20} aria-hidden="true" />
+          )}
+        </button>
         <div
           id="entry-sound-popover"
           className={`entry-volume-pill ${soundOpen ? 'is-open' : ''}`}
@@ -329,27 +353,11 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
             value={effectiveVolume}
             onChange={handleVolumeChange}
             aria-label="ปรับระดับเสียงเกม"
+            aria-valuetext={`${effectiveVolume}%`}
             style={{ '--vol-pct': `${effectiveVolume}%` } as React.CSSProperties}
           />
           <span className="entry-volume-pct" aria-hidden="true">{effectiveVolume}%</span>
         </div>
-        <button
-          type="button"
-          className={`entry-sound-toggle ${soundOpen ? 'is-open' : ''}`}
-          onClick={toggleSoundPanel}
-          aria-expanded={soundOpen}
-          aria-controls="entry-sound-popover"
-          aria-label={soundOpen ? 'ซ่อนตัวปรับระดับเสียง' : 'เปิด/ปรับระดับเสียงเกม'}
-          title={soundOpen ? 'ซ่อนแถบปรับเสียง' : 'ปรับระดับเสียง'}
-        >
-          {effectiveVolume === 0 ? (
-            <VolumeX size={20} aria-hidden="true" />
-          ) : effectiveVolume < 50 ? (
-            <Volume1 size={20} aria-hidden="true" />
-          ) : (
-            <Volume2 size={20} aria-hidden="true" />
-          )}
-        </button>
       </div>
 
       {!showLogin ? (

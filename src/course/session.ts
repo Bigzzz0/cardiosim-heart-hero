@@ -308,11 +308,42 @@ export async function saveCaseReturn(round: CourseSession, pending: PendingCaseR
 }
 export const loadRound = (id: string) =>
   transaction<CourseSession | undefined>('readonly', (store) => store.get(id));
-export async function rounds(owner?: string): Promise<CourseSession[]> {
-  const all = await transaction<CourseSession[]>('readonly', (store) =>
-    owner ? store.index('owner').getAll(owner) : store.getAll(),
-  );
-  return all.filter((s) => s.schema === 2).sort((a, b) => b.updated.localeCompare(a.updated));
+function currentRounds(all: CourseSession[]) {
+  // getAll() previously returned equal-time records in primary-key order.
+  return all.filter((s) => s.schema === 2).sort((a, b) =>
+    b.updated.localeCompare(a.updated) || indexedDB.cmp(a.id, b.id));
+}
+export async function rounds(owner: string): Promise<CourseSession[]> {
+  if (!owner) return [];
+  return currentRounds(await transaction<CourseSession[]>('readonly', store => store.index('owner').getAll(owner)));
+}
+
+// A local research key covers local course IDs, not prototype accounts or the
+// prototype Guest. Inspect distinct owner keys without loading their records;
+// read only the eligible owners' rounds, in the same readonly snapshot.
+export async function localResearchRounds(): Promise<CourseSession[]> {
+  const db = await database();
+  const all = await new Promise<CourseSession[]>((resolve, reject) => {
+    const tx = db.transaction('rounds', 'readonly');
+    const index = tx.objectStore('rounds').index('owner');
+    const rows: CourseSession[] = [];
+    const owners = index.openKeyCursor(null, 'nextunique');
+    owners.onsuccess = () => {
+      const cursor = owners.result;
+      if (!cursor) return;
+      const owner = cursor.key;
+      if (typeof owner === 'string' && !isPrototypeOwner(owner)) {
+        const group = index.getAll(owner);
+        group.onsuccess = () => {
+          for (const row of group.result) rows.push(row);
+        };
+      }
+      cursor.continue();
+    };
+    tx.oncomplete = () => resolve(rows);
+    tx.onabort = () => reject(tx.error ?? new Error('Research data could not be read'));
+  });
+  return currentRounds(all);
 }
 function downloadBackup(value: unknown, file: string) {
   if (!confirm('ไฟล์สำรองมีข้อมูลส่วนบุคคล ต้องการดาวน์โหลดหรือไม่')) return;

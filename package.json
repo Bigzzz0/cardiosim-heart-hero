@@ -6,7 +6,9 @@
   "scripts": {
     "trial:prepare": "npm run clinical:review:check && npm run test:game && npm run build",
     "trial:package": "npm run trial:prepare && node scripts/package-trial.mjs",
-    "trial:verify": "npm run test:qa:archive && npm run trial:prepare && npm run test:qa && node scripts/package-trial.mjs",
+    "trial:check-staging": "node scripts/qa/check-staging.mjs",
+    "test:qa:staging": "node --test scripts/qa/check-staging.test.mjs",
+    "trial:verify": "npm run test:qa:archive && npm run test:qa:staging && npm run trial:prepare && npm run test:qa && node scripts/package-trial.mjs",
     "test:qa:archive": "node --test scripts/qa/inventory.test.mjs scripts/qa/archive.test.mjs",
     "clinical:review:export": "tsx scripts/export-clinical-review.ts",
     "clinical:review:check": "node scripts/check-clinical-review.mjs",

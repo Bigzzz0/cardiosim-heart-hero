@@ -7,7 +7,8 @@ let browser;
 try {
   await server.listen();
   browser = await chromium.launch({ executablePath: process.env.CARDIOSIM_BROWSER_BINARY });
-  for (const viewport of [{ width: 390, height: 650 }, { width: 844, height: 320 }]) {
+  for (const viewport of [{ width: 390, height: 650 }, { width: 568, height: 320 }, { width: 844, height: 320 },
+    { width: 768, height: 1024 }, { width: 1280, height: 720 }]) {
     const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
     page.setDefaultTimeout(10000);
     const errors = [];
@@ -29,10 +30,41 @@ try {
     const search = dialog.getByRole('button', { name: 'ค้นหารอบเรียน' });
     await opener.press('Enter');
     assert.equal(await input.evaluate(node => node === document.activeElement), true);
+    const feedback = dialog.getByRole('status');
+    await input.fill('QA-NO-ROUND');
+    await input.press('Enter');
+    await feedback.filter({ hasText: 'ไม่พบรอบเรียน' }).waitFor();
+    const formFits = await dialog.evaluate(node => {
+      const top = node.querySelector('header').getBoundingClientRect().bottom;
+      const bottom = node.getBoundingClientRect().top + node.clientTop + node.clientHeight;
+      return ['.round-status', 'input', '.resume-find'].every(selector => {
+        const rect = node.querySelector(selector).getBoundingClientRect();
+        return rect.top >= top && rect.bottom <= bottom;
+      });
+    });
+    assert.ok(formFits, 'feedback, ID and retry must be fully visible together without scrolling');
+    assert.equal(await input.evaluate(node => node === document.activeElement), true);
+    assert.match(await input.getAttribute('aria-describedby'), /resume-feedback/);
+
     await input.fill('QA-RESUME');
+    assert.equal(await feedback.innerText(), '');
+    assert.equal(await input.getAttribute('aria-describedby'), 'resume-hint');
+    // Simulate unavailable browser storage, then retry the same ID normally.
+    await page.evaluate(() => {
+      const original = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function () {
+        IDBDatabase.prototype.transaction = original;
+        throw new Error('Storage unavailable for this test');
+      };
+    });
+    await search.click();
+    await feedback.filter({ hasText: 'เปิดแฟ้มไม่ได้' }).waitFor();
+    assert.equal(await search.evaluate(node => node === document.activeElement), true);
     await search.press('Enter');
-    await dialog.getByRole('status').getByText(/พบ 8 รอบ/).waitFor();
-    assert.equal(await search.evaluate(node => node === document.activeElement), true, 'search must not drop focus');
+    const heading = dialog.getByRole('heading', { name: /พบ 8 รอบ/ });
+    await heading.waitFor();
+    assert.equal(await heading.evaluate(node => node === document.activeElement), true);
+    assert.equal(await feedback.innerText(), '');
     const last = dialog.locator('.round-link').last();
     await last.focus();
     const metrics = await dialog.evaluate(node => ({
@@ -54,7 +86,7 @@ try {
     assert.equal(await opener.evaluate(node => node === document.activeElement), true);
     assert.deepEqual(errors, []);
     await page.close();
-    console.log(`PASS history search focus and sticky close at ${viewport.width}×${viewport.height}`);
+    console.log(`PASS visible no-match feedback, storage retry, result focus and sticky close at ${viewport.width}×${viewport.height}`);
   }
 } finally {
   await browser?.close();

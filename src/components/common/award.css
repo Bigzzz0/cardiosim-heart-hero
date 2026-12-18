@@ -25,7 +25,8 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.award-tools button:disabled {
+.award-tools button:disabled,
+.award-status button[aria-disabled="true"] {
   color: #49647a;
   background: #e0edf6;
   cursor: not-allowed;

@@ -11,7 +11,7 @@ import { hasCompletedCase, keepPreferredCase, readResults, saveResults, type Res
 import { ASSETS } from '../constants/assets';
 import { EmergencyArt } from './components/EmergencyArt';
 import { AnimatedNurse2 } from './components/AnimatedNurse2';
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
 import { Bug, Check, ClipboardList, HeartPulse, X } from 'lucide-react';
@@ -55,6 +55,7 @@ import './blue-room.css';
 import './ward.css';
 import './cinematic.css';
 import './assessment-placement.css';
+import './components/emergency-notice.css';
 import { Playback, type Clip } from './components/RhythmVideo';
 import { Interview } from './components/Interview';
 
@@ -131,6 +132,7 @@ function App() {
   const stationDrag = useRef<{ kind: 'medication-step' | 'io-item' | 'syringe-tool'; id: string; x: number; y: number; pointerId: number } | null>(null);
   const skipAnswerClick = useRef(false);
   const skipLeadClick = useRef(false);
+  const cancelledLeadPointer = useRef<{ id: number; suppressIdlessClick: boolean } | null>(null);
   const skipStationClick = useRef(false);
   const capturedTarget = useRef<{ element: HTMLElement; pointerId: number } | null>(null);
   const toolGhostRef = useRef<HTMLDivElement | null>(null);
@@ -189,6 +191,13 @@ function App() {
     setAudio(false);
   }), []);
   const [volume, setVolume] = useState(sound.volume);
+  const [recallVolume, setRecallVolume] = useState(() => sound.volume || preferences().bedsideAudibleVolume || .2);
+  const commitVolume = useCallback((next: number) => {
+    if (next > 0 && next <= 1) setRecallVolume(next);
+  }, []);
+  useEffect(() => {
+    if (preferences().bedsideAudibleVolume !== recallVolume) setPreference({ bedsideAudibleVolume: recallVolume });
+  }, [recallVolume]);
   function changeVolume(next: number) {
     setVolume(next);
     sound.setVolume(next);
@@ -206,6 +215,31 @@ function App() {
   const [monitorPing, setMonitorPing] = useState(false);
   const [patientSpeech, setPatientSpeech] = useState<string | null>(null);
 
+  const releaseCapture = () => {
+    const held = capturedTarget.current;
+    capturedTarget.current = null;
+    if (!held) return;
+    try {
+      if (held.element.isConnected && held.element.hasPointerCapture(held.pointerId)) {
+        held.element.releasePointerCapture(held.pointerId);
+      }
+    } catch { /* Ignore already-released capture. */ }
+  };
+
+  // Cancel the physical gesture as well as the visible selection. Otherwise
+  // pointerup can still place the captured lead after Escape or an interruption.
+  const cancelLeadSelection = () => {
+    const held = leadDrag.current;
+    if (held) {
+      cancelledLeadPointer.current = { id: held.pointerId, suppressIdlessClick: true };
+      leadDrag.current = null;
+      setLeadGhost(null);
+      document.body.classList.remove('dragging');
+      releaseCapture();
+    }
+    app.ecg.selected = null;
+    app.refresh();
+  };
   useEffect(() => {
     let dragMoveHandler: ((event: PointerEvent) => void) | null = null;
     let dragUpHandler: ((event: PointerEvent) => void) | null = null;
@@ -214,10 +248,26 @@ function App() {
     let monitorPingTimer: number | undefined;
     let speechTimer: number | undefined;
     let interactionToastSequence = 0;
-    const captureDragDown = (event: PointerEvent) => dragDownHandler?.(event);
+    const captureDragDown = (event: PointerEvent) => {
+      const cancelled = cancelledLeadPointer.current;
+      if (cancelled?.id === event.pointerId) cancelledLeadPointer.current = null;
+      else if (cancelled && event.isPrimary) cancelled.suppressIdlessClick = false;
+      dragDownHandler?.(event);
+    };
+    // Some browsers still synthesize a click when the cancelled pointer is
+    // released over its source. Do not eat keyboard activation or a new press.
+    const ignoreCancelledLeadClick = (event: MouseEvent) => {
+      const cancelled = cancelledLeadPointer.current;
+      if (!cancelled || !event.detail) return;
+      if ('pointerId' in event ? event.pointerId !== cancelled.id : !cancelled.suppressIdlessClick) return;
+      cancelledLeadPointer.current = null;
+      event.preventDefault();
+      event.stopPropagation();
+    };
     const captureDragMove = (event: PointerEvent) => dragMoveHandler?.(event);
     const captureDragUp = (event: PointerEvent) => dragUpHandler?.(event);
     // Register before Phaser so its canvas-level pointer handling cannot swallow a drag release.
+    window.addEventListener('click', ignoreCancelledLeadClick, true);
     window.addEventListener('pointerdown', captureDragDown, true);
     window.addEventListener('pointermove', captureDragMove, true);
     window.addEventListener('pointerup', captureDragUp, true);
@@ -281,16 +331,6 @@ function App() {
         setToolGhost(current => current ? { ...current, x: event.clientX, y: event.clientY } : current);
       }
       scene().setToolDragPoint(scene().screenPoint(event.clientX, event.clientY));
-    };
-    const releaseCapture = () => {
-      const held = capturedTarget.current;
-      capturedTarget.current = null;
-      if (!held) return;
-      try {
-        if (held.element.isConnected && held.element.hasPointerCapture(held.pointerId)) {
-          held.element.releasePointerCapture(held.pointerId);
-        }
-      } catch { /* Ignore already-released capture. */ }
     };
     const onUp = (event: PointerEvent) => {
       releaseCapture();
@@ -380,7 +420,13 @@ function App() {
       skipAnswerClick.current = false;
       answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
     };
-    const onCancel = () => { releaseCapture(); drag.current = null; answerDrag.current = null; leadDrag.current = null; stationDrag.current = null; setToolGhost(null); setAnswerGhost(null); setLeadGhost(null); setStationGhost(null); document.body.classList.remove('dragging'); scene().setToolDragPoint(null); app.cancelToolDrag(); };
+    const onCancel = () => {
+      if (leadDrag.current) cancelLeadSelection();
+      releaseCapture();
+      drag.current = null; answerDrag.current = null; stationDrag.current = null;
+      setToolGhost(null); setAnswerGhost(null); setStationGhost(null);
+      document.body.classList.remove('dragging'); scene().setToolDragPoint(null); app.cancelToolDrag();
+    };
     const onLostCapture = () => { if (drag.current || answerDrag.current || leadDrag.current || stationDrag.current) onCancel(); };
     dragDownHandler = onDown; dragMoveHandler = onMove; dragUpHandler = onUp;
     window.addEventListener('pointercancel', onCancel); window.addEventListener('lostpointercapture', onLostCapture, true); window.addEventListener('blur', onCancel);
@@ -455,16 +501,25 @@ function App() {
     });
     const ticker = window.setInterval(() => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);
     const onKeys = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || document.querySelector('.pause-overlay[open]')) return;
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || document.querySelector('.pause-overlay[open]')) return;
       if (event.key === 'Escape') { onCancel(); app.selectTool(null); setChartOpen(false); }
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key === 'f' || event.key === 'F') {
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input,textarea,select'))) return;
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      // On Thai Kedmanee the number row starts ๅ / - and F/H produce ด/้.
+      // Honor the numbered slots without remapping letters on other Latin layouts.
+      let key = event.key.toLowerCase();
+      if (!event.shiftKey && /^Digit[1-9]$/.test(event.code) && !/^[0-9]$/.test(key)) {
+        key = event.code.slice(-1);
+      } else if (!event.shiftKey && /^[ก-๛]$/.test(key)) {
+        if (event.code === 'KeyF') key = 'f';
+        else if (event.code === 'KeyH') key = 'h';
+      }
+      if (key === 'f') {
         event.preventDefault();
         setChartOpen(prev => prev ? false : !app.paused);
         return;
       }
-      if (event.key === 'h' || event.key === 'H') {
+      if (key === 'h') {
         event.preventDefault();
         if (app.mission.current.id !== 'CASE_INTRO') app.hint();
         return;
@@ -474,10 +529,10 @@ function App() {
         ? currentMission.objectives?.filter(objective => !app.mission.completed.has(objective.id)).map(objective => objective.tool) ?? []
         : []);
       const activeTools = activeCase.tools.filter(tool => activeToolIds.has(tool.id));
-      const index = Number(event.key) - 1; if (index >= 0 && index < activeTools.length) app.selectTool(activeTools[index].id);
+      const index = Number(key) - 1; if (index >= 0 && index < activeTools.length) app.selectTool(activeTools[index].id);
     };
     window.addEventListener('keydown', onKeys);
-    return () => { unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('lostpointercapture', onLostCapture, true); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
+    return () => { unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('click', ignoreCancelledLeadClick, true); window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('lostpointercapture', onLostCapture, true); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
   }, []);
   useEffect(() => { app.paused = chartOpen || paused || hidden; app.refresh(); }, [chartOpen, paused, hidden]);
   useEffect(() => {
@@ -843,7 +898,7 @@ function App() {
       {handoffPending&&<button onClick={()=>window.location.assign('/?stage=SCENARIO_SELECT')}>กลับรอบเรียน</button>}
     </div>}
     {restartFailed && !savedCheckpoint && <div className="resume-banner" role="alert">ลบจุดบันทึกไม่ได้ ตรวจสิทธิ์จัดเก็บข้อมูลแล้วลองเล่นซ้ำอีกครั้ง</div>}
-    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} onToggleAudio={action => void toggleAudio(true, action)} onVolumeChange={changeVolume}
+    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} recallVolume={recallVolume} onVolumeCommit={commitVolume} onToggleAudio={action => void toggleAudio(true, action)} onVolumeChange={changeVolume}
       onTogglePause={trigger => { pauseOpener.current = trigger; setPaused(true); }} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
     <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer completedSpot={interactionToast?.success ? mission.objectives?.find(o=>o.id===Array.from(app.mission.completed).pop())?.target : undefined} visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} pendingProgress={app.interaction.pending ? { targetId: app.interaction.pending.objective.target, progress: app.interaction.pending.total > 0 ? Math.min(1, Math.max(0, 1 - app.interaction.pending.remaining / app.interaction.pending.total)) : 1 } : null} onActivate={point => app.useAt(point)} />{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{mission.id === 'PATIENT_STABILIZED' && (
@@ -856,8 +911,8 @@ function App() {
         label={primaryLabel}
         onContinue={mainAction}
       />
-    )}<PatientMonitor emergency={emergency} gradable={activeCase.gradable} pulse={monitorPing} trace={monitorTrace} vitals={app.vitals.current} />{mission.kind === 'intro' && <div className="room-caption"><span className="caption-icon"><HeartPulse size={18} /></span><div><b>{app.patient.state.condition === 'critical' ? 'ผู้ป่วยมีอาการทรุดลง' : app.patient.state.condition === 'stable' ? 'ผู้ป่วยตอบสนองต่อการดูแล' : 'ผู้ป่วยพร้อมรับการประเมิน'}</b><span>ดูข้อมูลภารกิจเพื่อเริ่มดูแล</span></div></div>}<span className="room-watermark">CARDIOSIM / ORIGINAL SIMULATION ART</span>{mission.kind === 'transition' && app.patient.state.animation !== 'recovering' && <div className="room-alert" role="status"><EmergencyArt /><span><strong>ฉุกเฉิน · ผู้ป่วยทรุดลง</strong>
-        {second?'ชีพจรเร็วขึ้น ความดันกำลังลดลง':'ผู้ป่วยหอบมากขึ้น สังเกตค่าออกซิเจน'}
+    )}<PatientMonitor emergency={emergency} gradable={activeCase.gradable} pulse={monitorPing} trace={monitorTrace} vitals={app.vitals.current} />{mission.kind === 'intro' && <div className="room-caption"><span className="caption-icon"><HeartPulse size={18} /></span><div><b>{app.patient.state.condition === 'critical' ? 'ผู้ป่วยมีอาการทรุดลง' : app.patient.state.condition === 'stable' ? 'ผู้ป่วยตอบสนองต่อการดูแล' : 'ผู้ป่วยพร้อมรับการประเมิน'}</b><span>ดูข้อมูลภารกิจเพื่อเริ่มดูแล</span></div></div>}<span className="room-watermark">CARDIOSIM / ORIGINAL SIMULATION ART</span>{mission.kind === 'transition' && app.patient.state.animation !== 'recovering' && <div className="room-alert" role="status"><EmergencyArt /><span className="emergency-copy"><strong>ฉุกเฉิน · ผู้ป่วยทรุดลง</strong>
+        <span>{second?'ชีพจรเร็วขึ้น ความดันกำลังลดลง':'ผู้ป่วยหอบมากขึ้น สังเกตค่าออกซิเจน'}</span>
         <small>พี่พยาบาล · ดูสัญญาณชีพแล้วเตรียมประเมิน ABC กันค่ะ</small></span></div>}{debug && <div className="debug-panel"><b><Bug size={12} /> LIVE DEBUG</b><span>MISSION · {mission.id}</span><span>PATIENT · {app.patient.state.condition} / {app.patient.state.breathing}</span><span>TOOL · {app.tools.selected ?? 'none'}</span><span>VITAL · HR {fmtVital(app.vitals.current.hr)} · SpO₂ {fmtVital(app.vitals.current.spo2, '%')}</span>{app.bus.logs.slice(0, 4).map((event, index) => <small key={`${event.at}-${index}`}>{event.type} · {event.detail}</small>)}</div>}</div>
       {mission.kind === 'interaction' && <MedicalToolTray onOpenChart={() => setChartOpen(true)} engine={app} findingsCount={app.chart.length} tools={availableTools} selectedId={app.tools.selected} dragging={app.tools.dragging} interactive={true} tutorial={tutorial} onPointerDown={startDrag} onClick={(tool, event) => { if (event.detail === 0) app.selectTool(tool.id); }} />}
       {showNurse2Host && <div className={`nurse2-stage-host ${mission.kind === 'intro' ? 'is-intro' : 'is-room'}`} aria-hidden="true">
@@ -865,7 +920,7 @@ function App() {
         {nurse2HintText && <div className="nurse2-vn-bubble"><span>พยาบาลผู้ช่วย</span><p>{nurse2HintText}</p></div>}
         <AnimatedNurse2 mood={nurse2Mood} pose={nurse2Pose} speaking={Boolean(nurse2HintText) || nurse2Speaking} line={nurse2HintText ?? interactionToast?.text ?? app.feedback.text} />
       </div>}</section>
-      {mission.kind === 'placement' && <ECGMobileProcedure hintsVisible={app.hints.visible} targets={activeCase.ecg.targets} image={activeCase.ecg.layout.image} imageSrc={activeCase.assets.ecgChest} placements={app.ecg.placements} validated={app.ecg.validated} confirmed={app.ecg.confirmed} onRemove={id => app.removeLead(id)} placed={app.ecg.placed} selected={app.ecg.selected} feedback={app.feedback} canContinue={app.canContinue} onDragStart={startLeadDrag} onSelect={clickLead} onCancelSelection={() => { app.ecg.selected = null; app.refresh(); }} onTarget={clickLeadTarget} onHint={() => app.hint()} onChart={() => setChartOpen(true)} onConfirm={mainAction} />}
+      {mission.kind === 'placement' && <ECGMobileProcedure hintsVisible={app.hints.visible} targets={activeCase.ecg.targets} image={activeCase.ecg.layout.image} imageSrc={activeCase.assets.ecgChest} placements={app.ecg.placements} validated={app.ecg.validated} confirmed={app.ecg.confirmed} onRemove={id => app.removeLead(id)} placed={app.ecg.placed} selected={app.ecg.selected} feedback={app.feedback} canContinue={app.canContinue} onDragStart={startLeadDrag} onSelect={clickLead} onCancelSelection={cancelLeadSelection} onTarget={clickLeadTarget} onHint={() => app.hint()} onChart={() => setChartOpen(true)} onConfirm={mainAction} />}
       {mission.id === 'PATIENT_INFORMATION' && app.mission.completed.has('history') &&
         <Interview engine={app} onFinish={mainAction} />}
       <MissionPanel
@@ -923,7 +978,7 @@ function App() {
       />{paused && !chartOpen && <PauseDialog opener={pauseOpener.current} volume={volume}
         caseLabel={currentKey.toUpperCase()} step={app.mission.index + 1} total={activeCase.missions.length}
         elapsedLabel={fmtTime(app.elapsed)}
-        onVolumeChange={changeVolume} onResume={() => setPaused(false)} />}</main>
+        onVolumeChange={changeVolume} onVolumeCommit={commitVolume} onResume={() => setPaused(false)} />}</main>
     <footer><span><span className="live-dot" /> ห้องจำลองพร้อมใช้งาน</span><span>PHASER 3 <i /> MOUSE & TOUCH <i /> {debug ? 'DEBUG ENABLED' : 'DEMO BUILD 0.1'}</span></footer>
     {toolGhost && <div ref={toolGhostRef} className="tool-drag-ghost" style={{ left: toolGhost.x, top: toolGhost.y }} aria-hidden="true"><ToolCustomArt toolId={toolGhost.id} sprite={toolGhost.sprite} /><span>{toolGhost.name}</span></div>}
     {leadGhost && leadDrag.current && <svg className="lead-cable" aria-hidden="true" style={{stroke: activeCase.ecg.targets.find(lead => lead.id === leadDrag.current?.id)?.art?.color}}>

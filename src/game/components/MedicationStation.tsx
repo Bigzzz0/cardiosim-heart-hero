@@ -55,6 +55,9 @@ const stepIcons: Record<ActivityEquipmentIcon, LucideIcon> = {
 export function MedicationStation({ activity, readings, onStepAction, decision, decisions, responses, completedSteps, stepProgress, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartStepDrag, onStartSyringeToolDrag, onCompleteStep, onPlaceSyringeTool, onSetSyringeAmount }: MedicationStationProps) {
   const [zoom, setZoom] = useState(false);
   const [overview, setOverview] = useState(false);
+  // Only choose the disclosure's initial layout here. Resizing a split view or
+  // rotating a tablet must not close the order under a reader's focused label.
+  const [roomyAtEntry] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1200 && window.innerHeight >= 780);
   const station=React.useRef<HTMLElement>(null);
   const keyboardHandoff=React.useRef(false);
   const overviewId=React.useId();
@@ -85,7 +88,6 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
   };
   const equipmentSprite = nextStep ? equipmentSprites[nextStep.icon] : undefined;
   const NextEquipment = nextStep ? stepIcons[nextStep.icon] : ShieldCheck;
-  const autoOpenOrder = Boolean(activity.steps?.length) && typeof window !== 'undefined' && window.innerWidth >= 1200 && window.innerHeight >= 780;
   const medPropKind: ClinicPropKind = !nextStep
     ? 'chart'
     : nextStep.icon === 'aseptic'
@@ -109,7 +111,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
       <AnimatedClinicProp kind={medPropKind} className="med-prop-spotlight" />
     </div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
-    <details key={totalSteps > 0 ? (nextStep ? 'order-active' : 'order-done') : 'order-static'} className="medication-order-card supplied-order-document" open={totalSteps > 0 ? autoOpenOrder && Boolean(nextStep) : autoOpenOrder}><summary><DocumentArt kind="order" /><span>{totalSteps > 0 && !nextStep ? 'เปิด/ย่อ ใบคำสั่งยา · สถานการณ์จำลอง' : autoOpenOrder ? 'ใบคำสั่งยา · สถานการณ์จำลอง' : 'เปิด ใบคำสั่งยา · สถานการณ์จำลอง'}</span></summary>
+    <details key={totalSteps > 0 ? (nextStep ? 'order-active' : 'order-done') : 'order-static'} className="medication-order-card supplied-order-document" open={roomyAtEntry && Boolean(nextStep)}><summary><DocumentArt kind="order" /><span>ใบคำสั่งยา · สถานการณ์จำลอง</span></summary>
       <div className="order-document-body">
         {activity.drugPhoto && <button type="button" className="med-pack" aria-expanded={zoom} onClick={()=>setZoom(!zoom)}>
           <img className="order-photo" src={'/assets/bedside-media/' + activity.drugPhoto + '.jpg'} alt={'ภาพบรรจุภัณฑ์ ' + activity.drugPhoto}/>

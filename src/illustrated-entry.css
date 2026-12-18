@@ -144,6 +144,8 @@
 }
 
 .entry-volume-pill.is-open {
+  /* Make Tab targets available immediately, even before the first animated frame. */
+  transition-property: opacity, transform;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -236,6 +238,8 @@
 }
 
 .entry-sound-toggle {
+  /* Keep the opener at the right edge while its disclosed controls follow it in Tab order. */
+  order: 1;
   display: grid;
   place-items: center;
   flex-shrink: 0;

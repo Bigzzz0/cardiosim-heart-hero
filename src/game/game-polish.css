@@ -111,18 +111,6 @@
   box-shadow: 0 0 0 3px rgba(224, 108, 108, 0.2);
 }
 
-.storybook-game .hud-emergency {
-  background: linear-gradient(180deg, #fff1ef, #ffd7d3) !important;
-  color: #931d1d !important;
-  border: 2px solid #dc5a5a !important;
-  box-shadow: 0 4px 12px rgba(214, 67, 67, 0.28) !important;
-}
-
-.storybook-game .hud-emergency b {
-  color: #8f1a1a !important;
-  font-weight: 900;
-}
-
 .storybook-game .hud-utilities {
   top: 76px !important;
 }

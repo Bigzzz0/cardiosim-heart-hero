@@ -63,15 +63,22 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     onSetResponse(field.id, value);
   };
   const care=responses.care ?? '';
-  const [careHistory,setCareHistory]=React.useState<string[]>([]);
-  const updateCare=(value:string)=>{
+  const careGroup=React.useRef<HTMLFieldSetElement>(null);
+  const [careHistory,setCareHistory]=React.useState<{before:string; index:number}[]>([]);
+  const updateCare=(value:string,index:number)=>{
     if(confirmed || care===value) return;
-    setCareHistory(history=>[...history.slice(-11),care]);
+    setCareHistory(history=>[...history.slice(-11),{before:care,index}]);
     onSetResponse('care',value);
   };
-  const undoCare=()=>{
-    if(confirmed || !careHistory.length) return;
-    onSetResponse('care',careHistory[careHistory.length-1]);
+  const undoCare=(event:React.MouseEvent<HTMLButtonElement>)=>{
+    const edit=careHistory[careHistory.length-1];
+    if(confirmed || !edit) return;
+    // Keep Undo focused while more edits remain. Before the final Undo disables
+    // itself, give keyboard/assistive activation back to the choice just edited.
+    if(event.detail===0 && careHistory.length===1) {
+      careGroup.current?.querySelectorAll('button')[edit.index]?.focus();
+    }
+    onSetResponse('care',edit.before);
     setCareHistory(history=>history.slice(0,-1));
   };
   const board=React.useRef<HTMLElement>(null);
@@ -161,13 +168,13 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
       {decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} aria-pressed={decisions.includes(option.id)} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>
         <Droplets size={16}/><b>{option.label}</b><small>{option.detail}</small>
       </button>)}</div>}
-      {activity.careChoices && <fieldset className="io-care" onKeyDown={event=>focusPlayGrid(event,'button')}>
+      {activity.careChoices && <fieldset ref={careGroup} className="io-care" onKeyDown={event=>focusPlayGrid(event,'button')}>
         <legend role="status">เลือกการดูแล {care.length}/4 · {confirmed ? 'บันทึกแล้ว' : care.length===4 ? 'แตะข้อที่เลือกเพื่อเปลี่ยน' : `เหลือ ${4-care.length} ข้อ`}</legend>
         {activity.careChoices.map((label,index) => {
           const key = String(index+1);
           const active = care.includes(key);
           return <button key={key} type="button" aria-pressed={active} disabled={confirmed || (!active && care.length===4)}
-            onClick={() => updateCare(active ? care.replace(key,'') : (care+key).split('').sort().join(''))}>
+            onClick={() => updateCare(active ? care.replace(key,'') : (care+key).split('').sort().join(''),index)}>
             {active ? '✓ ' : ''}{label}
           </button>;
         })}

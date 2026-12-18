@@ -37,6 +37,7 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const search = useRef<HTMLButtonElement>(null);
+  const status = useRef<HTMLDivElement>(null);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const lookup = useRef(0);
@@ -46,6 +47,8 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [view, setView] = useState<View>('all');
+  const feedback = error || (found && !found.length && !legacy
+    ? 'ไม่พบรอบเรียน ลองตรวจรหัสหรือเปิดในเบราว์เซอร์เดิม' : '');
   const all = found ?? [];
   const groups = {
     all,
@@ -62,6 +65,15 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: 'start' });
   }, [found, legacy]);
+
+  // Keep an unsuccessful lookup next to the field being corrected, even when
+  // the on-screen keyboard or landscape layout leaves little vertical room.
+  useLayoutEffect(() => {
+    const message = status.current;
+    if (!feedback || !message || !dialog.current?.open) return;
+    if (document.activeElement !== input.current && document.activeElement !== search.current) return;
+    message.scrollIntoView({ block: 'nearest' });
+  }, [feedback]);
 
   function reset(value: string) {
     ++lookup.current;
@@ -127,13 +139,16 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
             <X aria-hidden />
           </button>
         </header>
-        <p id="resume-hint">ใช้รหัสเดิมในเบราว์เซอร์ที่เริ่มเล่น</p>
+        <p id="resume-hint" hidden={!!feedback || busy}>ใช้รหัสเดิมในเบราว์เซอร์ที่เริ่มเล่น</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void find();
           }}
         >
+          <div ref={status} id="resume-feedback" role="status" className="round-status" data-feedback={!!feedback || undefined}>
+            {feedback || (busy ? 'กำลังเปิดแฟ้ม…' : null)}
+          </div>
           <label htmlFor="resume-id">รหัสนักศึกษา</label>
           <input
             ref={input}
@@ -143,7 +158,7 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            aria-describedby="resume-hint"
+            aria-describedby={feedback ? 'resume-feedback' : 'resume-hint'}
             value={id}
             onChange={(e) => reset(e.target.value)}
           />
@@ -151,10 +166,6 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
             {busy ? 'กำลังค้นหา…' : 'ค้นหารอบเรียน'}
           </button>
         </form>
-        <div role="status" className="round-status">
-          {error || (busy ? 'กำลังเปิดแฟ้ม…'
-            : found && !found.length && !legacy ? 'ไม่พบรอบเรียน ลองตรวจรหัสหรือเปิดในเบราว์เซอร์เดิม' : null)}
-        </div>
         {(!!found?.length || legacy) && (
           <h3 className="round-results-heading" ref={resultsHeading} tabIndex={-1}>
             {found?.length ? 'พบ ' + found.length + ' รอบ · ล่าสุดอยู่บนสุด' : 'พบรอบเดิมสำหรับทบทวน'}

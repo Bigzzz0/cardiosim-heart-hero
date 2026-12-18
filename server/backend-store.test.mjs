@@ -472,6 +472,51 @@ test('Excel export is filtered, scoped to the selected round, numeric, and audit
   assert.doesNotMatch(JSON.stringify(history), /example\.invalid|round-two/);
 });
 
+test('Excel round summaries identify the recorded instrument editions without filling missing editions', async t => {
+  const { send } = await fixture(t);
+  const versions = { knowledge: 'final-1', confidence: '02', satisfaction: 'rev-3' };
+  assert.equal((await send('kku', progress, { ...round, data: { ...round.data, instrumentVersions: versions } })).status, 200);
+  const legacy = { ...round, roundId: 'legacy', data: { ...round.data, version: 'legacy-knowledge' } };
+  assert.equal((await send('kku', progress, legacy)).status, 200);
+  assert.equal((await send('kku', events, { events: [{ ...move, roundId: 'event-only' }] })).status, 200);
+  const values = async (roundId) => {
+    const { status, body } = await send('admin', detail, selection('kku', { format: 'xlsx', roundId }));
+    assert.equal(status, 200);
+    const xml = strFromU8(unzipSync(body)['xl/worksheets/sheet1.xml']);
+    return [...xml.matchAll(/<row r="(\d+)">(.+?)<\/row>/g)].map(([, index, row]) =>
+      ['N', 'O', 'P'].map(col => row.match(new RegExp('<c r="' + col + index +
+        '" t="inlineStr"><is><t xml:space="preserve">([^<]*)</t></is></c>'))?.[1] ?? null));
+  };
+  const headers = ['รุ่นแบบทดสอบความรู้', 'รุ่นแบบประเมินความมั่นใจ', 'รุ่นแบบประเมินความพึงพอใจ'];
+  const recorded = ['final-1', '02', 'rev-3'];
+  assert.deepEqual(await values(), [headers, recorded, ['legacy-knowledge', null, null], [null, null, null]]);
+  assert.deepEqual(await values('round-one'), [headers, recorded]);
+});
+
+test('Excel round summaries keep actual synced mistakes separate from scored mistakes', async t => {
+  const { send } = await fixture(t);
+  assert.equal((await send('kku', progress, round)).status, 200);
+  const batch = [
+    { ...move, roundId: 'events-only' },
+    { ...move, eventId: 'pair', roundId: 'events-only', kind: 'wrong_confirmation', itemId: 'V1:V2', targetId: 'V2:V1' },
+    { ...move, eventId: 'ok', roundId: 'events-only', kind: 'step_success' },
+  ];
+  for (let repeat = 0; repeat < 2; repeat++) assert.equal((await send('kku', events, { events: batch })).status, 200);
+  assert.equal((await send('gmail', events, { events: batch })).status, 200);
+  const check = async (query, expected) => {
+    const { body, status } = await send('admin', detail, selection('kku', { ...query, format: 'xlsx' }));
+    assert.equal(status, 200);
+    const sheet = strFromU8(unzipSync(body)['xl/worksheets/sheet1.xml']);
+    assert.ok(sheet.includes('เหตุการณ์ที่ซิงก์ (ครั้ง)') && sheet.includes('พลาดจากเหตุการณ์ที่ซิงก์ (ครั้ง)'),
+      'Round sheet needs separate event and mistake totals');
+    const cells = [...sheet.matchAll(/<row r="(\d+)">(.+?)<\/row>/g)].slice(1).map(([, i, row]) =>
+      ['B', 'L', 'M'].map(col => Number(row.match(new RegExp('<c r="' + col + i + '"><v>(\\d+)</v></c>'))?.[1])));
+    assert.deepEqual(cells, expected);
+  };
+  await check({}, [[1, 0, 0], [2, 3, 2]]);
+  await check({ roundId: 'events-only' }, [[2, 3, 2]]);
+});
+
 test('Excel export never returns a partial result when the bound is exceeded', async t => {
   let captured;
   const records = createBackendStore(':memory:');

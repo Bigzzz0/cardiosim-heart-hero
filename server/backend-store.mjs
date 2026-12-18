@@ -268,19 +268,31 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
   const allOrdered = `
     SELECT o.player_id,o.round_id,o.first_seen_at,ROW_NUMBER() OVER (ORDER BY o.rowid) AS roundNumber
     FROM round_order o WHERE o.player_id=?`;
-  // XLSX "last updated" denotes the latest *server receipt* from either queue,
-  // unlike updatedAt on the JSON round, which describes its progress snapshot.
-  // Only the export reads this extra aggregate (events_round_idx scopes each lookup).
-  const lastActivity = `, MAX(COALESCE(r.updated_at,o.first_seen_at), COALESCE((
-    SELECT MAX(e.received_at) FROM report_events e
-    WHERE e.player_id=o.player_id AND e.round_id=o.round_id
-  ),o.first_seen_at)) AS lastActivityAt`;
-  const adminRoundsQuery = (extra = '') => db.prepare(`
+  const listAdminRounds = db.prepare(`
     WITH ordered AS (${allOrdered})
-    SELECT o.round_id AS roundId,o.roundNumber,r.revision,r.payload,COALESCE(r.updated_at,o.first_seen_at) AS updatedAt${extra}
+    SELECT o.round_id AS roundId,o.roundNumber,r.revision,r.payload,COALESCE(r.updated_at,o.first_seen_at) AS updatedAt
     FROM ordered o LEFT JOIN rounds r ON r.player_id=? AND r.round_id=o.round_id
     WHERE (? IS NULL OR o.round_id=?)
     ORDER BY o.roundNumber LIMIT ? OFFSET ?`);
+  // Bound the selected rounds before aggregating their actual received events.
+  // Count original events, not split mistake points or penalties on a scored case.
+  // Keep selected rounds on the outside of the lookup. Unary + removes TEXT
+  // affinity (not the value) so SQLite can use both keys of events_round_idx
+  // on the JSON expression, instead of rescanning every event for the player.
+  const exportAdminRounds = db.prepare(`
+    WITH ordered AS (${allOrdered}), selected AS MATERIALIZED (
+      SELECT * FROM ordered WHERE (? IS NULL OR round_id=?) ORDER BY roundNumber LIMIT ?
+    ), activity AS (
+      SELECT o.roundNumber,COUNT(*) AS eventCount,COUNT(*) FILTER (WHERE ${mistakes}) AS mistakeCount,
+        MAX(e.received_at) AS lastEvent FROM selected o
+      CROSS JOIN report_events e WHERE e.player_id=o.player_id AND e.round_id=+o.round_id
+      GROUP BY o.roundNumber
+    )
+    SELECT o.round_id AS roundId,o.roundNumber,r.revision,r.payload,
+      MAX(COALESCE(r.updated_at,o.first_seen_at),COALESCE(a.lastEvent,o.first_seen_at)) AS lastActivityAt,
+      COALESCE(a.eventCount,0) AS eventCount,COALESCE(a.mistakeCount,0) AS mistakeCount
+    FROM selected o LEFT JOIN activity a ON a.roundNumber=o.roundNumber
+    LEFT JOIN rounds r ON r.player_id=o.player_id AND r.round_id=o.round_id ORDER BY o.roundNumber`);
   // q1…q10 are string keys, so unlike the numbered quiz answers they retain
   // the learner's click order. Order only the report copy, not the saved round.
   function unpackAdminRound(row) {
@@ -291,8 +303,6 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
     }
     return round;
   }
-  const listAdminRounds = adminRoundsQuery();
-  const exportAdminRounds = adminRoundsQuery(lastActivity);
   const listAdminEvents = db.prepare(`
     WITH ordered AS (${allOrdered}), attempts AS (
       SELECT round_id,case_id,attempt_id,
@@ -387,7 +397,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
         if (options.exportRows) {
           const account = db.prepare('SELECT id,email,account_type AS accountType FROM players WHERE id=?').get(playerId);
           if (!account) return null;
-          const rounds = exportAdminRounds.all(playerId, playerId, roundId, roundId, roundLimit, 0).map(unpackAdminRound);
+          const rounds = exportAdminRounds.all(playerId, roundId, roundId, roundLimit).map(unpackAdminRound);
           return { player: { ...account, rounds } };
         }
         const summary = db.prepare(single + totalsSql + ' SELECT * FROM summary')

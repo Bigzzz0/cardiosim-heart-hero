@@ -106,7 +106,15 @@ export function csv(sessions: CourseSession[]) {
 }
 export function asJSON(sessions: CourseSession[]) {
   return JSON.stringify(
-    sessions.map((s) => ({ ...s, summary: summary(s) })),
+    // This is a research report, not a backup of IndexedDB. New session fields
+    // (for example sync receipts or device checkpoint IDs) stay local by default.
+    sessions.map((s) => ({
+      id: s.id, schema: s.schema, versions: s.versions, owner: s.owner,
+      created: s.created, updated: s.updated, step: s.step, cursor: s.cursor,
+      reviewed: s.reviewed, selectedLesson: s.selectedLesson, sent: s.sent,
+      telemetry: { ...s.telemetry, totalTimeSeconds: s.cloud?.unknownElapsed ? null : s.telemetry.totalTimeSeconds },
+      summary: summary(s),
+    })),
     null,
     2,
   );

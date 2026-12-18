@@ -120,6 +120,12 @@
   font-size: 14px;
   line-height: 1.6;
 }
+.round-picker .round-status[data-feedback] {
+  padding: 5px 10px;
+  border-inline-start: 3px solid #b45309;
+  background: #fff6e7;
+  color: #673907;
+}
 .round-results-heading:focus-visible {
   outline: 2px solid #184585;
   outline-offset: 2px;
