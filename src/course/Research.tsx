@@ -21,12 +21,16 @@ function ResearchDownloads({ data, canContinue }: { data: CourseSession[]; canCo
   const [includeSubmittedFeedback, setIncludeSubmittedFeedback] = useState(false);
   const [resultsOnly, setResultsOnly] = useState(false);
   const detail = resultsOnly ? data.filter(s => s.step === 'results') : data;
-  return <>
+  const counts = (
     <section className="research-counts" aria-labelledby="research-counts-heading">
       <h2 id="research-counts-heading">เฉพาะจำนวนรอบ</h2>
       <p>ถ้าต้องการแค่นับรอบ ให้ใช้ไฟล์นี้ มีเพียงยอดรวม จำนวนรอบที่ถึงหน้าผล และจำนวนรอบที่ยังไม่ถึงหน้าผล ไม่นับเป็นจำนวนคนและไม่มีข้อมูลรายบุคคล</p>
       <button type="button" className="blue-course" onClick={() => downloadRoundCounts(data, canContinue)}>ดาวน์โหลดจำนวนรอบ (CSV)</button>
     </section>
+  );
+  if (!data.length) return <>{counts}<p>ไม่มีรอบหลักสูตรในขอบเขตวิจัย จึงไม่มีไฟล์รายละเอียดรายรอบ</p></>;
+  return <>
+    {counts}
     <h2>รายละเอียดรายรอบ</h2>
     <p>ไฟล์รายละเอียดมีชื่อ รหัสนักศึกษา สถาบัน และคำตอบรายบุคคล</p>
     <div className="research-feedback-option">
@@ -201,7 +205,7 @@ function ResearchAccess({ verifier }: { verifier: string }) {
           </button>
         </div>
       )}
-      {access.phase === 'open' && access.data.length > 0 && <ResearchDownloads data={access.data} canContinue={canExport} />}
+      {access.phase === 'open' && <ResearchDownloads data={access.data} canContinue={canExport} />}
     </>
   );
 }

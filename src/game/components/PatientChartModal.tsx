@@ -112,7 +112,8 @@ export function PatientChartModal({
   const discovered = new Set(entries.map(entry => entry.section));
   const latest = entries[entries.length - 1];
   const section = entries.filter(entry => filter === 'all' || filter === entry.section);
-  const matchesQuery = (entry: ChartEntry) => matchesRecord(entry, chartSections[entry.section], query, formatVitals);
+  const matchesQuery = (entry: ChartEntry) =>
+    matchesRecord(entry, chartSections[entry.section], query, formatVitals, titles.get(entry.mission));
   const records = section.filter(matchesQuery).reverse();
   const elsewhere = filter !== 'all' && !records.length && query.trim()
     ? entries.filter(matchesQuery).length : 0;
@@ -247,8 +248,8 @@ export function PatientChartModal({
           <div className={`dossier-paper${searchable ? ' is-searchable' : ''}`}>
             {searchable && <div className="dossier-search">
               <Search size={18} aria-hidden="true" />
-              <input type="search" enterKeyHint="search" ref={search} value={query} placeholder="ค้นหาในหมวดนี้"
-                aria-label="ค้นหาบันทึกในหมวดนี้" aria-keyshortcuts="/" title="ค้นหาบันทึก [/]" aria-controls="dossier-records"
+              <input type="search" enterKeyHint="search" ref={search} value={query} placeholder="ค้นจากข้อความ เวลา หรือขั้นตอน"
+                aria-label="ค้นหาบันทึกในหมวดนี้" aria-keyshortcuts="/" title="ค้นหาข้อความ เวลา หรือขั้นตอนในหมวดนี้ [/]" aria-controls="dossier-records"
                 autoComplete="off" spellCheck={false} onChange={event => changeQuery(event.target.value)} />
               <output aria-live="polite" aria-atomic="true" aria-label={`${filter === 'all' ? 'ผลที่พบ' : chartSections[filter]}: แสดง ${records.length} จาก ${section.length} บันทึก`}>
                 {records.length}/{section.length}

@@ -14,6 +14,8 @@ try {
   });
   for (const [id, width, height, questions, hiddenText] of [
     ['case-01', 390, 844, [1, 3, 5, 6, 7], 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ'],
+    ['case-02', 568, 320, [1, 2, 4, 6, 7], 'ตามหน้า 3'],
+    ['case-01', 768, 1024, [1, 3, 5, 6, 7], 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ'],
     ['case-02', 1280, 800, [1, 2, 4, 6, 7], 'ตามหน้า 3'],
   ]) {
     const touch = width < 760;
@@ -45,6 +47,26 @@ try {
     await page.locator('[data-patient-hotspot=arm]').press('Enter');
     await page.locator('[data-tool-id]:focus').waitFor();
     await openChart();
+    const headings = () => cards.getByRole('heading', { level: 3 }).allTextContents();
+    const visible = await cards.evaluateAll(elements => elements.map(card => ({
+      title: card.querySelector('h3').textContent,
+      phase: card.querySelector('.finding-phase > span:not(.finding-time)').textContent.trim(),
+      time: card.querySelector('.finding-time').textContent.trim().match(/\d+:\d\d$/)?.[0],
+    })));
+    assert.ok(visible.length > 1 && visible.every(record => record.time && record.phase));
+    const stamp = visible[0].time;
+    const phase = visible[0].phase;
+    for (const [query, expected] of [
+      [phase, visible.filter(record => record.phase === phase)],
+      [stamp, visible.filter(record => record.time === stamp)],
+      [stamp.replace(/\d/g, n => String.fromCharCode('๐'.charCodeAt(0) + Number(n))), visible.filter(record => record.time === stamp)],
+    ]) {
+      await search.fill(query);
+      assert.deepEqual(await headings(), expected.map(record => record.title), 'match exactly the displayed card context: ' + query);
+    }
+    if (process.env.CARDIOSIM_CHART_CONTEXT_SHOT && width === 390)
+      await page.screenshot({ path: process.env.CARDIOSIM_CHART_CONTEXT_SHOT, animations: 'disabled' });
+    await search.fill('');
     const rows = await cards.locator('.finding-values > div').evaluateAll(nodes => nodes.map(node =>
       ['dt', 'strong', 'small'].map(selector => node.querySelector(selector).textContent)));
     assert.deepEqual(rows.map(row => row[2]), ['mmHg', 'bpm', '/min', '%']);
@@ -87,7 +109,7 @@ try {
     assert.equal(await cards.count(), 0);
     assert.equal(await widen.count(), 0, 'undisplayed text must not offer cross-category matches');
     assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
-    console.log(`${id} · ${width}px: recorded units, section isolation and search recovery passed`);
+    console.log(`${id} · ${width}px: recorded time, phase, units, section isolation and search recovery passed`);
     await page.close();
   }
 } finally {

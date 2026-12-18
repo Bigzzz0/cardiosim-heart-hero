@@ -253,3 +253,64 @@ resumeChecks.push({
     assert.deepEqual(summary(await readSave(page)), winner, 'recovery must not add an action or a second attempt');
   },
 });
+
+resumeChecks.push({
+  name: 'Phone • repair skipped pretest answers in order, resume the final gap and submit explicitly',
+  options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' },
+  async run(page) {
+    const btn = name => page.getByRole('button', { name, exact: true });
+    const group = n => page.getByRole('group', { name: 'ข้อที่ ' + n + ' จาก 10', exact: true });
+    const choice = (n, index) => group(n).locator('.quiz-choice').nth(index);
+    const count = n => page.getByRole('progressbar', { name: 'จำนวนข้อที่ตอบแล้ว' })
+      .and(page.locator('[value="' + n + '"]')).waitFor();
+    const jump = async n => {
+      await page.locator('.question-map').tap();
+      await page.locator('[data-question-tile="' + n + '"]').tap();
+      await group(n).waitFor();
+    };
+    const submit = btn('ยืนยันและส่ง'), next = btn('ข้อถัดไป');
+    await page.goto('/');
+    await btn('เริ่มเกม START').tap();
+    await page.locator('#entry-student-id').fill('QA-PRETEST-GAPS');
+    await page.locator('#entry-name').fill('ผู้เรียนทดสอบ');
+    await btn('เข้าสู่บทเรียน').tap();
+    for (let n = 1; n <= 10; n++) {
+      await group(n).waitFor();
+      if (n !== 3 && n !== 7) await choice(n, 0).tap();
+      if (n !== 10) await next.tap();
+    }
+    await count(8);
+    assert.equal(await submit.count(), 0, 'answering the last question is not a submission');
+    await btn('ไปข้อที่ขาด').tap();
+    await group(3).and(page.locator(':focus')).waitFor();
+    assert.equal(await group(3).locator('[aria-pressed="true"]').count(), 0);
+    await choice(3, 1).tap();
+    await count(9);
+    await jump(10);
+    assert.equal(await choice(10, 0).getAttribute('aria-pressed'), 'true');
+    await btn('ไปข้อที่ขาด').tap();
+    await group(7).and(page.locator(':focus')).waitFor();
+    await page.getByText('✓ บันทึกแล้ว', { exact: true }).waitFor();
+    await page.reload();
+    await group(7).waitFor();
+    await count(9);
+    assert.equal(await group(7).locator('[aria-pressed="true"]').count(), 0);
+    assert.ok(await btn('เลือกคำตอบก่อน').isDisabled(), 'the only missing answer cannot be skipped');
+    assert.equal(await submit.count(), 0);
+
+    await choice(7, 2).tap();
+    await count(10);
+    await jump(3);
+    assert.equal(await choice(3, 1).getAttribute('aria-pressed'), 'true');
+    await choice(3, 0).tap();
+    await count(10);
+    assert.equal(await choice(3, 1).getAttribute('aria-pressed'), 'false');
+    await jump(7);
+    assert.equal(await choice(7, 2).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('[data-course="before"]').count(), 0, 'a complete draft remains editable');
+    await submit.tap();
+    await page.locator('[data-course="before"]').waitFor();
+    await page.getByRole('group', { name: 'ข้อที่ 1 จาก 17', exact: true }).waitFor();
+    await count(0);
+  },
+});

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,19 +35,21 @@ const observer = 'data:text/javascript,' + encodeURIComponent(`
   };
 `);
 
-function probe(port, path, { method = 'GET', data } = {}) {
+function probe(port, path, { method = 'GET', data, range, ifRange } = {}) {
   const body = data === undefined ? undefined : JSON.stringify(data);
-  const headers = { Host: hostHeader, ...(body ? {
+  const headers = { Host: hostHeader, ...(range ? { Range: range } : {}), ...(ifRange ? { 'If-Range': ifRange } : {}), ...(body ? {
     Origin: origin, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body),
   } : {}) };
   // HTTP to the Node port as the reverse proxy would use. No DNS or redirects.
   return new Promise((resolve, reject) => {
     const req = request({ host: '127.0.0.1', port, path, method, headers, agent: false }, res => {
-      let received = '';
-      res.setEncoding('utf8');
-      res.on('data', chunk => { received += chunk; });
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
       res.once('error', reject);
-      res.once('end', () => resolve({ status: res.statusCode, headers: res.headers, body: received }));
+      res.once('end', () => {
+        const bytes = Buffer.concat(chunks);
+        resolve({ status: res.statusCode, headers: res.headers, bytes, body: bytes.toString('utf8') });
+      });
     });
     req.once('error', reject);
     req.setTimeout(3000, () => req.destroy(new Error('Loopback probe timed out: ' + path)));
@@ -102,6 +104,34 @@ try {
   assert.match(page.headers['content-security-policy'], /frame-ancestors 'none'/);
   assert.equal(page.headers['referrer-policy'], 'no-referrer');
   assert.match(page.headers['strict-transport-security'], /max-age=31536000/);
+
+  // A media player may fetch the tail of a video for its index, then resume a
+  // byte range. Only the shipped simulated ECG clip and loopback are used.
+  const clipPath = '/assets/bedside-media/nsr.mp4';
+  const clip = readFileSync(new URL('../dist' + clipPath, import.meta.url));
+  assert.ok(clip.length > 128);
+  for (const [range, start, end] of [
+    ['bytes=-128', clip.length - 128, clip.length - 1],
+    ['bytes=0-1', 0, 1], ['bytes=' + (clip.length - 3) + '-', clip.length - 3, clip.length - 1],
+    ['bytes=-' + (clip.length + 10), 0, clip.length - 1],
+  ]) {
+    const part = await probe(info.port, clipPath, { range });
+    assert.equal(part.status, 206, 'Single media range: ' + range);
+    assert.equal(part.headers['content-range'], 'bytes ' + start + '-' + end + '/' + clip.length);
+    assert.equal(Number(part.headers['content-length']), end - start + 1);
+    assert.equal(part.headers['content-type'], 'video/mp4');
+    assert.deepEqual(part.bytes, clip.subarray(start, end + 1));
+  }
+  const meta = await probe(info.port, clipPath, { method: 'HEAD', range: 'bytes=-8' });
+  assert.equal(meta.status, 200);
+  assert.equal(Number(meta.headers['content-length']), clip.length);
+  assert.equal(meta.headers['content-range'], undefined);
+  assert.equal(meta.bytes.length, 0);
+  const restart = await probe(info.port, clipPath, { range: 'bytes=-8', ifRange: '"previous-clip"' });
+  assert.equal(restart.status, 200);
+  assert.equal(restart.headers['content-range'], undefined);
+  assert.deepEqual(restart.bytes, clip);
+  console.log('PASS: ECG byte-range playback and full restart for a previous media version.');
 
   const session = await probe(info.port, prefix + '/session');
   assert.equal(session.status, 200);

@@ -13,7 +13,7 @@ function formatDate(value: string | undefined) {
 export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, onRestore, onResolveCloud, onLogout, onRetryAccount, logoutState, onRetryLogout, onGuestAfterMismatch, logoutDraft, note, syncNote }: {
   user: BackendUser | null; rounds: CourseSession[]; onStart: () => void;
   onResume: (round: CourseSession) => void; onRestore: () => Promise<void>; onLogout: () => Promise<void>;
-  cloudChoices: { local: CourseSession; record: ProgressRecord }[];
+  cloudChoices: { local: CourseSession; record: ProgressRecord; serverPosition: string }[];
   onResolveCloud: (record: ProgressRecord, round: CourseSession) => Promise<void>;
   onRetryAccount?: () => void;
   logoutState?: 'pending' | 'retry' | 'different-account';
@@ -109,14 +109,14 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         <button type="button" disabled={busy} onClick={logoutDraft.onCancel}>ยกเลิก</button>
       </div>
     </section>}
-    {user && cloudChoices.map(({ local, record }) => (
+    {user && cloudChoices.map(({ local, record, serverPosition }) => (
       <section key={local.id} className="backend-cloud-conflict" data-backend-cloud-conflict
         aria-labelledby={'cloud-conflict-' + local.id}>
         <h2 id={'cloud-conflict-' + local.id}>พบเซฟสองฉบับ</h2>
         <p>เราไม่เขียนทับฉบับในเครื่องโดยอัตโนมัติ เก็บทั้งสองฉบับได้โดยแยกฉบับในเครื่องออกเป็นรอบใหม่</p>
         <dl className="backend-cloud-dates">
-          <div><dt>ฉบับในเครื่อง</dt><dd>{formatDate(local.updated)}</dd></div>
-          <div><dt>ฉบับเซิร์ฟเวอร์</dt><dd>{formatDate(record.updatedAt)}</dd></div>
+          <div><dt>ฉบับในเครื่อง</dt><dd><b className="backend-history-position">{roundDetail(local)}</b>{formatDate(local.updated)}</dd></div>
+          <div><dt>ฉบับเซิร์ฟเวอร์</dt><dd><b className="backend-history-position">{serverPosition}</b>{formatDate(record.updatedAt)}</dd></div>
         </dl>
         <div className="backend-entry-buttons">
           <button type="button" disabled={busy} onClick={() => void run(() => onResolveCloud(record, local),

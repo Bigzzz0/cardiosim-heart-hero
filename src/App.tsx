@@ -35,6 +35,7 @@ import {
 } from './course/session';
 import { Confidence } from './course/Confidence';
 import { TrailBar } from './course/TrailBar';
+import { roundDetail } from './course/roundDetail';
 import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
 import { hasCompletedCase, readResults } from './types/courseProgress';
 import './course/course.css';
@@ -71,7 +72,7 @@ type RoundWriter = {
   returnDraft?: PendingHandoff;
   exportOnly?: boolean;
 };
-type CloudChoice = { record: ProgressRecord; local: CourseSession };
+type CloudChoice = { record: ProgressRecord; local: CourseSession; serverPosition: string };
 
 function Course({ prototype }: { prototype: boolean }) {
   const [account, setAccount] = useState<BackendUser | null>(null);
@@ -125,7 +126,7 @@ function Course({ prototype }: { prototype: boolean }) {
       if (local && pendingCourseCase(local)) { pendingCase++; continue; }
       const withLocal = local && retainLocalDetails(remote, local);
       if (local && (!local.cloud || local.cloud.dirty || outbox.pending || outbox.conflict || withLocal?.preserve)) {
-        conflicts.push({ record, local }); continue;
+        conflicts.push({ record, local, serverPosition: roundDetail(remote) }); continue;
       }
       const applied = await sync.reconcileRemote(record.roundId, base, record.revision, () =>
         bootOwner.current === owner && (!local || !pendingCourseCase(local))

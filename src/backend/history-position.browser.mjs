@@ -54,6 +54,37 @@ try {
     }
     await page.keyboard.press('Enter');
     await page.getByRole('group', { name: 'ข้อที่ ' + question + ' จาก 10', exact: true }).waitFor();
+    // While this synthetic device is offline, a separate writer advances the same round.
+    // Different positions must be labelled on the decision *before* either copy is chosen.
+    if (width === 390) {
+      const form = page.getByRole('group', { name: 'ข้อที่ ' + question + ' จาก 10', exact: true });
+      await page.route('**/api/cardiosim/v1/progress', route =>
+        route.request().method() === 'PUT' ? route.abort('internetdisconnected') : route.fallback());
+      await form.locator('.quiz-choice').first().click();
+      await page.getByRole('button', { name: 'กลับหน้าหลัก', exact: true }).click();
+      const initial = store.rounds(user.id).find(r => r.roundId === 'qa-history-q6');
+      store.putRound(user, { ...initial, data: { ...initial.data, cursor: 8 } });
+      await page.locator('[data-backend-restore]').click();
+      const choice = page.locator('[data-backend-cloud-conflict]');
+      await choice.getByRole('heading', { name: 'พบเซฟสองฉบับ' }).waitFor();
+      const local = choice.locator('dt').filter({ hasText: 'ฉบับในเครื่อง' }).locator('..');
+      const remote = choice.locator('dt').filter({ hasText: 'ฉบับเซิร์ฟเวอร์' }).locator('..');
+      await local.getByText('ก่อนเรียน · ข้อ 7', { exact: true }).waitFor();
+      await remote.getByText('ก่อนเรียน · ข้อ 9', { exact: true }).waitFor();
+      const keepBoth = choice.getByRole('button', { name: 'เก็บฉบับนี้ในเครื่อง แล้วโหลดเซฟเซิร์ฟเวอร์', exact: true });
+      if (process.env.CARDIOSIM_HISTORY_SHOTS) {
+        await choice.screenshot({ path: join(process.env.CARDIOSIM_HISTORY_SHOTS, 'conflict-comparison.png') });
+      }
+      await keepBoth.press('Enter');
+      await choice.waitFor({ state: 'detached' });
+      await rows.filter({ hasText: 'สำเนาในเครื่อง' }).getByText('ก่อนเรียน · ข้อ 7', { exact: true }).waitFor();
+      await rows.filter({ hasText: 'ก่อนเรียน · ข้อ 9' }).getByRole('button').click();
+      await page.getByRole('group', { name: 'ข้อที่ 9 จาก 10', exact: true }).waitFor();
+      // Restore the server fixture so the next independent viewport retains the same two positions.
+      const current = store.rounds(user.id).find(r => r.roundId === initial.roundId);
+      store.putRound(user, { ...current, data: initial.data });
+      console.log('PASS: offline local question 7 vs server question 9 are shown before choosing; keep-both preserves each');
+    }
     console.log('PASS', width + '×' + height, 'cloud history identifies and keyboard-resumes saved question', question);
     await page.close();
   }

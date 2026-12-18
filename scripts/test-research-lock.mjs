@@ -129,12 +129,13 @@ try {
     await page.screenshot({ path: process.env.CARDIOSIM_RESEARCH_FEEDBACK_SHOT, animations: 'disabled' });
   }
   async function readDownload(button, wantedNotice) {
-    const confirm = page.waitForEvent('dialog').then(async dialog => {
+    const downloadPage = button.page();
+    const confirm = downloadPage.waitForEvent('dialog').then(async dialog => {
       const message = dialog.message();
       await dialog.accept();
       assert.ok(message.includes(wantedNotice), message);
     });
-    const result = page.waitForEvent('download');
+    const result = downloadPage.waitForEvent('download');
     await button.click();
     await confirm;
     const download = await result;
@@ -318,6 +319,37 @@ try {
   const finalChunks = [];
   for await (const chunk of await finalDownload.createReadStream()) finalChunks.push(chunk);
   assert.equal(JSON.parse(Buffer.concat(finalChunks).toString()).length, 4);
+  // Both a truly empty browser and one containing only excluded account/Guest
+  // rounds should yield the same zero-only report, but never a detailed download.
+  const zero = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  await zero.goto(new URL('?research=1', server.resolvedUrls.local[0]).href);
+  const zeroCount = zero.getByRole('button', { name: 'ดาวน์โหลดจำนวนรอบ (CSV)' });
+  for (const withExcludedRows of [false, true]) {
+    if (withExcludedRows) await zero.evaluate(async () => {
+      const { start, saveRound } = await import('/src/course/session.ts');
+      const { ownerOf, guestOwner } = await import('/src/backend/session.ts');
+      for (const owner of [ownerOf('SYNTHETIC-EXCLUDED'), guestOwner]) {
+        const row = start({ studentId: owner, name: 'Synthetic excluded learner' });
+        row.step = 'results';
+        await saveRound(row, null, { skipBackend: true });
+      }
+    });
+    assert.equal(await zeroCount.count(), 0);
+    await zero.getByLabel('ไฟล์กุญแจ').setInputFiles({ name: 'fixture.key', mimeType: 'application/octet-stream', buffer: key });
+    await zero.getByText('ไม่มีรอบหลักสูตรในขอบเขตวิจัย จึงไม่มีไฟล์รายละเอียดรายรอบ').waitFor();
+    assert.equal(await zero.getByRole('button', { name: /^ดาวน์โหลด/ }).count(), 1);
+    assert.equal(await zero.getByRole('checkbox').count(), 0);
+    const actual = await readDownload(zeroCount, 'ไม่มีข้อมูลรายคนหรือรายรอบ');
+    assert.deepEqual(actual, { filename: 'CardioSim-round-counts.csv',
+      content: '\uFEFFtotal_rounds,results_rounds,in_progress_rounds\r\n0,0,0' });
+    if (withExcludedRows && process.env.CARDIOSIM_RESEARCH_ZERO_SHOT)
+      await zero.screenshot({ path: process.env.CARDIOSIM_RESEARCH_ZERO_SHOT, fullPage: true, animations: 'disabled' });
+    await zero.getByRole('button', { name: 'ล็อกข้อมูลวิจัย', exact: true }).click();
+    await zero.getByText('ล็อกแล้ว เลือกไฟล์กุญแจอีกครั้งเพื่อส่งออกข้อมูล').waitFor();
+    assert.equal(await zero.getByRole('button', { name: /^ดาวน์โหลด/ }).count(), 0);
+  }
+  await zero.close();
+  console.log('PASS: empty and excluded-only profiles download exactly 0/0/0; no detail controls or identifiable output; relocking hides counts.');
   // Separate ordinary local profile containing an unfinished round only.
   const empty = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await empty.goto(new URL('?research=1', server.resolvedUrls.local[0]).href);

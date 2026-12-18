@@ -40,6 +40,8 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const search = useRef<HTMLButtonElement>(null);
   const status = useRef<HTMLDivElement>(null);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const reviewStatus = useRef<HTMLDivElement>(null);
+  const reviewStatusId = useId();
   const titleId = useId();
   const lookup = useRef(0);
   const [id, setId] = useState('');
@@ -47,6 +49,7 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const [legacy, setLegacy] = useState<ReturnType<typeof legacyRounds>>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [reviewError, setReviewError] = useState<{ key: string; message: string }>();
   const [view, setView] = useState<View>('all');
   const feedback = error || (found && !found.length && !legacy
     ? 'ไม่พบรอบเรียน ลองตรวจรหัสหรือเปิดในเบราว์เซอร์เดิม' : '');
@@ -76,8 +79,15 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
     message.scrollIntoView({ block: 'nearest' });
   }, [feedback]);
 
+  // A legacy launch may be below a long list of modern rounds. Keep its
+  // failure next to the case, not off-screen at the search field.
+  useLayoutEffect(() => {
+    if (reviewError && dialog.current?.open) reviewStatus.current?.scrollIntoView({ block: 'nearest' });
+  }, [reviewError]);
+
   function reset(value: string) {
     ++lookup.current;
+    setReviewError(undefined);
     setId(value);
     setView('all');
     setBusy(false);
@@ -91,6 +101,7 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
     // An empty owner means "all owners" in the research export API.
     if (!owner || busy || isPrototypeOwner(owner)) return;
     const request = ++lookup.current;
+    setReviewError(undefined);
     setBusy(true);
     setView('all');
     setError('');
@@ -113,9 +124,9 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
     const launch = prepareFreshGameReturn({ student: telemetry.student, telemetry });
     if (launch === 'ready')
       location.assign('/game.html?from=web&case=' + key);
-    else if (launch === 'pending')
-      setError('ยังเปิดเคสทบทวนในแท็บนี้ไม่ได้ กรุณาจัดการผลเคสที่ค้าง หรือเปิดเกมในแท็บใหม่');
-    else setError('เปิดประวัติไม่ได้ กรุณาอนุญาตการจัดเก็บข้อมูล');
+    else setReviewError({ key, message: launch === 'pending'
+      ? 'ยังเปิดเคสทบทวนในแท็บนี้ไม่ได้ กรุณาจัดการผลเคสที่ค้าง หรือเปิดเกมในแท็บใหม่'
+      : 'เปิดประวัติไม่ได้ กรุณาอนุญาตการจัดเก็บข้อมูล' });
   }
 
   return (
@@ -200,11 +211,14 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
             <p>รอบเดิมสำหรับทบทวน · แยกจากรอบวิจัย</p>
             <div className="legacy-case-list" role="group" aria-label="เคสที่มีประวัติในอุปกรณ์นี้">
               {legacy.map(({ key, label }) => (
-                <button key={key} type="button" onClick={() => review(key)}>
+                <button key={key} type="button" onClick={() => review(key)}
+                  aria-describedby={reviewError?.key === key ? reviewStatusId : undefined}>
                   {label} <ArrowRight size={16} aria-hidden />
                 </button>
               ))}
             </div>
+            <div id={reviewStatusId} ref={reviewStatus} role="status" aria-atomic="true"
+              className="round-status" data-feedback={!!reviewError || undefined}>{reviewError?.message}</div>
           </>
         )}
       </dialog>

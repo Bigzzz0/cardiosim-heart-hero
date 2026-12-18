@@ -75,10 +75,17 @@ const server = createServer({ requestTimeout: 30000 }, async (req, res) => {
     const file = await stat(filename);
     if (!file.isFile()) { res.writeHead(404).end(); return; }
     let start = 0, end = file.size - 1;
-    const range = req.headers.range;
+    // A HEAD describes the whole representation. We do not issue validators,
+    // so an If-Range request must restart from the full current representation.
+    const range = req.method === 'GET' && req.headers['if-range'] === undefined && req.headers.range;
     if (range) {
-      const match = /^bytes=(\d+)-(\d*)$/.exec(range);
-      if (match) { start = Number(match[1]); end = match[2] ? Math.min(Number(match[2]), end) : end; }
+      const match = /^bytes=(?:(\d+)-(\d*)|-(\d+))$/i.exec(range);
+      if (match?.[3] !== undefined) {
+        start = file.size - Math.min(Number(match[3]), file.size);
+      } else if (match) {
+        start = Number(match[1]);
+        if (match[2]) end = Math.min(Number(match[2]), end);
+      }
       if (!match || !Number.isSafeInteger(start) || start > end) {
         res.writeHead(416, { 'Content-Range': 'bytes */' + file.size }).end(); return;
       }

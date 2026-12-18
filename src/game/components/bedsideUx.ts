@@ -21,12 +21,16 @@ export function recordedVitalRows(vitals: VitalSigns) {
 // Search only text shown by a recorded card. The live monitor, case configuration,
 // source metadata and any text replaced by a snapshot must remain out of scope.
 export function matchesRecord(entry: ChartEntry, section: string, query: string,
-  formatVitals: (vitals: VitalSigns) => string) {
+  formatVitals: (vitals: VitalSigns) => string, missionTitle?: string) {
   const key = searchKey(query);
   if (!key) return true;
   const snapshot = entry.captureVitals && entry.vitals;
   const body = snapshot ? formatVitals(snapshot) : entry.text;
   if (searchKey([section, entry.title, body].join(' ')).includes(key)) return true;
+  // Index only context printed on this card, never its internal mission ID.
+  const elapsed = recordClock(entry.at);
+  if (key.includes(':') && elapsed && elapsed.includes(key)) return true;
+  if (missionTitle && searchKey('พบระหว่าง ' + missionTitle).includes(key)) return true;
   if (!snapshot) return false;
   // Accept both a copied reading ("108 bpm") and compact input ("108bpm").
   return recordedVitalRows(snapshot).some(([label, value, unit]) =>

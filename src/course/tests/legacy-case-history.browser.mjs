@@ -54,7 +54,44 @@ try {
     assert.match(await cases.nth(1).innerText(), /เคส 2.*มีจุดบันทึก/);
     if (width === 390 && process.env.CARDIOSIM_LEGACY_HISTORY_SCREENSHOT)
       await dialog.screenshot({ path: process.env.CARDIOSIM_LEGACY_HISTORY_SCREENSHOT });
+    // A long modern history puts the search form far above the legacy case
+    // buttons. A pending handoff in this tab must be preserved, not replaced.
+    const pending = await page.evaluate(async () => {
+      const { start, saveRound } = await import('/src/course/session.ts');
+      const { GAME_RETURN_KEY, writeGameReturn } = await import('/src/types/cardioGameBridge.ts');
+      const { readResults } = await import('/src/types/courseProgress.ts');
+      for (let i = 0; i < 5; i++) {
+        await saveRound(start({ studentId: 'QA-LEGACY-BOTH', name: 'ผู้เรียนทดสอบ' }));
+      }
+      const s = start({ studentId: 'QA-PENDING-OTHER', name: 'ผู้เรียนจำลอง' });
+      const result = readResults('QA-LEGACY-BOTH')['case-01'];
+      if (!writeGameReturn({ student: s.telemetry.student, telemetry: s.telemetry, roundId: s.id,
+        pendingResult: { result, completionId: 'qa-legacy-guard', elapsedSeconds: 30 } })) throw Error('fixture');
+      return sessionStorage.getItem(GAME_RETURN_KEY);
+    });
+    await activate(dialog.getByRole('button', { name: 'ค้นหารอบเรียน' }));
+    await dialog.getByRole('heading', { name: 'พบ 5 รอบ · ล่าสุดอยู่บนสุด' }).waitFor();
+    const choice = cases.last();
+    await activate(choice);
+    const guarded = dialog.getByRole('status').filter({ hasText: 'ยังเปิดเคสทบทวนในแท็บนี้ไม่ได้' });
+    await guarded.waitFor();
+    assert.equal(await choice.getAttribute('aria-describedby'), await guarded.getAttribute('id'));
+    assert.equal(await dialog.locator('form').getByRole('status').textContent(), '');
+    if (!touch) assert.ok(await choice.evaluate(el => el === document.activeElement), 'keep keyboard focus on selected case');
+    const geometry = await guarded.evaluate(el => {
+      const panel = el.closest('dialog');
+      const { top, bottom } = el.getBoundingClientRect();
+      return { top, bottom, heading: panel.querySelector('header').getBoundingClientRect().bottom,
+        limit: Math.min(innerHeight, panel.getBoundingClientRect().bottom) };
+    });
+    assert.ok(geometry.top >= geometry.heading - 1 && geometry.bottom <= geometry.limit + 1,
+      'legacy launch feedback visible below the sticky header: ' + JSON.stringify(geometry));
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('cardiosim.game.return.v1')), pending);
+    if (width === 568 && process.env.CARDIOSIM_LEGACY_GUARD_SHOT)
+      await dialog.screenshot({ path: process.env.CARDIOSIM_LEGACY_GUARD_SHOT, animations: 'disabled' });
+    await page.evaluate(async () => (await import('/src/types/cardioGameBridge.ts')).clearGameReturn());
     await input.fill('QA-LEGACY-EMPTY');
+    assert.equal(await guarded.count(), 0, 'new lookup clears case-specific feedback');
     await input.press('Enter');
     await dialog.getByRole('status').filter({ hasText: 'ไม่พบรอบเรียน' }).waitFor();
     assert.equal(await cases.count(), 0);
