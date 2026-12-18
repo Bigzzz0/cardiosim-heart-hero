@@ -448,9 +448,16 @@ function RoundVisits({ visits }: { visits?: CaseVisits[] }) {
   </div>;
 }
 function RoundData({ data }: { data: NonNullable<Round['data']> }) {
+  // The saved cursor is a position, not the number answered: all five forms let learners jump.
+  const instrument = [
+    { step: 'pre', answers: data.preAnswers }, { step: 'post', answers: data.postAnswers },
+    { step: 'before', answers: data.confidenceBefore }, { step: 'after', answers: data.confidenceAfter },
+    { step: 'survey', answers: data.surveyScores },
+  ].find(item => item.step === data.step);
   return <>
     <p className="ca-meta">ขั้นล่าสุด: {steps.get(data.step) ?? data.step}
-      {['pre', 'post', 'before', 'after'].includes(data.step) && ` · ข้อที่ ${data.cursor + 1}`}
+      {instrument && ` · ข้อที่ ${data.cursor + 1} · ${instrument.answers === undefined
+        ? 'บันทึกนี้ไม่ระบุข้อมูลคำตอบ' : `บันทึกคำตอบแล้ว ${Object.keys(instrument.answers).length} ข้อ`}`}
       {data.step === 'lessons' && ` · บทที่ ${data.selectedLesson}`}
     </p>
     <p className="ca-meta">บทเรียนที่ทบทวน: {data.reviewed.join(', ') || 'ยังไม่มี'} · รุ่นแบบทดสอบ {data.version}</p>

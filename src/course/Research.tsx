@@ -19,6 +19,8 @@ export function ExportButtons({ data, research }: { data: CourseSession[]; resea
 }
 function ResearchDownloads({ data, canContinue }: { data: CourseSession[]; canContinue: () => boolean }) {
   const [includeSubmittedFeedback, setIncludeSubmittedFeedback] = useState(false);
+  const [resultsOnly, setResultsOnly] = useState(false);
+  const detail = resultsOnly ? data.filter(s => s.step === 'results') : data;
   return <>
     <section className="research-counts" aria-labelledby="research-counts-heading">
       <h2 id="research-counts-heading">เฉพาะจำนวนรอบ</h2>
@@ -29,12 +31,22 @@ function ResearchDownloads({ data, canContinue }: { data: CourseSession[]; canCo
     <p>ไฟล์รายละเอียดมีชื่อ รหัสนักศึกษา สถาบัน และคำตอบรายบุคคล</p>
     <div className="research-feedback-option">
       <label>
+        <input type="checkbox" checked={resultsOnly} aria-describedby="research-round-scope"
+          onChange={e => setResultsOnly(e.target.checked)} /> ส่งออกเฉพาะรอบที่ถึงหน้าผล
+      </label>
+      <p id="research-round-scope" aria-live="polite">{resultsOnly
+        ? detail.length ? `ไฟล์รายละเอียดจะมี ${detail.length} จาก ${data.length} รอบ ไม่รวมรอบที่ยังไม่ถึงหน้าผล`
+          : 'ยังไม่มีรอบที่ถึงหน้าผล จึงไม่มีไฟล์รายละเอียดให้ดาวน์โหลด'
+        : `ไฟล์รายละเอียดจะมีทั้ง ${data.length} รอบ รวมรอบที่ยังไม่ถึงหน้าผล`}</p>
+    </div>
+    <div className="research-feedback-option">
+      <label>
         <input type="checkbox" checked={includeSubmittedFeedback} aria-describedby="research-feedback-help"
           onChange={e => setIncludeSubmittedFeedback(e.target.checked)} /> รวมข้อเสนอแนะที่ผู้เรียนส่งแล้ว
       </label>
       <p id="research-feedback-help">ถ้าไม่เลือก ไฟล์รายละเอียดทั้ง CSV และ JSON จะเว้นช่องข้อเสนอแนะไว้ ข้อความที่ผู้เรียนยังไม่ได้กดส่งจะไม่รวมในไฟล์</p>
     </div>
-    <ExportButtons data={data} research={{ includeSubmittedFeedback, canContinue }} />
+    <ExportButtons data={detail} research={{ includeSubmittedFeedback, resultsOnly, canContinue }} />
   </>;
 }
 export function Research() {

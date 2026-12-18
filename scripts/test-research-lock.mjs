@@ -100,11 +100,12 @@ try {
   const json = page.getByRole('button', { name: 'ดาวน์โหลด JSON' });
   const counts = page.getByRole('button', { name: 'ดาวน์โหลดจำนวนรอบ (CSV)', exact: true });
   const feedback = page.getByRole('checkbox', { name: 'รวมข้อเสนอแนะที่ผู้เรียนส่งแล้ว' });
+  const scope = page.getByRole('checkbox', { name: 'ส่งออกเฉพาะรอบที่ถึงหน้าผล' });
   const assertLocked = async () => {
     await page.getByText('ล็อกแล้ว เลือกไฟล์กุญแจอีกครั้งเพื่อส่งออกข้อมูล').waitFor();
     assert.equal(await csv.count() + await json.count() + await counts.count(), 0);
     assert.equal(await chooser.inputValue(), '');
-    assert.equal(await feedback.count(), 0);
+    assert.equal(await feedback.count() + await scope.count(), 0);
   };
   for (const size of [0, 31, 33, 4096]) {
     await chooseKey(Buffer.alloc(size));
@@ -172,7 +173,19 @@ try {
   await feedback.focus();
   await feedback.press('Space');
   assert.equal(await feedback.isChecked(), true);
-  // Choosing detailed submitted comments must not add records or comments to the counts file.
+  // A reviewer can collect final rows without downloading another learner's saved draft.
+  assert.equal(await scope.isChecked(), false);
+  await scope.focus();
+  await scope.press('Space');
+  await page.getByText('ไฟล์รายละเอียดจะมี 1 จาก 4 รอบ ไม่รวมรอบที่ยังไม่ถึงหน้าผล').waitFor();
+  for (const [format, button] of [['csv', csv], ['json', json]]) {
+    const { filename, content } = await readDownload(button, 'เฉพาะรอบที่ถึงหน้าผล');
+    assert.equal(filename, 'CardioSim-research-results.' + format);
+    if (format === 'json') assert.deepEqual(JSON.parse(content).map(r => r.id), ['local-middle']);
+    else { assert.equal(content.split('\r\n').length, 2); assert.ok(content.split('\r\n')[1].startsWith('"local-middle",')); }
+    assert.ok(content.includes('submitted synthetic comment') && !content.includes('SYNTHETIC-ONLY') && !content.includes('old-empty-id'));
+  }
+  // Neither detailed scope nor submitted comments reduce the all-round counts file.
   const aggregate = await readDownload(counts, 'ไม่มีข้อมูลรายคนหรือรายรอบ');
   assert.equal(aggregate.filename, 'CardioSim-round-counts.csv');
   assert.equal(aggregate.content, '\uFEFFtotal_rounds,results_rounds,in_progress_rounds\r\n4,1,3');
@@ -180,6 +193,7 @@ try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: process.env.CARDIOSIM_RESEARCH_COUNTS_SHOT, fullPage: true, animations: 'disabled' });
   }
+  await scope.uncheck();
   for (const [format, button] of [['csv', csv], ['json', json]]) {
     const { content } = await readDownload(button, 'รวมข้อเสนอแนะเฉพาะรอบที่ส่งแบบประเมินแล้ว');
     assert.ok(content.includes('submitted synthetic comment') && !content.includes('unsent synthetic draft'));
@@ -196,6 +210,7 @@ try {
     const { rounds } = await import('/src/course/session.ts');
     return (await rounds('SYNTHETIC-ONLY')).find(r => r.id === 'local-last').telemetry.feedbackText;
   }), 'unsent synthetic draft');
+  await scope.check();
   await lock.click();
   await assertLocked();
   assert.ok(await chooser.evaluate(element => element === document.activeElement));
@@ -205,6 +220,7 @@ try {
   await chooseKey();
   await csv.waitFor();
   assert.equal(await feedback.isChecked(), false);
+  assert.equal(await scope.isChecked(), false);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -302,6 +318,20 @@ try {
   const finalChunks = [];
   for await (const chunk of await finalDownload.createReadStream()) finalChunks.push(chunk);
   assert.equal(JSON.parse(Buffer.concat(finalChunks).toString()).length, 4);
+  // Separate ordinary local profile containing an unfinished round only.
+  const empty = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await empty.goto(new URL('?research=1', server.resolvedUrls.local[0]).href);
+  await empty.evaluate(async () => {
+    const { start, saveRound } = await import('/src/course/session.ts');
+    await saveRound(start({ studentId: 'ONLY-UNFINISHED', name: 'Synthetic draft' }), null, { skipBackend: true });
+  });
+  await empty.getByLabel('ไฟล์กุญแจ').setInputFiles({ name: 'fixture.key', mimeType: 'application/octet-stream', buffer: key });
+  await empty.getByRole('checkbox', { name: 'ส่งออกเฉพาะรอบที่ถึงหน้าผล' }).check();
+  await empty.getByText('ยังไม่มีรอบที่ถึงหน้าผล จึงไม่มีไฟล์รายละเอียดให้ดาวน์โหลด').waitFor();
+  for (const format of ['CSV', 'JSON']) assert.equal(await empty.getByRole('button', { name: 'ดาวน์โหลด ' + format, exact: true }).isDisabled(), true);
+  assert.equal(await empty.getByRole('button', { name: 'ดาวน์โหลดจำนวนรอบ (CSV)' }).isEnabled(), true);
+  await empty.close();
+  console.log('PASS: final-only scope excludes unfinished rows from both real downloads, leaves aggregate totals unchanged, resets on lock, and refuses empty detail exports.');
   console.log('PASS: wrong-sized file contents never read, fixed-size key verified, scoped local reads and CSV/JSON (no account/Guest payloads), counts-only CSV contains exactly the local total/results/in-progress counts even with comments selected, comments off by default, optional submitted comments only, stored drafts intact and selection reset on relock, research JSON keeps measured results without replay checkpoints and does not alter the saved round, lock and focus, lifecycle relock, slow-read cancellation, foreground idle warning and keyboard extension, expiration during confirmation, and fresh-key recovery (synthetic only).');
 } finally {
   await browser?.close();

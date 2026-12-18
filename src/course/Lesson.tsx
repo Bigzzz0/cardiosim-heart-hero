@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Droplets, GlassWater, ClipboardList, BookOpen, MousePointer2, RefreshCw, ScanLine } from 'lucide-react';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
+import { PackViewer } from '../game/components/PackViewer';
 import './lesson.css';
 
 const media = '/assets/bedside-media/';
@@ -210,6 +211,9 @@ export function Lesson({ id, video }: { id: number; video?: string }) {
               </button>
             ))}
           </div>
+          {id === 5 && <div className="course-med-photo">
+            <PackViewer key={idx} photo={idx ? 'amiodarone' : 'lasix'} />
+          </div>}
           {id === 4 && (
             <p className="lesson-sequence-feedback" role="status" aria-atomic="true">
               {sequenceFeedback}

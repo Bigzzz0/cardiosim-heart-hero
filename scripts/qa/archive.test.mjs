@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { trialCheckout } from './trial-checkout.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -72,4 +74,37 @@ test('two review ZIPs from the same working revision remain independently verifi
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('trial manifests identify staged checkouts without guessing unstaged or untracked sources', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cardiosim-trial-git-'));
+  try {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+    env.GIT_CONFIG_NOSYSTEM = '1';
+    env.GIT_CONFIG_GLOBAL = join(repo, 'unused-global-config');
+    const git = (...args) => execFileSync('git', args, { cwd: repo, env, encoding: 'utf8' }).trim();
+    git('init', '--quiet');
+    const source = join(repo, 'lesson.txt');
+    writeFileSync(source, 'first'); git('add', '--', 'lesson.txt');
+    git('-c', 'user.name=Trial Test', '-c', 'user.email=trial@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'synthetic fixture');
+    const clean = trialCheckout(repo, env);
+    assert.equal(clean.checkoutState, 'committed');
+    assert.equal(clean.checkoutTree, git('rev-parse', 'HEAD^{tree}'));
+    assert.equal(clean.worktreeDirty, false);
+    writeFileSync(source, 'second'); git('add', '--', 'lesson.txt');
+    const staged = trialCheckout(repo, env);
+    assert.equal(staged.revision, clean.revision);
+    assert.equal(staged.checkoutState, 'staged');
+    assert.equal(staged.checkoutTree, git('write-tree'));
+    assert.notEqual(staged.checkoutTree, clean.checkoutTree);
+    assert.equal(staged.worktreeDirty, true);
+    writeFileSync(source, 'third');
+    assert.deepEqual(trialCheckout(repo, env), { revision: clean.revision, worktreeDirty: true, checkoutState: 'unrecorded', checkoutTree: null });
+    git('add', '--', 'lesson.txt');
+    assert.notEqual(trialCheckout(repo, env).checkoutTree, staged.checkoutTree);
+    git('config', 'status.showUntrackedFiles', 'no');
+    writeFileSync(join(repo, 'extra.txt'), 'synthetic local file');
+    assert.equal(trialCheckout(repo, env).checkoutState, 'unrecorded');
+    assert.equal(trialCheckout(repo, env).checkoutTree, null);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
 });

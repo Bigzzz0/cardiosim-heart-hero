@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 async function saves(page) {
   return page.evaluate(() => Object.fromEntries(
@@ -174,5 +175,81 @@ resumeChecks.push({
     } finally {
       await other.close();
     }
+  },
+});
+
+resumeChecks.push({
+  name: 'Two tabs • keep a diverged interview as a private copy, then resume the newer saved answers',
+  options: { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', acceptDownloads: true },
+  async run(page) {
+    const game = '/game.html?case=case-02';
+    const room = tab => tab.locator('main[data-mission="PATIENT_INFORMATION"]');
+    const q = (tab, n) => room(tab).locator('[data-question="ask-' + n + '"]');
+    const choose = async (tab, n) => {
+      await q(tab, n).click();
+      await q(tab, n).and(tab.locator('[aria-pressed="true"]')).waitFor();
+    };
+    const readSave = tab => tab.evaluate(() => {
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('cardiosim.phaser.checkpoint.'));
+      if (keys.length !== 1) throw Error('Expected one standalone bedside save');
+      return JSON.parse(localStorage.getItem(keys[0]));
+    });
+    // Compare meaningful progress, not ticking elapsed time or chart timestamps.
+    const summary = cp => ({
+      attemptId: cp.attemptId, mission: cp.mission, answers: cp.chart.map(row => row.id),
+      attempts: cp.score.attempts, mistakes: cp.score.mistakeCount,
+    });
+    const resume = tab => tab.getByRole('button', { name: 'เล่นต่อจากจุดบันทึก', exact: true });
+    await page.goto(game);
+    await page.locator('#root:not([inert]) .mission-panel .full-primary').click();
+    await room(page).locator('[data-tool-id="interview"]').click();
+    await room(page).locator('[data-patient-hotspot="head"]').click();
+    await choose(page, 1);
+    const common = summary(await readSave(page));
+    assert.ok(common.answers.includes('ask-1'));
+    assert.ok(!common.answers.includes('ask-2') && !common.answers.includes('ask-3'));
+    const other = await page.context().newPage();
+    let winner;
+    try {
+      await other.goto(game);
+      await resume(other).click();
+      await choose(other, 2);
+      winner = summary(await readSave(other));
+      assert.equal(winner.attemptId, common.attemptId);
+      assert.deepEqual(winner.answers, [...common.answers, 'ask-2']);
+    } finally {
+      // Closing the newer tab runs its ordinary pagehide save and leaves one
+      // live writer for the later reload. The first tab has not been reloaded.
+      await other.close();
+    }
+    await choose(page, 3);
+    const conflict = page.getByRole('alert').filter({ hasText: 'จุดบันทึกเปลี่ยนในแท็บอื่น' });
+    await conflict.waitFor();
+    assert.deepEqual(summary(await readSave(page)), winner);
+    let wording = '';
+    page.once('dialog', async d => { wording = d.message(); await d.accept(); });
+    const [download] = await Promise.all([page.waitForEvent('download'), conflict.getByRole('button', { name: 'สำรองข้อมูล' }).click()]);
+    assert.match(wording, /เล่นต่อจากไฟล์นี้ไม่ได้/);
+    assert.equal(download.suggestedFilename(), 'CardioSim-draft.json');
+    const copy = JSON.parse(await readFile(await download.path(), 'utf8'));
+    const draft = summary(copy.checkpoint);
+    assert.equal(copy.round, null, 'a standalone attempt has no course identity to export');
+    assert.equal(draft.attemptId, winner.attemptId);
+    assert.deepEqual(draft.answers, [...common.answers, 'ask-3']);
+    assert.equal(draft.mistakes, Number(await room(page).getAttribute('data-mistakes')));
+    assert.equal(draft.attempts, Number(await room(page).getAttribute('data-attempts')));
+    assert.deepEqual(summary(await readSave(page)), winner, 'downloading a copy must not replace the device save');
+
+    const reload = conflict.getByRole('button', { name: 'โหลดข้อมูลล่าสุด' });
+    page.once('dialog', d => d.dismiss());
+    await reload.click();
+    await q(page, 3).and(page.locator('[aria-pressed="true"]')).waitFor();
+    assert.deepEqual(summary(await readSave(page)), winner, 'cancelling does not resolve the conflict or overwrite either version');
+    page.once('dialog', d => d.accept());
+    await Promise.all([page.waitForEvent('domcontentloaded'), reload.click()]);
+    await resume(page).click();
+    await q(page, 2).and(page.locator('[aria-pressed="true"]')).waitFor();
+    assert.equal(await q(page, 3).getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(summary(await readSave(page)), winner, 'recovery must not add an action or a second attempt');
   },
 });

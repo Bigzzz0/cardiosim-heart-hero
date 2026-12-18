@@ -23,6 +23,14 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.route('https://fonts.googleapis.com/**', route => route.abort());
     await page.route('https://fonts.gstatic.com/**', route => route.abort());
+    // One synthetic interruption affects the label photo, not the case or the page.
+    let offline = true;
+    const labelRequests = [];
+    await page.route(/\/assets\/bedside-media\/(?:lasix|amiodarone)\.jpg(?:\?.*)?$/, async route => {
+      const url = new URL(route.request().url());
+      labelRequests.push(url.pathname + url.search);
+      return offline ? route.abort('failed') : route.continue();
+    });
     const engine = new CaseEngine(getGameCase(id));
     assert(engine.mission.jumpTo('MEDICATION'));
     const save = engine.checkpoint();
@@ -42,6 +50,29 @@ try {
     const plus = dialog.getByRole('button', { name: 'ขยายภาพ' });
     const minus = dialog.getByRole('button', { name: 'ย่อภาพ' });
     const focused = locator => locator.and(page.locator(':focus')).waitFor();
+    await focused(pane);
+    const retry = dialog.getByRole('button', { name: 'ลองโหลดภาพอีกครั้ง' });
+    await retry.waitFor();
+    const close = dialog.getByRole('button', { name: 'ปิดภาพเต็มจอ' });
+    const closeBox = await close.boundingBox();
+    const paneBox = await pane.boundingBox();
+    assert.ok(closeBox && paneBox && closeBox.y + closeBox.height <= paneBox.y,
+      'wrapped controls stay above the focused image pane');
+    const firstRequests = [...labelRequests];
+    if (width === 390 && process.env.CARDIOSIM_PACK_RETRY_SHOT) await page.screenshot({ path: process.env.CARDIOSIM_PACK_RETRY_SHOT, animations: 'disabled' });
+    assert.ok(await plus.isDisabled() && await minus.isDisabled());
+    const position = await main.getAttribute('data-mission');
+    const oldUrl = page.url();
+    offline = false;
+    await retry.press('Enter');
+    await pane.locator('img').evaluate(image => image.decode());
+    const newPhoto = await pane.locator('img').getAttribute('src');
+    assert.ok(firstRequests.includes(new URL(newPhoto, oldUrl).pathname), 'retry does not swap the original photograph');
+    assert.ok(labelRequests.includes(newPhoto), 'the same photo is explicitly re-requested');
+    assert.equal(await retry.count(), 0);
+    if (width === 390 && process.env.CARDIOSIM_PACK_RECOVERED_SHOT) await page.screenshot({ path: process.env.CARDIOSIM_PACK_RECOVERED_SHOT, animations: 'disabled' });
+    assert.equal(page.url(), oldUrl);
+    assert.equal(await main.getAttribute('data-mission'), position);
     await focused(pane);
     await plus.press('Enter');
     await focused(plus);

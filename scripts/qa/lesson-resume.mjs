@@ -29,6 +29,46 @@ export const lessonResumeCheck = {
     const unmark = button('ทบทวนหัวข้อนี้แล้ว · กดเพื่อยกเลิก');
     const progress = library.getByRole('progressbar');
     const saved = page.getByText('✓ บันทึกแล้ว', { exact: true });
+    // Inspect the original labels without leaving the course or marking a lesson read.
+    await topic(5).tap();
+    const media = library.locator('.lesson-art[data-topic="5"]');
+    const opener = media.getByRole('button', { name: 'ดูภาพเต็มจอ' });
+    for (const [width, height, label, photo] of [
+      [390, 844, 'Lasix', 'lasix'], [568, 320, 'Amiodarone', 'amiodarone'],
+      [768, 1024, 'Lasix', 'lasix'], [1280, 800, 'Amiodarone', 'amiodarone'],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const example = media.getByRole('button', { name: label, exact: true });
+      await example.tap();
+      await opener.press('Enter');
+      const viewer = page.getByRole('dialog', { name: 'ภาพบรรจุภัณฑ์ · ' + photo });
+      const pane = viewer.getByRole('region');
+      const image = pane.getByRole('img');
+      await image.evaluate(img => img.decode());
+      assert.equal(new URL(await image.getAttribute('src'), page.url()).pathname, '/assets/bedside-media/' + photo + '.jpg');
+      const before = await image.boundingBox();
+      await viewer.getByRole('button', { name: 'ขยายภาพ' }).press('Enter');
+      await viewer.getByRole('button', { name: 'ขยายภาพ' }).press('Enter');
+      await pane.and(page.locator(':focus')).waitFor();
+      const after = await image.boundingBox();
+      // The pan hint can reduce the pane's height after zooming on short screens.
+      const fitted = await pane.evaluate(el => {
+        const img = el.querySelector('img'), ratio = img.naturalWidth / img.naturalHeight;
+        const w = Math.min(el.clientWidth, el.clientHeight * ratio);
+        return { width: w, height: w / ratio };
+      });
+      assert.ok(after.width > before.width && after.height > before.height);
+      assert.ok(Math.abs(after.width - 3 * fitted.width) <= 2 && Math.abs(after.height - 3 * fitted.height) <= 2);
+      if (width === 390 && process.env.CARDIOSIM_COURSE_PACK_SHOT) {
+        await page.screenshot({ path: process.env.CARDIOSIM_COURSE_PACK_SHOT, animations: 'disabled' });
+      }
+      assert.ok(await pane.evaluate(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight));
+      await pane.press('Escape');
+      await opener.and(page.locator(':focus')).waitFor();
+      assert.equal(await example.getAttribute('aria-pressed'), 'true');
+      assert.equal(await progress.getAttribute('value'), '0');
+    }
+    await page.setViewportSize({ width: 768, height: 1024 });
     for (const n of [2, 6]) {
       await topic(n).tap();
       await mark.tap();

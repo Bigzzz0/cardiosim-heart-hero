@@ -163,6 +163,7 @@ export function downloadRoundCounts(rounds: ReadonlyArray<Pick<CourseSession, 's
 
 export interface ResearchExportOptions {
   includeSubmittedFeedback: boolean;
+  resultsOnly?: boolean;
   canContinue: () => boolean;
 }
 
@@ -171,6 +172,7 @@ export function download(sessions: CourseSession[], format: 'json' | 'csv', rese
   if (!sessions.length || (canContinue && !canContinue())) return;
   const disclosure = research
     ? 'ไฟล์นี้มีชื่อ รหัสนักศึกษา สถาบัน และคำตอบส่วนบุคคลจาก ' + sessions.length + ' รอบ (' +
+      (research.resultsOnly ? 'เฉพาะรอบที่ถึงหน้าผล; ' : 'ทุกสถานะ; ') +
       (research.includeSubmittedFeedback ? 'รวมข้อเสนอแนะเฉพาะรอบที่ส่งแบบประเมินแล้ว' : 'ไม่รวมข้อความข้อเสนอแนะ') + ')'
     : 'ไฟล์นี้มีชื่อ รหัสนักศึกษา สถาบัน คำตอบ และข้อเสนอแนะส่วนบุคคล ' + sessions.length + ' รอบ';
   if (!confirm(disclosure + ' กรุณาจัดเก็บอย่างปลอดภัย ยืนยันการดาวน์โหลดหรือไม่')) return;
@@ -183,5 +185,5 @@ export function download(sessions: CourseSession[], format: 'json' | 'csv', rese
     ? s : { ...s, telemetry: { ...s.telemetry, feedbackText: '' } }) : sessions;
   saveFile(format === 'csv' ? csv(reports) : asJSON(reports),
     format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json',
-    'CardioSim-' + (sessions.length === 1 ? sessions[0].id : 'research') + '.' + format);
+    'CardioSim-' + (research?.resultsOnly ? 'research-results' : sessions.length === 1 ? sessions[0].id : 'research') + '.' + format);
 }

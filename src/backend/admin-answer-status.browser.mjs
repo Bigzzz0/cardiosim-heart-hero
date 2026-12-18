@@ -22,12 +22,15 @@ try {
   await login('kku');
   const quiz = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 'ก']));
   const confidence = value => Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, value]));
-  const first = { step: 'survey', cursor: 0, selectedLesson: 1, reviewed: [], version: 'synthetic',
+  const first = { step: 'survey', cursor: 9, selectedLesson: 1, reviewed: [], version: 'synthetic',
     sent: ['pre', 'before', 'post', 'after'], preAnswers: quiz, postAnswers: { ...quiz, 1: 'ข' }, preScore: 0, postScore: 6,
     confidenceBefore: confidence(0), confidenceAfter: confidence(7), surveyScores: { q1: 3 }, cases: [] };
   const second = { step: 'pre', cursor: 9, selectedLesson: 1, reviewed: [], version: 'synthetic',
     sent: [], preAnswers: quiz, postAnswers: {}, cases: [] };
-  for (const [roundId, data] of [['submitted', first], ['draft', second]]) {
+  const blank = { ...second, step: 'after', cursor: 16, confidenceAfter: {} };
+  const unknown = { ...second, step: 'survey', cursor: 2 };
+  for (const [roundId, data] of [['submitted', first], ['draft', second],
+    ['blank', { ...blank, preAnswers: {} }], ['unknown', { ...unknown, preAnswers: {} }]]) {
     assert.equal((await page.request.put(api + '/progress', { data: { roundId, revision: 0, data },
       headers: { Origin: app.origin, 'X-Cardiosim-Owner': 'demo:kku' } })).status(), 200);
   }
@@ -51,16 +54,24 @@ try {
   assert.deepEqual(all.find(row => row[2] === 'ความมั่นใจก่อน').slice(3), ['1', '0', sent]);
   const picker = page.getByRole('combobox', { name: 'รอบการเล่น' });
   const panel = name => page.locator('.ca-answers').filter({ has: page.getByText(name, { exact: true }) });
+  const savedPosition = text => page.locator('.ca-scores').getByText(text, { exact: true }).waitFor();
   await picker.selectOption('submitted');
+  await savedPosition('ขั้นล่าสุด: แบบสอบถาม · ข้อที่ 10 · บันทึกคำตอบแล้ว 1 ข้อ');
   for (const title of ['คำตอบก่อนเรียน', 'คำตอบหลังเรียน', 'ความมั่นใจก่อนเรียน', 'ความมั่นใจหลังเรียน']) {
     await panel(title).getByText(sent, { exact: true }).waitFor();
   }
   await panel('แบบสอบถาม').getByText(pending, { exact: true }).waitFor();
   if (evidence) await page.locator('.ca-scores').screenshot({ path: join(evidence, 'answer-status-mobile.png') });
   await picker.selectOption('draft');
+  await savedPosition('ขั้นล่าสุด: ทดสอบก่อนเรียน · ข้อที่ 10 · บันทึกคำตอบแล้ว 10 ข้อ');
   await panel('คำตอบก่อนเรียน').getByText(pending, { exact: true }).waitFor();
   assert.equal(await page.locator('.ca-answers').count(), 1);
   const selected = await sheet(page.getByRole('button', { name: 'ดาวน์โหลดรอบนี้ (.xlsx)' }), 'draft-only.xlsx');
   assert.deepEqual(selected.slice(1), all.filter(row => row[1] === '2'));
+  await picker.selectOption('blank');
+  await savedPosition('ขั้นล่าสุด: ประเมินหลังเรียน · ข้อที่ 17 · บันทึกคำตอบแล้ว 0 ข้อ');
+  await picker.selectOption('unknown');
+  await savedPosition('ขั้นล่าสุด: แบบสอบถาม · ข้อที่ 3 · บันทึกนี้ไม่ระบุข้อมูลคำตอบ');
+  console.log('PASS: current questionnaire position is separate from answers saved; empty and missing maps differ.');
   console.log('PASS: actual Chromium admin UI and 2 XLSX downloads; all 5 instrument groups, identical complete quiz submitted vs not submitted, zero preserved, selected round isolated.');
 } finally { await browser?.close(); await app.close(); }
