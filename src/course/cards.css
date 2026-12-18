@@ -289,6 +289,9 @@
     padding-inline: 8px;
   }
 }
+.card-review-next {
+  margin: 16px 0 0 auto;
+}
 .card-nav {
   justify-content: space-between;
   margin-top: 22px;

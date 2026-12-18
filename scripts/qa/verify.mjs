@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { runBuildChecks } from './browser.mjs';
 import { audioChecks } from './audio.mjs';
 import { bundleChecks } from './budget.mjs';
+import { certificateChecks } from './certificate.mjs';
 import { launchChecks } from './launch.mjs';
 import { interruptionChecks } from './interruptions.mjs';
 import { resumeChecks } from './resume.mjs';
@@ -29,6 +30,7 @@ const suites = new Map([
   ['bedside', cases],
   ['controls', [...interruptionChecks, ...rotationChecks]],
   ['resume', resumeChecks],
+  ['certificate', certificateChecks],
   ['audio', audioChecks],
 ]);
 const requested = process.argv.slice(2);

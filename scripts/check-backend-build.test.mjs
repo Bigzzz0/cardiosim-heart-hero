@@ -32,6 +32,18 @@ test('preflight validates both entries and local references without fetching rem
   assert.equal(checkBackendBuild(fixture(t).root).bootstrapAssets, 7);
 });
 
+test('installed app manifest must allow both portrait and landscape', t => {
+  const { root, write } = fixture(t);
+  for (const orientation of ['portrait-primary', 'landscape']) {
+    write('fixture.webmanifest', JSON.stringify({ display: 'standalone', orientation }));
+    assert.throws(() => checkBackendBuild(root), /must allow both portrait and landscape/);
+  }
+  for (const orientation of ['any', undefined]) {
+    write('fixture.webmanifest', JSON.stringify({ display: 'standalone', orientation }));
+    checkBackendBuild(root);
+  }
+});
+
 for (const path of ['assets/index-test.js', 'assets/game-test.js', 'assets/shared.js', 'assets/course.css', 'assets/room.webp', 'assets/icon.png', 'game.html']) {
   test('preflight rejects incomplete output: ' + path, t => {
     const { root, remove } = fixture(t);

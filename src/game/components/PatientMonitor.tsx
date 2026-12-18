@@ -77,6 +77,9 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
   const toggleExtend = () => {
     if (extended) closeExtend();
     else {
+      // Some touch browsers don't focus buttons on tap. Keep subsequent
+      // keyboard input inside the inspector until the player leaves it.
+      zoomRef.current?.focus({ preventScroll: true });
       setReturning(false);
       setExtended(true);
     }
@@ -146,6 +149,11 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
         } : undefined}
         role="region"
         aria-label="Patient Monitor"
+        onKeyDown={event => {
+          // Preserve native Tab and button activation, but never send an
+          // inspection key to the ward (e.g. a scored hint or tool shortcut).
+          if (extended) event.stopPropagation();
+        }}
       >
         <MonitorHousing emergency={emergency}/>
         <div id={screenId} className="monitor-screen">

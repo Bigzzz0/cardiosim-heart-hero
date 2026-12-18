@@ -391,6 +391,50 @@ test('An older marked database migrates without changing old events or round con
   } finally { upgraded.close(); }
 });
 
+test('Excel last update follows newly received events per round, without changing the saved progress timestamp', async t => {
+  const { send } = await fixture(t);
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-01T05:00:00Z') });
+  const first = (await send('kku', progress, round)).body.updatedAt;
+  const event = (name, roundId, id) => send(name, events, { events: [{ ...move, roundId, eventId: id }] });
+  const checkTime = async (roundId, expected) => {
+    const params = selection('kku', { roundId });
+    const file = (await send('admin', detail, { ...params, format: 'xlsx' })).body;
+    const sheet = strFromU8(unzipSync(file)['xl/worksheets/sheet1.xml']);
+    assert.ok(sheet.includes('<c r="E2" t="inlineStr"><is><t xml:space="preserve">' + expected + '</t>'));
+  };
+  await event('kku', 'event-only', 'first');
+  t.mock.timers.tick(1000);
+  const lateSnapshotEvent = new Date().toISOString();
+  await event('kku', round.roundId, 'late');
+  t.mock.timers.tick(1000);
+  const lateEventOnly = new Date().toISOString();
+  await event('kku', 'event-only', 'second');
+  t.mock.timers.tick(1000);
+  await event('kku', round.roundId, 'late'); // An exact replay must not bump its receipt.
+  await event('gmail', round.roundId, 'other-account');
+  await checkTime(round.roundId, lateSnapshotEvent);
+  await checkTime('event-only', lateEventOnly);
+  assert.equal((await send('admin', admin, { accountType: 'kku' })).body.players[0].updatedAt, lateEventOnly);
+  assert.equal((await send('kku', progress)).body.rounds[0].updatedAt, first);
+  const saved = await send('kku', progress, { ...round, revision: 1, data: { ...round.data, cursor: 3 } });
+  await checkTime(round.roundId, saved.body.updatedAt); // A newer snapshot still wins.
+});
+
+test('Admin survey order follows question numbers without rewriting a learner snapshot', async t => {
+  const { send } = await fixture(t);
+  const surveyScores = { q10: 4, q2: 1, q1: 3 };
+  assert.equal((await send('kku', progress, { ...round, data: { ...round.data, surveyScores } })).status, 200);
+  for (const query of [{}, { roundId: round.roundId }]) {
+    const { status, body } = await send('admin', detail, selection('kku', query));
+    assert.equal(status, 200);
+    assert.deepEqual(Object.entries(body.player.rounds[0].data.surveyScores), [['q1', 3], ['q2', 1], ['q10', 4]]);
+  }
+  const saved = await send('kku', progress);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.rounds[0].revision, 1);
+  assert.deepEqual(Object.entries(saved.body.rounds[0].data.surveyScores), Object.entries(surveyScores));
+});
+
 test('Excel export is filtered, scoped to the selected round, numeric, and audited', async t => {
   const history = [];
   const { send } = await fixture(t, ':memory:', {

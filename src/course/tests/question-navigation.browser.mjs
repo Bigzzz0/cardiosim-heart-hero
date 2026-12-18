@@ -72,21 +72,32 @@ try {
     assert.equal(await tile(2).getAttribute('aria-current'), 'step');
     assert.equal(await page.locator('.quiz-choice').first().getAttribute('aria-pressed'), 'true');
 
-    if (viewport.width === 390) {
-      await openMap();
-      await tile(1).press('Enter');
-      await active('.page-turn');
-      for (let n = 1; n <= 10; n++) {
-        assert.equal(await tile(n).getAttribute('aria-current'), 'step');
-        await page.locator('.quiz-choice').first().press('Enter');
-        await next.press('Enter');
-      }
-      await page.locator('[data-course="before"]').waitFor();
-      await page.waitForFunction(() => window.scrollY === 0);
+    await openMap();
+    await tile(1).press('Enter');
+    await active('.page-turn');
+    for (let n = 1; n <= 10; n++) {
+      assert.equal(await tile(n).getAttribute('aria-current'), 'step');
+      await page.locator('.quiz-choice').first().press('Enter');
+      if (n < 10) await next.press('Enter');
     }
+    const review = page.getByRole('button', { name: 'ทบทวนข้อถัดไป', exact: true });
+    assert.equal(await review.count(), 0, 'last question has no forward review');
+    await page.locator('.card-nav .blue-course').press('Enter');
+    await active('.page-turn');
+    assert.equal(await tile(9).getAttribute('aria-current'), 'step');
+    assert.ok(await review.isVisible(), 'completed form should still support forward review');
+    await review.press('Enter');
+    await active('.page-turn');
+    assert.equal(await tile(10).getAttribute('aria-current'), 'step');
+    assert.equal(await page.locator('.quiz-choice').first().getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('progress').getAttribute('value'), '10');
+    assert.equal(await review.count(), 0);
+    await page.getByRole('button', { name: 'ยืนยันและส่ง' }).press('Enter');
+    await page.locator('[data-course="before"]').waitFor();
+    await page.waitForFunction(() => window.scrollY === 0);
     assert.deepEqual(errors, []);
     await page.close();
-    console.log(`PASS keyboard question navigation and retained response at ${viewport.width}px`);
+    console.log(`PASS keyboard question navigation, completed-answer review and explicit submit at ${viewport.width}px`);
   }
 } finally {
   await browser?.close();

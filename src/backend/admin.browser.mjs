@@ -142,7 +142,7 @@ try {
   await call('/progress', {
     roundId: 'A', revision: 0,
     data: { step: 'post', version: 'test', selectedLesson: 1, cursor: 0, reviewed: [], sent: ['pre'],
-      preAnswers: { 1: 'ก', 2: 'ง' }, postAnswers: {}, preScore: 0, confidenceBefore: { 1: 0 }, surveyScores: { q1: 3 },
+      preAnswers: { 1: 'ก', 2: 'ง' }, postAnswers: {}, preScore: 0, confidenceBefore: { 1: 0 }, surveyScores: { q10: 4, q2: 1, q1: 3 },
       cases: [{ caseId: 'case-01', durationMs: 12345, attempts: 4, mistakes: 2, hints: 1, score: null }] },
   }, 'PUT');
   await logIn('gmail');
@@ -237,6 +237,19 @@ try {
   await page.locator('summary').filter({ hasText: 'ลำดับการเล่น' }).click();
   assert.equal(await page.getByTestId('admin-event').count(), 4);
   await page.getByText('1: ก').waitFor();
+  // The learner can jump between survey questions. Both admin views must show
+  // the same numeric question order, with the original ratings and no invented answers.
+  const surveyPanel = page.locator('.ca-answers').filter({ has: page.getByText('แบบสอบถาม', { exact: true }) });
+  const display = await surveyPanel.locator('span').allTextContents();
+  const workbook = await page.evaluate(xml => {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    return Array.from(doc.getElementsByTagName('row'), row => Array.from(row.children, cell => cell.textContent))
+      .filter(cells => cells[2] === 'ความพึงพอใจ').map(cells => cells.slice(3).map(Number));
+  }, allRounds['xl/worksheets/sheet3.xml']);
+  assert.deepEqual({ display, workbook }, {
+    display: ['q1: 3', 'q2: 1', 'q10: 4'], workbook: [[1, 3], [2, 1], [10, 4]],
+  }, 'Survey answers follow question numbers in admin and Excel, not click order');
+  if (shots) await page.locator('.ca-scores').screenshot({ path: join(shots, 'survey-question-order.png') });
   assert.match(await page.locator('.ca-scores').innerText(), /คะแนนก่อนเรียน 0/);
   assert.match(await page.locator('.ca-scores').innerText(), /นับผิดในผลเคส 2 ครั้ง.*ไม่คิดคะแนน/);
   await stage.selectOption('');

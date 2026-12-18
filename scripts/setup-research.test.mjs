@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -66,4 +66,39 @@ test('a complete but unrelated key cannot overwrite an existing verifier', t => 
   const result = f.run();
   assert.notEqual(result.status, 0); assert.match(result.stderr, /does not match/i);
   assert.deepEqual(readFileSync(f.key), other); assert.equal(readFileSync(f.env, 'utf8'), env);
+});
+
+test('restored key must remain private; refusal never changes it or the verifier', {
+  skip: typeof process.geteuid !== 'function',
+}, t => {
+  const f = fixture(t);
+  assert.equal(f.run().status, 0);
+  const key = readFileSync(f.key), env = readFileSync(f.env, 'utf8');
+  assert.equal(statSync(dirname(f.key)).mode & 0o077, 0);
+  assert.equal(statSync(f.key).mode & 0o077, 0);
+  chmodSync(f.key, 0o640); // Typical permissions on a file restored from a shared backup.
+  const result = f.run();
+  assert.notEqual(result.status, 0); assert.match(result.stderr, /private, regular research key file/i);
+  assert.deepEqual(readFileSync(f.key), key); assert.equal(readFileSync(f.env, 'utf8'), env);
+  assert.equal(statSync(f.key).mode & 0o777, 0o640);
+  // A restored key must not create a new verifier before permissions are corrected either.
+  rmSync(f.env);
+  assert.notEqual(f.run().status, 0); assert.equal(existsSync(f.env), false);
+  chmodSync(f.key, 0o600);
+  assert.equal(f.run().status, 0);
+  assert.deepEqual(readFileSync(f.key), key); assert.equal(readFileSync(f.env, 'utf8'), env);
+});
+
+test('first setup only creates key material inside a private directory', {
+  skip: typeof process.geteuid !== 'function',
+}, t => {
+  const f = fixture(t), folder = dirname(f.key);
+  mkdirSync(folder); chmodSync(folder, 0o750);
+  const result = f.run();
+  assert.notEqual(result.status, 0); assert.match(result.stderr, /private research key directory/i);
+  assert.equal(existsSync(f.key), false); assert.equal(existsSync(f.env), false);
+  assert.equal(statSync(folder).mode & 0o777, 0o750);
+  chmodSync(folder, 0o700);
+  assert.equal(f.run().status, 0);
+  assert.equal(readFileSync(f.key).length, 32);
 });

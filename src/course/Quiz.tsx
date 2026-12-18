@@ -178,6 +178,11 @@ export function Cards({
         >
           <div className="card-label">{label}</div>
           {children}
+          {count === total && i < total - 1 && (
+            <button type="button" className="blue-course card-review-next" onClick={() => go(i + 1)}>
+              ทบทวนข้อถัดไป <ArrowRight size={18} aria-hidden />
+            </button>
+          )}
         </div>
         <div className={selectedChoice ? "card-nav quiz-answer-dock" : "card-nav"}>
           <button className="blue-course" disabled={i === 0} onClick={() => go(i - 1)}>

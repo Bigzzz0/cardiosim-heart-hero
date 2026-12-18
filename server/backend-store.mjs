@@ -266,14 +266,33 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
   }
 
   const allOrdered = `
-    SELECT o.round_id,o.first_seen_at,ROW_NUMBER() OVER (ORDER BY o.rowid) AS roundNumber
+    SELECT o.player_id,o.round_id,o.first_seen_at,ROW_NUMBER() OVER (ORDER BY o.rowid) AS roundNumber
     FROM round_order o WHERE o.player_id=?`;
-  const listAdminRounds = db.prepare(`
+  // XLSX "last updated" denotes the latest *server receipt* from either queue,
+  // unlike updatedAt on the JSON round, which describes its progress snapshot.
+  // Only the export reads this extra aggregate (events_round_idx scopes each lookup).
+  const lastActivity = `, MAX(COALESCE(r.updated_at,o.first_seen_at), COALESCE((
+    SELECT MAX(e.received_at) FROM report_events e
+    WHERE e.player_id=o.player_id AND e.round_id=o.round_id
+  ),o.first_seen_at)) AS lastActivityAt`;
+  const adminRoundsQuery = (extra = '') => db.prepare(`
     WITH ordered AS (${allOrdered})
-    SELECT o.round_id AS roundId,o.roundNumber,r.revision,r.payload,COALESCE(r.updated_at,o.first_seen_at) AS updatedAt
+    SELECT o.round_id AS roundId,o.roundNumber,r.revision,r.payload,COALESCE(r.updated_at,o.first_seen_at) AS updatedAt${extra}
     FROM ordered o LEFT JOIN rounds r ON r.player_id=? AND r.round_id=o.round_id
     WHERE (? IS NULL OR o.round_id=?)
     ORDER BY o.roundNumber LIMIT ? OFFSET ?`);
+  // q1…q10 are string keys, so unlike the numbered quiz answers they retain
+  // the learner's click order. Order only the report copy, not the saved round.
+  function unpackAdminRound(row) {
+    const round = unpack(row);
+    if (round.data?.surveyScores) {
+      round.data.surveyScores = Object.fromEntries(Object.entries(round.data.surveyScores)
+        .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1))));
+    }
+    return round;
+  }
+  const listAdminRounds = adminRoundsQuery();
+  const exportAdminRounds = adminRoundsQuery(lastActivity);
   const listAdminEvents = db.prepare(`
     WITH ordered AS (${allOrdered}), attempts AS (
       SELECT round_id,case_id,attempt_id,
@@ -368,7 +387,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
         if (options.exportRows) {
           const account = db.prepare('SELECT id,email,account_type AS accountType FROM players WHERE id=?').get(playerId);
           if (!account) return null;
-          const rounds = listAdminRounds.all(playerId, playerId, roundId, roundId, roundLimit, 0).map(unpack);
+          const rounds = exportAdminRounds.all(playerId, playerId, roundId, roundId, roundLimit, 0).map(unpackAdminRound);
           return { player: { ...account, rounds } };
         }
         const summary = db.prepare(single + totalsSql + ' SELECT * FROM summary')
@@ -377,7 +396,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
         const { id, email, accountType, roundCount, eventCount, mistakeCount } = summary;
         // Apply the selected round after numbering the complete history.
         // A scoped report must not materialize unrelated response payloads.
-        const rounds = listAdminRounds.all(id, id, roundId, roundId, roundLimit, roundOffset).map(unpack);
+        const rounds = listAdminRounds.all(id, id, roundId, roundId, roundLimit, roundOffset).map(unpackAdminRound);
         const events = listAdminEvents.all(id, id, roundId, roundId, id, roundId, roundId, eventLimit, eventOffset)
           .map(({ payload, roundNumber, attemptNumber }) => ({
             ...JSON.parse(payload), roundNumber, ...(attemptNumber == null ? {} : { attemptNumber }),

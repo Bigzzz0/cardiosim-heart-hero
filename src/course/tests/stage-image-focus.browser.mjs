@@ -34,7 +34,8 @@ try {
         if (step === 'pre') round.cursor = 6;
         if (step === 'survey') {
           const { ALL_SURVEY_ITEMS } = await import('/src/data/surveyData.ts');
-          round.telemetry.surveyScores = Object.fromEntries(ALL_SURVEY_ITEMS.map(item => [item.id, 3]));
+          round.cursor = 8;
+          round.telemetry.surveyScores = Object.fromEntries(ALL_SURVEY_ITEMS.filter(item => item.id !== 'q9').map(item => [item.id, 3]));
         }
         await saveRound(round);
         sessionStorage.setItem(activeKey, round.id);
@@ -78,6 +79,19 @@ try {
     await expectStageFocus('post');
 
     await seed('survey');
+    // When the last missing rating is not item ten, the optional feedback must
+    // remain reachable without submitting or opening the collapsed index.
+    const review = page.getByRole('button', { name: 'ทบทวนข้อถัดไป' });
+    assert.equal(await review.count(), 0);
+    await page.locator('.quiz-choice').nth(2).click();
+    await review.click();
+    await expectFocus('.page-turn');
+    const notes = page.getByRole('textbox', { name: 'ข้อเสนอแนะเพิ่มเติม (ถ้ามี)' });
+    await notes.fill('ทดสอบการทบทวน');
+    await page.locator('.card-nav .blue-course').click();
+    await review.click();
+    assert.equal(await notes.inputValue(), 'ทดสอบการทบทวน');
+    assert.equal(await page.locator('.quiz-choice').nth(2).getAttribute('aria-pressed'), 'true');
     await page.getByRole('button', { name: 'ยืนยันและส่ง' }).press('Enter');
     await expectStageFocus('results');
 

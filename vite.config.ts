@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { publicWorkbookGuard } from './scripts/privacy/public-workbooks.mjs';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [publicWorkbookGuard(), react()],
   build: {
     rollupOptions: {
       input: { app: 'index.html', game: 'game.html' },

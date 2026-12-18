@@ -62,8 +62,8 @@ export function buildAdminWorkbook(report, detail) {
   return workbook([
     { name: 'รอบการเล่น', rows: [
       [...prefix, 'ประเภทบัญชี', 'สถานะข้อมูล', 'อัปเดตล่าสุด (UTC)', ...roundFields.map(([header]) => header)],
-      ...rounds.map(({ roundNumber, updatedAt, data }) => [email, roundNumber, group(accountType),
-        data ? 'มีข้อมูลการฝึก' : 'มีเฉพาะเหตุการณ์', updatedAt, ...roundFields.map(([, key]) => data?.[key])]),
+      ...rounds.map(({ roundNumber, lastActivityAt, data }) => [email, roundNumber, group(accountType),
+        data ? 'มีข้อมูลการฝึก' : 'มีเฉพาะเหตุการณ์', lastActivityAt, ...roundFields.map(([, key]) => data?.[key])]),
     ] },
     { name: 'ผลเคส', rows: [
       [...prefix, 'เคส', 'คะแนนจำลอง', 'การกระทำ', 'ครั้งที่พลาด', 'คำใบ้', 'เวลา (วินาที)', 'จบ (UTC)'],

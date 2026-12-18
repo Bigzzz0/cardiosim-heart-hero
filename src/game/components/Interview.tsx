@@ -16,12 +16,15 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   // Chromium may suppress the first click after a drag. Accept a short touch
   // release on the same button, leaving scrolling, mouse and keyboard native.
   const touch = React.useRef<{button: HTMLButtonElement; x: number; y: number} | null>(null);
+  const finishTouch = React.useRef<number | null>(null);
   const gestures: React.HTMLAttributes<HTMLElement> = {
     onPointerDown(event) {
       const button = (event.target as Element).closest('button');
+      finishTouch.current = event.pointerType === 'touch' && button?.hasAttribute('data-interview-finish')
+        ? event.pointerId : null;
       if (event.pointerType === 'touch' && button) touch.current = {button, x:event.clientX, y:event.clientY};
     },
-    onPointerCancel() { touch.current = null; },
+    onPointerCancel() { touch.current = null; finishTouch.current = null; },
     onPointerUp(event) {
       const start = touch.current;
       touch.current = null;
@@ -32,8 +35,13 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
         start.button.contains(document.elementFromPoint(event.clientX,event.clientY))) start.button.click();
     },
     onClickCapture(event) {
-      if ((event.nativeEvent as PointerEvent).pointerType === 'touch' &&
+      const pointer = event.nativeEvent as PointerEvent;
+      if (pointer.pointerType !== 'touch') return;
+      // A final reply can reveal Continue under the finger before the native
+      // click is delivered. Only a fresh press on Continue can leave the sheet.
+      if (pointer.pointerId !== finishTouch.current ||
         !(event.target as Element).closest('[data-interview-finish]')) event.stopPropagation();
+      finishTouch.current = null;
     },
   };
   const [reading, setReading] = useState('');

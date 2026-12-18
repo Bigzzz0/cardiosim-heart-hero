@@ -5,6 +5,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import mimetypes
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -40,6 +41,18 @@ class TrialLauncherTests(unittest.TestCase):
                 launcher.main()
         self.assertEqual(factory.call_count, 1)
         return factory.call_args.args[0], out.getvalue()
+
+    def test_browser_entry_types_do_not_depend_on_host_mime_settings(self):
+        # Python can load MIME associations from the OS (including the
+        # Windows registry). A JS module served as plain text won't execute.
+        expected = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+                    '.webmanifest': 'application/manifest+json'}
+        mimetypes.init()
+        handler = object.__new__(launcher.TrialFiles)
+        with patch.dict(mimetypes.types_map, dict.fromkeys(expected, 'text/plain')):
+            for extension, media_type in expected.items():
+                with self.subTest(extension=extension):
+                    self.assertEqual(handler.guess_type('file' + extension), media_type)
 
     def test_restart_preserves_origin(self):
         for _ in range(2):

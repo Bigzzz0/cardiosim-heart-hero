@@ -186,3 +186,46 @@
 @keyframes interview-catch { 0%{transform:scale(.65)} 60%{transform:scale(1.22) rotate(8deg)} }
 @keyframes interview-nod { 50%{transform:translateY(-2px) rotate(-5deg)} }
 @keyframes interview-reveal { from{transform:translateX(-4px) scale(.986)} }
+
+/* A short landscape phone still needs a full touch target between the HUD
+   and the tray before the interview can start. Keep icons and labels beside
+   one another rather than stacking them below the patient. */
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 760px) and (max-height: 250px) {
+  .storybook-game:has(main[data-mission="PATIENT_INFORMATION"]) {
+    --game-tray-height: 62px;
+    --game-tray-bottom: 6px;
+  }
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .toolbar.supplied-toolbar {
+    height: var(--game-tray-height);
+    padding: 6px 12px !important;
+  }
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .toolbar.supplied-toolbar button {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 44px !important;
+    min-height: 44px !important;
+    gap: 4px;
+  }
+  .storybook-game main[data-mission="PATIENT_INFORMATION"] .toolbar.supplied-toolbar button .tool-pad {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px;
+  }
+  .app-shell.storybook-game main .interview-sheet {
+    top: calc(80px + env(safe-area-inset-top));
+    bottom: max(4px, var(--game-safe-bottom));
+    padding: 5px 8px;
+    gap: 3px 8px;
+    grid-template: "heading heading" auto
+                   "reply questions" minmax(0, 1fr)
+                   "reply cue" auto / minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  /* Don't add a footer row: the last answer should never push Continue
+     below the viewport or cover the remaining questions. */
+  .app-shell.storybook-game main .interview-sheet:has(> .primary) {
+    grid-template-areas: "heading continue" "reply questions" "reply cue";
+  }
+  .interview-sheet > header .interview-stars { display: none; }
+}

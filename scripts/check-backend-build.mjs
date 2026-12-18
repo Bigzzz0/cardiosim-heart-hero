@@ -92,7 +92,9 @@ export function readBuildReferences(buildRoot) {
     assert(moduleFound, 'Missing local JavaScript module in ' + entry);
   }
   for (const manifest of manifests) {
-    const { icons = [] } = JSON.parse(readFileSync(lookup(manifest), 'utf8'));
+    const { icons = [], orientation } = JSON.parse(readFileSync(lookup(manifest), 'utf8'));
+    assert(orientation === undefined || orientation === 'any',
+      'App manifest must allow both portrait and landscape: ' + manifest);
     for (const icon of icons) localRef(icon.src, manifest);
   }
   const bootstrapAssets = assets.size;

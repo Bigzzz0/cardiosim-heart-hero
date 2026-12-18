@@ -50,6 +50,23 @@ export function TrailBar({
 }) {
   const current = path.indexOf(step);
   const guide = useRef<HTMLDialogElement>(null);
+  const currentRow = useRef<HTMLLIElement>(null);
+
+  function openGuide() {
+    const dialog = guide.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    // Move only the dialog, not the course behind it. The sticky heading
+    // covers the top of the scroll area even when the list is already scrolled.
+    const row = currentRow.current?.getBoundingClientRect();
+    const header = dialog.querySelector('header')?.getBoundingClientRect();
+    if (!row || !header) return;
+    const bottom = dialog.getBoundingClientRect().top + dialog.clientTop + dialog.clientHeight;
+    if (row.top < header.bottom || row.bottom > bottom) {
+      dialog.scrollTop += (row.top + row.bottom - header.bottom - bottom) / 2;
+    }
+  }
+
   const stepTitle = (index: number) => {
     if (path[index] === 'before') return 'ความมั่นใจก่อนเรียน';
     if (path[index] === 'after') return 'ความมั่นใจหลังเรียน';
@@ -82,7 +99,7 @@ export function TrailBar({
                     className="journey-toggle"
                     aria-label={`ดูเส้นทางการเรียน · ขั้นที่ ${i + 1} จาก ${path.length} · ${stepTitle(i)}`}
                     aria-haspopup="dialog"
-                    onClick={() => guide.current?.showModal()}
+                    onClick={openGuide}
                   >
                     <Icon size={19} aria-hidden />
                     <span>{names[i]}</span>
@@ -116,7 +133,7 @@ export function TrailBar({
           {path.map((id, index) => {
             const Icon = index < current ? Check : icons[index];
             return (
-              <li key={id} aria-current={index === current ? 'step' : undefined}>
+              <li key={id} ref={index === current ? currentRow : undefined} aria-current={index === current ? 'step' : undefined}>
                 <Icon size={18} aria-hidden />
                 <span>{index + 1}. {stepTitle(index)}</span>
                 <small>{index < current ? 'เสร็จแล้ว' : index === current ? 'ตอนนี้' : index === current + 1 ? 'ถัดไป' : ''}</small>

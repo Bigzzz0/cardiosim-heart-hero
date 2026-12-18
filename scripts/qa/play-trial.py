@@ -12,6 +12,14 @@ DEFAULT_PORT = 4178
 
 
 class TrialFiles(SimpleHTTPRequestHandler):
+    # System MIME associations vary by computer. Browsers strictly check
+    # module and stylesheet MIME types even on the loopback origin.
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+        '.webmanifest': 'application/manifest+json',
+    }
+
     # Never show a directory listing when a player follows a broken link.
     def list_directory(self, path):
         self.send_error(404, 'Page not found')

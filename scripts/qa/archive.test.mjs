@@ -5,6 +5,6 @@ test('trial ZIP, per-file manifest, sidecar and deterministic rebuilds', () => {
   trialPython('./test_trial_zip.py');
 });
 
-test('trial launcher preserves a stable local origin across restarts', () => {
+test('trial launcher serves browser entry types and preserves a stable local origin', () => {
   trialPython('./test_play_trial.py');
 });

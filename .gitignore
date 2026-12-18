@@ -40,3 +40,7 @@ dist-ssr
 /FREE Healthcare Character/
 /\[AR\] Hospital Assets - FREE/
 __pycache__/
+
+# Downloaded Admin workbooks may contain learner identity and assessment data.
+cardiosim-players*.xlsx
+cardiosim-rounds*.xlsx
