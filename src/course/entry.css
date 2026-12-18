@@ -167,3 +167,12 @@
   font-size: 12px;
   font-weight: 500;
 }
+
+.legacy-case-list {
+  display: grid;
+  gap: 10px;
+}
+.legacy-case-list button {
+  text-align: start;
+  justify-content: space-between;
+}

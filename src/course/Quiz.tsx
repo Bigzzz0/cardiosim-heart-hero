@@ -4,6 +4,8 @@ import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
 import type { QuizQuestion, GameTelemetry } from '../types/game';
 import type { CourseSession, SessionPatch } from './session';
+import { nextButtonRow } from './nextButtonRow';
+import { ImageRecoveryNotice, useQuizImages } from './quizImages';
 import './cards.css';
 import './quiz-answer.css';
 import './confidence-index.css';
@@ -155,7 +157,7 @@ export function Cards({
           {confidence && <ChevronDown size={17} aria-hidden />}
         </button>
         <nav id={indexId} data-expanded={expanded} ref={indexBar} className="card-index" aria-label="เลือกข้อ">
-          <span className="sr-only" id={indexKeysId}>ใช้ปุ่มลูกศรซ้ายหรือขวาเพื่อเลื่อน แล้วกด Enter เพื่อเลือกข้อ</span>
+          <span className="sr-only" id={indexKeysId}>ใช้ลูกศรซ้ายขวาเพื่อเลื่อนทีละข้อ หรือลูกศรขึ้นลงเพื่อเลื่อนทีละแถว แล้วกด Enter เพื่อเปิดข้อ</span>
           {ids.map((n) => (
             <button
               key={n}
@@ -164,6 +166,13 @@ export function Cards({
               onFocus={() => setMapFocus({ question: i, tile: n })}
               onKeyDown={(event) => {
                 if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                  const tiles = indexBar.current?.querySelectorAll<HTMLButtonElement>('[data-question-tile]');
+                  if (!tiles) return;
+                  event.preventDefault();
+                  nextButtonRow(event.currentTarget, tiles, event.key === 'ArrowDown' ? 1 : -1)?.focus();
+                  return;
+                }
                 const destinations: Partial<Record<string, number>> = {
                   ArrowLeft: Math.max(1, n - 1),
                   ArrowRight: Math.min(total, n + 1),
@@ -242,6 +251,44 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
   const field = pre ? 'preTestAnswers' : 'postTestAnswers';
   const answers = round.telemetry[field];
   const q = questions[round.cursor];
+  function submit() {
+    if (!questions.every((q) => answers[q.id])) return;
+    const score = questions.filter((q) => q.correctAnswer === answers[q.id]).length;
+    const prior = round.telemetry.preTestScore;
+    finish(
+      pre
+        ? { preTestScore: score }
+        : {
+            postTestScore: score,
+            learningGain: prior == null || prior === 10 ? undefined : (score - prior) / (10 - prior),
+          },
+    );
+  }
+  return (
+    <Cards
+      {...props}
+      title={pre ? 'แบบทดสอบก่อนเรียน' : 'แบบทดสอบหลังเรียน'}
+      label={'ข้อที่ ' + q.id}
+      total={questions.length}
+      selectedChoice={answers[q.id]}
+      done={(id) => !!answers[id]}
+      submit={submit}
+    >
+      <QuizBody question={q} answer={answers[q.id]} choose={(key) => {
+        clinicalAudio.playHeartBeep(740, 0.04);
+        patch({ telemetry: { [field]: { ...answers, [q.id]: key } } });
+      }} />
+    </Cards>
+  );
+}
+
+// Cards keys its question panel by cursor; image recovery and zoom therefore
+// start fresh on each question without remounting the navigation controls.
+function QuizBody({ question: q, answer, choose }: {
+  question: QuizQuestion;
+  answer?: string;
+  choose: (key: string) => void;
+}) {
   const popup = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const fitControl = useRef<HTMLButtonElement>(null);
@@ -281,33 +328,13 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
     setZoom(next);
   }
   const illustrated = !!q.options[0].image;
-  function submit() {
-    if (!questions.every((q) => answers[q.id])) return;
-    const score = questions.filter((q) => q.correctAnswer === answers[q.id]).length;
-    const prior = round.telemetry.preTestScore;
-    finish(
-      pre
-        ? { preTestScore: score }
-        : {
-            postTestScore: score,
-            learningGain: prior == null || prior === 10 ? undefined : (score - prior) / (10 - prior),
-          },
-    );
-  }
+  const { image, notice } = useQuizImages(q);
   return (
-    <Cards
-      {...props}
-      title={pre ? 'แบบทดสอบก่อนเรียน' : 'แบบทดสอบหลังเรียน'}
-      label={'ข้อที่ ' + q.id}
-      total={questions.length}
-      selectedChoice={answers[q.id]}
-      done={(id) => !!answers[id]}
-      submit={submit}
-    >
+    <>
       <h2>{q.question}</h2>
       {q.image && (
         <button className="quiz-trace" aria-haspopup="dialog" onClick={() => popup.current?.showModal()}>
-          <img src={q.image} alt="คลื่นไฟฟ้าหัวใจ" />
+          <img {...image(q.image)} alt="คลื่นไฟฟ้าหัวใจ" />
           <ZoomIn />
         </button>
       )}
@@ -317,24 +344,22 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
           ขยายภาพเพื่อเปรียบเทียบ
         </button>
       )}
+      {(q.image || illustrated) && <ImageRecoveryNotice {...notice} />}
       <div className={'quiz-options ' + (illustrated ? 'has-art' : '')}>
         {q.options.map((o) => (
           <button
             className="quiz-choice"
             key={o.key}
-            aria-pressed={answers[q.id] === o.key}
-            onClick={() => {
-              clinicalAudio.playHeartBeep(740, 0.04);
-              patch({ telemetry: { [field]: { ...answers, [q.id]: o.key } } });
-            }}
+            aria-pressed={answer === o.key}
+            onClick={() => choose(o.key)}
           >
             <b>
               {o.key}
-              {answers[q.id] === o.key && (
+              {answer === o.key && (
                 <Check className="quiz-pick-mark" size={16} strokeWidth={3.5} aria-hidden="true" />
               )}
             </b>
-            {o.image ? <img src={o.image} alt={o.text} /> : <span>{o.text}</span>}
+            {o.image ? <img {...image(o.image)} alt={o.text} /> : <span>{o.text}</span>}
           </button>
         ))}
       </div>
@@ -357,6 +382,7 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
               <span className="sr-only" role="status">ขนาดภาพ {zoom * 100}%</span>
             </div>
           </header>
+          <ImageRecoveryNotice {...notice} />
           <div
             ref={viewport}
             className="compare-window"
@@ -366,17 +392,17 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
           >
             <div className={q.image ? 'compare-trace' : 'compare-grid'} style={{ width: zoom * 100 + '%' }}>
               {q.image ? (
-                <img src={q.image} alt="คลื่นไฟฟ้าหัวใจ" />
+                <img {...image(q.image)} alt="คลื่นไฟฟ้าหัวใจ" />
               ) : q.options.map((o) => (
                 <figure key={o.key}>
                   <figcaption>{o.key}</figcaption>
-                  <img src={o.image} alt={o.text} />
+                  {o.image ? <img {...image(o.image)} alt={o.text} /> : o.text}
                 </figure>
               ))}
             </div>
           </div>
         </dialog>
       )}
-    </Cards>
+    </>
   );
 }

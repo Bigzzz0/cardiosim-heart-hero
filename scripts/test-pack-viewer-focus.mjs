@@ -16,7 +16,7 @@ try {
   await server.listen();
   browser = await chromium.launch({ args: ['--disable-webgl'],
     executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
-  for (const [id, width, height] of [['case-01', 568, 320], ['case-02', 1280, 800]]) {
+  for (const [id, width, height] of [['case-01', 568, 320], ['case-02', 390, 844], ['case-01', 768, 1024], ['case-02', 1280, 800]]) {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(12_000);
     const errors = [];
@@ -52,12 +52,38 @@ try {
       await node.querySelector('img').decode();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
+    // The scrollable surface should be the photograph, not a magnified
+    // letterbox. At either edge only unavoidable *visible* gutters are OK.
+    const geometry = () => pane.evaluate(node => {
+      const image = node.querySelector('img');
+      const ratio = image.naturalWidth / image.naturalHeight;
+      const containW = Math.min(node.clientWidth, node.clientHeight * ratio);
+      const containH = containW / ratio;
+      return { area: [node.scrollWidth, node.scrollHeight],
+        expected: [Math.max(node.clientWidth, 3 * containW), Math.max(node.clientHeight, 3 * containH)],
+      };
+    });
+    const checkPanBounds = async label => {
+      const { area, expected } = await geometry();
+      assert(area.every((n, i) => Math.abs(n - expected[i]) <= 2),
+        label + ': no blank panning beyond the photo, actual=' + area + ' expected=' + expected);
+    };
+    if (width === 568 && process.env.CARDIOSIM_PACK_SCREENSHOT) {
+      // Capture the same pan boundary before/after without moving the viewport.
+      await pane.evaluate(node => { node.scrollLeft = 0; });
+      await page.screenshot({ path: process.env.CARDIOSIM_PACK_SCREENSHOT });
+    }
+    await checkPanBounds('3×');
     const beforePan = await pane.evaluate(node => node.scrollTop);
     await page.keyboard.press('ArrowDown');
     await page.waitForFunction(top => document.querySelector('.pack-pane').scrollTop > top, beforePan);
     assert.equal(await dialog.getByRole('status').innerText(), '3×');
-    if (id === 'case-01' && process.env.CARDIOSIM_PACK_SCREENSHOT) {
-      await page.screenshot({ path: process.env.CARDIOSIM_PACK_SCREENSHOT });
+    if (width === 390) {
+      await page.setViewportSize({ width: height, height: width });
+      await page.waitForFunction(w => innerWidth === w, height);
+      await checkPanBounds('rotated at 3×');
+      await focused(pane);
+      assert.equal(await dialog.getByRole('status').innerText(), '3×');
     }
     // Room shortcuts must not process input while the label is under inspection.
     await page.keyboard.press('f');

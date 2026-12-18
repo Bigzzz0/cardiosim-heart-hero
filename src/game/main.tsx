@@ -144,6 +144,7 @@ function App() {
   const audioManuallyToggled = useRef(preferences().muted);
   const activityProgressSaveTimer = useRef<number | null>(null);
   const [checkpointStatus,setCheckpointStatus]=useState<CheckpointWrite>('saved');
+  const [checkpointRetried,setCheckpointRetried]=useState(false);
   const legacyReadOnly=useRef(initialLegacyReview);
   const [legacyReview,setLegacyReview]=useState(initialLegacyReview);
   const [legacyIssue,setLegacyIssue]=useState<'conflict' | 'unavailable' | null>(null);
@@ -156,11 +157,12 @@ function App() {
     if (value.mission === 'CASE_INTRO' || restarting.current || legacyReadOnly.current) return false;
     const status=checkpointSession.save(checkpointWithReceipt(value));
     setCheckpointStatus(status);
+    if (status !== 'unavailable') setCheckpointRetried(false);
     return status === 'saved';
   };
   const resultDraft=useRef<PendingCaseResult>();
   function downloadDraft(){
-    if(!confirm('ดาวน์โหลดจุดเล่นต่อและข้อมูลรอบเรียนซึ่งมีข้อมูลส่วนบุคคลหรือไม่'))return;
+    if(!confirm('ดาวน์โหลดสำเนาความคืบหน้าและข้อมูลรอบเรียนหรือไม่? สำเนาอาจมีข้อมูลส่วนบุคคล และเล่นต่อจากไฟล์นี้ไม่ได้'))return;
     const checkpoint=app.checkpoint();
     const current=readGameReturn();
     const draft={round:matchesGameLaunch(current) ? current : launchInfo,
@@ -698,8 +700,15 @@ function App() {
   const [restartFailed, setRestartFailed] = useState(false);
   useEffect(() => {
     const save = () => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); };
-    window.addEventListener('pagehide',save);
-    return () => window.removeEventListener('pagehide',save);
+    // Mobile browsers can freeze a hidden tab without pagehide or another
+    // timer tick. Persist unconfirmed edits before that suspension.
+    const saveIfHidden = () => { if (document.hidden) save(); };
+    document.addEventListener('visibilitychange', saveIfHidden);
+    window.addEventListener('pagehide', save);
+    return () => {
+      document.removeEventListener('visibilitychange', saveIfHidden);
+      window.removeEventListener('pagehide', save);
+    };
   }, []);
   const restart = () => {
     const status = checkpointSession.clear();
@@ -887,7 +896,11 @@ function App() {
       <button onClick={() => { if (confirm('โหลดข้อมูลล่าสุดแทนรอบในแท็บนี้ไหม? ความคืบหน้าที่ยังไม่ได้บันทึกจะหายไป')) window.location.reload(); }}>โหลดข้อมูลล่าสุด</button>
       {mission.id !== 'CASE_INTRO' && <button onClick={downloadDraft}>สำรองข้อมูล</button>}
     </div>}
-    {checkpointStatus==='unavailable'&&!saveFailed&&<div className="resume-banner" role="alert">บันทึกจุดเล่นต่อไม่ได้ โปรดตรวจพื้นที่ว่าง <button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
+    {checkpointStatus==='unavailable'&&!saveFailed&&<div className="resume-banner checkpoint-retry" role="alert">
+      <span>{checkpointRetried ? 'ยังบันทึกจุดเล่นต่อไม่ได้' : 'บันทึกจุดเล่นต่อไม่ได้'} ตรวจพื้นที่ว่าง</span>
+      <button onClick={() => { setCheckpointRetried(true); saveCheckpoint(app.checkpoint()); }}>ลองบันทึกอีกครั้ง</button>
+      <button className="start-fresh" onClick={downloadDraft}>ดาวน์โหลดสำเนา</button>
+    </div>}
     {saveFailed==='storage'&&<div className="resume-banner" role="alert">บันทึกผลไม่สำเร็จ ตรวจสิทธิ์จัดเก็บหรือพื้นที่ว่างแล้วลองอีกครั้ง <button onClick={()=>void trySave.current()}>ลองอีกครั้ง</button><button onClick={downloadDraft}>สำรองข้อมูล</button></div>}
     {saveFailed==='handoff'&&<div className="resume-banner" role="alert">
       <span>รอบเรียนไม่ตรงกับเคสที่เปิดไว้ จึงไม่ได้บันทึกผลนี้</span>

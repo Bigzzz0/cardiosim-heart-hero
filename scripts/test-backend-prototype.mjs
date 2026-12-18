@@ -708,16 +708,18 @@ async function checkCaseTwoRoundIsolation(browser, origin, firstCourse) {
     await admin.page.getByTestId('admin-player').filter({ hasText: user.email }).click();
     const roundPicker = admin.page.getByRole('combobox', { name: 'รอบการเล่น', exact: true });
     const scorePanel = admin.page.locator('.ca-scores');
+    // A visit count is a separate row, not a case result.
+    const caseResult = n => scorePanel.locator('p').filter({ hasText: new RegExp('^เคส ' + n + ' · การกระทำในผลเคส ') });
     await roundPicker.selectOption(firstCourse.round.roundId);
-    await scorePanel.locator('p').filter({ hasText: /^เคส 1 ·/ }).waitFor();
-    assert.equal(await scorePanel.locator('p').filter({ hasText: /^เคส 2 ·/ }).count(), 0);
+    await caseResult(1).waitFor();
+    assert.equal(await caseResult(2).count(), 0);
     await roundPicker.selectOption(roundId);
-    const caseLine = scorePanel.locator('p').filter({ hasText: /^เคส 2 ·/ })
+    const caseLine = caseResult(2)
       .filter({ hasText: 'นับผิดในผลเคส ' + mistakes + ' ครั้ง' })
       .filter({ hasText: Math.round(result.durationMs / 1000) + ' วินาที · คะแนนฝึก ' });
     await caseLine.waitFor();
     assert.equal(Number((await caseLine.innerText()).match(/คะแนนฝึก ([\d.]+)$/)?.[1]), result.score);
-    assert.equal(await scorePanel.locator('p').filter({ hasText: /^เคส 1 ·/ }).count(), 0);
+    assert.equal(await caseResult(1).count(), 0);
     await caseLine.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await capture(admin.page, '17-case-2-round-admin');
     console.log('PASS Case 2-only course: exact score/time/mistakes restored, post-test opens, and Admin switching between two same-account rounds does not mix cases');

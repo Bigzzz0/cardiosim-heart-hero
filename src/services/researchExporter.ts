@@ -138,24 +138,50 @@ export function asJSON(sessions: CourseSession[]) {
     2,
   );
 }
-export function download(sessions: CourseSession[], format: 'json' | 'csv', canContinue?: () => boolean) {
-  if (
-    !sessions.length || (canContinue && !canContinue()) ||
-    !confirm(
-      'ไฟล์นี้มีชื่อ รหัสนักศึกษา สถาบัน คำตอบ และข้อเสนอแนะส่วนบุคคล ' +
-        sessions.length +
-        ' รอบ กรุณาจัดเก็บอย่างปลอดภัย ยืนยันการดาวน์โหลดหรือไม่',
-    )
-  )
-    return;
+// One row for the whole local collection, not one row per learner. Count
+// course rounds (including repeats), using the same results step as Resume.
+export function roundCountsCSV(rounds: ReadonlyArray<Pick<CourseSession, 'step'>>) {
+  const results = rounds.reduce((n, round) => n + Number(round.step === 'results'), 0);
+  return '\uFEFFtotal_rounds,results_rounds,in_progress_rounds\r\n' +
+    [rounds.length, results, rounds.length - results].join(',');
+}
+
+function saveFile(text: string, type: string, filename: string) {
+  const href = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(href), 3000);
+}
+
+export function downloadRoundCounts(rounds: ReadonlyArray<Pick<CourseSession, 'step'>>, canContinue: () => boolean) {
+  if (!canContinue() || !confirm('ไฟล์นี้มีเฉพาะจำนวนรอบทั้งหมด รอบที่ถึงหน้าผล และรอบที่ยังไม่ถึงหน้าผล ไม่มีข้อมูลรายคนหรือรายรอบ ยืนยันการดาวน์โหลดหรือไม่')) return;
+  if (!canContinue()) return;
+  saveFile(roundCountsCSV(rounds), 'text/csv;charset=utf-8', 'CardioSim-round-counts.csv');
+}
+
+export interface ResearchExportOptions {
+  includeSubmittedFeedback: boolean;
+  canContinue: () => boolean;
+}
+
+export function download(sessions: CourseSession[], format: 'json' | 'csv', research?: ResearchExportOptions) {
+  const canContinue = research?.canContinue;
+  if (!sessions.length || (canContinue && !canContinue())) return;
+  const disclosure = research
+    ? 'ไฟล์นี้มีชื่อ รหัสนักศึกษา สถาบัน และคำตอบส่วนบุคคลจาก ' + sessions.length + ' รอบ (' +
+      (research.includeSubmittedFeedback ? 'รวมข้อเสนอแนะเฉพาะรอบที่ส่งแบบประเมินแล้ว' : 'ไม่รวมข้อความข้อเสนอแนะ') + ')'
+    : 'ไฟล์นี้มีชื่อ รหัสนักศึกษา สถาบัน คำตอบ และข้อเสนอแนะส่วนบุคคล ' + sessions.length + ' รอบ';
+  if (!confirm(disclosure + ' กรุณาจัดเก็บอย่างปลอดภัย ยืนยันการดาวน์โหลดหรือไม่')) return;
   // Native confirmation can stay open past the local research key's idle deadline.
   if (canContinue && !canContinue()) return;
-  const blob = new Blob([format === 'csv' ? csv(sessions) : asJSON(sessions)], {
-    type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json',
-  });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'CardioSim-' + (sessions.length === 1 ? sessions[0].id : 'research') + '.' + format;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  // The local survey autosaves as the learner types. Only a submitted survey
+  // can contribute free text to research, and only if this export requests it.
+  // Keep blank fields for schema compatibility; never edit the learner's save.
+  const reports = research ? sessions.map(s => research.includeSubmittedFeedback && s.sent.survey
+    ? s : { ...s, telemetry: { ...s.telemetry, feedbackText: '' } }) : sessions;
+  saveFile(format === 'csv' ? csv(reports) : asJSON(reports),
+    format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json',
+    'CardioSim-' + (sessions.length === 1 ? sessions[0].id : 'research') + '.' + format);
 }

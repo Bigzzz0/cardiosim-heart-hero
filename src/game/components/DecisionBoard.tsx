@@ -194,7 +194,7 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
       const optionId = selections.find(value => value.startsWith(`${slot.id}::`))?.split('::')[1];
       const option = decision.options.find(item => item.id === optionId);
 
-      return <div className="answer-slot-wrap" key={slot.id}><button type="button" onClick={event=>selectPocket(event,slot.id)} aria-pressed={activeSlot===slot.id} aria-label={bedside ? `ช่อง ${slot.number} ${slot.label}: ${option?.label ?? "ว่าง"}` : `เลือกช่อง ${slot.label} เพื่อแก้คำตอบ`} disabled={confirmed} className={`answer-slot ${option ? 'filled' : ''} ${confirmed ? 'locked' : ''}`} data-answer-slot={slot.id}
+      return <div className="answer-slot-wrap" key={slot.id}><button type="button" onClick={event=>selectPocket(event,slot.id)} aria-pressed={activeSlot===slot.id} aria-label={`ช่อง ${slot.number} ${slot.label}: ${option?.label ?? "ว่าง"}`} disabled={confirmed} className={`answer-slot ${option ? 'filled' : ''} ${confirmed ? 'locked' : ''}`} data-answer-slot={slot.id}
           data-drop-preview={slot.id===hoverPocket && !confirmed ? option ? 'replace' : 'place' : undefined}>
         <span><i className="slot-number">{slot.number}</i>{slot.label}</span>
         {option ? <b className="placed-slip" key={option.id}>{!textOnly && <CareArt id={option.id}/>}{option.label}</b> : <small>{textOnly ? 'วางการ์ดที่นี่' : '＋ วางบัตรที่นี่'}</small>}
@@ -220,7 +220,11 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
         {!textOnly && (propImg ? <span className="answer-prop-badge" aria-hidden="true"><img src={propImg} alt="" draggable={false}/></span> : <CareArt id={option.id}/>)}
         <span className="answer-card-copy">
           <b>{option.label}</b>
-          {bedside && destinations.length > 0 ? (
+          {textOnly && destinations.length > 0 ? (
+            <em className="monitor-placement-receipt">
+              ช่อง {destinations.map(slot => slot.number).join(', ')}
+            </em>
+          ) : bedside && destinations.length > 0 ? (
             <em className="placement-receipt">
               อยู่ช่อง {destinations.map(slot => <i key={slot.id} title={slot.label}>{slot.number}</i>)}
             </em>

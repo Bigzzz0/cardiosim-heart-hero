@@ -7,6 +7,7 @@ export function PackViewer({photo}:{photo:string}) {
   const pane=useRef<HTMLDivElement>(null);
   const enlarge=useRef<HTMLButtonElement>(null);
   const [scale,setScale]=useState(1);
+  const [aspect,setAspect]=useState(1);
   const title=useId();
   const zoom=(value:number, control:HTMLButtonElement)=>{
     const box=pane.current;
@@ -42,7 +43,8 @@ export function PackViewer({photo}:{photo:string}) {
       </header>
       <div ref={pane} className="pack-pane" tabIndex={0} role="region" aria-label="เลื่อนภาพด้วยลูกศรหรือปัดหน้าจอ">
         <img src={'/assets/bedside-media/'+photo+'.jpg'} alt={'ภาพบรรจุภัณฑ์ '+photo} draggable="false"
-          style={{width:scale*100+'%',height:scale*100+'%'}}/>
+          onLoad={({currentTarget: image})=>setAspect(image.naturalWidth / image.naturalHeight)}
+          style={{width:`min(${100 * scale}cqw, ${100 * scale * aspect}cqh)`}}/>
       </div>
       {scale>1 && <small className="pack-pan-tip">เลื่อนดูฉลากด้วยปุ่มลูกศรหรือปัดบนภาพ</small>}
     </dialog>

@@ -10,6 +10,7 @@ import { launchChecks } from './launch.mjs';
 import { interruptionChecks } from './interruptions.mjs';
 import { hintCheckpointCheck } from './hint-checkpoint.mjs';
 import { checkpointBackupCheck } from './checkpoint-backup.mjs';
+import { backgroundCheckpointCheck } from './background-checkpoint.mjs';
 import { interviewRereadCheck } from './interview-reread.mjs';
 import { resumeChecks } from './resume.mjs';
 import { lessonResumeCheck } from './lesson-resume.mjs';
@@ -36,7 +37,7 @@ const suites = new Map([
   ['startup', [...bundleChecks, ...launchChecks]],
   ['bedside', [...cases, interviewRereadCheck, assessmentCheckpointCheck]],
   ['controls', [...interruptionChecks, ...rotationChecks, ...courseRoomMotionChecks, confidenceKeyboardCheck]],
-  ['resume', [...resumeChecks, lessonResumeCheck, hintCheckpointCheck, checkpointBackupCheck]],
+  ['resume', [...resumeChecks, lessonResumeCheck, hintCheckpointCheck, checkpointBackupCheck, backgroundCheckpointCheck]],
   ['certificate', certificateChecks],
   ['audio', audioChecks],
 ]);

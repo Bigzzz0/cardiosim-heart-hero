@@ -250,7 +250,7 @@ try {
   const workbook = await page.evaluate(xml => {
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
     return Array.from(doc.getElementsByTagName('row'), row => Array.from(row.children, cell => cell.textContent))
-      .filter(cells => cells[2] === 'ความพึงพอใจ').map(cells => cells.slice(3).map(Number));
+      .filter(cells => cells[2] === 'ความพึงพอใจ').map(cells => cells.slice(3, 5).map(Number));
   }, allRounds['xl/worksheets/sheet3.xml']);
   assert.deepEqual({ display, workbook }, {
     display: ['q1: 3', 'q2: 1', 'q10: 4'], workbook: [[1, 3], [2, 1], [10, 4]],

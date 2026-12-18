@@ -435,6 +435,23 @@ test('Admin survey order follows question numbers without rewriting a learner sn
   assert.deepEqual(Object.entries(saved.body.rounds[0].data.surveyScores), Object.entries(surveyScores));
 });
 
+test('Excel and Admin treat missing legacy submission metadata as unrecorded, without rewriting the learner snapshot', async t => {
+  const store = createBackendStore(':memory:');
+  const { send } = await fixture(t, ':memory:', { store });
+  const { sent, ...legacy } = round.data;
+  store.putRound(identities.get('kku'), { ...round, data: legacy });
+  const query = selection('kku', { roundId: round.roundId });
+  const view = await send('admin', detail, query);
+  assert.equal(view.status, 200);
+  assert.deepEqual(view.body.player.rounds[0].data.sent, []);
+  const file = await send('admin', detail, { ...query, format: 'xlsx' });
+  assert.equal(file.status, 200);
+  const sheet = strFromU8(unzipSync(file.body)['xl/worksheets/sheet3.xml']);
+  assert.equal((sheet.match(/ยังไม่มีบันทึกการส่ง/g) ?? []).length, 8);
+  assert.doesNotMatch(sheet, />ส่งแล้ว</);
+  assert.deepEqual(store.rounds('demo:kku')[0].data, legacy);
+});
+
 test('Excel export is filtered, scoped to the selected round, numeric, and audited', async t => {
   const history = [];
   const { send } = await fixture(t, ':memory:', {

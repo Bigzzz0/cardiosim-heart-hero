@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { csv, researchRow, asJSON } from '../../services/researchExporter';
+import { csv, researchRow, asJSON, roundCountsCSV } from '../../services/researchExporter';
 import { start, update } from '../../course/session';
 import { eligible } from '../../course/eligibility';
 import { retryStart } from '../../course/stages';
 import { CaseEngine } from '../core/CaseEngine';
 import { verticalSlice } from '../cases/verticalSlice';
 import type { GameResult } from '../../types/game';
+
+test('round-count CSV has only collection totals, counts repeats and handles empty sets', () => {
+  const header = '\uFEFFtotal_rounds,results_rounds,in_progress_rounds\r\n';
+  assert.equal(roundCountsCSV([]), header + '0,0,0');
+  const a = start({ studentId: 'SYNTHETIC', name: 'Example' });
+  assert.equal(roundCountsCSV([a, { ...a, step: 'results' }, { ...a, step: 'results' }]), header + '3,2,1');
+});
 
 test('research format distinguishes blank from zero and protects spreadsheet text', () => {
   const s = start({ studentId: '0001', name: 'นางสาว ทดสอบ', institution: '=1+1' });

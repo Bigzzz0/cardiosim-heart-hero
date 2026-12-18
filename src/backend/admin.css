@@ -243,7 +243,8 @@
 .ca-admin .ca-timeline .ca-right { color: #146452; }
 .ca-admin .ca-timeline .ca-wrong { color: var(--ca-amber); }
 .ca-admin .ca-answers { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 12px; font-size: .88rem; }
-.ca-admin .ca-answers strong { width: 100%; }
+.ca-admin .ca-answer-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; width: 100%; }
+.ca-admin .ca-answer-heading small { font-size: .85rem; color: var(--ca-muted); }
 .ca-admin .ca-answers span { background: var(--ca-ice); padding: 2px 6px; border-radius: 5px; }
 .ca-admin .ca-focus .ca-btn { margin-top: 12px; }
 

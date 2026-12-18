@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { checkInventory } from './qa/inventory.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { trialPython } from './qa/archive.mjs';
+import { publishTrialArchive } from './qa/publish-trial.mjs';
 import { withTrialStaging } from './qa/trial-staging.mjs';
 import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,7 +11,6 @@ const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }
 const dirty = Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim());
 const name = `cardiosim-trial-${revision.slice(0, 7)}${dirty ? '-working' : ''}`;
 const outputDirectory = resolve('tmp');
-const archive = join(outputDirectory, `${name}.zip`);
 const provenance = JSON.parse(readFileSync('docs/supplied-runtime-assets.json', 'utf8'));
 const art = new Map(provenance.map(record => [record.file, record.sha256]));
 const digest = path => createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -33,7 +32,7 @@ art.set('/' + certificateOutput, certificateImageHash);
 // Verify both directions: no missing media and no private exports, stale
 // bundles, source maps or unrelated artifacts copied from the working folder.
 checkInventory('dist', art);
-const manifest = withTrialStaging(outputDirectory, stage => {
+const result = withTrialStaging(outputDirectory, stage => {
   cpSync('dist', stage, { recursive: true });
   cpSync('scripts/qa/play-trial.py', join(stage, 'play-trial.py'));
   writeFileSync(join(stage, 'TRIAL_README.md'), `# CardioSim — ชุดเว็บสำหรับทดลอง\n\nเวอร์ชัน ${revision}${dirty ? ' (มีการแก้ไขที่ยังไม่ commit)' : ''}\n\nสถานะเนื้อหา: รอผู้เชี่ยวชาญรับรอง คะแนนจาก Case 1 และ Case 2 เป็นคะแนนจำลอง ไม่ใช่ผลประเมินทางคลินิก หากมีผลรอบฝึกเดิมที่ไม่คิดคะแนน ระบบจะแสดงว่าไม่คิดคะแนน ช่องผลข้างเคียงของ Case 1 บันทึกคำตอบโดยยังไม่ตัดสินถูกผิด\n\n## เปิดทดลอง\n\nแตก ZIP ทั้งโฟลเดอร์ แล้วเปิดเทอร์มินัลในโฟลเดอร์นั้น:\n\n- Windows: py -3 play-trial.py\n- macOS / Linux: python3 play-trial.py\n\nตัวเปิดจะตรวจไฟล์ที่แตกจาก ZIP ก่อนแสดงลิงก์ หากแจ้งว่าไฟล์ขาดหรือไม่ตรงรุ่น ให้แตก ZIP ทั้งหมดลงโฟลเดอร์ใหม่ แล้วรันตัวเปิดในโฟลเดอร์นั้น ไม่ต้องล้างข้อมูลเบราว์เซอร์\n\nเปิดลิงก์ที่แสดงในเทอร์มินัล เลือกหน้าแรกหรือเข้า Case 1 / Case 2 โดยตรง ตัวเปิดเกมรับการเชื่อมต่อจากคอมเครื่องนี้เท่านั้น ใช้พอร์ต 4178 ทุกครั้งเพื่อให้เบราว์เซอร์เดิมเห็นรอบที่บันทึกไว้ ถ้าเคยใช้พอร์ตอื่น ให้เติม --port N โดยแทน N ด้วยพอร์ตใน URL เดิม หากพอร์ตไม่ว่าง ให้ปิดตัวเปิดเกมเดิมหรือเลือกพอร์ตอื่นแล้วใช้พอร์ตนั้นทุกครั้ง (--port 0 จะเลือกพอร์ตชั่วคราว) กด Ctrl+C เมื่อต้องการปิด\n\nเมื่อเปลี่ยนรุ่น ให้ปิดตัวเปิดเกมเดิม แตก ZIP รุ่นใหม่ในโฟลเดอร์ใหม่ แล้วรันตัวเปิดจากโฟลเดอร์นั้นด้วยพอร์ตเดิม หากยังเห็นหน้ารุ่นเก่าหลังอัปเกรด ให้รีโหลดหน้าโดยข้ามแคช (Windows/Linux: Ctrl+Shift+R, macOS: Cmd+Shift+R) ไม่ต้องล้างข้อมูลเว็บไซต์ เพราะจะทำให้ประวัติรอบที่เก็บในเบราว์เซอร์หาย\n\n- หน้าแรก: /\n- Case 1: /game.html?case=case-01\n- Case 2: /game.html?case=case-02\n\nต้องอัปโหลด index.html, game.html, assets, icons, manifest และไฟล์อื่นทั้งหมดร่วมกัน การเปิดไฟล์ HTML โดยตรงผ่าน file:// ไม่ใช่วิธีทดสอบชุดนี้ การติดตั้งใต้ subfolder ต้องปรับเส้นทางก่อน\n\nชุดนี้ใช้รูปเวชนิทัศน์และ favicon ที่ผู้ใช้ให้มา ไม่รวมภาพ AI ที่เก็บไว้ใน archive ของ repository\n\nเอกสารตรวจเนื้อหา: โฟลเดอร์ docs/clinical-review ในโค้ดเวอร์ชันเดียวกัน\n\nการเผยแพร่ชุด ZIP นี้ยังไม่ใช่การ deploy เว็บไซต์สาธารณะ และยังไม่มี clinical sign-off\n`);
@@ -47,10 +46,10 @@ const manifest = withTrialStaging(outputDirectory, stage => {
     hashes: Object.fromEntries(files(stage).sort().map(file => [file.slice(stage.length + 1).replaceAll('\\', '/'), digest(file)])),
   };
   writeFileSync(join(stage, 'trial-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-  trialPython('./trial_zip.py', 'create', stage, archive);
-  return manifest;
+  return {
+    ...publishTrialArchive(stage, outputDirectory, name),
+    files: Object.keys(manifest.hashes).length + 1,
+    clinicalApproval: manifest.clinicalApproval,
+  };
 });
-const checksum = digest(archive);
-writeFileSync(`${archive}.sha256`, `${checksum}  ${name}.zip\n`);
-trialPython('./trial_zip.py', 'verify', archive, '--quiet');
-console.log(JSON.stringify({ archive, sha256: checksum, files: Object.keys(manifest.hashes).length + 1, clinicalApproval: manifest.clinicalApproval }, null, 2));
+console.log(JSON.stringify(result, null, 2));

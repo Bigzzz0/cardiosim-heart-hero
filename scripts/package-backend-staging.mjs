@@ -10,6 +10,7 @@ import { zipSync } from 'fflate';
 import ts from 'typescript';
 import { checkInventory } from './qa/inventory.mjs';
 import { checkBackendBuild } from './check-backend-build.mjs';
+import { checkStagingSourceBuild } from './check-staging-source-build.mjs';
 
 assert.equal(process.argv.length, 2, 'Usage: node scripts/package-backend-staging.mjs');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -40,6 +41,9 @@ for (const e of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   const path = join(e.parentPath, e.name);
   add('dist/' + relative('dist', path).split(sep).join('/'), readFileSync(path));
 }
+
+// Valid references and reviewed artwork alone cannot identify a stale but complete dist.
+await checkStagingSourceBuild(entries);
 
 // Do not walk server/ or package a local demo, database, tests, .env or node_modules.
 // Resolve static imports of the allowlisted service. New dependencies require deliberate review.

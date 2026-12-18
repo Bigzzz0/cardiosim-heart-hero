@@ -1,29 +1,9 @@
 import { useId, useState } from 'react';
 import { Stethoscope, Brain, HeartPulse, MessagesSquare, GraduationCap } from 'lucide-react';
 import { confidenceItems, domains } from '../data/confidence';
+import { nextButtonRow } from './nextButtonRow';
 import { Cards, type FormProps } from './Quiz';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
-
-function nextScaleRow(current: HTMLButtonElement, buttons: NodeListOf<HTMLButtonElement>, direction: -1 | 1) {
-  // Use layout coordinates rather than transformed rectangles: the selected
-  // button lifts visually, and the wrap changes with the size of the sheet.
-  const top = current.offsetTop;
-  const center = current.offsetLeft + current.offsetWidth / 2;
-  let closest: HTMLButtonElement | undefined;
-  let rowDistance = Infinity;
-  let columnDistance = Infinity;
-  for (const button of buttons) {
-    const row = (button.offsetTop - top) * direction;
-    if (row <= 0 || row > rowDistance) continue;
-    const column = Math.abs(button.offsetLeft + button.offsetWidth / 2 - center);
-    if (row < rowDistance || column < columnDistance) {
-      closest = button;
-      rowDistance = row;
-      columnDistance = column;
-    }
-  }
-  return closest;
-}
 
 export function Confidence(props: FormProps) {
   const { round, patch, finish } = props;
@@ -75,7 +55,7 @@ export function Confidence(props: FormProps) {
               };
               const offset = linear[event.key];
               const target = event.key === 'ArrowUp' || event.key === 'ArrowDown'
-                ? nextScaleRow(event.currentTarget, buttons, event.key === 'ArrowUp' ? -1 : 1)
+                ? nextButtonRow(event.currentTarget, buttons, event.key === 'ArrowUp' ? -1 : 1)
                 : offset == null ? undefined : buttons[offset];
               if (!target) return;
               event.preventDefault();

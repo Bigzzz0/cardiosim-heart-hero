@@ -37,8 +37,9 @@ type Roster = IssuesReport & {
   offset: number;
   limit: number;
 };
+type CaseVisits = { roundId: string; caseId: string; identifiedVisits: number; unidentifiedEvents: number };
 type PlayerReport = IssuesReport & {
-  player: Account & { rounds: Round[]; events: Action[] };
+  player: Account & { rounds: Round[]; events: Action[]; caseVisits?: CaseVisits[] };
   eventLimit: number;
   eventOffset: number;
   roundLimit: number;
@@ -353,6 +354,8 @@ function Issues({ base, path, params, reportFault, navigation }: {
   base: IssuesReport; path: string; params: Record<string, string | number>; reportFault: (state: Fault) => void;
   navigation: ReturnType<typeof useIssueNavigation>;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusIssues = () => heading.current?.focus();
   const { selected, setSelected, caseId, setCaseId } = navigation;
   const { offset, move, reset, restore } = navigation.page;
   const frequent = base.frequentMistakes;
@@ -373,7 +376,7 @@ function Issues({ base, path, params, reportFault, navigation }: {
     <section className="ca-card ca-issues" aria-labelledby="ca-issues-title" aria-busy={query.status === 'loading'}>
       <div className="ca-panel-top">
         <span className="ca-icon ca-icon-warm"><TriangleAlert size={21} aria-hidden="true" /></span>
-        <div><h2 id="ca-issues-title">จุดที่พลาด</h2><p className="ca-note">เรียงจากจุดที่พลาดบ่อยที่สุด</p></div>
+        <div><h2 ref={heading} tabIndex={-1} id="ca-issues-title">จุดที่พลาด</h2><p className="ca-note">เรียงจากจุดที่พลาดบ่อยที่สุด</p></div>
       </div>
       <div className="ca-issue-controls">
         <div className="ca-chips ca-cases" role="group" aria-label="เลือกเคส">
@@ -417,19 +420,33 @@ function Issues({ base, path, params, reportFault, navigation }: {
           <p>{view.issueTotal ? 'ไม่มีจุดที่พลาดในหน้านี้' : 'ยังไม่มีบันทึกการพลาดในเกม'}</p>
           {(caseId || selected) && <small>ลองเลือกเคสหรือขั้นตอนอื่น</small>}
         </div>}
-        <Pager label="หน้ารายการจุดที่พลาด" offset={view.issueOffset} limit={view.issueLimit} total={view.issueTotal} onPage={move} />
-      </> : <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={query.retry} backToPage={restore} />}
+        <Pager label="หน้ารายการจุดที่พลาด" offset={view.issueOffset} limit={view.issueLimit} total={view.issueTotal} onPage={n => { focusIssues(); move(n); }} />
+      </> : <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={() => { focusIssues(); query.retry(); }}
+        backToPage={restore && (() => { focusIssues(); restore(); })} />}
     </section>
   );
 }
 
-function Responses({ title, values }: { title: string; values?: Answers }) {
+function Responses({ title, values, submitted }: { title: string; values?: Answers; submitted: boolean }) {
   if (!values || !Object.keys(values).length) return null;
-  return <div className="ca-answers"><strong>{title}</strong>
+  return <div className="ca-answers">
+    <div className="ca-answer-heading"><strong>{title}</strong>
+      <small>{submitted ? 'ส่งแล้ว' : 'ยังไม่มีบันทึกการส่ง'}</small></div>
     {Object.entries(values).map(([key, value]) => <span key={key}>{key}: {value}</span>)}
   </div>;
 }
 
+// This is a count of identifiable visits, not a count of events or of scored actions.
+function RoundVisits({ visits }: { visits?: CaseVisits[] }) {
+  if (!visits) return null; // An older reporting server did not supply visit coverage.
+  return <div className="ca-round-visits">
+    <strong>ครั้งที่เข้าเคสจากเหตุการณ์ที่ซิงก์</strong>
+    {visits.length ? visits.map(v => <p className="ca-meta" key={v.caseId}>{caseName(v.caseId)} ·
+      {' '}{v.identifiedVisits ? `ระบุได้ ${v.identifiedVisits} ครั้ง` : 'ยังระบุจำนวนครั้งไม่ได้'}
+      {v.unidentifiedEvents > 0 && ` · อีก ${v.unidentifiedEvents} เหตุการณ์ไม่ระบุครั้งที่เข้า`}</p>)
+      : <p className="ca-meta">ยังไม่มีเหตุการณ์ที่ซิงก์สำหรับนับครั้งที่เข้าเคส</p>}
+  </div>;
+}
 function RoundData({ data }: { data: NonNullable<Round['data']> }) {
   return <>
     <p className="ca-meta">ขั้นล่าสุด: {steps.get(data.step) ?? data.step}
@@ -440,14 +457,14 @@ function RoundData({ data }: { data: NonNullable<Round['data']> }) {
     {!!data.sent.length && <p className="ca-meta">ส่งแล้ว: {data.sent.map(step => steps.get(step) ?? step).join(', ')}</p>}
     <p>คะแนนก่อนเรียน <b>{data.preScore ?? 'ยังไม่มีผล'}</b> · หลังเรียน <b>{data.postScore ?? 'ยังไม่มีผล'}</b></p>
     {data.cases?.map(c => <p key={c.caseId}>
-      {caseName(c.caseId)} · ลอง {c.attempts} ครั้ง · นับผิดในผลเคส {c.mistakes} ครั้ง · ใช้คำใบ้ {c.hints} ครั้ง
+      {caseName(c.caseId)} · การกระทำในผลเคส {c.attempts} ครั้ง · นับผิดในผลเคส {c.mistakes} ครั้ง · ใช้คำใบ้ {c.hints} ครั้ง
       {' · '}{Math.round(c.durationMs / 1000)} วินาที · {c.score == null ? 'ไม่คิดคะแนน' : `คะแนนฝึก ${c.score}`}
     </p>)}
-    <Responses title="คำตอบก่อนเรียน" values={data.preAnswers} />
-    <Responses title="คำตอบหลังเรียน" values={data.postAnswers} />
-    <Responses title="ความมั่นใจก่อนเรียน" values={data.confidenceBefore} />
-    <Responses title="ความมั่นใจหลังเรียน" values={data.confidenceAfter} />
-    <Responses title="แบบสอบถาม" values={data.surveyScores} />
+    <Responses title="คำตอบก่อนเรียน" values={data.preAnswers} submitted={data.sent.includes('pre')} />
+    <Responses title="คำตอบหลังเรียน" values={data.postAnswers} submitted={data.sent.includes('post')} />
+    <Responses title="ความมั่นใจก่อนเรียน" values={data.confidenceBefore} submitted={data.sent.includes('before')} />
+    <Responses title="ความมั่นใจหลังเรียน" values={data.confidenceAfter} submitted={data.sent.includes('after')} />
+    <Responses title="แบบสอบถาม" values={data.surveyScores} submitted={data.sent.includes('survey')} />
   </>;
 }
 
@@ -560,9 +577,9 @@ function ExportExcel({ request, detail, single = false, reportFault }: {
   </div>;
 }
 
-function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issueNavigation }: {
+function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issueNavigation, focusPlayer }: {
   playerId: string; reportFault: (state: Fault) => void; round: string; setRound: (round: string) => void;
-  roundPage: ReturnType<typeof useReportPage>; issueNavigation: ReturnType<typeof useIssueNavigation>;
+  roundPage: ReturnType<typeof useReportPage>; issueNavigation: ReturnType<typeof useIssueNavigation>; focusPlayer: () => void;
 }) {
   const { offset: roundOffset, move: setRoundOffset, restore: restoreRoundPage } = roundPage;
   const roundPicker = useRef<HTMLSelectElement>(null);
@@ -572,8 +589,8 @@ function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issue
   const listing = useAdminQuery<PlayerReport>(endpoint('player', selection), reportFault);
   const query = useAdminQuery<PlayerReport>(round ? endpoint('player', { ...selection, roundId: round, roundLimit: 1, roundOffset: 0 }) : null, reportFault);
   if (listing.status !== 'ok') return <section className="ca-card" data-testid="admin-player-detail">
-    <RequestState status={listing.status} retry={listing.retry} backToPage={restoreRoundPage && (() => {
-      restoreRoundPage(); requestAnimationFrame(() => roundPicker.current?.focus({ preventScroll: true }));
+    <RequestState status={listing.status} retry={() => { focusPlayer(); listing.retry(); }} backToPage={restoreRoundPage && (() => {
+      focusPlayer(); restoreRoundPage(); requestAnimationFrame(() => roundPicker.current?.focus({ preventScroll: true }));
     })} />
   </section>;
   const base = listing.data;
@@ -595,7 +612,7 @@ function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issue
       </select>
     </label>
     <Pager label="หน้ารอบการเล่น" offset={roundOffset} limit={base.roundLimit} total={base.totals.roundCount}
-      onPage={n => { setRound(''); setRoundOffset(n); }} />
+      onPage={n => { focusPlayer(); setRound(''); setRoundOffset(n); }} />
     {report ? <>
       <Issues key={'points-' + round} navigation={issueNavigation} base={report} path="player" params={{ ...selection, roundId: round }} reportFault={reportFault} />
       {report.totals.eventCount > 0 && <Timeline key={'log-' + round} base={report} params={{ ...selection, roundId: round }} reportFault={reportFault} />}
@@ -610,6 +627,7 @@ function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issue
         {scoreRounds.map(r =>
           <details key={r.roundId} className="ca-toggle" open={round === r.roundId || base.totals.roundCount === 1}>
             <summary>รอบ {r.roundNumber} · {r.data ? date(r.updatedAt) : 'ยังไม่มีผลการฝึก'}</summary>
+            <RoundVisits visits={report.player.caseVisits?.filter(v => v.roundId === r.roundId)} />
             {r.data && <RoundData data={r.data} />}
           </details>)}
         {!scoreRounds.length && <p className="ca-note ca-fetch-state">{round ? 'ยังไม่พบข้อมูลล่าสุดของรอบที่เลือก' : 'ยังไม่พบรอบที่บันทึก'}</p>}
@@ -720,7 +738,7 @@ function ReportView({ reportFault, onBusy, refresh }: {
         {player && <button type="button" className="ca-return" onClick={() => choose('', selectedRow.current)}><ArrowLeft size={17} aria-hidden="true" />กลับไปดูภาพรวม</button>}
         <h2 ref={inspect} tabIndex={-1} id="ca-inspect">{player?.email ?? (query.trim() || provider ? 'ภาพรวมผลค้นหา' : 'ภาพรวมทุกบัญชี')}</h2>
         {player ? <PlayerDetail key={player.id} playerId={player.id} reportFault={reportFault}
-            round={round} setRound={id => { setRound(id); issueNavigation.clear(); }} roundPage={roundPage} issueNavigation={issueNavigation} />
+            round={round} setRound={id => { setRound(id); issueNavigation.clear(); }} roundPage={roundPage} issueNavigation={issueNavigation} focusPlayer={() => inspect.current?.focus()} />
           : data && <Issues key={query.trim() + '|' + provider} navigation={issueNavigation} base={data} path="players" params={params} reportFault={reportFault} />}
       </section>
     </div>

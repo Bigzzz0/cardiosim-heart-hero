@@ -9,13 +9,33 @@ import { createServer } from 'vite';
 
 const temp = await mkdtemp(join(await realpath(tmpdir()), 'cardiosim-research-ui-'));
 const key = Buffer.alloc(32, 21);
-let server, browser;
+let server, unconfigured, browser;
 try {
   server = await createServer({ envDir: temp, cacheDir: join(temp, 'cache'),
     define: { 'import.meta.env.VITE_CARDIOSIM_ADMIN_HASH': JSON.stringify(createHash('sha256').update(key).digest('hex')) },
     server: { host: '127.0.0.1', port: 0, open: false, watch: null, hmr: false } });
   await server.listen();
   browser = await chromium.launch({ executablePath: process.env.CARDIOSIM_BROWSER_BINARY, downloadsPath: temp });
+  // An ordinary bundle without a verifier must not request a private file it cannot use.
+  unconfigured = await createServer({ envDir: temp, cacheDir: join(temp, 'cache-unconfigured'),
+    define: { 'import.meta.env.VITE_CARDIOSIM_ADMIN_HASH': JSON.stringify('') },
+    server: { host: '127.0.0.1', port: 0, open: false, watch: null, hmr: false } });
+  await unconfigured.listen();
+  const unavailable = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await unavailable.goto(new URL('?research=1', unconfigured.resolvedUrls.local[0]).href);
+  await unavailable.getByRole('status').filter({ hasText: 'ยังไม่ได้ตั้งค่ากุญแจวิจัย' }).waitFor();
+  assert.equal(await unavailable.locator('input[type=file]').count(), 0);
+  assert.equal(await unavailable.getByRole('button', { name: /ดาวน์โหลด/ }).count(), 0);
+  await unavailable.getByRole('link', { name: 'ออกจากหน้าผู้ดูแล' }).click();
+  assert.equal(new URL(unavailable.url()).searchParams.has('research'), false);
+  await unavailable.close();
+  // Separately model a browser without the verification capability on a configured origin.
+  const unsupported = await browser.newPage();
+  await unsupported.addInitScript(() => Object.defineProperty(window.crypto, 'subtle', { value: undefined }));
+  await unsupported.goto(new URL('?research=1', server.resolvedUrls.local[0]).href);
+  await unsupported.getByRole('status').filter({ hasText: 'หน้านี้ตรวจไฟล์กุญแจไม่ได้' }).waitFor();
+  assert.equal(await unsupported.locator('input[type=file]').count(), 0);
+  await unsupported.close();
   const page = await browser.newPage({ acceptDownloads: true });
   page.setDefaultTimeout(9000);
   await page.goto(new URL('?research=1', server.resolvedUrls.local[0]).href);
@@ -28,7 +48,14 @@ try {
       ['local-middle', 'SECOND-LOCAL', 2], ['old-empty-id', '', 1], ['account', account, 4], ['guest', guestOwner, 5],
     ]) {
       const row = start({ studentId: owner, name: 'Test learner', institution: 'Test' });
+      if (id === 'local-middle') {
+        row.telemetry.feedbackText = 'submitted synthetic comment';
+        row.sent.survey = row.created;
+        row.step = 'results';
+      }
       if (id === 'local-last') {
+        row.step = 'survey';
+        row.telemetry.feedbackText = 'unsent synthetic draft';
         const stage = { stage: 1, mistakes: 2, hints: 0, attempts: 3, score: 94, durationMs: 1200, practice: ['ตัวอย่าง'] };
         const result = { caseId: 'case-01', completedAt: row.created, durationMs: 1200, attempts: 3,
           mistakes: 2, hints: 0, findings: [], clinicalStatus: 'simulation', demoScore: 94, scoreStatus: 'demo',
@@ -71,15 +98,18 @@ try {
   const lock = page.getByRole('button', { name: 'ล็อกข้อมูลวิจัย' });
   const csv = page.getByRole('button', { name: 'ดาวน์โหลด CSV' });
   const json = page.getByRole('button', { name: 'ดาวน์โหลด JSON' });
+  const counts = page.getByRole('button', { name: 'ดาวน์โหลดจำนวนรอบ (CSV)', exact: true });
+  const feedback = page.getByRole('checkbox', { name: 'รวมข้อเสนอแนะที่ผู้เรียนส่งแล้ว' });
   const assertLocked = async () => {
     await page.getByText('ล็อกแล้ว เลือกไฟล์กุญแจอีกครั้งเพื่อส่งออกข้อมูล').waitFor();
-    assert.equal(await csv.count() + await json.count(), 0);
+    assert.equal(await csv.count() + await json.count() + await counts.count(), 0);
     assert.equal(await chooser.inputValue(), '');
+    assert.equal(await feedback.count(), 0);
   };
   for (const size of [0, 31, 33, 4096]) {
     await chooseKey(Buffer.alloc(size));
     await page.getByText('ไฟล์กุญแจต้องมีขนาด 32 ไบต์ ระบบไม่ได้อ่านเนื้อหาไฟล์ที่เลือก').waitFor();
-    assert.equal(await csv.count() + await json.count(), 0);
+    assert.equal(await csv.count() + await json.count() + await counts.count(), 0);
     assert.equal(await chooser.inputValue(), '');
   }
   assert.deepEqual(await page.evaluate(() => [window.selectedFileReads, window.roundPayloadReads]), [[], []]);
@@ -92,16 +122,29 @@ try {
   assert.deepEqual(await page.evaluate(() => window.selectedFileReads), [32, 32]);
   assert.deepEqual(await page.evaluate(() => window.roundPayloadReads),
     [['owner', ''], ['owner', 'SECOND-LOCAL'], ['owner', 'SYNTHETIC-ONLY']]);
-  for (const [format, button] of [['csv', csv], ['json', json]]) {
-    const confirm = page.waitForEvent('dialog').then(dialog => dialog.accept());
+  assert.equal(await feedback.isChecked(), false);
+  if (process.env.CARDIOSIM_RESEARCH_FEEDBACK_SHOT) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: process.env.CARDIOSIM_RESEARCH_FEEDBACK_SHOT, animations: 'disabled' });
+  }
+  async function readDownload(button, wantedNotice) {
+    const confirm = page.waitForEvent('dialog').then(async dialog => {
+      const message = dialog.message();
+      await dialog.accept();
+      assert.ok(message.includes(wantedNotice), message);
+    });
     const result = page.waitForEvent('download');
     await button.click();
     await confirm;
     const download = await result;
-    assert.ok(download.suggestedFilename().endsWith('.' + format));
     const chunks = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
-    const content = Buffer.concat(chunks).toString();
+    return { filename: download.suggestedFilename(), content: Buffer.concat(chunks).toString() };
+  }
+  for (const [format, button] of [['csv', csv], ['json', json]]) {
+    const { filename, content } = await readDownload(button, 'ไม่รวมข้อความข้อเสนอแนะ');
+    assert.ok(filename.endsWith('.' + format));
+    assert.ok(!content.includes('submitted synthetic comment') && !content.includes('unsent synthetic draft'));
     if (format === 'json') {
       const rows = JSON.parse(content);
       assert.deepEqual(rows.map(row => row.id), ['local-last', 'local-middle', 'local-first', 'old-empty-id']);
@@ -126,6 +169,33 @@ try {
         !content.includes('SYNTHETIC-UNCLASSIFIED'));
     }
   }
+  await feedback.focus();
+  await feedback.press('Space');
+  assert.equal(await feedback.isChecked(), true);
+  // Choosing detailed submitted comments must not add records or comments to the counts file.
+  const aggregate = await readDownload(counts, 'ไม่มีข้อมูลรายคนหรือรายรอบ');
+  assert.equal(aggregate.filename, 'CardioSim-round-counts.csv');
+  assert.equal(aggregate.content, '\uFEFFtotal_rounds,results_rounds,in_progress_rounds\r\n4,1,3');
+  if (process.env.CARDIOSIM_RESEARCH_COUNTS_SHOT) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: process.env.CARDIOSIM_RESEARCH_COUNTS_SHOT, fullPage: true, animations: 'disabled' });
+  }
+  for (const [format, button] of [['csv', csv], ['json', json]]) {
+    const { content } = await readDownload(button, 'รวมข้อเสนอแนะเฉพาะรอบที่ส่งแบบประเมินแล้ว');
+    assert.ok(content.includes('submitted synthetic comment') && !content.includes('unsent synthetic draft'));
+    if (format === 'json') {
+      const rows = JSON.parse(content);
+      assert.equal(rows.find(r => r.id === 'local-last').telemetry.feedbackText, '');
+      assert.equal(rows.find(r => r.id === 'local-middle').telemetry.feedbackText, 'submitted synthetic comment');
+    } else {
+      assert.ok(content.split('\r\n').find(row => row.startsWith('"local-middle",')).includes('submitted synthetic comment'));
+    }
+  }
+  // Omitting drafts from the export must never erase the learner's local edit.
+  assert.equal(await page.evaluate(async () => {
+    const { rounds } = await import('/src/course/session.ts');
+    return (await rounds('SYNTHETIC-ONLY')).find(r => r.id === 'local-last').telemetry.feedbackText;
+  }), 'unsent synthetic draft');
   await lock.click();
   await assertLocked();
   assert.ok(await chooser.evaluate(element => element === document.activeElement));
@@ -134,6 +204,7 @@ try {
   // event pair directly; returning to a visible document must not reopen it.
   await chooseKey();
   await csv.waitFor();
+  assert.equal(await feedback.isChecked(), false);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -146,7 +217,7 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   await page.goBack();
   await chooser.waitFor();
-  assert.equal(await csv.count() + await json.count(), 0);
+  assert.equal(await csv.count() + await json.count() + await counts.count(), 0);
 
   // Give the user time to cancel an ordinary slow read of the synthetic file.
   await page.evaluate(() => {
@@ -189,7 +260,7 @@ try {
   await extend.focus();
   await page.clock.fastForward(301_000);
   await idleLocked.waitFor();
-  assert.equal(await csv.count() + await json.count(), 0);
+  assert.equal(await csv.count() + await json.count() + await counts.count(), 0);
   assert.ok(await chooser.evaluate(el => el === document.activeElement));
 
   // An accepted native dialog need not imply a still-current key. Model the
@@ -208,12 +279,15 @@ try {
       return result;
     };
   });
-  const lateConfirm = page.waitForEvent('dialog').then(dialog => dialog.accept());
-  await json.click();
-  await lateConfirm;
-  await idleLocked.waitFor();
-  assert.equal(await csv.count() + await json.count(), 0);
-  assert.equal(lateDownloads, 0);
+  for (const button of [json, counts]) {
+    if (button === counts) { await chooseKey(); await counts.waitFor(); }
+    const lateConfirm = page.waitForEvent('dialog').then(dialog => dialog.accept());
+    await button.click();
+    await lateConfirm;
+    await idleLocked.waitFor();
+    assert.equal(await csv.count() + await json.count() + await counts.count(), 0);
+    assert.equal(lateDownloads, 0);
+  }
   page.off('download', downloaded);
   // Fresh key and ordinary prompt still download all authorized test records.
   await page.reload();
@@ -228,9 +302,10 @@ try {
   const finalChunks = [];
   for await (const chunk of await finalDownload.createReadStream()) finalChunks.push(chunk);
   assert.equal(JSON.parse(Buffer.concat(finalChunks).toString()).length, 4);
-  console.log('PASS: wrong-sized file contents never read, fixed-size key verified, scoped local reads and CSV/JSON (no account/Guest payloads), research JSON keeps measured results without replay checkpoints and does not alter the saved round, lock and focus, lifecycle relock, slow-read cancellation, foreground idle warning and keyboard extension, expiration during confirmation, and fresh-key recovery (synthetic only).');
+  console.log('PASS: wrong-sized file contents never read, fixed-size key verified, scoped local reads and CSV/JSON (no account/Guest payloads), counts-only CSV contains exactly the local total/results/in-progress counts even with comments selected, comments off by default, optional submitted comments only, stored drafts intact and selection reset on relock, research JSON keeps measured results without replay checkpoints and does not alter the saved round, lock and focus, lifecycle relock, slow-read cancellation, foreground idle warning and keyboard extension, expiration during confirmation, and fresh-key recovery (synthetic only).');
 } finally {
   await browser?.close();
+  await unconfigured?.close();
   await server?.close();
   await rm(temp, { recursive: true, force: true });
 }

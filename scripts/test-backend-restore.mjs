@@ -1,6 +1,7 @@
 // Local rehearsal only. Never accept a database path or read server configuration.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
@@ -69,6 +70,24 @@ try {
 
   await checkDatabase(image, restored);
   await checkDatabase(restored);
+
+  // An older release must reject a newer backup without silently reinstalling old
+  // schema objects or persisting a journal-mode change. Only alter a disposable copy.
+  for (const journal of ['delete', 'wal']) {
+    const futureFile = join(dir, 'future-' + journal + '.sqlite');
+    await checkDatabase(image, futureFile);
+    const future = new DatabaseSync(futureFile);
+    try {
+      assert.equal(future.prepare('PRAGMA journal_mode=' + journal).get().journal_mode, journal);
+      future.exec('DROP INDEX events_timeline_idx; PRAGMA user_version=2;');
+    } finally {
+      future.close();
+    }
+    const digest = () => createHash('sha256').update(readFileSync(futureFile)).digest('hex');
+    const before = digest();
+    assert.throws(() => createBackendStore(futureFile), /Unsupported CardioSim database version/);
+    assert.equal(digest(), before, 'Rollback attempt modified the offline newer-schema fixture: ' + journal);
+  }
   for (const pass of ['restore', 'reopen']) {
     const copy = createBackendStore(restored);
     try {
@@ -95,3 +114,4 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 console.log('PASS: synthetic WAL backup, restore, reopen and retry (2 rounds, 6 events, 4 mistakes).');
+console.log('PASS: incompatible backup refused without modifying the offline database.');

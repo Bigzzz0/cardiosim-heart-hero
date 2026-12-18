@@ -120,3 +120,59 @@ resumeChecks.push({
     assert.deepEqual(errors, []);
   },
 });
+
+resumeChecks.push({
+  name: 'Two tabs • a stale bedside tab cannot resurrect a case restarted in the other tab',
+  options: { viewport: { width: 1024, height: 768 }, reducedMotion: 'reduce' },
+  async run(page) {
+    const game = '/game.html?case=case-01';
+    const start = tab => tab.locator('#root:not([inert]) .mission-panel .full-primary');
+    const resume = tab => tab.getByRole('button', { name: 'เล่นต่อจากจุดบันทึก', exact: true });
+    const room = tab => tab.locator('main[data-mission="PATIENT_INFORMATION"]');
+    const capture = tab => tab.evaluate(() => Object.fromEntries(
+      Object.keys(localStorage).filter(k => k.startsWith('cardiosim.phaser.checkpoint.'))
+        .map(k => [k, JSON.parse(localStorage.getItem(k))])));
+    await page.goto(game);
+    await start(page).click();
+    await room(page).waitFor();
+    const original = Object.values(await capture(page));
+    assert.equal(original.length, 1);
+    assert.ok(original[0].attemptId);
+    const other = await page.context().newPage();
+    const errors = [];
+    other.on('pageerror', error => errors.push(error.message));
+    try {
+      await other.goto(game);
+      await resume(other).waitFor();
+      await other.locator('.saved-round-restart').click();
+      await Promise.all([other.waitForEvent('domcontentloaded'), other.locator('.saved-round-confirm').click()]);
+      await start(other).waitFor();
+      assert.deepEqual(await capture(other), {}, 'the second tab reset the shared case');
+      // A real action asks the old game to save. It must surface a conflict
+      // rather than silently replacing the player's newer restart.
+      await page.getByRole('button', { name: 'ขอคำแนะนำ', exact: true }).click();
+      const reload = page.getByRole('button', { name: 'โหลดข้อมูลล่าสุด', exact: true });
+      await reload.waitFor();
+      assert.deepEqual(await capture(page), {});
+      await page.getByRole('button', { name: 'ปิดคำแนะนำ', exact: true }).click();
+      let recoveryPrompt;
+      page.once('dialog', async dialog => { recoveryPrompt = dialog.message(); await dialog.accept(); });
+      await Promise.all([page.waitForEvent('domcontentloaded'), reload.click()]);
+      await start(page).waitFor();
+      assert.match(recoveryPrompt, /โหลดข้อมูลล่าสุด/);
+      assert.equal(await resume(page).count(), 0);
+      assert.deepEqual(await capture(page), {}, 'pagehide and reload did not resurrect the old attempt');
+      await start(page).click();
+      await room(page).waitFor();
+      const current = Object.values(await capture(page));
+      assert.equal(current.length, 1);
+      assert.ok(current[0].attemptId);
+      assert.notEqual(current[0].attemptId, original[0].attemptId, 'deliberate Start opens a new attempt');
+      assert.equal(await room(page).getAttribute('data-mistakes'), '0');
+      assert.equal(await room(page).getAttribute('data-attempts'), '0');
+      assert.deepEqual(errors, []);
+    } finally {
+      await other.close();
+    }
+  },
+});

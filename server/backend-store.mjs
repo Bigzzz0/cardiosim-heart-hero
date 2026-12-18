@@ -65,7 +65,7 @@ function openScoped(file, scope) {
   }
   const db = new DatabaseSync(file);
   try {
-    db.exec('PRAGMA busy_timeout=3000; BEGIN IMMEDIATE');
+    db.exec('PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
     const id = db.prepare('PRAGMA application_id').get().application_id;
     if (id !== marker) {
       if (id !== 0 || !empty || db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get()) {
@@ -73,7 +73,8 @@ function openScoped(file, scope) {
       }
       db.exec('PRAGMA application_id=' + marker);
     }
-    db.exec('COMMIT; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL');
+    // Keep the initialization transaction open through the schema-version check
+    // and migration. Do not persist a new journal mode before accepting this file.
     return db;
   } catch (error) {
     db.close();
@@ -86,6 +87,8 @@ function openScoped(file, scope) {
 export function createBackendStore(file, { scope = 'demo' } = {}) {
   const db = openScoped(file, scope);
   try {
+    const { user_version } = db.prepare('PRAGMA user_version').get();
+    if (user_version !== 0 && user_version !== 1) throw new Error('Unsupported CardioSim database version');
     db.exec(`
     CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY,
@@ -132,8 +135,6 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
     // Populate round order for an existing prototype db once, before accepting
     // writes. For old records preserve the former snapshot insertion order,
     // then append those known by events only. New rounds use first receipt order.
-    db.exec('BEGIN IMMEDIATE');
-    const { user_version } = db.prepare('PRAGMA user_version').get();
     if (user_version === 0) {
       db.exec(`
         INSERT OR IGNORE INTO round_order(player_id,round_id,first_seen_at)
@@ -142,8 +143,8 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
           SELECT player_id,round_id,MIN(received_at) FROM report_events GROUP BY player_id,round_id ORDER BY MIN(seq);
         PRAGMA user_version=1;
       `);
-    } else if (user_version !== 1) throw new Error('Unsupported CardioSim database version');
-    db.exec('COMMIT');
+    }
+    db.exec('COMMIT; PRAGMA journal_mode=WAL');
     if (scope === 'live' && file !== ':memory:') checkLiveFiles(file, process.geteuid());
   } catch (error) {
     db.close();
@@ -297,12 +298,26 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
   // the learner's click order. Order only the report copy, not the saved round.
   function unpackAdminRound(row) {
     const round = unpack(row);
+    // Live writes require sent[], but older stored records are read as-is.
+    // Missing history is not evidence of submission, even with complete answers.
+    if (round.data && !Array.isArray(round.data.sent)) round.data.sent = [];
     if (round.data?.surveyScores) {
       round.data.surveyScores = Object.fromEntries(Object.entries(round.data.surveyScores)
         .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1))));
     }
     return round;
   }
+  // Count identified case entries across *all* synced actions for just the requested rounds.
+  // No per-event identifiers or unselected rounds leave the store. Older actions without an
+  // attempt id cannot be converted to visits: keep their event count separately.
+  const countCaseVisits = db.prepare(`
+    SELECT e.round_id AS roundId,e.case_id AS caseId,COUNT(DISTINCT e.attempt_id) AS identifiedVisits,
+      COUNT(*) FILTER (WHERE e.attempt_id IS NULL) AS unidentifiedEvents
+    FROM json_each(?) r CROSS JOIN report_events e
+    WHERE e.player_id=? AND e.round_id=+r.value
+    GROUP BY e.round_id,e.case_id ORDER BY e.round_id,e.case_id`);
+  const caseVisits = (id, rounds) => rounds.length
+    ? countCaseVisits.all(JSON.stringify(rounds.map(r => r.roundId)), id) : [];
   const listAdminEvents = db.prepare(`
     WITH ordered AS (${allOrdered}), attempts AS (
       SELECT round_id,case_id,attempt_id,
@@ -398,7 +413,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
           const account = db.prepare('SELECT id,email,account_type AS accountType FROM players WHERE id=?').get(playerId);
           if (!account) return null;
           const rounds = exportAdminRounds.all(playerId, roundId, roundId, roundLimit).map(unpackAdminRound);
-          return { player: { ...account, rounds } };
+          return { player: { ...account, rounds, caseVisits: caseVisits(playerId, rounds) } };
         }
         const summary = db.prepare(single + totalsSql + ' SELECT * FROM summary')
           .get(...scopeParams, caseId, caseId, stageId, stageId);
@@ -411,7 +426,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
           .map(({ payload, roundNumber, attemptNumber }) => ({
             ...JSON.parse(payload), roundNumber, ...(attemptNumber == null ? {} : { attemptNumber }),
           }));
-        return { player: { id, email, accountType, rounds, events }, totals: { roundCount, eventCount, mistakeCount },
+        return { player: { id, email, accountType, rounds, events, caseVisits: caseVisits(id, rounds) }, totals: { roundCount, eventCount, mistakeCount },
           eventLimit, eventOffset, roundLimit, roundOffset, ...reportIssues(single, scopeParams, options) };
       });
     },

@@ -185,6 +185,26 @@ test('a failed write allows a same-round retry but never writes to a different c
   });
 });
 
+test('retrying a quota failure does not replace a newer save or resurrect a reset from another tab', () => {
+  for (const reset of [false, true]) withStorage(local => {
+    const config = caseRegistry[0];
+    const snapshot = new CaseEngine(config).checkpoint();
+    const original = openCheckpoint(config);
+    assert.equal(original.read(), null);
+    assert.equal(original.save(snapshot), 'saved');
+    const other = openCheckpoint(config);
+    assert.equal(other.read()?.elapsed, snapshot.elapsed);
+    const write = local.setItem;
+    local.setItem = () => { throw new Error('temporary quota failure'); };
+    const pending = { ...snapshot, elapsed: 100 };
+    assert.equal(original.save(pending), 'unavailable');
+    local.setItem = write;
+    assert.equal(reset ? other.clear() : other.save({ ...snapshot, elapsed: 200 }), 'saved');
+    assert.equal(original.save(pending), 'conflict');
+    assert.equal(readCheckpoint(config)?.elapsed ?? null, reset ? null : 200);
+  });
+});
+
 test('damaged retry history does not invalidate the current mission or fabricate a stage result', () => {
   withStorage((local) => {
     for (const config of caseRegistry) {

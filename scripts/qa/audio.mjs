@@ -412,10 +412,16 @@ audioChecks.push({
     await settings.press('Enter');
     assert.equal(await slider.getAttribute('aria-valuetext'), '6%');
     await mute.press('Space');
+    assert.equal(await mute.isChecked(), false);
     await page.keyboard.press('Escape');
-    await choice.press('Enter');
-    await page.waitForFunction(previous => window.courseCues > previous, cues);
+    // Native dialog close can schedule restoration of focus after Escape returns.
+    await panel.waitFor({ state: 'hidden' });
+    await settings.and(page.locator(':focus')).waitFor();
     assert.equal(await choice.getAttribute('aria-pressed'), 'true', 'Changing sound must not replace the course draft');
+    const nextChoice = page.locator('.quiz-choice').nth(1);
+    await nextChoice.press('Enter');
+    assert.equal(await nextChoice.getAttribute('aria-pressed'), 'true', 'The unmuted key press must reach the quiz');
+    await page.waitForFunction(previous => window.courseCues > previous, cues);
   },
 });
 

@@ -44,3 +44,19 @@
     width: auto; margin-inline: auto;
   }
 }
+/* At phone-keyboard/short-landscape heights two stacked actions fall below
+   the screen. Keep them next to each other and leave the interview its own rail. */
+@media (min-width: 480px) and (max-height: 260px) and (orientation: landscape) {
+  .app-shell.storybook-game:has(> .checkpoint-retry):has(.interview-sheet) {
+    --recovery-rail: clamp(166px, 30vw, 192px);
+  }
+  .app-shell.storybook-game:has(.interview-sheet) > .checkpoint-retry {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell.storybook-game:has(.interview-sheet) > .checkpoint-retry span { grid-column: 1 / -1; }
+  .app-shell.storybook-game:has(.interview-sheet) > .checkpoint-retry button {
+    min-width: 0; min-height: 44px; padding: 3px 4px;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+}

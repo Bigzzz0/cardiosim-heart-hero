@@ -1,22 +1,64 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { localResearchRounds, type CourseSession } from './session';
-import { download } from '../services/researchExporter';
+import { download, downloadRoundCounts, type ResearchExportOptions } from '../services/researchExporter';
+import './research-options.css';
 
 const idleMs = 5 * 60_000;
 const warningMs = 60_000;
 
-export function ExportButtons({ data, canContinue }: { data: CourseSession[]; canContinue?: () => boolean }) {
+export function ExportButtons({ data, research }: { data: CourseSession[]; research?: ResearchExportOptions }) {
   return (
     <div className="end-actions">
       {(['csv', 'json'] as const).map((ext) => (
-        <button key={ext} className="blue-course" disabled={!data.length} onClick={() => download(data, ext, canContinue)}>
+        <button key={ext} className="blue-course" disabled={!data.length} onClick={() => download(data, ext, research)}>
           ดาวน์โหลด {ext.toUpperCase()}
         </button>
       ))}
     </div>
   );
 }
+function ResearchDownloads({ data, canContinue }: { data: CourseSession[]; canContinue: () => boolean }) {
+  const [includeSubmittedFeedback, setIncludeSubmittedFeedback] = useState(false);
+  return <>
+    <section className="research-counts" aria-labelledby="research-counts-heading">
+      <h2 id="research-counts-heading">เฉพาะจำนวนรอบ</h2>
+      <p>ถ้าต้องการแค่นับรอบ ให้ใช้ไฟล์นี้ มีเพียงยอดรวม จำนวนรอบที่ถึงหน้าผล และจำนวนรอบที่ยังไม่ถึงหน้าผล ไม่นับเป็นจำนวนคนและไม่มีข้อมูลรายบุคคล</p>
+      <button type="button" className="blue-course" onClick={() => downloadRoundCounts(data, canContinue)}>ดาวน์โหลดจำนวนรอบ (CSV)</button>
+    </section>
+    <h2>รายละเอียดรายรอบ</h2>
+    <p>ไฟล์รายละเอียดมีชื่อ รหัสนักศึกษา สถาบัน และคำตอบรายบุคคล</p>
+    <div className="research-feedback-option">
+      <label>
+        <input type="checkbox" checked={includeSubmittedFeedback} aria-describedby="research-feedback-help"
+          onChange={e => setIncludeSubmittedFeedback(e.target.checked)} /> รวมข้อเสนอแนะที่ผู้เรียนส่งแล้ว
+      </label>
+      <p id="research-feedback-help">ถ้าไม่เลือก ไฟล์รายละเอียดทั้ง CSV และ JSON จะเว้นช่องข้อเสนอแนะไว้ ข้อความที่ผู้เรียนยังไม่ได้กดส่งจะไม่รวมในไฟล์</p>
+    </div>
+    <ExportButtons data={data} research={{ includeSubmittedFeedback, canContinue }} />
+  </>;
+}
 export function Research() {
+  const verifier = import.meta.env.VITE_CARDIOSIM_ADMIN_HASH;
+  const configured = typeof verifier === 'string' && /^[0-9a-f]{64}$/i.test(verifier);
+  return (
+    <div className="course-shell" style={{ padding: 15 }}>
+      <section className="course-sheet report-sheet">
+        <h1>ผู้ดูแลข้อมูลวิจัย</h1>
+        <p>ส่งออกเฉพาะรอบหลักสูตรในเบราว์เซอร์นี้ รวมรอบที่ยังเรียนไม่จบ ไม่รวมรอบบัญชี KKU/Gmail หรือ Guest</p>
+        {!configured ? (
+          <p role="status">เว็บชุดนี้ยังไม่ได้ตั้งค่ากุญแจวิจัย จึงส่งออกไม่ได้ ไม่ต้องเลือกไฟล์กุญแจ ให้ผู้ดูแลตั้งค่าก่อนสร้างเว็บชุดใหม่</p>
+        ) : typeof globalThis.crypto?.subtle?.digest !== 'function' ? (
+          <p role="status">หน้านี้ตรวจไฟล์กุญแจไม่ได้ ต้องใช้เบราว์เซอร์ที่รองรับผ่าน HTTPS หรือ localhost ข้อมูลรอบเรียนอยู่กับที่อยู่เว็บและโปรไฟล์เบราว์เซอร์เดิม</p>
+        ) : <ResearchAccess verifier={verifier.toLowerCase()} />}
+        <a href="./" className="blue-course" style={{ marginTop: 18 }}>
+          ออกจากหน้าผู้ดูแล
+        </a>
+      </section>
+    </div>
+  );
+}
+
+function ResearchAccess({ verifier }: { verifier: string }) {
   const [access, setAccess] = useState<{ phase: 'locked' | 'checking' | 'open'; data: CourseSession[]; message: string }>({
     phase: 'locked', data: [], message: '',
   });
@@ -104,7 +146,7 @@ export function Research() {
       const bytes = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       if (!stillChecking()) return;
       const hash = Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, '0')).join('');
-      if (hash !== import.meta.env.VITE_CARDIOSIM_ADMIN_HASH) {
+      if (hash !== verifier) {
         setAccess({ phase: 'locked', data: [], message: 'ไฟล์กุญแจไม่ตรงกับเครื่องที่ตั้งค่า' });
         return;
       }
@@ -118,43 +160,36 @@ export function Research() {
     }
   }
   return (
-    <div className="course-shell" style={{ padding: 15 }}>
-      <section className="course-sheet report-sheet">
-        <h1>ผู้ดูแลข้อมูลวิจัย</h1>
-        <p>ใช้ไฟล์กุญแจของผู้ดูแลเพื่อส่งออกผลรวมทุกคนบนเครื่องนี้ รวมรอบที่ยังเรียนไม่จบ</p>
-        <p>หน้านี้จะล็อกเมื่อสลับแท็บ ออกจากหน้า หรือไม่มีการใช้งาน 5 นาที ไฟล์ที่ดาวน์โหลดแล้วจะยังอยู่ในเครื่อง</p>
-        <label>
-          ไฟล์กุญแจ{' '}
-          <input
-            type="file"
-            ref={keyInput}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.currentTarget.value = ''; // Allow selecting the same key after relocking.
-              if (file) void unlock(file);
-            }}
-          />
-        </label>
-        <p role="status">{idleWarning
-          ? 'หน้าวิจัยจะล็อกภายใน 1 นาทีหากไม่มีการใช้งาน เลือกต่อเวลาเพื่อใช้งานต่อ'
-          : access.message}</p>
-        {access.phase !== 'locked' && (
-          <div className="end-actions">
-            {access.phase === 'open' && (
-              <button type="button" className="blue-course" onClick={() => renew.current?.()}>
-                ต่อเวลาอีก 5 นาที
-              </button>
-            )}
-            <button type="button" className="blue-course" onClick={() => { lock(); keyInput.current?.focus(); }}>
-              ล็อกข้อมูลวิจัย
+    <>
+      <p>หน้านี้จะล็อกเมื่อสลับแท็บ ออกจากหน้า หรือไม่มีการใช้งาน 5 นาที ไฟล์ที่ดาวน์โหลดแล้วจะยังอยู่ในเครื่อง</p>
+      <label>
+        ไฟล์กุญแจ{' '}
+        <input
+          type="file"
+          ref={keyInput}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.currentTarget.value = ''; // Allow selecting the same key after relocking.
+            if (file) void unlock(file);
+          }}
+        />
+      </label>
+      <p role="status">{idleWarning
+        ? 'หน้าวิจัยจะล็อกภายใน 1 นาทีหากไม่มีการใช้งาน เลือกต่อเวลาเพื่อใช้งานต่อ'
+        : access.message}</p>
+      {access.phase !== 'locked' && (
+        <div className="end-actions">
+          {access.phase === 'open' && (
+            <button type="button" className="blue-course" onClick={() => renew.current?.()}>
+              ต่อเวลาอีก 5 นาที
             </button>
-          </div>
-        )}
-        {access.phase === 'open' && access.data.length > 0 && <ExportButtons data={access.data} canContinue={canExport} />}
-        <a href="./" className="blue-course" style={{ marginTop: 18 }}>
-          ออกจากหน้าผู้ดูแล
-        </a>
-      </section>
-    </div>
+          )}
+          <button type="button" className="blue-course" onClick={() => { lock(); keyInput.current?.focus(); }}>
+            ล็อกข้อมูลวิจัย
+          </button>
+        </div>
+      )}
+      {access.phase === 'open' && access.data.length > 0 && <ResearchDownloads data={access.data} canContinue={canExport} />}
+    </>
   );
 }

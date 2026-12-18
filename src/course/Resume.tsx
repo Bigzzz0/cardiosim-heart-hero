@@ -2,22 +2,36 @@ import { isPrototypeOwner } from '../backend/session';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { FolderOpen, ArrowRight, X } from 'lucide-react';
 import { path, rounds, start, type CourseSession } from './session';
-import { readResults, checkpointKey, type Results } from '../types/courseProgress';
+import { cases, readResults, checkpointKey } from '../types/courseProgress';
 import { prepareFreshGameReturn } from '../types/cardioGameBridge';
 import { roundDetail } from './roundDetail';
 
 const views = { all: 'ทั้งหมด', active: 'ยังไม่จบ', results: 'ดูผล' } as const;
 type View = keyof typeof views;
 
-function legacyRounds(owner: string): Results | undefined {
+// Local result keys use public case IDs; older game checkpoints use scenario IDs.
+const legacyScenarios = {
+  'case-01': 'cardiosim-vertical-slice',
+  'case-02': 'case-02-acute-decompensated-heart-failure',
+} as const;
+function legacyRounds(owner: string) {
   const results = readResults(owner);
-  if (Object.keys(results).length) return results;
-  try {
-    const checkpoints = ['cardiosim-vertical-slice', 'case-02-acute-decompensated-heart-failure'];
-    if (checkpoints.some((k) => localStorage.getItem(checkpointKey(k, owner)))) return results;
-  } catch {
-    // Separate legacy storage can be blocked without invalidating the IndexedDB results.
-  }
+  const saved = cases.flatMap((key, i) => {
+    const result = results[key];
+    let detail: string;
+    if (result) {
+      detail = result.scoreStatus === 'unscored' ? 'รอบฝึก · ไม่คิดคะแนน' : `คะแนนจำลอง ${result.demoScore}/100`;
+    } else {
+      try {
+        if (!localStorage.getItem(checkpointKey(legacyScenarios[key], owner))) return [];
+      } catch {
+        return [];
+      }
+      detail = 'มีจุดบันทึก';
+    }
+    return [{ key, label: `เคส ${i + 1} · ${detail}` }];
+  });
+  return saved.length ? saved : undefined;
 }
 
 export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
@@ -30,7 +44,7 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
   const lookup = useRef(0);
   const [id, setId] = useState('');
   const [found, setFound] = useState<CourseSession[]>();
-  const [legacy, setLegacy] = useState<Results>();
+  const [legacy, setLegacy] = useState<ReturnType<typeof legacyRounds>>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [view, setView] = useState<View>('all');
@@ -184,11 +198,13 @@ export function Resume({ resume }: { resume?: (s: CourseSession) => void }) {
         {legacy && (
           <>
             <p>รอบเดิมสำหรับทบทวน · แยกจากรอบวิจัย</p>
-            {(['case-01', 'case-02'] as const).map((k, i) => (
-              <button key={k} onClick={() => review(k)}>
-                เคส {i + 1} · {legacy[k]?.demoScore ?? 'ทบทวน'}
-              </button>
-            ))}
+            <div className="legacy-case-list" role="group" aria-label="เคสที่มีประวัติในอุปกรณ์นี้">
+              {legacy.map(({ key, label }) => (
+                <button key={key} type="button" onClick={() => review(key)}>
+                  {label} <ArrowRight size={16} aria-hidden />
+                </button>
+              ))}
+            </div>
           </>
         )}
       </dialog>
