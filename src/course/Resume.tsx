@@ -4,23 +4,10 @@ import { FolderOpen, ArrowRight, X } from 'lucide-react';
 import { path, rounds, start, type CourseSession } from './session';
 import { readResults, checkpointKey, type Results } from '../types/courseProgress';
 import { prepareFreshGameReturn } from '../types/cardioGameBridge';
-import { names } from './TrailBar';
+import { roundDetail } from './roundDetail';
 
 const views = { all: 'ทั้งหมด', active: 'ยังไม่จบ', results: 'ดูผล' } as const;
 type View = keyof typeof views;
-
-function roundDetail(round: CourseSession) {
-  switch (round.step) {
-    case 'before': return 'ความมั่นใจก่อนเรียน · ข้อ ' + (round.cursor + 1);
-    case 'after': return 'ความมั่นใจหลังเรียน · ข้อ ' + (round.cursor + 1);
-    case 'pre':
-    case 'post':
-    case 'survey': return names[path.indexOf(round.step)] + ' · ข้อ ' + (round.cursor + 1);
-    case 'lessons': return 'บทเรียน · บทที่ ' + round.selectedLesson;
-    case 'results': return round.telemetry.certificateDates?.length ? 'ออกเกียรติบัตรแล้ว' : 'สรุปผลการเรียน';
-    default: return names[path.indexOf(round.step)];
-  }
-}
 
 function legacyRounds(owner: string): Results | undefined {
   const results = readResults(owner);

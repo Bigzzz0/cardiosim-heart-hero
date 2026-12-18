@@ -56,6 +56,7 @@ import './ward.css';
 import './cinematic.css';
 import './assessment-placement.css';
 import './components/emergency-notice.css';
+import './components/interview-recovery.css';
 import { Playback, type Clip } from './components/RhythmVideo';
 import { Interview } from './components/Interview';
 

@@ -120,6 +120,12 @@
         <strong>Cardio<span>Sim</span></strong>
         <div class="boot-wait">
           <p role="status">กำลังเตรียมห้องผู้ป่วย…</p>
+          <div id="boot-local" hidden>
+            <p>แตก ZIP ทั้งหมดบนคอมพิวเตอร์ เปิดเทอร์มินัลในโฟลเดอร์ที่แตก แล้วใช้คำสั่งสำหรับเครื่องของคุณ</p>
+            <p>Windows<br /><code>py -3 play-trial.py</code></p>
+            <p>macOS / Linux<br /><code>python3 play-trial.py</code></p>
+            <p>จากนั้นเปิดลิงก์ Case 1 หรือ Case 2 ที่แสดงในเทอร์มินัล</p>
+          </div>
           <div class="boot-track" aria-hidden="true"></div>
           <div id="boot-actions" hidden>
             <button type="button">ลองอีกครั้ง</button>
@@ -136,6 +142,14 @@
         const actions = document.getElementById('boot-actions');
         const notice = document.querySelector('#room-boot [role=status]');
         const track = document.querySelector('#room-boot .boot-track');
+        // A file URL cannot resolve the built modules. Retrying or following
+        // the root-relative home link would only reload this file or open the disk root.
+        if (location.protocol === 'file:') {
+          notice.textContent = 'เปิดห้องผู้ป่วยผ่านตัวเปิดเกม ไม่ใช่เปิดไฟล์ HTML โดยตรง';
+          document.getElementById('boot-local').hidden = false;
+          track.hidden = true;
+          return;
+        }
         const retry = () => location.reload();
         const offer = text => {
           if (!root.hasAttribute('inert')) return;

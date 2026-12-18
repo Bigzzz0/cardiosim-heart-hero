@@ -146,7 +146,9 @@ function useAdminQuery<T>(request: ReportRequest | null, reportFault: (state: Fa
   const failed = failure?.key === key;
   // Once back on the cached successful page, a later trip to the failed
   // page is a new navigation, not a request to redisplay its old error.
-  useEffect(() => { if (cached) setFailure(undefined); }, [cached]);
+  // The first timeline/issue page may instead come from the parent report
+  // with no independent request. Returning there also ends a failed visit.
+  useEffect(() => { if (cached || !path) setFailure(undefined); }, [cached, path]);
   useEffect(() => {
     if (!path || !body || !owner || !enabled || cached || failed) return;
     const answer = (result: QueryResult<T>) => setFailure({ key, result });
@@ -230,14 +232,14 @@ function RequestState({ status, message, retry, backToPage }: {
       onClick={backToPage}><ArrowLeft size={15} aria-hidden="true" />กลับหน้าที่ดูล่าสุด</button>}
   </div>;
 }
-function Pager({ label, offset, limit, total, onPage, pending = false }: {
-  label: string; offset: number; limit: number; total: number; onPage: (offset: number) => void; pending?: boolean;
+function Pager({ label, offset, limit, total, onPage }: {
+  label: string; offset: number; limit: number; total: number; onPage: (offset: number) => void;
 }) {
   if (total <= limit && offset === 0) return null;
   return <div className="ca-pages" role="group" aria-label={label}>
-    <button type="button" className="ca-btn" disabled={pending || offset === 0} onClick={() => onPage(Math.max(0, offset - limit))}>ก่อนหน้า</button>
+    <button type="button" className="ca-btn" disabled={offset === 0} onClick={() => onPage(Math.max(0, offset - limit))}>ก่อนหน้า</button>
     <span className="ca-note" role="status">{total <= offset ? 'ไม่มีรายการในหน้านี้' : `${offset + 1}–${Math.min(offset + limit, total)} จาก ${total}`}</span>
-    <button type="button" className="ca-btn" disabled={pending || offset + limit >= total} onClick={() => onPage(offset + limit)}>ถัดไป</button>
+    <button type="button" className="ca-btn" disabled={offset + limit >= total} onClick={() => onPage(offset + limit)}>ถัดไป</button>
   </div>;
 }
 const steps = new Map(Object.entries({
@@ -452,12 +454,13 @@ function RoundData({ data }: { data: NonNullable<Round['data']> }) {
 function Timeline({ base, params, reportFault }: {
   base: PlayerReport; params: Record<string, string | number>; reportFault: (state: Fault) => void;
 }) {
-  const [offset, setOffset] = useState(0);
+  const { offset, move, restore } = useReportPage();
+  const summary = useRef<HTMLElement>(null);
   const query = useAdminQuery<PlayerReport>(offset ?
     endpoint('player', { ...params, eventLimit: pageSize, eventOffset: offset, issueLimit: 1, roundLimit: 1, roundOffset: 0 }) : null, reportFault);
   const view = query.status === 'inactive' ? base : query.status === 'ok' ? query.data : null;
   return <details className="ca-card ca-toggle">
-    <summary><span className="ca-icon" aria-hidden="true"><History size={19} /></span>ลำดับการเล่น ({base.totals.eventCount} เหตุการณ์)</summary>
+    <summary ref={summary}><span className="ca-icon" aria-hidden="true"><History size={19} /></span>ลำดับการเล่น ({base.totals.eventCount} เหตุการณ์)</summary>
     <p className="ca-note">เรียงจากเก่าไปใหม่ ตามเวลาที่บันทึกในเครื่องผู้เล่น · เวลาไทย</p>
     {view ? <>
       <ol className="ca-timeline" start={view.eventOffset + 1}>
@@ -469,9 +472,13 @@ function Timeline({ base, params, reportFault }: {
         </li>)}
       </ol>
       {!view.player.events.length && <p className="ca-note">ไม่มีเหตุการณ์ในหน้านี้</p>}
-    </> : <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={query.retry} />}
-    <Pager label="หน้าลำดับการเล่น" offset={offset} limit={base.eventLimit} total={(view ?? base).totals.eventCount}
-      onPage={setOffset} pending={query.status === 'loading'} />
+      <Pager label="หน้าลำดับการเล่น" offset={view.eventOffset} limit={view.eventLimit} total={view.totals.eventCount} onPage={n => {
+        // The pager unmounts while waiting. Keep keyboard navigation inside the open timeline.
+        summary.current?.focus({ preventScroll: true });
+        move(n);
+      }} />
+    </> : <RequestState status={query.status === 'ok' ? 'loading' : query.status} retry={query.retry}
+      backToPage={restore && (() => { restore(); summary.current?.focus(); })} />}
   </details>;
 }
 

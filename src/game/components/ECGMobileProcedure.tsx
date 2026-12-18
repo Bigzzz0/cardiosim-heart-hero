@@ -31,6 +31,7 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const launch = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
+  const resumeControl = useRef<string>();
   const titleId = useId();
   const tipsId = useId();
 
@@ -42,24 +43,59 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
 
   useLayoutEffect(() => {
     if (!keyboardOpen || !drawer.current) return;
+    const same = resumeControl.current && drawer.current.querySelector<HTMLButtonElement>(resumeControl.current);
+    resumeControl.current = undefined;
     drawer.current.showModal();
-    focusNextLead(drawer.current);
+    if (same && !same.disabled) same.focus();
+    else focusNextLead(drawer.current);
   }, [keyboardOpen]);
 
   useEffect(() => {
-    if (!keyboardOpen) return;
-    // The inline board is also the control surface on narrow landscape tablets.
+    const button = launch.current;
+    if (!button) return;
+    const compactBoard = () => button.parentElement?.querySelector<HTMLElement>(':scope > .ecg-mobile-procedure');
+    // display:none can blur the control to body before the breakpoint event arrives.
+    let from: 'board' | 'launcher' | undefined;
+    let control: string | undefined;
+    const remember = () => {
+      const active = document.activeElement;
+      if (active === document.body) return;
+      if (active instanceof HTMLButtonElement && active.matches(':focus-visible') && compactBoard()?.contains(active)) {
+        from = 'board';
+        control = active.dataset.mobileEcgTarget ? `[data-mobile-ecg-target="${CSS.escape(active.dataset.mobileEcgTarget)}"]`
+          : active.dataset.ecgTrayLead ? `[data-ecg-tray-lead="${CSS.escape(active.dataset.ecgTrayLead)}"]` : undefined;
+      } else {
+        from = active === button && button.matches(':focus-visible') ? 'launcher' : undefined;
+        if (!from) resumeControl.current = undefined;
+      }
+    };
+    const forget = () => { from = undefined; control = undefined; resumeControl.current = undefined; };
+    remember();
+    document.addEventListener('focusin', remember);
+    document.addEventListener('pointerdown', forget, true);
     const inline = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 450px) and (max-width: 1119px)');
     const resize = () => {
-      if (!inline.matches) return;
-      dismiss();
-      requestAnimationFrame(() => {
-        const board = launch.current?.parentElement?.querySelector<HTMLElement>('.ecg-mobile-procedure:not(.ecg-keyboard-procedure)');
-        if (board?.isConnected) focusNextLead(board, props.selected ?? undefined);
-      });
+      if (inline.matches && keyboardOpen) {
+        dismiss();
+        requestAnimationFrame(() => {
+          const board = compactBoard();
+          if (board?.isConnected && (document.activeElement === document.body || document.activeElement === button))
+            focusNextLead(board, props.selected ?? undefined);
+        });
+      } else if (!keyboardOpen && !inline.matches && from === 'board') {
+        resumeControl.current = control;
+        button.focus({ preventScroll: true });
+      } else if (!keyboardOpen && inline.matches && from === 'launcher') {
+        const board = compactBoard();
+        if (board) focusNextLead(board, props.selected ?? undefined);
+      }
     };
     inline.addEventListener('change', resize);
-    return () => inline.removeEventListener('change', resize);
+    return () => {
+      inline.removeEventListener('change', resize);
+      document.removeEventListener('focusin', remember);
+      document.removeEventListener('pointerdown', forget, true);
+    };
   }, [keyboardOpen, props.selected]);
 
   return <>

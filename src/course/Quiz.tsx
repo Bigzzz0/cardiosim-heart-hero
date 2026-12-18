@@ -61,6 +61,29 @@ export function Cards({
   const indexId = useId();
   const indexKeysId = useId();
   const mapButton = useRef<HTMLButtonElement>(null);
+  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 700px)').matches);
+  const collapsible = compact || confidence;
+  const focusIndexOnResize = useRef(false);
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(max-width: 700px)');
+    const resize = () => {
+      if (!confidence) {
+        // Keep the index open when it would otherwise hide a keyboard user's tile.
+        // CSS follows this state so we can inspect focus *before* hiding a control.
+        expand(media.matches && !!indexBar.current?.contains(document.activeElement));
+        focusIndexOnResize.current = !media.matches && document.activeElement === mapButton.current;
+      }
+      setCompact(media.matches);
+    };
+    setCompact(media.matches);
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, [confidence]);
+  useLayoutEffect(() => {
+    if (collapsible || !focusIndexOnResize.current) return;
+    focusIndexOnResize.current = false;
+    indexBar.current?.querySelector<HTMLButtonElement>('[data-question-tile][tabindex="0"]')?.focus();
+  }, [collapsible]);
   const focusQuestion = useCallback(() => {
     const target = question.current;
     if (!target) return;
@@ -88,7 +111,7 @@ export function Cards({
     }
   };
   return (
-    <div className="card-stage" data-confidence={confidence || undefined}>
+    <div className="card-stage" data-confidence={confidence || undefined} data-map-collapsible={collapsible || undefined}>
       <Guide
         happy={count === total}
         text={
@@ -102,7 +125,7 @@ export function Cards({
       <section
         className="course-sheet"
         onKeyDown={(event) => {
-          if (expanded && event.key === 'Escape' && !(event.target as HTMLElement).closest('dialog')) {
+          if (collapsible && expanded && event.key === 'Escape' && !(event.target as HTMLElement).closest('dialog')) {
             event.preventDefault();
             expand(false);
             setMapFocus(undefined);

@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { localResearchRounds, type CourseSession } from './session';
 import { download } from '../services/researchExporter';
 
-export function ExportButtons({ data }: { data: CourseSession[] }) {
+const idleMs = 5 * 60_000;
+const warningMs = 60_000;
+
+export function ExportButtons({ data, canContinue }: { data: CourseSession[]; canContinue?: () => boolean }) {
   return (
     <div className="end-actions">
       {(['csv', 'json'] as const).map((ext) => (
-        <button key={ext} className="blue-course" disabled={!data.length} onClick={() => download(data, ext)}>
+        <button key={ext} className="blue-course" disabled={!data.length} onClick={() => download(data, ext, canContinue)}>
           ดาวน์โหลด {ext.toUpperCase()}
         </button>
       ))}
@@ -19,23 +22,76 @@ export function Research() {
   });
   const generation = useRef(0);
   const keyInput = useRef<HTMLInputElement>(null);
-  const lock = useCallback(() => {
+  const deadline = useRef(0);
+  const renew = useRef<(() => void) | undefined>(undefined);
+  const [idleWarning, setIdleWarning] = useState(false);
+  const lock = useCallback((idle = false) => {
     ++generation.current;
-    setAccess({ phase: 'locked', data: [], message: 'ล็อกแล้ว เลือกไฟล์กุญแจอีกครั้งเพื่อส่งออกข้อมูล' });
+    deadline.current = 0;
+    setIdleWarning(false);
+    setAccess({ phase: 'locked', data: [], message: idle
+      ? 'ล็อกข้อมูลวิจัยแล้วเนื่องจากไม่มีการใช้งาน 5 นาที เลือกไฟล์กุญแจอีกครั้งเพื่อใช้งานต่อ'
+      : 'ล็อกแล้ว เลือกไฟล์กุญแจอีกครั้งเพื่อส่งออกข้อมูล' });
+    if (idle && !document.hidden && document.activeElement?.tagName === 'BUTTON') {
+      keyInput.current?.focus({ preventScroll: true });
+    }
   }, []);
   useEffect(() => {
     const onVisibility = () => { if (document.hidden) lock(); };
+    const onPageHide = () => lock();
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', lock);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       ++generation.current;
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', lock);
+      window.removeEventListener('pagehide', onPageHide);
     };
   }, [lock]);
+  // Recheck the wall-clock deadline when the browser wakes or a confirmation
+  // closes. A timer alone can be paused while the browser is not running.
+  const canExport = useCallback(() => {
+    if (document.hidden) { lock(); return false; }
+    if (!deadline.current) return false;
+    if (Date.now() >= deadline.current) { lock(true); return false; }
+    return true;
+  }, [lock]);
+  useEffect(() => {
+    if (access.phase !== 'open') return;
+    let timer: number;
+    const generationAtOpen = generation.current;
+    function schedule() {
+      if (generationAtOpen !== generation.current || !canExport()) return;
+      const left = deadline.current - Date.now();
+      const near = left <= warningMs;
+      setIdleWarning(near);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(schedule, Math.max(0, near ? left : left - warningMs));
+    }
+    function extend() {
+      if (generationAtOpen !== generation.current || !canExport()) return;
+      deadline.current = Date.now() + idleMs;
+      schedule();
+    }
+    // Deliberate interaction keeps the screen open; mere pointer movement does not.
+    const useScreen = (e: Event) => { if (e.isTrusted) extend(); };
+    renew.current = extend;
+    schedule();
+    document.addEventListener('click', useScreen, true); // Includes assistive-technology activation.
+    document.addEventListener('pointerdown', useScreen, true);
+    document.addEventListener('keydown', useScreen, true);
+    return () => {
+      renew.current = undefined;
+      window.clearTimeout(timer);
+      document.removeEventListener('click', useScreen, true);
+      document.removeEventListener('pointerdown', useScreen, true);
+      document.removeEventListener('keydown', useScreen, true);
+    };
+  }, [access.phase, canExport]);
   async function unlock(file: File) {
     if (document.hidden) { lock(); return; }
     const current = ++generation.current;
+    deadline.current = 0;
+    setIdleWarning(false);
     // The setup tool creates exactly 32 raw bytes. A mistaken document
     // selection must not cause the browser to read its contents to hash it.
     if (file.size !== 32) {
@@ -53,7 +109,10 @@ export function Research() {
         return;
       }
       const all = await localResearchRounds();
-      if (stillChecking()) setAccess({ phase: 'open', data: all, message: 'พบ ' + all.length + ' รอบในเบราว์เซอร์นี้' });
+      if (stillChecking()) {
+        deadline.current = Date.now() + idleMs;
+        setAccess({ phase: 'open', data: all, message: 'พบ ' + all.length + ' รอบในเบราว์เซอร์นี้' });
+      }
     } catch {
       if (stillChecking()) setAccess({ phase: 'locked', data: [], message: 'อ่านกุญแจหรือข้อมูลในเครื่องไม่ได้' });
     }
@@ -63,7 +122,7 @@ export function Research() {
       <section className="course-sheet report-sheet">
         <h1>ผู้ดูแลข้อมูลวิจัย</h1>
         <p>ใช้ไฟล์กุญแจของผู้ดูแลเพื่อส่งออกผลรวมทุกคนบนเครื่องนี้ รวมรอบที่ยังเรียนไม่จบ</p>
-        <p>หน้านี้จะล็อกเมื่อสลับแท็บหรือออกจากหน้า ไฟล์ที่ดาวน์โหลดแล้วจะยังอยู่ในเครื่อง</p>
+        <p>หน้านี้จะล็อกเมื่อสลับแท็บ ออกจากหน้า หรือไม่มีการใช้งาน 5 นาที ไฟล์ที่ดาวน์โหลดแล้วจะยังอยู่ในเครื่อง</p>
         <label>
           ไฟล์กุญแจ{' '}
           <input
@@ -76,13 +135,22 @@ export function Research() {
             }}
           />
         </label>
-        <p role="status">{access.message}</p>
+        <p role="status">{idleWarning
+          ? 'หน้าวิจัยจะล็อกภายใน 1 นาทีหากไม่มีการใช้งาน เลือกต่อเวลาเพื่อใช้งานต่อ'
+          : access.message}</p>
         {access.phase !== 'locked' && (
-          <button type="button" className="blue-course" onClick={() => { lock(); keyInput.current?.focus(); }}>
-            ล็อกข้อมูลวิจัย
-          </button>
+          <div className="end-actions">
+            {access.phase === 'open' && (
+              <button type="button" className="blue-course" onClick={() => renew.current?.()}>
+                ต่อเวลาอีก 5 นาที
+              </button>
+            )}
+            <button type="button" className="blue-course" onClick={() => { lock(); keyInput.current?.focus(); }}>
+              ล็อกข้อมูลวิจัย
+            </button>
+          </div>
         )}
-        {access.phase === 'open' && access.data.length > 0 && <ExportButtons data={access.data} />}
+        {access.phase === 'open' && access.data.length > 0 && <ExportButtons data={access.data} canContinue={canExport} />}
         <a href="./" className="blue-course" style={{ marginTop: 18 }}>
           ออกจากหน้าผู้ดูแล
         </a>

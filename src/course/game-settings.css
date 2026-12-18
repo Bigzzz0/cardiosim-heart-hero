@@ -217,6 +217,17 @@
   border-radius:50%;
   background:#fcfeff;
 }
+.game-settings-storage {
+  margin:0 14px 12px;
+  padding:8px 10px;
+  color:#334e66;
+  background:#f2f7fc;
+  border-left:3px solid #5384a6;
+  border-radius:4px;
+  font-size:.85rem;
+  line-height:1.5;
+}
+.game-settings-storage:empty {margin:0;padding:0;border:0}
 .game-settings-actions {
   display:flex;
   justify-content:flex-end;

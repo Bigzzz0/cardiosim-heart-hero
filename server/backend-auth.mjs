@@ -1,9 +1,9 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { createRemoteJWKSet, customFetch, jwtVerify } from 'jose';
+import { defaultKkuDomains, googleCallbackForOrigin, googleCallbackPath as callback, googleWorkspaceDomains } from './backend-auth-config.mjs';
 
 const prefix = '/api/cardiosim/v1';
-const callback = `${prefix}/auth/google/callback`;
 const methods = new Map([
   [`${prefix}/session`, 'GET'],
   [`${prefix}/auth/demo`, 'POST'],
@@ -61,15 +61,13 @@ async function readTokenResponse(response) {
 // Only request an identity and email. No Google mail, profile, or offline access.
 // https://developers.google.com/identity/openid-connect/openid-connect
 function googleVerifier(config, request, now) {
-  const { clientId, clientSecret, adminSubjects = [], kkuDomains = ['kkumail.com'] } = config;
+  const { clientId, clientSecret, adminSubjects = [], kkuDomains = defaultKkuDomains } = config;
   if (![clientId, clientSecret].every(s => typeof s === 'string' && s.trim()) ||
-      !Array.isArray(adminSubjects) || !adminSubjects.every(validSubject) ||
-      !Array.isArray(kkuDomains) || !kkuDomains.every(d => typeof d === 'string' &&
-        /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(d) && d.toLowerCase() !== 'gmail.com')) {
+      !Array.isArray(adminSubjects) || !adminSubjects.every(validSubject)) {
     throw new Error('Invalid Google sign-in configuration');
   }
   const admins = new Set(adminSubjects);
-  const domains = new Set(kkuDomains.map(s => s.toLowerCase()));
+  const domains = new Set(googleWorkspaceDomains(kkuDomains));
   const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'), {
     // Keep JOSE's cancellation, redirect policy, key validation and caching.
     // Give its JSON reader only a bounded, complete response.
@@ -147,12 +145,11 @@ export function createBackendAuth({
                !localHosts.has(site.hostname) || google)) {
     throw new Error('Synthetic login requires a separate local development server');
   }
-  if (google && !secure) throw new Error('Google sign-in requires HTTPS');
+  const redirectUri = google ? googleCallbackForOrigin(origin) : undefined;
   if (!Number.isSafeInteger(sessionLimit) || sessionLimit < 1 || sessionLimit > 10_000) {
     throw new Error('Invalid session limit');
   }
   const verify = google && googleVerifier(google, request, now);
-  const redirectUri = origin + callback;
   const cookieName = secure ? '__Host-cardiosim' : `cardiosim-local-${site.port || '80'}`;
   const flowName = cookieName + '-flow';
   const signingKey = randomBytes(32);

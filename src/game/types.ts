@@ -135,6 +135,8 @@ export interface InteractionPreview {
 }
 export interface GameEvent { type: string; at: number; detail: string; interaction?: InteractionEventData }
 export interface Checkpoint {
+  /** Hint already revealed in this mission; absent in older saves. */
+  missionHintRevealed?: boolean;
   stageStarts?: Checkpoint[];
   practiceAnswers?: string[];
   restartNotice?: 'ecg-placement' | 'activity-step';

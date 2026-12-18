@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { HeartPulse, Cloud, Smartphone, ShieldCheck } from 'lucide-react';
 import { chooseFixture, localFixtureAvailable, startGoogle } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import type { CourseSession } from '../course/session';
+import { roundDetail } from '../course/roundDetail';
 import './entry.css';
 
 function formatDate(value: string | undefined) {
@@ -21,6 +22,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
   logoutDraft?: { onOpen: () => Promise<void>; onBackup: () => void; onDiscard: () => Promise<void>; onCancel: () => void };
   note?: string; syncNote?: string;
 }) {
+  const historyId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [restoring, setRestoring] = useState(false);
@@ -63,15 +65,26 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
           </div>
           {restoring && <p className="backend-entry-notice" role="status">กำลังโหลดรอบจากเซิร์ฟเวอร์…</p>}
         </> : <>
-          <p>ไม่ต้องกรอกชื่อหรืออีเมล ความคืบหน้าเก็บในเบราว์เซอร์นี้เท่านั้น</p>
-          <button type="button" data-backend-local data-backend-start onClick={onStart}>เล่นแบบ Guest</button>
+          <p id="guest-data-scope">ไม่ต้องกรอกชื่อหรืออีเมล ผลการฝึกอยู่ในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชีเมื่อเข้าสู่ระบบภายหลัง</p>
+          <button type="button" data-backend-local data-backend-start aria-describedby="guest-data-scope" onClick={onStart}>เล่นแบบ Guest</button>
         </>}
       </section>
       {!user && <section aria-labelledby="account-access-title">
         <h2 id="account-access-title"><Cloud aria-hidden="true" /> เซฟข้ามเครื่อง</h2>
-        <p>ใช้ KKU Mail หรือ Gmail เซฟความคืบหน้าและรายละเอียดการฝึกบนเซิร์ฟเวอร์ ผู้ดูแลระบบดูผลการฝึกได้</p>
+        <p id="account-data-scope">ถ้าใช้ KKU Mail หรือ Gmail ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
+        <details className="backend-data-notice">
+          <summary>ข้อมูลใดส่งขึ้นระบบ ข้อมูลใดอยู่ที่เครื่อง</summary>
+          <dl>
+            <dt>ส่งขึ้นระบบ</dt>
+            <dd>ความคืบหน้าบทเรียน คำตอบและคะแนนก่อน–หลังเรียน ระดับความมั่นใจ คะแนนแบบสอบถาม ผลเคส จำนวนครั้งที่ลอง จุดที่ทำผิด และการใช้คำใบ้</dd>
+            <dt>ไม่ส่งขึ้นระบบบัญชี</dt>
+            <dd>ชื่อ รหัสนักศึกษา สถาบัน ความคิดเห็นแบบข้อความ และจุดเล่นต่อระหว่างเคสบนเครื่องนี้</dd>
+            <dt>ถ้าใช้เครื่องร่วมกัน</dt>
+            <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่องหรือไฟล์ที่ดาวน์โหลดไปแล้ว</dd>
+          </dl>
+        </details>
         {onRetryAccount && <button type="button" onClick={onRetryAccount}>ลองตรวจบัญชีอีกครั้ง</button>}
-        {!localFixtureAvailable() && <button type="button" onClick={startGoogle}>เข้าสู่ระบบด้วย Google</button>}
+        {!localFixtureAvailable() && <button type="button" aria-describedby="account-data-scope" onClick={startGoogle}>เข้าสู่ระบบด้วย Google</button>}
         {localFixtureAvailable() && <div className="backend-fixtures">
           <strong><ShieldCheck aria-hidden="true" /> บัญชีจำลองสำหรับทดสอบ</strong>
           <div className="backend-entry-buttons">{([['kku', 'บัญชี KKU จำลอง'], ['gmail', 'บัญชี Gmail จำลอง'], ['admin', 'ผู้ดูแลจำลอง']] as const).map(([account, label]) =>
@@ -116,9 +129,14 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
     ))}
     {!!rounds.length && <section className="backend-history" aria-labelledby="backend-history-title">
       <h2 id="backend-history-title">รอบที่บันทึกไว้</h2>
-      <ul>{rounds.map(r => <li key={r.id}><span>{r.cloud?.copyLabel && <strong>{r.cloud.copyLabel}<br /></strong>}
-        {formatDate(r.updated)} · {r.step === 'results' ? 'ฝึกเสร็จแล้ว' : 'ยังฝึกไม่จบ'}</span>
-        <button type="button" disabled={busy} onClick={() => onResume(r)}>เปิดรอบนี้</button></li>)}</ul>
+      <ul>{rounds.map((r, index) => {
+        const description = historyId + '-round-' + index;
+        return <li key={r.id}><span id={description}>
+          {r.cloud?.copyLabel && <strong>{r.cloud.copyLabel}<br /></strong>}
+          <b className="backend-history-position">{roundDetail(r)}</b>
+          {formatDate(r.updated)} · {r.step === 'results' ? 'ฝึกเสร็จแล้ว' : 'ยังฝึกไม่จบ'}</span>
+          <button type="button" disabled={busy} aria-describedby={description} onClick={() => onResume(r)}>เปิดรอบนี้</button></li>;
+      })}</ul>
     </section>}
     {!restoring && (error || note) && <p className="backend-entry-notice" role={error ? 'alert' : 'status'}>{error || note}</p>}
     {syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}

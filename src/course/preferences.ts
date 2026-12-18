@@ -1,6 +1,6 @@
 export type Preferences = { volume: number; muted: boolean; reduced: boolean; bedsideAudibleVolume?: number };
 const key = 'cardiosim.preferences.v1';
-export function preferences(): Preferences {
+function storedPreferences(): Preferences {
   const defaults = { volume: 0.45, muted: false, reduced: false };
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
@@ -14,12 +14,37 @@ export function preferences(): Preferences {
   }
   return defaults;
 }
+// A full/blocked store must not make active accessibility controls snap back.
+// Keep only the unsaved fields in this document, never the learner's records.
+let temporary: Partial<Preferences> = {};
+let lastStored: Preferences | undefined;
+function currentPreferences(stored: Preferences) {
+  if (lastStored) {
+    for (const field of Object.keys(temporary) as (keyof Preferences)[]) {
+      // A newer persisted choice in another tab wins for that field only.
+      if (stored[field] !== lastStored[field]) delete temporary[field];
+    }
+  }
+  lastStored = stored;
+  return { ...stored, ...temporary };
+}
+export function preferences(): Preferences {
+  return currentPreferences(storedPreferences());
+}
+export function hasTemporaryPreferences() {
+  return Object.keys(temporary).length > 0;
+}
 export function setPreference(patch: Partial<Preferences>) {
-  const next = { ...preferences(), ...patch };
+  const stored = storedPreferences();
+  const next = { ...currentPreferences(stored), ...patch };
   try {
     localStorage.setItem(key, JSON.stringify(next));
+    temporary = {};
   } catch {
-    /* Keep current controls usable. */
+    temporary = { ...temporary, ...patch };
+    for (const field of Object.keys(temporary) as (keyof Preferences)[]) {
+      if (temporary[field] === stored[field]) delete temporary[field];
+    }
   }
   if (typeof document !== 'undefined')
     document.documentElement.classList.toggle('course-reduced', next.reduced);

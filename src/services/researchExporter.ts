@@ -2,6 +2,7 @@ import { confidenceItems, confidenceSummary } from '../data/confidence';
 import { computeSurveySummary, ALL_SURVEY_ITEMS } from '../data/surveyData';
 import { average, cases } from '../types/courseProgress';
 import type { CourseSession } from '../course/session';
+import type { GameResult } from '../types/game';
 import { eligible } from '../course/eligibility';
 
 type Cell = string | number | null | undefined;
@@ -104,6 +105,24 @@ export function csv(sessions: CourseSession[]) {
     [fields.join(','), ...rows.map((row) => fields.map((key) => escapeCell(row[key])).join(','))].join('\r\n')
   );
 }
+// A study report contains outcomes and measured practice, not the engine snapshots
+// used to restart a stage. Both the latest result and the per-case map can hold them.
+function researchResult(result: GameResult | undefined): Omit<GameResult, 'starts'> | undefined {
+  if (!result) return undefined;
+  const { caseId, completedAt, durationMs, attempts, mistakes, hints, findings, clinicalStatus,
+    demoScore, scoreStatus, stages, originalStages, retries, medals, patientComparison, practiceAnswers, cloudSummary } = result;
+  return { caseId, completedAt, durationMs, attempts, mistakes, hints, findings, clinicalStatus,
+    demoScore, scoreStatus, stages, originalStages, retries, medals, patientComparison, practiceAnswers, cloudSummary };
+}
+function researchTelemetry(s: CourseSession) {
+  const { gameResult, caseResults, ...rest } = s.telemetry;
+  return {
+    ...rest,
+    totalTimeSeconds: s.cloud?.unknownElapsed ? null : rest.totalTimeSeconds,
+    gameResult: researchResult(gameResult),
+    caseResults: caseResults && Object.fromEntries(cases.map(key => [key, researchResult(caseResults[key])])),
+  };
+}
 export function asJSON(sessions: CourseSession[]) {
   return JSON.stringify(
     // This is a research report, not a backup of IndexedDB. New session fields
@@ -112,16 +131,16 @@ export function asJSON(sessions: CourseSession[]) {
       id: s.id, schema: s.schema, versions: s.versions, owner: s.owner,
       created: s.created, updated: s.updated, step: s.step, cursor: s.cursor,
       reviewed: s.reviewed, selectedLesson: s.selectedLesson, sent: s.sent,
-      telemetry: { ...s.telemetry, totalTimeSeconds: s.cloud?.unknownElapsed ? null : s.telemetry.totalTimeSeconds },
+      telemetry: researchTelemetry(s),
       summary: summary(s),
     })),
     null,
     2,
   );
 }
-export function download(sessions: CourseSession[], format: 'json' | 'csv') {
+export function download(sessions: CourseSession[], format: 'json' | 'csv', canContinue?: () => boolean) {
   if (
-    !sessions.length ||
+    !sessions.length || (canContinue && !canContinue()) ||
     !confirm(
       'ไฟล์นี้มีชื่อ รหัสนักศึกษา สถาบัน คำตอบ และข้อเสนอแนะส่วนบุคคล ' +
         sessions.length +
@@ -129,6 +148,8 @@ export function download(sessions: CourseSession[], format: 'json' | 'csv') {
     )
   )
     return;
+  // Native confirmation can stay open past the local research key's idle deadline.
+  if (canContinue && !canContinue()) return;
   const blob = new Blob([format === 'csv' ? csv(sessions) : asJSON(sessions)], {
     type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json',
   });

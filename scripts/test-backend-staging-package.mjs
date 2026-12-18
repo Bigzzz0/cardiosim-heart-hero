@@ -1,0 +1,35 @@
+// No user database, live target or host secret is accepted. npm cache must already contain locked leaves.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { unzipSync } from 'fflate';
+assert.equal(process.argv.length, 2, 'Usage: node scripts/test-backend-staging-package.mjs');
+const pack = () => JSON.parse(execFileSync(process.execPath, ['scripts/package-backend-staging.mjs'], {encoding:'utf8'}));
+const first = pack(), second = pack();
+assert.deepEqual(first, second, 'Repeating the same package must be deterministic');
+const bytes = readFileSync(first.archive);
+assert.equal(createHash('sha256').update(bytes).digest('hex'), first.sha256);
+const files = unzipSync(bytes);
+const dir = mkdtempSync(join(tmpdir(), 'cardiosim-stage-smoke-'));
+try {
+  for (const [name, data] of Object.entries(files)) {
+    assert(!name.startsWith('/') && !name.includes('\\') && name.split('/').every(x => x && x !== '.' && x !== '..'));
+    const to = join(dir,name);
+    mkdirSync(dirname(to), {recursive:true});
+    writeFileSync(to,data);
+  }
+  const run = (cmd,args) => execFileSync(cmd,args,{cwd:dir,stdio:'inherit'});
+  run(process.execPath,['scripts/verify-backend-staging.mjs']);
+  // npm.cmd cannot be executed directly by execFileSync on Windows.
+  if (process.platform === 'win32') run('cmd.exe',['/d','/c','npm.cmd ci --offline --omit=dev --ignore-scripts --no-audit --no-fund']);
+  else run('npm',['ci','--offline','--omit=dev','--ignore-scripts','--no-audit','--no-fund']);
+  if (files['server/backend-auth-config.mjs']) run(process.execPath,['scripts/check-google-registration.mjs',
+    '--origin','https://staging.example.invalid','--registered-callback','https://staging.example.invalid/api/cardiosim/v1/auth/google/callback',
+    '--kku-domains','kkumail.com','--audience','external']);
+  run(process.execPath,['scripts/test-backend-startup.mjs']);
+  run(process.execPath,['scripts/test-backend-restore.mjs']);
+} finally { rmSync(dir,{recursive:true, force:true}); }
+console.log('PASS: identical ZIP bytes; extracted inventory, offline npm ci, synthetic loopback startup and WAL restore.');

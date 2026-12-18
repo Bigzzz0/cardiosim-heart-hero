@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { basename, dirname, extname, isAbsolute, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBackendAuth } from './backend-auth.mjs';
+import { kkuDomainsFromList } from './backend-auth-config.mjs';
 import { createBackendStore } from './backend-store.mjs';
 import { createAdminReportLimiter, handleBackendRequest } from './backend-api.mjs';
 import { createAdminAuditWriter } from './backend-audit-writer.mjs';
@@ -14,7 +15,7 @@ import { createAdminAuditWriter } from './backend-audit-writer.mjs';
 const {
   CARDIOSIM_ENABLE_REAL_ACCOUNTS: enabled, CARDIOSIM_ORIGIN: origin, CARDIOSIM_DATABASE: dbPath,
   CARDIOSIM_GOOGLE_CLIENT_ID: clientId, CARDIOSIM_GOOGLE_CLIENT_SECRET: clientSecret,
-  CARDIOSIM_KKU_DOMAINS: domainList = 'kkumail.com', CARDIOSIM_ADMIN_SUBJECTS: adminList = '',
+  CARDIOSIM_KKU_DOMAINS: domainList, CARDIOSIM_ADMIN_SUBJECTS: adminList = '',
   CARDIOSIM_AUDIT_KEY: auditKey, CARDIOSIM_PORT = '4180',
 } = process.env;
 if (enabled !== '1' || !origin?.startsWith('https://') || !dbPath || !isAbsolute(dbPath) ||
@@ -29,7 +30,7 @@ const fullDbPath = await realpath(dbPath).catch(async error => {
 if (fullDbPath === dist || fullDbPath.startsWith(dist + sep)) throw new Error('The database cannot be inside public assets');
 process.umask(0o077);
 const auth = createBackendAuth({
-  origin, google: { clientId, clientSecret, kkuDomains: domainList.split(',').map(s => s.trim()).filter(Boolean),
+  origin, google: { clientId, clientSecret, kkuDomains: kkuDomainsFromList(domainList),
     adminSubjects: adminList.split(',').map(s => s.trim()).filter(Boolean) },
 });
 // Keep the lexical path for the store's live permissions/symlink checks.

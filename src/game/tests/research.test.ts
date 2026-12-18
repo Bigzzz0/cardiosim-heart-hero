@@ -3,6 +3,10 @@ import test from 'node:test';
 import { csv, researchRow, asJSON } from '../../services/researchExporter';
 import { start, update } from '../../course/session';
 import { eligible } from '../../course/eligibility';
+import { retryStart } from '../../course/stages';
+import { CaseEngine } from '../core/CaseEngine';
+import { verticalSlice } from '../cases/verticalSlice';
+import type { GameResult } from '../../types/game';
 
 test('research format distinguishes blank from zero and protects spreadsheet text', () => {
   const s = start({ studentId: '0001', name: 'นางสาว ทดสอบ', institution: '=1+1' });
@@ -47,6 +51,31 @@ test('research JSON exports learning history without device and synchronization 
   assert.equal(record.summary.eligible, false);
 });
 
+test('research JSON keeps stage and retry measurements, while the original replay checkpoint still works', () => {
+  const round = start({ studentId: 'SYNTH', name: 'ตัวอย่าง' });
+  const engine = new CaseEngine(verticalSlice);
+  engine.next();
+  const checkpoint = engine.checkpoint(false);
+  assert.equal(checkpoint.mission, 'PATIENT_INFORMATION');
+  const stage = { stage: 1, mistakes: 1, attempts: 2, durationMs: 15, hints: 0, score: 97, practice: ['ตัวอย่าง'] };
+  const result: GameResult = {
+    caseId: 'case-01', completedAt: round.created, durationMs: 15, attempts: 2, mistakes: 1, hints: 0,
+    clinicalStatus: 'simulation', demoScore: 97, findings: [], scoreStatus: 'demo', stages: [stage],
+    originalStages: [stage], retries: [{ ...stage, completedAt: round.created }], starts: [checkpoint],
+    medals: ['test'], practiceAnswers: ['ตัวอย่าง'], patientComparison: { before: checkpoint.vitals, after: checkpoint.vitals },
+  };
+  round.telemetry.caseResults = { 'case-01': result };
+  round.telemetry.gameResult = result;
+  const { starts: _localCheckpoint, ...expected } = result;
+  const [{ telemetry }] = JSON.parse(asJSON([round]));
+  assert.deepEqual(telemetry.caseResults['case-01'], expected);
+  assert.deepEqual(telemetry.gameResult, expected);
+  assert.deepEqual(Object.keys(telemetry.caseResults), ['case-01']);
+  const resumed = new CaseEngine(verticalSlice);
+  resumed.restore(retryStart(result, 1));
+  assert.equal(resumed.mission.current.id, checkpoint.mission);
+  assert.deepEqual(result.starts, [checkpoint]);
+});
 test('research JSON distinguishes unavailable restored elapsed time from a measured zero', () => {
   const known = start({ studentId: '0001', name: 'ตัวอย่าง' });
   const unknown = { ...known, cloud: { revision: 1, dirty: false, unknownElapsed: true as const } };

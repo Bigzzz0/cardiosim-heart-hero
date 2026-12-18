@@ -1,5 +1,5 @@
 import {reducedMotion} from '../../course/preferences';
-import { average, hasCompletedCase, type Results } from '../../types/courseProgress';
+import { average, cases, hasCompletedCase, type Results } from '../../types/courseProgress';
 import {useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import { SkillArt, StarArt, TrophyArt } from './MissionRewardIllustrations';
 import './reward-art.css';
@@ -188,10 +188,17 @@ export function MissionResultCard(props: MissionResultCardProps) {
       <div><span>เวลาที่ใช้</span><b>{timeLabel}</b></div>
     </div>
 
-    {onPostTest && <p className="review-list" data-course-results>
-      เคส 1 · {results['case-01']?.demoScore ?? 'ยังไม่ได้เล่นจบ'}　เคส 2 · {results['case-02']?.demoScore ?? 'ยังไม่จบ'}
-      {mean !== null && <b>　เฉลี่ย {mean}/100</b>}
-    </p>}
+    {onPostTest && <dl className="review-list result-case-recap" data-course-results aria-label="ผลรายเคสในรอบเรียนนี้">
+      {cases.map((id, index) => {
+        const result = results[id];
+        return <div key={id}>
+          <dt>เคส {index + 1}</dt>
+          <dd>{result?.scoreStatus === 'unscored' ? 'ฝึกจบแล้ว · ไม่คิดคะแนน'
+            : result?.demoScore != null ? result.demoScore + '/100' : 'ยังไม่มีผล'}</dd>
+        </div>;
+      })}
+      {mean !== null && <div className="result-case-mean"><dt>เฉลี่ย</dt><dd>{mean}/100</dd></div>}
+    </dl>}
     <ResultMedals findings={findings}/>
 
     {props.review.length > 0 && <p className="review-list">ทบทวนอีกครั้ง · {props.review.join(' · ')}</p>}

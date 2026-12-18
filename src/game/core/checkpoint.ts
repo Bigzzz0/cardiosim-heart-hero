@@ -135,7 +135,7 @@ function parseSnapshot(data: unknown, config: GameCase): StoredCheckpoint | null
       && attemptId(data.completion.id)
       && typeof data.completion.at === 'string' && Number.isFinite(Date.parse(data.completion.at))
       ? { id: data.completion.id, at: data.completion.at } : undefined;
-    return { ...data, attemptId: attemptId(data.attemptId) ? data.attemptId : undefined, completion, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as StoredCheckpoint;
+    return { ...data, missionHintRevealed: data.missionHintRevealed === true, attemptId: attemptId(data.attemptId) ? data.attemptId : undefined, completion, version: config.version, vitals: savedVitals, ...(replacedMissingData || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{decisions:[],decisionConfirmed:false}:{}), ...(resetCurrentStep || legacyCase2Matching || legacyCase1Treatment || resetLegacyRhythm?{restartNotice:'activity-step'}:{}), ...(legacyECG?{restartNotice:'ecg-placement',leads:[],leadPlacements:{},ecgConfirmed:false,ecgValidated:[]}:{}), activitySteps, activityPlacements, activityStepProgress, responses: resetLegacyRhythm ? {} : responses, chart } as unknown as StoredCheckpoint;
 }
 
 // Only the per-attempt fields need storage. parseSnapshot rehydrates labels,

@@ -5,6 +5,12 @@ import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { startPrototype } from '../server/backend-demo.mjs';
+import { requireCleanFixtureConfig, useBuiltClient, verifyDownloadedReports } from './qa/check-backend-release-xlsx.mjs';
+
+const releaseXlsx = process.argv.length === 3 && process.argv[2] === '--release-xlsx';
+if (process.argv.length !== 2 && !releaseXlsx) throw new Error('Only optional argument: --release-xlsx');
+
+if (releaseXlsx) requireCleanFixtureConfig();
 
 const api = '/api/cardiosim/v1';
 const captures = process.env.CARDIOSIM_BACKEND_SHOTS;
@@ -160,6 +166,10 @@ async function login(page, account) {
   assert.equal(google, false);
   assert.equal(user.id, 'demo:' + account);
   assert.equal(user.role, account === 'admin' ? 'admin' : 'player');
+  // Production bundles intentionally have no fixture buttons. Only the loopback
+  // provider selection above uses the development page; all following learner
+  // and admin actions in release mode use the candidate dist files.
+  if (releaseXlsx) await useBuiltClient(page);
   return user;
 }
 
@@ -174,6 +184,7 @@ async function savedRound(page, id, step, ready = () => true) {
 
 async function checkGuest(browser, origin) {
   const { page, writes, context } = await actor(browser, origin);
+  if (releaseXlsx) await useBuiltClient(page);
   await page.locator('[data-backend-local]').click();
   await submitQuiz(page, 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -890,16 +901,7 @@ async function checkPagedProgress(browser, origin, snapshot) {
   console.log('PASS paged history: second-page failure imports nothing, then retry loads all 54 without cursors in URLs');
 }
 
-let harness;
-let browser;
-try {
-  harness = await startPrototype({ port: 0 });
-  const { origin } = harness;
-  assert.equal(new URL(origin).hostname, '127.0.0.1');
-  browser = await chromium.launch({
-    args: ['--disable-webgl'],
-    executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
-  });
+async function runSuite(browser, origin) {
   const guestContext = await checkGuest(browser, origin);
   // The same browser profile signs in. No Guest event or round should be imported.
   const kku = await checkPlayer(browser, origin, 'kku', guestContext);
@@ -944,6 +946,11 @@ try {
   console.log('PASS Game → server: cancelled drag, two mistakes on the head, recovery on chest, interrupted sync retried, replay deduplicated');
   await admin.page.reload({ waitUntil: 'domcontentloaded' });
   await checkReport(admin.page, kku, gmail, moves);
+  if (releaseXlsx) {
+    await verifyDownloadedReports(admin.page, kku, gmail);
+    assert.deepEqual(errors, []);
+    return;
+  }
   await admin.context.close();
   const phone = await actor(browser, origin, mobile);
   await login(phone.page, 'admin');
@@ -961,6 +968,19 @@ try {
   await checkCaseTwoRoundIsolation(browser, origin, kku);
   assert.deepEqual(errors, [], 'Unexpected browser errors or writes');
   console.log('PASS Logout removes admin access. Synthetic data only.');
+}
+
+let harness;
+let browser;
+try {
+  harness = await startPrototype({ port: 0 });
+  const { origin } = harness;
+  assert.equal(new URL(origin).hostname, '127.0.0.1');
+  browser = await chromium.launch({
+    args: ['--disable-webgl'],
+    executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+  });
+  await runSuite(browser, origin);
 } finally {
   await browser?.close();
   await harness?.close();

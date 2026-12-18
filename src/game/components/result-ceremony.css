@@ -113,6 +113,17 @@
 .result-skill-notes article + article { border-top: 1px solid #e5d6b7; padding-top: 6px; }
 .result-skill-notes p { margin: 2px 0 6px; overflow-wrap: anywhere; }
 
+/* A completed practice round is not an empty case or a zero score. */
+.result-case-recap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  text-align: start;
+}
+.result-case-recap > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
+.result-case-recap dt { font-weight: 700; }
+.result-case-recap dd { margin: 0; }
+.result-case-mean { font-weight: 700; }
 /* Flight sources stay in the HUD above the scrolling, clipped result card. */
 .result-route {
   position: absolute;

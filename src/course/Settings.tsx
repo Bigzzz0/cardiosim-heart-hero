@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type CSSProperties } from 'react';
 import { ChevronRight, Gauge, Settings2, Volume2, VolumeX, X } from 'lucide-react';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
-import { preferences, setPreference } from './preferences';
+import { hasTemporaryPreferences, preferences, setPreference } from './preferences';
 import './game-settings.css';
 
 export function Settings() {
@@ -85,6 +85,9 @@ export function Settings() {
           </section>
         </div>
 
+        <p className="game-settings-storage" role="status">
+          {hasTemporaryPreferences() ? 'ใช้การตั้งค่านี้ได้เฉพาะหน้านี้ เบราว์เซอร์ยังบันทึกไว้ใช้ครั้งถัดไปไม่ได้' : ''}
+        </p>
         <footer className="game-settings-actions">
           <button type="button" className="game-settings-done" onClick={() => dialog.current?.close()}>
             เสร็จ <ChevronRight size={17} aria-hidden="true" />

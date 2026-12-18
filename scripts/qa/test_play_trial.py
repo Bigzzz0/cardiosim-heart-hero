@@ -23,12 +23,14 @@ class TrialLauncherTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         (root / 'assets').mkdir()
-        entries = ('index.html', 'game.html', 'play-trial.py', 'assets/example.js')
+        entries = ('index.html', 'game.html', 'play-trial.py', 'assets/example.js',
+                   'ecg.mp4', 'room.mp3', 'icon.png', 'TRIAL_README.md')
         hashes = {}
         for entry in entries:
             (root / entry).write_text(entry, encoding='utf-8')
             hashes[entry] = hashlib.sha256(entry.encode()).hexdigest()
         (root / 'trial-manifest.json').write_text(json.dumps({'hashes': hashes}), encoding='utf-8')
+        self.package_files = launcher.check_extraction(root)
         directories = patch.object(launcher, 'ROOT', root)
         directories.start()
         self.addCleanup(directories.stop)
@@ -97,10 +99,25 @@ class TrialLauncherTests(unittest.TestCase):
         sock.makefile.return_value = BytesIO(raw)
         sock.sendall.side_effect = response.write
         with patch.object(launcher.TrialFiles, 'log_message'):
-            launcher.TrialFiles(sock, ('127.0.0.1', 1), MagicMock(), directory=str(launcher.ROOT))
+            launcher.TrialFiles(sock, ('127.0.0.1', 1), MagicMock(), directory=str(launcher.ROOT),
+                               package_files=self.package_files)
         head, body = response.getvalue().split(b'\r\n\r\n', 1)
         status, *lines = head.decode().split('\r\n')
         return int(status.split()[1]), dict(line.split(': ', 1) for line in lines), body
+
+    def test_only_current_package_files_resolve_after_extracting_over_an_old_folder(self):
+        leftover = launcher.ROOT / 'assets' / 'lesson-old.js'
+        leftover.write_text('old revision', encoding='utf-8')
+        for method in ('GET', 'HEAD'):
+            for url in ('/assets/lesson-old.js', '/assets/lesson-old.js?v=previous', '/assets/'):
+                with self.subTest(method=method, url=url):
+                    status, _, body = self.request(method, url)
+                    self.assertEqual(status, 404)
+                    self.assertNotIn(b'old revision', body)
+            for url in ('/', '/game.html?case=case-02', '/assets/example.js?v=current',
+                        '/TRIAL_README.md', '/trial-manifest.json'):
+                self.assertEqual(self.request(method, url)[0], 200)
+        self.assertEqual(leftover.read_text(encoding='utf-8'), 'old revision')
 
     def test_media_probe_seek_and_full_fallback(self):
         data = bytes(range(256)) * 513  # larger than one transfer chunk

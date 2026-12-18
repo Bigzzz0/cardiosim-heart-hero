@@ -16,6 +16,18 @@ DEFAULT_PORT = 4178
 
 
 class TrialFiles(SimpleHTTPRequestHandler):
+    def __init__(self, *args, package_files, **kwargs):
+        self.package_files = package_files
+        super().__init__(*args, **kwargs)
+
+    def translate_path(self, target):
+        path = super().translate_path(target)
+        # Only the verified course index is the default entry. Do not let
+        # SimpleHTTPRequestHandler choose a leftover index.htm instead.
+        if Path(path) == Path(self.directory):
+            return os.path.join(self.directory, 'index.html')
+        return path
+
     # System MIME associations vary by computer. Browsers strictly check
     # module and stylesheet MIME types even on the loopback origin.
     extensions_map = {
@@ -75,6 +87,11 @@ class TrialFiles(SimpleHTTPRequestHandler):
         del self.headers['If-Modified-Since']
         path = self.translate_path(self.path)
         self._remaining = None
+        # Extractors commonly leave old chunks behind when updating in place.
+        # The running site must only resolve URLs belonging to this release.
+        if Path(path).relative_to(self.directory).as_posix() not in self.package_files:
+            self.send_error(404, 'File is not part of this trial')
+            return None
         self._media = Path(path).suffix.lower() in {'.mp3', '.mp4'} and os.path.isfile(path)
         if self._media and self.command == 'GET' and 'If-Range' not in self.headers:
             match = re.fullmatch(r'bytes=([0-9]*)-([0-9]*)', self.headers.get('Range', '').strip(), re.I)
@@ -122,6 +139,7 @@ def check_extraction(root):
             raise ValueError(f'Could not read package file: {name}.') from None
         if checksum.hexdigest() != expected:
             raise ValueError(f'Package file does not match this release: {name}.')
+    return frozenset(hashes) | {'trial-manifest.json'}
 
 
 def main():
@@ -131,11 +149,12 @@ def main():
     if not 0 <= args.port <= 65535:
         parser.error('port must be between 0 and 65535')
     try:
-        check_extraction(ROOT)
+        package_files = check_extraction(ROOT)
     except (OSError, ValueError) as error:
         parser.error(f'{error} Extract the entire ZIP into a new folder and run its launcher.')
     try:
-        server = ThreadingHTTPServer(('127.0.0.1', args.port), partial(TrialFiles, directory=str(ROOT)))
+        handler = partial(TrialFiles, directory=str(ROOT), package_files=package_files)
+        server = ThreadingHTTPServer(('127.0.0.1', args.port), handler)
     except OSError:
         parser.error(f'Could not start on port {args.port}. Close the other listener or use --port N. '
                      'Use the same port each time to see your saved rounds.')
