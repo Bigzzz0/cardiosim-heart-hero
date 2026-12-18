@@ -159,7 +159,7 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
         <div id={screenId} className="monitor-screen">
           <div className="monitor-title"><Activity size={14}/> PATIENT MONITOR <span>{statusText}</span></div>
           <div className="wave-label">ECG · ภาพประกอบ</div>
-          {clip ? <RhythmVideo compact /> : trace?<CanvasEKG rhythm={trace.rhythm} heartRate={trace.heartRate} height={60} enableAudioBeep={false} className="monitor-trace"/>:<div className="monitor-no-trace">ECG · ดูค่าชีพจรบนจอ</div>}
+          {clip ? <RhythmVideo compact /> : trace?<CanvasEKG paused={paused} rhythm={trace.rhythm} heartRate={trace.heartRate} height={60} enableAudioBeep={false} className="monitor-trace"/>:<div className="monitor-no-trace">ECG · ดูค่าชีพจรบนจอ</div>}
           <div className="vital-large vital-hr"><span>HR <small>bpm</small></span><b>{formatVital(vitals.hr)}</b></div>
           <div className="vital-large vital-spo2 oxygen"><span>SpO₂ <small>%</small></span><b>{formatVital(vitals.spo2, '%')}</b></div>
           <div className="vital-small">

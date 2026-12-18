@@ -29,9 +29,9 @@ import '../../course/lesson-polish-34.css';
 import '../../course/lesson-polish-5.css';
 import '../../course/lesson-polish-6.css';
 interface Stage2LearningHubProps {
-  selected?:number;
-  reviewedLessons?:number[];
-  onChange?:(p:{reviewed?:number[];selectedLesson?:number})=>void;
+  selected: number;
+  reviewedLessons: number[];
+  onChange: (patch: { reviewed?: number[]; selectedLesson?: number }) => void;
   onComplete: () => void;
 }
 
@@ -63,14 +63,12 @@ const renderTopicIcon = (iconKey: string) => {
 
 /** Gamified Ward Briefing & Clinical Skill Deck preserving readable summaries (no simulated video). */
 export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete,selected,reviewedLessons,onChange }) => {
-  const [selectedId, setSelectedId] = useState(() =>
-    LEARNING_VIDEOS.find(({ id }) => id === selected)?.id ?? LEARNING_VIDEOS[0].id,
-  );
-  const [reviewedIds, setReviewedIds] = useState(() =>
-    LEARNING_VIDEOS.filter(({ id }) => reviewedLessons?.includes(id)).map(({ id }) => id),
-  );
-
-  const [unreadOnly, showUnreadOnly] = useState(false);
+  // Use the round the course writer is currently showing. It can be replaced
+  // by “โหลดรอบล่าสุด” without unmounting this same learning step.
+  const selectedId = LEARNING_VIDEOS.find(({ id }) => id === selected)?.id ?? LEARNING_VIDEOS[0].id;
+  const reviewedIds = LEARNING_VIDEOS.filter(({ id }) => reviewedLessons?.includes(id)).map(({ id }) => id);
+  const [filterUnread, showUnreadOnly] = useState(false);
+  const unreadOnly = filterUnread && reviewedIds.length > 0 && reviewedIds.length < LEARNING_VIDEOS.length;
   const [turn, setTurn] = useState<'forward' | 'backward'>();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -107,8 +105,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   const selectTopic = (id: number) => {
     if (selectedId !== id) {
       setTurn(LEARNING_VIDEOS.findIndex(topic => topic.id === id) > selectedIndex ? 'forward' : 'backward');
-      setSelectedId(id);
-      onChange?.({ selectedLesson: id });
+      onChange({ selectedLesson: id });
     }
     clinicalAudio.playHeartBeep(800, 0.05);
     window.requestAnimationFrame(() => {
@@ -126,9 +123,8 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   const toggleReviewed = () => {
     const adding = !reviewedIds.includes(selectedId);
     const updated=adding?[...reviewedIds,selectedId]:reviewedIds.filter(id=>id!==selectedId);
-    setReviewedIds(updated);
     if (!updated.length || updated.length === LEARNING_VIDEOS.length) showUnreadOnly(false);
-    onChange?.({ reviewed: updated });
+    onChange({ reviewed: updated });
     if (adding) {
       clinicalAudio.playSuccessChime();
     } else {

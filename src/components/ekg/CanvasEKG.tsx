@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { Activity, Heart, AlertTriangle } from 'lucide-react';
 
@@ -9,6 +9,7 @@ interface CanvasEKGProps {
   heartRate?: number;
   height?: number;
   enableAudioBeep?: boolean;
+  paused?: boolean;
   className?: string;
 }
 
@@ -17,11 +18,27 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
   heartRate = 112,
   height = 130,
   enableAudioBeep = false,
+  paused = false,
   className = ''
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
   const lastBeepTimeRef = useRef<number>(0);
+
+  const pausedRef = useRef(paused);
+  const resumeSweep = useRef<() => void>();
+
+  // Keep the same bitmap and sweep position. Resetting the drawing effect
+  // on pause would replace the player's last visible trace with an empty grid.
+  useLayoutEffect(() => {
+    pausedRef.current = paused;
+    if (paused && animFrameIdRef.current !== null) {
+      cancelAnimationFrame(animFrameIdRef.current);
+      animFrameIdRef.current = null;
+    } else if (!paused) {
+      resumeSweep.current?.();
+    }
+  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -51,8 +68,9 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
     drawGridRegion(0, width);
 
     const handleResize = () => {
-      if (canvas && canvas.parentElement) {
-        width = canvas.width = canvas.parentElement.clientWidth || width;
+      const nextWidth = canvas.parentElement?.clientWidth;
+      if (!pausedRef.current && nextWidth && nextWidth !== width) {
+        width = canvas.width = nextWidth;
         canvas.height = height;
         drawGridRegion(0, width);
       }
@@ -173,13 +191,19 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
       animFrameIdRef.current = requestAnimationFrame(render);
     };
 
-    render();
+    resumeSweep.current = () => {
+      if (pausedRef.current || animFrameIdRef.current !== null) return;
+      handleResize();
+      render();
+    };
+    resumeSweep.current();
 
     return () => {
+      resumeSweep.current = undefined;
       window.removeEventListener('resize', handleResize);
-      if (animFrameIdRef.current) {
-        cancelAnimationFrame(animFrameIdRef.current);
-      }
+      window.removeEventListener('orientationchange', handleResize);
+      if (animFrameIdRef.current !== null) cancelAnimationFrame(animFrameIdRef.current);
+      animFrameIdRef.current = null;
     };
   }, [rhythm, heartRate, height, enableAudioBeep]);
 

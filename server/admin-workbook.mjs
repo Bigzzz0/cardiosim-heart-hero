@@ -67,7 +67,8 @@ export function buildAdminWorkbook(report, detail) {
       [...prefix, 'ประเภทบัญชี', 'สถานะข้อมูล', 'อัปเดตล่าสุด (UTC)', ...roundFields.map(([header]) => header),
         'เหตุการณ์ที่ซิงก์ (ครั้ง)', 'พลาดจากเหตุการณ์ที่ซิงก์ (ครั้ง)',
         'รุ่นแบบทดสอบความรู้', 'รุ่นแบบประเมินความมั่นใจ', 'รุ่นแบบประเมินความพึงพอใจ',
-        ...cases.flatMap((_, i) => [`เคส ${i + 1}: ครั้งที่เข้าเคสที่ระบุได้จากเหตุการณ์ซิงก์`, `เคส ${i + 1}: เหตุการณ์ซิงก์ที่ไม่ระบุครั้งที่เข้า`])],
+        ...cases.flatMap((_, i) => [`เคส ${i + 1}: ครั้งที่เข้าเคสที่ระบุได้จากเหตุการณ์ซิงก์`, `เคส ${i + 1}: เหตุการณ์ซิงก์ที่ไม่ระบุครั้งที่เข้า`]),
+        'จำนวนบทที่บันทึกว่าทบทวนแล้ว', 'หมายเลขบทที่บันทึกว่าทบทวนแล้ว'],
       ...rounds.map(({ roundId, roundNumber, lastActivityAt, eventCount, mistakeCount, data }) => [email, roundNumber, group(accountType),
         data ? 'มีข้อมูลการฝึก' : 'มีเฉพาะเหตุการณ์', lastActivityAt, ...roundFields.map(([, key]) => data?.[key]), eventCount, mistakeCount,
         // The original snapshot's version identifies the knowledge test only.
@@ -75,7 +76,9 @@ export function buildAdminWorkbook(report, detail) {
         ...cases.flatMap(caseId => {
           const row = visits.get(JSON.stringify([roundId, caseId]));
           return [row?.identifiedVisits ?? 0, row?.unidentifiedEvents ?? 0];
-        })]),
+        }),
+        // Only a saved course snapshot can establish zero reviewed lessons. List numbers, not click order.
+        data?.reviewed?.length, data?.reviewed?.length ? [...data.reviewed].sort((a, b) => a - b).join(', ') : null]),
     ] },
     { name: 'ผลเคส', rows: [
       [...prefix, 'เคส', 'คะแนนจำลอง', 'การกระทำในผลเคส (ครั้ง)', 'นับผิดในผลเคส (ครั้ง)', 'คำใบ้', 'เวลา (วินาที)', 'จบ (UTC)'],

@@ -60,7 +60,10 @@ try {
     const [file] = await Promise.all([page.waitForEvent('download'), button.click()]);
     const xml = strFromU8(unzipSync(await readFile(await file.path()))['xl/worksheets/sheet1.xml']);
     const tail = await page.evaluate(xml => [...new DOMParser().parseFromString(xml, 'application/xml').querySelectorAll('row')]
-      .map(r => [...r.children].slice(-4).map(c => [c.textContent, c.getAttribute('t')])), xml);
+      .map(r => ['Q', 'R', 'S', 'T'].map(col => {
+        const c = r.querySelector('[r="' + col + r.getAttribute('r') + '"]');
+        return [c.textContent, c.getAttribute('t')];
+      })), xml);
     assert.deepEqual(tail.shift().map(([s]) => s), ['เคส 1', 'เคส 2'].flatMap(s => [s + ': ครั้งที่เข้าเคสที่ระบุได้จากเหตุการณ์ซิงก์',
       s + ': เหตุการณ์ซิงก์ที่ไม่ระบุครั้งที่เข้า']));
     assert.deepEqual(tail, rows.map(r => r.map(n => [String(n), null])));

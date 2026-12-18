@@ -280,6 +280,19 @@ try {
   assert.equal(await csv.count() + await json.count() + await counts.count(), 0);
   assert.ok(await chooser.evaluate(el => el === document.activeElement));
 
+  // A keyboard user may leave focus on the feedback opt-in, not a button.
+  // Once its controls are removed the focus must return to the key picker;
+  // an unrelated, still-visible exit link must keep its focus.
+  const exit = page.getByRole('link', { name: 'ออกจากหน้าผู้ดูแล' });
+  for (const [before, after] of [[feedback, chooser], [exit, exit]]) {
+    await chooseKey();
+    await feedback.waitFor();
+    await before.focus();
+    await page.clock.fastForward(301_000);
+    await idleLocked.waitFor();
+    assert.ok(await after.evaluate(el => document.activeElement === el), 'idle lock should preserve a useful focus target');
+  }
+
   // An accepted native dialog need not imply a still-current key. Model the
   // wall time spent inside a suspended browser prompt, then return its real answer.
   await chooseKey();

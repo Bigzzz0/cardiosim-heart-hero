@@ -80,6 +80,7 @@ function ResearchAccess({ verifier }: { verifier: string }) {
   });
   const generation = useRef(0);
   const keyInput = useRef<HTMLInputElement>(null);
+  const expiringControls = useRef<HTMLDivElement>(null);
   const deadline = useRef(0);
   const renew = useRef<(() => void) | undefined>(undefined);
   const [idleWarning, setIdleWarning] = useState(false);
@@ -90,7 +91,7 @@ function ResearchAccess({ verifier }: { verifier: string }) {
     setAccess({ phase: 'locked', data: [], message: idle
       ? 'ล็อกข้อมูลวิจัยแล้วเนื่องจากไม่มีการใช้งาน 5 นาที เลือกไฟล์กุญแจอีกครั้งเพื่อใช้งานต่อ'
       : 'ล็อกแล้ว เลือกไฟล์กุญแจอีกครั้งเพื่อส่งออกข้อมูล' });
-    if (idle && !document.hidden && document.activeElement?.tagName === 'BUTTON') {
+    if (idle && !document.hidden && expiringControls.current?.contains(document.activeElement)) {
       keyInput.current?.focus({ preventScroll: true });
     }
   }, []);
@@ -194,18 +195,20 @@ function ResearchAccess({ verifier }: { verifier: string }) {
         ? 'หน้าวิจัยจะล็อกภายใน 1 นาทีหากไม่มีการใช้งาน เลือกต่อเวลาเพื่อใช้งานต่อ'
         : access.message}</p>
       {access.phase !== 'locked' && (
-        <div className="end-actions">
-          {access.phase === 'open' && (
-            <button type="button" className="blue-course" onClick={() => renew.current?.()}>
-              ต่อเวลาอีก 5 นาที
+        <div ref={expiringControls}>
+          <div className="end-actions">
+            {access.phase === 'open' && (
+              <button type="button" className="blue-course" onClick={() => renew.current?.()}>
+                ต่อเวลาอีก 5 นาที
+              </button>
+            )}
+            <button type="button" className="blue-course" onClick={() => { lock(); keyInput.current?.focus(); }}>
+              ล็อกข้อมูลวิจัย
             </button>
-          )}
-          <button type="button" className="blue-course" onClick={() => { lock(); keyInput.current?.focus(); }}>
-            ล็อกข้อมูลวิจัย
-          </button>
+          </div>
+          {access.phase === 'open' && <ResearchDownloads data={access.data} canContinue={canExport} />}
         </div>
       )}
-      {access.phase === 'open' && <ResearchDownloads data={access.data} canContinue={canExport} />}
     </>
   );
 }

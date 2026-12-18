@@ -4,6 +4,7 @@ import { assessmentCheckpointCheck } from './assessment-checkpoint.mjs';
 import { audioChecks } from './audio.mjs';
 import { bundleChecks } from './budget.mjs';
 import { courseRoomMotionChecks } from './course-room-motion.mjs';
+import { personalRecordCheck } from './personal-record.mjs';
 import { certificateChecks } from './certificate.mjs';
 import { confidenceKeyboardCheck } from './confidence-keyboard.mjs';
 import { launchChecks } from './launch.mjs';
@@ -39,6 +40,7 @@ const suites = new Map([
   ['controls', [...interruptionChecks, ...rotationChecks, ...courseRoomMotionChecks, confidenceKeyboardCheck]],
   ['resume', [...resumeChecks, lessonResumeCheck, hintCheckpointCheck, checkpointBackupCheck, backgroundCheckpointCheck]],
   ['certificate', certificateChecks],
+  ['records', [personalRecordCheck]],
   ['audio', audioChecks],
 ]);
 const requested = process.argv.slice(2);

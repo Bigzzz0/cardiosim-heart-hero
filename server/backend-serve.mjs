@@ -22,6 +22,11 @@ if (enabled !== '1' || !origin?.startsWith('https://') || !dbPath || !isAbsolute
     !clientId || !clientSecret || !/^[0-9a-f]{64}$/i.test(auditKey ?? '')) {
   throw new Error('Backend is disabled until HTTPS origin, private SQLite path, Google credentials, audit key and explicit enablement are configured');
 }
+// A blank config field is not the explicit ephemeral port "0" used in rehearsals.
+const port = Number(CARDIOSIM_PORT);
+if (!/^[0-9]+$/.test(CARDIOSIM_PORT) || port > 65535) {
+  throw new Error('Invalid CARDIOSIM_PORT: use a decimal port from 1 to 65535, omit for 4180, or use 0 for a temporary port');
+}
 const dist = await realpath(fileURLToPath(new URL('../dist/', import.meta.url)));
 const fullDbPath = await realpath(dbPath).catch(async error => {
   if (error.code !== 'ENOENT') throw error;
@@ -101,7 +106,7 @@ const server = createServer({ requestTimeout: 30000 }, async (req, res) => {
     if (!res.headersSent) res.writeHead(500).end(); else res.destroy();
   }
 });
-server.listen(Number(CARDIOSIM_PORT), '127.0.0.1');
+server.listen(port, '127.0.0.1');
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => server.close(() => store.close()));
 }

@@ -78,6 +78,21 @@ try {
   assert.match(disabled.stderr, /Backend is disabled/);
   assert.equal(existsSync(database), false, 'Disabled launcher must not create a database');
 
+  // Refuse a mistyped proxy port before creating SQLite, rather than letting
+  // Number('') choose an ephemeral port on an apparently healthy service.
+  for (const value of ['4180.5', '', ' ', '0x1054', '4e3', '-1', '65536']) {
+    const invalid = spawnSync(process.execPath, args, {
+      env: { ...env, CARDIOSIM_ENABLE_REAL_ACCOUNTS: '1', CARDIOSIM_PORT: value },
+      encoding: 'utf8', timeout: 5000, killSignal: 'SIGKILL',
+    });
+    assert.ifError(invalid.error);
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /Invalid CARDIOSIM_PORT/);
+    assert.equal(existsSync(database), false, 'Invalid port must not initialize SQLite');
+  }
+
+  console.log('PASS: invalid proxy ports are rejected before database initialization.');
+
   child = spawn(process.execPath, args, {
     env: { ...env, CARDIOSIM_ENABLE_REAL_ACCOUNTS: '1' },
     stdio: ['ignore', 'ignore', 'pipe', 'ipc'],

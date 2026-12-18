@@ -23,6 +23,14 @@ await runBuildChecks([
     await activate(pause);
     const dialog = page.getByRole('dialog', { name: 'พักภารกิจชั่วคราว' });
     await dialog.waitFor();
+    const trace = page.locator('.monitor-screen .monitor-trace canvas');
+    const snapshot = () => trace.evaluate(node => node.toDataURL());
+    const afterFrames = () => page.evaluate(() => new Promise(done => {
+      let frames = 0;
+      const tick = () => ++frames === 5 ? done() : requestAnimationFrame(tick);
+      requestAnimationFrame(tick);
+    }));
+    const pausedFrame = id === 'case-01' ? await snapshot() : null;
     const elapsed = await page.locator('.hud-clock').textContent();
     const labels = dialog.locator('.pause-progress span');
     assert.deepEqual((await labels.allTextContents()).map(s => s.trim()), [
@@ -38,8 +46,25 @@ await runBuildChecks([
       card.scrollHeight <= card.clientHeight && card.scrollWidth <= card.clientWidth),
       'All controls fit without scrolling');
     assert.equal(await labels.last().innerText().then(text => text.trim()), elapsed);
+    if (pausedFrame) {
+      await afterFrames();
+      assert.equal(await snapshot(), pausedFrame, 'The bedside trace holds its exact last frame during Pause');
+    }
     await activate(dialog.getByRole('button', { name: 'กลับไปเล่น' }));
     await dialog.waitFor({ state: 'hidden' });
     assert.ok(await pause.evaluate(button => button === document.activeElement));
+    if (pausedFrame) {
+      await afterFrames();
+      assert.notEqual(await snapshot(), pausedFrame, 'The bedside trace moves again on Resume');
+      await page.keyboard.press('f');
+      await page.locator('.chart-modal').waitFor();
+      const chartFrame = await snapshot();
+      await afterFrames();
+      assert.equal(await snapshot(), chartFrame, 'Reviewing the chart also holds the bedside trace');
+      await page.keyboard.press('Escape');
+      await page.locator('.chart-modal').waitFor({ state: 'hidden' });
+      await afterFrames();
+      assert.notEqual(await snapshot(), chartFrame);
+    }
   },
 })));
