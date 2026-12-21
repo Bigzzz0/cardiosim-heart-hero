@@ -36,7 +36,8 @@
     "backend:demo": "node server/backend-demo.mjs",
     "backend:serve": "node server/backend-serve.mjs",
     "test:backend": "node --test server/*.test.mjs",
-    "test:backend:browser": "node scripts/test-backend-prototype.mjs"
+    "test:backend:browser": "node scripts/test-backend-prototype.mjs",
+    "test:backend:login": "node scripts/test-google-entry.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",

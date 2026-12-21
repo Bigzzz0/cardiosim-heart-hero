@@ -37,13 +37,22 @@ npm run backend:demo
 ## ทดสอบซ้ำ
 
 ```sh
-node --test server/backend-auth.test.mjs server/backend-store.test.mjs
+npm run test:backend
 npm run test:game
 npm run build
+npm run test:backend:login
 node scripts/test-backend-prototype.mjs
 ```
 
 สคริปต์บรรทัดสุดท้ายต้องใช้ Chromium ของ Playwright หรือกำหนด `CARDIOSIM_CHROMIUM` เป็นพาธไฟล์ Chromium ตั้ง `CARDIOSIM_BACKEND_SHOTS` เป็นโฟลเดอร์ปลายทางหากต้องการภาพจากการทดสอบ สคริปต์เริ่มเซิร์ฟเวอร์จำลองแยกที่พอร์ตว่าง ไม่ใช้บัญชีจริง ไม่อ่านฐานข้อมูลของผู้ใช้ และตรวจทั้งการบันทึกผ่านหน้าจอ การจำกัดสิทธิ์ การกู้คืนจากอีกโปรไฟล์ การนับจุดผิดซ้ำอย่างถูกต้อง และรายงานผู้ดูแลบนจอคอมกับขนาดจอมือถือ
+
+คำสั่ง `npm run test:backend:login` เปิดหน้าเข้าเกมจาก `dist` บนจอขนาดมือถือด้วย Chromium จึงต้องบิลด์ใหม่หลังแก้โค้ด ใช้ข้อมูลจำลองบนเครื่องทั้งหมด ทดสอบกรณีเว็บสแตติก ระบบปิด Google อินเทอร์เน็ตขาด เบราว์เซอร์ไม่อนุญาตให้เก็บข้อมูล การยกเลิก บัญชีที่ไม่รองรับ และการลองใหม่จนเข้าเกมได้ หากใช้ Chrome บน Windows ให้ตั้งค่าใน PowerShell ก่อนรันชุดทดสอบเบราว์เซอร์ทั้งสองชุด
+
+```powershell
+$env:CARDIOSIM_CHROMIUM = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+```
+
+ในรุ่นที่บิลด์แล้ว เมื่อกดเข้าใช้ด้วย Google หน้าเว็บจะตรวจ `/api/cardiosim/v1/session` โดยไม่ส่งคุกกี้ ถ้าเซิร์ฟเวอร์ไม่ได้เปิด Google หรือเว็บมีแค่ไฟล์สแตติก ผู้เล่นยังเลือก Guest ได้ การตรวจนี้บอกได้เพียงว่าเซิร์ฟเวอร์เปิดช่องทางเข้าระบบ ยังต้องลองบัญชีที่ได้รับอนุญาตบนโฮสต์ HTTPS จริงก่อนเปิดใช้งาน
 
 ### บันทึกการตรวจในเครื่อง
 

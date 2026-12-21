@@ -88,11 +88,38 @@ export function currentBackendAccount(): Promise<BackendUser | null> {
   accountCheck = { marker: expected, generation: requestGeneration, result };
   return result;
 }
-export function startGoogle() {
+export function googleSignInMessage(reason: string) {
+  switch (reason) {
+    case 'cancelled': return 'ยกเลิกการเข้าสู่ระบบแล้ว เลือกบัญชีอีกครั้งหรือเล่นแบบ Guest ได้';
+    case 'blocked': return 'บัญชีนี้ไม่ใช่ KKU Mail หรือ Gmail ที่รองรับ โปรดเลือกบัญชีอื่น';
+    case 'unavailable': return 'ระบบนี้ยังไม่เปิดให้เข้าสู่ระบบด้วย Google เล่นแบบ Guest เพื่อเก็บผลในเครื่องนี้ได้';
+    case 'storage': return 'เบราว์เซอร์บันทึกสถานะการเข้าสู่ระบบไม่ได้ โปรดอนุญาตให้เว็บไซต์จัดเก็บข้อมูลแล้วลองอีกครั้ง';
+    case 'connection': return 'ติดต่อระบบบัญชีไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง หรือเล่นแบบ Guest';
+    default: return 'เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองเลือกบัญชีอีกครั้ง';
+  }
+}
+
+export async function startGoogle() {
   if (pendingBackendLogout()) return;
+  const attempt = generation;
+  // Only check availability after a click. A static demo may serve HTML
+  // for API paths. Never navigate away or adopt another tab's session there.
+  try {
+    const enabled = await withBackendDeadline(async signal => {
+      const res = await fetch(base + '/session', {
+        cache: 'no-store', credentials: 'omit', redirect: 'error', signal,
+      });
+      if (res.status === 404 || (res.ok && !res.headers.get('content-type')?.includes('application/json'))) return false;
+      if (!res.ok) throw new Error('session unavailable');
+      return (await res.json()).google === true;
+    });
+    if (!enabled) return 'unavailable';
+  } catch { return 'connection'; }
+  if (attempt !== generation || pendingBackendLogout()) return;
+  setTab('pending');
+  if (currentTab() !== 'pending') return 'storage';
   generation++;
   stopSync();
-  setTab('pending');
   location.assign(base + '/auth/google');
 }
 export async function chooseFixture(account: 'kku' | 'gmail' | 'admin') {

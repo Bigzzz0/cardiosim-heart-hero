@@ -41,7 +41,7 @@ import { hasCompletedCase, readResults } from './types/courseProgress';
 import './course/course.css';
 import { BackendEntry } from './backend/BackendEntry';
 import AdminDashboard from './backend/AdminDashboard';
-import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
+import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
 import { onBackendSessionChange } from './backend/authSignal';
 import { restoredRound, retainLocalDetails } from './backend/restore';
 import type { BackendUser, ProgressRecord } from './backend/sync';
@@ -475,8 +475,7 @@ function Course({ prototype }: { prototype: boolean }) {
         } else bootOwner.current = guestOwner;
         await refreshHistory(bootOwner.current);
         const authError = new URLSearchParams(location.search).get('authError');
-        if (authError && !cancelled) setBackendNote(authError === 'blocked'
-          ? 'บัญชีนี้ไม่ใช่ KKU Mail หรือ Gmail ที่รองรับ' : 'ล็อกอิน Google ไม่สำเร็จ ลองใหม่อีกครั้ง');
+        if (authError && !cancelled && !user) setBackendNote(googleSignInMessage(authError));
       }
       await queued.current;
       if (history.state?.skipCourseResume) return;

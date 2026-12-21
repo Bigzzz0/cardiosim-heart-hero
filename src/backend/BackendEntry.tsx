@@ -1,13 +1,56 @@
 import { useId, useState } from 'react';
-import { HeartPulse, Cloud, Smartphone, ShieldCheck } from 'lucide-react';
-import { chooseFixture, localFixtureAvailable, startGoogle } from './session';
+import { ArrowRight, Award, BookOpen, ChevronRight, CircleCheck, ClipboardCheck, Clock3, CloudDownload, FolderOpen,
+  GraduationCap, HeartPulse, History, LoaderCircle, LogOut, Mail, Play, Plus, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { chooseFixture, googleSignInMessage, localFixtureAvailable, startGoogle } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
-import type { CourseSession } from '../course/session';
+import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
+import { cases, completedCaseKeys } from '../types/courseProgress';
+import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import './entry.css';
 
+const dateFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 function formatDate(value: string | undefined) {
-  return value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString('th-TH') : 'ไม่ทราบเวลา';
+  return value && Number.isFinite(Date.parse(value)) ? dateFormat.format(new Date(value)) : 'ไม่ทราบเวลา';
+}
+
+function Brand() {
+  return <img className="be-logo" src="/assets/ui/cardiosim-logo-hd.webp" alt="CardioSim Heart Hero Simulation" />;
+}
+
+function Guide() {
+  return <div className="be-guide" aria-hidden="true">
+    <AnimatedNurse2 framing="full" />
+  </div>;
+}
+
+function GoogleIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09Z"/>
+    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.98.66-2.23 1.04-3.71 1.04a6.62 6.62 0 0 1-6.23-4.56H2.09v2.84A11 11 0 0 0 12 23Z"/>
+    <path fill="#FBBC05" d="M5.77 14.06a6.63 6.63 0 0 1 0-4.12V7.1H2.09a11 11 0 0 0 0 9.8Z"/>
+    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.91 6.1l3.68 2.84A6.62 6.62 0 0 1 12 5.38Z"/>
+  </svg>;
+}
+
+function score(round: CourseSession | undefined, step: 'pre' | 'post') {
+  if (!round || round.sent[step] === undefined) return '–';
+  const value = step === 'pre' ? round.telemetry.preTestScore : round.telemetry.postTestScore;
+  return value == null ? '–' : value + '/10';
+}
+
+function RoundSummary({ round }: { round?: CourseSession }) {
+  const reviewed = new Set(round?.reviewed).size;
+  const completed = completedCaseKeys(round?.telemetry.caseResults ?? {});
+  return <section className="be-summary" aria-labelledby="be-summary-title">
+    <h2 id="be-summary-title">{round ? 'ความคืบหน้ารอบล่าสุด' : 'เส้นทางการฝึก'}</h2>
+    <dl>
+      <div><dt><ClipboardCheck />ก่อนเรียน</dt><dd>{score(round, 'pre')}</dd></div>
+      <div><dt><BookOpen />บทเรียนที่อ่าน</dt><dd>{reviewed}<small> / 6</small></dd></div>
+      <div><dt><Stethoscope />เคสที่จบ</dt><dd>{completed.length}<small> / {cases.length}</small></dd></div>
+      <div><dt><Award />หลังเรียน</dt><dd>{score(round, 'post')}</dd></div>
+    </dl>
+  </section>;
 }
 
 export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, onRestore, onResolveCloud, onLogout, onRetryAccount, logoutState, onRetryLogout, onGuestAfterMismatch, logoutDraft, note, syncNote }: {
@@ -46,32 +89,72 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       </div>}
     </section>
   </main>;
-  return <main className="backend-entry">
-    <header><HeartPulse aria-hidden="true" /><p>CARDIOSIM <span>HEART HERO</span></p><h1>ห้องฝึกดูแลผู้ป่วยหัวใจ</h1>
-      <p>ฝึกทีละเคส แล้วกลับมาเล่นต่อได้ทุกเมื่อ</p></header>
-    <div className="backend-entry-grid">
-      <section aria-labelledby="player-access-title">
-        <h2 id="player-access-title">{user ? <Cloud aria-hidden="true" /> : <Smartphone aria-hidden="true" />}
-          {user ? 'บัญชีผู้เล่น' : 'เล่นโดยไม่สมัคร'}</h2>
-        {user ? <>
-          <p>{user.email} · {user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}</p>
-          <p>บันทึกความคืบหน้าและรายละเอียดการฝึกให้ผู้ดูแลระบบดูได้ คะแนนในรุ่นนี้เป็นคะแนนฝึก</p>
+  const latest = rounds[0];
+  const demo = localFixtureAvailable();
+  const notice = !restoring && (error || note) && <p className="backend-entry-notice" role={error ? 'alert' : 'status'}>{error || note}</p>;
+  return <main className={'backend-entry ' + (user ? 'be-dashboard' : 'be-login')}>
+    <div className="be-shell">
+    {user ? <>
+      <header className="be-bar">
+        <Brand />
+        <div className="be-profile">
+          <span className="be-avatar" aria-hidden="true">{user.email.charAt(0).toUpperCase()}</span>
+          <div><b>{user.email}</b><span>{user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</span></div>
+        </div>
+        {user.role === 'admin' && <a href="/?backend-admin=1"><ShieldCheck /> หน้าผู้ดูแล</a>}
+        <button type="button" data-backend-logout disabled={busy} onClick={() => void run(onLogout, 'ออกจากระบบไม่ได้ ลองใหม่อีกครั้ง')}>
+          <LogOut /><span>ออกจากระบบ</span>
+        </button>
+      </header>
+      <section className="be-hero">
+        <Guide />
+        <div className="be-intro">
+          <p className="be-eyebrow"><HeartPulse /> ห้องฝึกดูแลผู้ป่วยหัวใจ</p>
+          <h1>{!latest ? 'ยินดีต้อนรับ' : latest.step === 'results' ? 'ฝึกจบรอบแล้ว!' : 'ยินดีต้อนรับกลับมา'}</h1>
+          {latest ? <>
+            <p className="be-position">{roundDetail(latest)}</p>
+            <div className="be-steps" aria-hidden="true">{path.map((step, i) =>
+              <i key={step} className={i <= path.indexOf(latest.step) ? 'reached' : ''} />)}</div>
+            <p className="be-caption">รอบล่าสุด · ขั้นที่ {path.indexOf(latest.step) + 1} จาก {path.length}</p>
+          </> : <p className="be-position">เริ่มด้วยแบบทดสอบก่อนเรียน แล้วฝึกดูแลผู้ป่วยผ่านสถานการณ์จำลอง 2 เคส</p>}
           <div className="backend-entry-buttons">
-            <button type="button" data-backend-start disabled={busy} onClick={onStart}>เริ่มเล่น</button>
-            <button type="button" data-backend-restore disabled={busy} aria-busy={restoring}
-              onClick={() => void run(onRestore, 'เปิดเซฟบนเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', true)}>โหลดรอบจากเซิร์ฟเวอร์</button>
-            <button type="button" data-backend-logout disabled={busy} onClick={() => void run(onLogout, 'ออกจากระบบไม่ได้ ลองใหม่อีกครั้ง')}>ออกจากระบบ</button>
-            {user.role === 'admin' && <a href="/?backend-admin=1">หน้าผู้ดูแล</a>}
+            {latest && <button type="button" className="be-primary" disabled={busy} onClick={() => onResume(latest)}>
+              {latest.step === 'results' ? <><Award /> ดูผลรอบล่าสุด</> : <><Play fill="currentColor" /> เล่นต่อ</>}</button>}
+            <button type="button" data-backend-start className={latest ? '' : 'be-primary'} disabled={busy} onClick={onStart}>
+              {latest ? <><Plus /> เริ่มรอบใหม่</> : <>เริ่มเล่น <ArrowRight /></>}
+            </button>
           </div>
-          {restoring && <p className="backend-entry-notice" role="status">กำลังโหลดรอบจากเซิร์ฟเวอร์…</p>}
-        </> : <>
-          <p id="guest-data-scope">ไม่ต้องกรอกชื่อหรืออีเมล ผลการฝึกอยู่ในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชีเมื่อเข้าสู่ระบบภายหลัง</p>
-          <button type="button" data-backend-local data-backend-start aria-describedby="guest-data-scope" onClick={onStart}>เล่นแบบ Guest</button>
-        </>}
+        </div>
       </section>
-      {!user && <section aria-labelledby="account-access-title">
-        <h2 id="account-access-title"><Cloud aria-hidden="true" /> เซฟข้ามเครื่อง</h2>
-        <p id="account-data-scope">ถ้าใช้ KKU Mail หรือ Gmail ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
+      {notice}
+      {syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
+      <RoundSummary round={latest} />
+    </> : <div className="be-welcome">
+      <div className="be-scene"><Brand /><Guide /></div>
+      <section className="be-access" aria-labelledby="account-access-title">
+        <p className="be-eyebrow"><HeartPulse /> ห้องฝึกดูแลผู้ป่วยหัวใจ</p>
+        <h1 id="account-access-title">เลือกวิธีเข้าเล่น</h1>
+        <p>ใช้บัญชี KKU Mail หรือ Gmail เพื่อบันทึกบทเรียนและกลับมาเล่นต่อข้ามเครื่อง</p>
+        {onRetryAccount && <button type="button" disabled={busy} onClick={onRetryAccount}>ลองตรวจบัญชีอีกครั้ง</button>}
+        {demo ? <div className="backend-fixtures">
+          <strong>บัญชีจำลองสำหรับทดสอบ</strong>
+          {([['kku', 'บัญชี KKU จำลอง', GraduationCap], ['gmail', 'บัญชี Gmail จำลอง', Mail], ['admin', 'ผู้ดูแลจำลอง', ShieldCheck]] as const).map(([account, label, Icon]) =>
+            <button key={account} type="button" data-backend-fixture={account} disabled={busy} aria-describedby="account-data-scope"
+              onClick={() => void run(async () => {
+                await chooseFixture(account);
+                location.assign(account === 'admin' ? '/?backend-admin=1' : '/?backend=1');
+              }, 'เข้าสู่ระบบด้วยบัญชีจำลองไม่ได้ ลองอีกครั้ง')}><Icon />{label}<ChevronRight /></button>
+          )}
+        </div> : <button type="button" className="be-google" disabled={busy} aria-busy={busy} aria-describedby="account-data-scope"
+          onClick={() => void run(async () => {
+            const reason = await startGoogle();
+            if (reason) setError(googleSignInMessage(reason));
+          }, googleSignInMessage('google'))}>{busy ? <><LoaderCircle className="be-spin" />กำลังตรวจสอบระบบบัญชี…</> : <><GoogleIcon />เข้าสู่ระบบด้วย Google</>}</button>}
+        {notice}
+        <div className="be-divider">หรือ</div>
+        <button type="button" data-backend-local data-backend-start disabled={busy} aria-describedby="guest-data-scope" onClick={onStart}><UserRound /> เล่นแบบ Guest</button>
+        <p id="guest-data-scope">ผลการฝึกอยู่ในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชีเมื่อเข้าสู่ระบบภายหลัง</p>
+        <p id="account-data-scope">เมื่อล็อกอิน ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
         <details className="backend-data-notice">
           <summary>ข้อมูลใดส่งขึ้นระบบ ข้อมูลใดอยู่ที่เครื่อง</summary>
           <dl>
@@ -83,19 +166,8 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
             <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่องหรือไฟล์ที่ดาวน์โหลดไปแล้ว</dd>
           </dl>
         </details>
-        {onRetryAccount && <button type="button" onClick={onRetryAccount}>ลองตรวจบัญชีอีกครั้ง</button>}
-        {!localFixtureAvailable() && <button type="button" aria-describedby="account-data-scope" onClick={startGoogle}>เข้าสู่ระบบด้วย Google</button>}
-        {localFixtureAvailable() && <div className="backend-fixtures">
-          <strong><ShieldCheck aria-hidden="true" /> บัญชีจำลองสำหรับทดสอบ</strong>
-          <div className="backend-entry-buttons">{([['kku', 'บัญชี KKU จำลอง'], ['gmail', 'บัญชี Gmail จำลอง'], ['admin', 'ผู้ดูแลจำลอง']] as const).map(([account, label]) =>
-            <button key={account} type="button" data-backend-fixture={account} disabled={busy} onClick={() => void run(async () => {
-              await chooseFixture(account);
-              location.assign(account === 'admin' ? '/?backend-admin=1' : '/?backend=1');
-            }, 'เข้าสู่ระบบด้วยบัญชีจำลองไม่ได้ ลองอีกครั้ง')}>{label}</button>,
-          )}</div>
-        </div>}
-      </section>}
-    </div>
+      </section>
+    </div>}
     {user && logoutDraft && <section className="backend-cloud-conflict" data-backend-logout-draft
       aria-labelledby="logout-draft-title">
       <h2 id="logout-draft-title">มีผลเคสที่ยังไม่ได้บันทึก</h2>
@@ -127,18 +199,35 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         </div>
       </section>
     ))}
-    {!!rounds.length && <section className="backend-history" aria-labelledby="backend-history-title">
-      <h2 id="backend-history-title">รอบที่บันทึกไว้</h2>
-      <ul>{rounds.map((r, index) => {
+    {(user || rounds.length > 0) && <section className="backend-history" aria-labelledby="backend-history-title">
+      <div className="be-history-head">
+        <h2 id="backend-history-title"><History />รอบที่บันทึกไว้ <small>{rounds.length}</small></h2>
+        {user && <button type="button" data-backend-restore disabled={busy} aria-busy={restoring}
+          onClick={() => void run(onRestore, 'เปิดเซฟบนเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', true)}>
+          {restoring ? <LoaderCircle className="be-spin" /> : <CloudDownload />} โหลดรอบจากเซิร์ฟเวอร์
+        </button>}
+      </div>
+      {restoring && <p className="backend-entry-notice" role="status">กำลังโหลดรอบจากเซิร์ฟเวอร์…</p>}
+      {!rounds.length ? <div className="be-empty">
+        <FolderOpen aria-hidden="true" />
+        <div><b>ยังไม่มีรอบที่บันทึกไว้ในเครื่องนี้</b>
+          <p>เคยฝึกบนเครื่องอื่นแล้วใช่ไหม? กดโหลดรอบจากเซิร์ฟเวอร์เพื่อเล่นต่อ</p></div>
+      </div> : <ul>{rounds.map((r, index) => {
         const description = historyId + '-round-' + index;
-        return <li key={r.id}><span id={description}>
-          {r.cloud?.copyLabel && <strong>{r.cloud.copyLabel}<br /></strong>}
-          <b className="backend-history-position">{roundDetail(r)}</b>
-          {formatDate(r.updated)} · {r.step === 'results' ? 'ฝึกเสร็จแล้ว' : 'ยังฝึกไม่จบ'}</span>
-          <button type="button" disabled={busy} aria-describedby={description} onClick={() => onResume(r)}>เปิดรอบนี้</button></li>;
-      })}</ul>
+        const done = r.step === 'results';
+        return <li key={r.id}>
+          <span className={'be-round-icon' + (done ? ' is-done' : '')}>{done ? <CircleCheck /> : <Clock3 />}</span>
+          <div id={description}>
+            {r.cloud?.copyLabel && <strong>{r.cloud.copyLabel}</strong>}
+            <b className="backend-history-position">{roundDetail(r)}</b>
+            <span>{formatDate(r.updated)} · {done ? 'ฝึกเสร็จแล้ว' : 'ยังฝึกไม่จบ'}</span>
+            <span className="be-round-score">ก่อนเรียน {score(r, 'pre')} · หลังเรียน {score(r, 'post')}</span>
+          </div>
+          <button type="button" disabled={busy} aria-describedby={description} onClick={() => onResume(r)}>เปิดรอบนี้ <ChevronRight /></button>
+        </li>;
+      })}</ul>}
     </section>}
-    {!restoring && (error || note) && <p className="backend-entry-notice" role={error ? 'alert' : 'status'}>{error || note}</p>}
-    {syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
+    {user && <p className="be-footnote"><ShieldCheck /> ผู้ดูแลดูความคืบหน้าและรายละเอียดการฝึกได้ คะแนนในรุ่นนี้เป็นคะแนนฝึก</p>}
+    </div>
   </main>;
 }

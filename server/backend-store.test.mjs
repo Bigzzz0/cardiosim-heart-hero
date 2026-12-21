@@ -218,13 +218,15 @@ test('Durable SQLite survives closing and reopening, including retry receipts', 
 test('Wrong-scope and pre-existing unmarked databases are refused without adopting them', t => {
   const dir = mkdtempSync(join(tmpdir(), 'cardio-test-scope-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const scope of ['demo', 'live']) {
+  const supportsLive = typeof process.geteuid === 'function';
+  const liveError = supportsLive ? /store scope/ : /absolute path on POSIX/;
+  for (const scope of supportsLive ? ['demo', 'live'] : ['demo']) {
     const file = join(dir, scope + '.sqlite');
     const store = createBackendStore(file, { scope });
     store.putRound(identities.get('kku'), round);
     store.close();
     const other = scope === 'demo' ? { scope: 'live' } : undefined;
-    assert.throws(() => createBackendStore(file, other), /store scope/);
+    assert.throws(() => createBackendStore(file, other), other ? liveError : /store scope/);
     const reopened = createBackendStore(file, { scope });
     assert.deepEqual(reopened.player({ playerId: 'demo:kku' }).player.rounds[0].data, round.data);
     reopened.close();
@@ -236,8 +238,17 @@ test('Wrong-scope and pre-existing unmarked databases are refused without adopti
   chmodSync(foreign, 0o600); // scope check rather than a live filesystem-mode error
   const before = readFileSync(foreign);
   assert.throws(() => createBackendStore(foreign), /store scope/);
-  assert.throws(() => createBackendStore(foreign, { scope: 'live' }), /store scope/);
+  assert.throws(() => createBackendStore(foreign, { scope: 'live' }), liveError);
   assert.deepEqual(readFileSync(foreign), before);
+  if (!supportsLive) {
+    // Exercise the scope marker even where the live filesystem check runs first.
+    const marked = new DatabaseSync(foreign);
+    marked.exec('PRAGMA application_id=0x43534c31');
+    marked.close();
+    const liveBytes = readFileSync(foreign);
+    assert.throws(() => createBackendStore(foreign), /store scope/);
+    assert.deepEqual(readFileSync(foreign), liveBytes);
+  }
   assert.throws(() => createBackendStore(':memory:', { scope: 'other' }), /store scope/);
 });
 
