@@ -145,7 +145,7 @@ function compact(snapshot: Checkpoint) {
   return { ...rest, chart: chart.map(({ id, at, mission, vitals }) => ({ id, at, mission, vitals })) };
 }
 
-function serializeCheckpoint(value: Checkpoint) {
+export function serializeCheckpoint(value: Checkpoint) {
   return JSON.stringify({ ...compact(value), stageStarts: value.stageStarts?.map(compact) });
 }
 

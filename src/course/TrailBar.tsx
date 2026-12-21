@@ -40,11 +40,13 @@ const icons = [
 export function TrailBar({
   step,
   student,
+  cloudStatus,
   status,
   home,
 }: {
   step: Step;
   student: string;
+  cloudStatus?: string;
   status: string;
   home: () => void;
 }) {
@@ -81,7 +83,7 @@ export function TrailBar({
         <div className="trail-person">
           <strong>{student}</strong>
           <small role="status">
-            {status === 'saved' ? '✓ บันทึกแล้ว' : status === 'saving' ? 'กำลังบันทึก…' : 'ยังไม่บันทึก'}
+            {status === 'saved' ? cloudStatus || '✓ บันทึกแล้ว' : status === 'saving' ? 'กำลังบันทึก…' : 'ยังไม่บันทึก'}
           </small>
         </div>
         <ol key={step} aria-label="เส้นทางการเรียน">

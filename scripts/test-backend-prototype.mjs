@@ -8,7 +8,8 @@ import { startPrototype } from '../server/backend-demo.mjs';
 import { requireCleanFixtureConfig, useBuiltClient, verifyDownloadedReports } from './qa/check-backend-release-xlsx.mjs';
 
 const releaseXlsx = process.argv.length === 3 && process.argv[2] === '--release-xlsx';
-if (process.argv.length !== 2 && !releaseXlsx) throw new Error('Only optional argument: --release-xlsx');
+const transfer = process.argv.length === 3 && process.argv[2] === '--transfer';
+if (process.argv.length !== 2 && !releaseXlsx && !transfer) throw new Error('Expected --release-xlsx or --transfer');
 
 if (releaseXlsx) requireCleanFixtureConfig();
 
@@ -224,8 +225,8 @@ async function checkRestore(browser, origin, account) {
   await page.locator('[data-backend-local]').waitFor();
   await capture(page, '01-entry-mobile');
   const user = await login(page, account.user.accountType);
-  assert.equal(await page.locator('.backend-history li').count(), 0);
-  await page.locator('[data-backend-restore]').click();
+  await page.locator('.backend-history li').waitFor();
+  assert.equal(await page.locator('.backend-history li').count(), 1, 'Sign-in restores the learner’s own round automatically');
   await page.getByRole('button', { name: 'เปิดรอบนี้' }).click();
   await page.locator('.confidence-scale').waitFor();
   const saved = await savedRound(page, user.id, 'before');
@@ -682,8 +683,7 @@ async function checkCaseTwoRoundIsolation(browser, origin, firstCourse) {
     await assertCaseTwoReport(page);
 
     await login(restored.page, 'kku');
-    assert.equal(await restored.page.locator('.backend-history li').count(), 0);
-    await restored.page.locator('[data-backend-restore]').click();
+    await restored.page.locator('.backend-history li').nth(1).waitFor();
     // The other course is already fully completed under this same account.
     // Open the unfinished Case 2 round and verify its active ID and score.
     const unfinished = restored.page.locator('.backend-history li').filter({ hasText: 'ยังฝึกไม่จบ' });
@@ -857,7 +857,6 @@ async function checkPagedProgress(browser, origin, snapshot) {
   }, { api, owner: user.id, data: snapshot.data });
   await writer.context.close();
   const device = await actor(browser, origin, mobile);
-  await login(device.page, 'gmail');
   const network = [];
   device.page.on('request', r => {
     const url = new URL(r.url());
@@ -874,7 +873,7 @@ async function checkPagedProgress(browser, origin, snapshot) {
     return route.fallback();
   });
   const restore = device.page.locator('[data-backend-restore]');
-  await restore.click();
+  await login(device.page, 'gmail');
   try {
     await eventually(() => heldPage, 'The next page must arrive before server failure is simulated');
     await device.page.getByRole('status').filter({ hasText: 'กำลังโหลดรอบจากเซิร์ฟเวอร์…' }).waitFor();
@@ -901,6 +900,36 @@ async function checkPagedProgress(browser, origin, snapshot) {
   assert(network.length > 1 && network.some(r => r.after) && network.every(r => !r.query));
   await device.context.close();
   console.log('PASS paged history: second-page failure imports nothing, then retry loads all 54 without cursors in URLs');
+}
+
+async function checkPracticeTransfer(browser, origin) {
+  const source = await checkPlayer(browser, origin, 'kku');
+  await enterCase(source.page);
+  await savedRound(source.page, source.user.id, 'cases');
+  await source.page.goto(origin + '/?backend=1');
+  await source.page.getByRole('button', { name: 'กลับหน้าหลัก', exact: true }).click();
+  await source.page.locator('.be-transfer summary').click();
+  const [download] = await Promise.all([
+    source.page.waitForEvent('download'),
+    source.page.getByRole('button', { name: 'ส่งออกจุดเล่นต่อ' }).click(),
+  ]);
+  const other = await actor(browser, origin, mobile);
+  await login(other.page, 'kku');
+  const transfer = other.page.locator('.be-transfer');
+  await transfer.locator('summary').click();
+  const input = transfer.locator('input[type=file]');
+  await input.setInputFiles(await download.path());
+  await transfer.getByText(/นำเข้าแล้ว/).waitFor();
+  await input.setInputFiles(await download.path());
+  await transfer.getByText(/จึงไม่ได้เขียนทับ/).waitFor();
+  await other.page.getByRole('button', { name: 'เปิดรอบนี้', exact: true }).click();
+  await other.page.getByRole('button', { name: 'เล่นต่อสถานการณ์ที่ 1', exact: true }).click();
+  await other.page.locator('.saved-round-resume').click();
+  await other.page.locator('main[data-mission=ASSESSMENT]').waitFor();
+  await other.context.close();
+  await source.context.close();
+  assert.deepEqual(errors, []);
+  console.log('PASS device transfer: preserved the local copy and resumed the assessment in a fresh mobile browser');
 }
 
 async function runSuite(browser, origin) {
@@ -982,7 +1011,8 @@ try {
     args: ['--disable-webgl'],
     executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
-  await runSuite(browser, origin);
+  if (transfer) await checkPracticeTransfer(browser, origin);
+  else await runSuite(browser, origin);
 } finally {
   await browser?.close();
   await harness?.close();

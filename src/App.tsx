@@ -79,6 +79,7 @@ function Course({ prototype }: { prototype: boolean }) {
   const [historyRows, setHistoryRows] = useState<CourseSession[]>([]);
   const [backendNote, setBackendNote] = useState('');
   const [syncNote, setSyncNote] = useState('');
+  const [syncLabel, setSyncLabel] = useState('');
   const [cloudChoices, setCloudChoices] = useState<CloudChoice[]>([]);
   const [accountIssue, setAccountIssue] = useState<BackendAccountError['reason']>();
   const [bootAttempt, setBootAttempt] = useState(0);
@@ -91,27 +92,46 @@ function Course({ prototype }: { prototype: boolean }) {
   useEffect(() => {
     if (!account) return;
     const client = accountSync(account);
+    const owner = ownerOf(account.id);
+    let active = true;
     function refresh() {
+      if (!active || bootOwner.current !== owner) return;
       const status = client.status();
+      const offline = !navigator.onLine || status.state === 'offline';
+      setSyncLabel(status.conflict ? 'พบเซฟสองฉบับ'
+        : status.state === 'session' ? 'ต้องเข้าระบบอีกครั้ง'
+        : offline ? 'ออฟไลน์'
+        : status.durability === 'confirmed' ? 'ซิงก์แล้ว'
+        : status.state === 'pending' ? 'กำลังซิงก์…' : 'ซิงก์ไม่สำเร็จ');
       setSyncNote(status.conflict ? 'เซิร์ฟเวอร์มีเซฟอีกฉบับ กลับหน้าหลักแล้วเลือกโหลดรอบเพื่อจัดการทั้งสองฉบับ'
         : status.state === 'session' ? 'เซสชันหมดอายุ ข้อมูลในเครื่องยังอยู่ กรุณาเข้าสู่ระบบด้วยบัญชีเดิมอีกครั้ง'
         : status.state === 'invalid' ? 'ส่งบางรายการไม่ได้ เซฟในเครื่องยังอยู่'
         : status.state === 'storage' ? 'พื้นที่ในเครื่องไม่พอที่จะพักข้อมูลรอส่ง'
+        : offline ? 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ระบบจะลองส่งข้อมูลที่ค้างในเครื่องอีกครั้งเมื่อเชื่อมต่อได้'
         : status.pending ? 'มีข้อมูลเก็บไว้ในเครื่อง รอส่งขึ้นเซิร์ฟเวอร์' : '');
     }
+    refresh();
     void client.flush().then(refresh).catch(refresh);
+    window.addEventListener('online', refresh);
+    window.addEventListener('offline', refresh);
     const interval = window.setInterval(refresh, 1200);
-    return () => window.clearInterval(interval);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('online', refresh);
+      window.removeEventListener('offline', refresh);
+    };
   }, [account]);
   async function refreshHistory(owner: string) {
     const list = await rounds(owner);
     if (bootOwner.current === owner) setHistoryRows(list);
   }
   async function restore() {
-    if (!account) return;
+    if (!account || bootOwner.current !== ownerOf(account.id)) return;
     const owner = ownerOf(account.id);
     const sync = accountSync(account);
     const saved = await sync.pull();
+    if (bootOwner.current !== owner) return;
     let imported = 0, current = 0, skipped = 0, pendingCase = 0;
     const conflicts: CloudChoice[] = [];
     for (const record of saved) {
@@ -205,6 +225,7 @@ function Course({ prototype }: { prototype: boolean }) {
     setCloudChoices([]);
     setBackendNote('');
     setSyncNote('');
+    setSyncLabel('');
     setLogoutDraft(undefined);
   }
   function retryAccountCheck() {
@@ -331,6 +352,7 @@ function Course({ prototype }: { prototype: boolean }) {
       active.expected = roundVersion(saved);
       if (revision.current === token) {
         remember(saved.id);
+        if (account && !saved.cloud?.forceLocal) setSyncLabel(navigator.onLine ? 'กำลังซิงก์…' : 'ออฟไลน์');
         setStatus('saved');
       }
       return saved;
@@ -524,7 +546,7 @@ function Course({ prototype }: { prototype: boolean }) {
   if (!ready) return <div className="course-loading">กำลังเปิดแฟ้ม…</div>;
   if (!round) {
     if (prototype) return <BackendEntry
-      user={account} rounds={historyRows} syncNote={syncNote} cloudChoices={cloudChoices}
+      key={account?.id ?? 'guest'} user={account} rounds={historyRows} syncNote={syncNote} syncLabel={syncLabel} cloudChoices={cloudChoices}
       logoutState={logoutState}
       onRetryLogout={() => { const actor = pendingBackendLogout(); if (actor) void attemptLogout(actor); }}
       onGuestAfterMismatch={() => {
@@ -625,6 +647,7 @@ function Course({ prototype }: { prototype: boolean }) {
       <TrailBar
         step={step}
         student={t.student.name}
+        cloudStatus={account ? round.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel : undefined}
         home={home}
         status={status}
       />

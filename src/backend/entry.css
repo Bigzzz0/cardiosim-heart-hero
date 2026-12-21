@@ -99,6 +99,8 @@
 .backend-data-notice summary { color: #1955a0; display: list-item; padding: 12px 0 6px; min-height: 44px; cursor: pointer; font-weight: 500; }
 .backend-data-notice dt { margin-top: 8px; font-weight: 600; }
 .backend-data-notice dd { color: var(--muted); }
+.be-transfer p { margin-block: 6px; }
+.be-transfer button { padding-inline: 10px; font-size: .85rem; }
 
 /* Player home */
 .be-bar { display: flex; align-items: center; gap: 18px; padding-block: 18px; }
@@ -106,7 +108,14 @@
 .be-avatar, .be-round-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #e6f1ff; color: #1966ca; }
 .be-avatar { background: linear-gradient(145deg, #5cb5ff, #2859d3); border: 2px solid white; font-weight: 600; color: white; font-size: 1.15rem; box-shadow: 0 3px 7px #0d518b22; }
 .be-profile b { font-size: .92rem; font-weight: 600; }
-.be-profile div span { display: block; color: var(--muted); font-size: .78rem; }
+.be-profile small { display: block; color: var(--muted); font-size: .78rem; }
+.be-bar button.be-profile { padding: 4px; text-align: left; width: auto; flex: 0 1 auto; border-color: transparent; }
+.be-profile b { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 3px; }
+.be-edit-profile { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 14px; }
+.be-edit-profile input { display: block; width: 100%; border: 1px solid #a3bcd4; border-radius: 10px; padding: 9px; }
+.be-edit-profile small { width: 100%; color: var(--muted); }
+.be-summary h2 { flex-wrap: wrap; }
+.be-sync { margin-left: auto; color: var(--muted); font-size: .83rem; font-weight: 500; }
 .be-bar button, .be-bar a { flex: none; font-size: .87rem; }
 .be-bar button { background: transparent; color: #455f7e; }
 .be-hero {
@@ -198,9 +207,9 @@
   .be-bar { flex-wrap: wrap; padding: 12px 0; }
   .be-profile { flex: 1; justify-content: end; gap: 6px; }
   .be-profile b { font-size: .8rem; }
-  .be-profile div span { font-size: .73rem; }
+  .be-profile small { font-size: .73rem; }
   .be-avatar { width: 35px; height: 35px; font-size: 1rem; }
-  .be-bar button { font-size: 0; width: 44px; gap: 0; padding: 0; }
+  .be-bar [data-backend-logout] { font-size: 0; width: 44px; gap: 0; padding: 0; }
   .be-hero .be-guide { width: 248px; right: -4%; top: 24px; }
   .be-intro { padding-left: 22px; width: 63%; }
   .be-history-head { flex-wrap: wrap; }

@@ -1,12 +1,13 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ArrowRight, Award, BookOpen, ChevronRight, CircleCheck, ClipboardCheck, Clock3, CloudDownload, FolderOpen,
   GraduationCap, HeartPulse, History, LoaderCircle, LogOut, Mail, Play, Plus, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
-import { chooseFixture, googleSignInMessage, localFixtureAvailable, startGoogle } from './session';
+import { chooseFixture, googleSignInMessage, localFixtureAvailable, startGoogle, takeLoginRestore } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
 import { cases, completedCaseKeys } from '../types/courseProgress';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
+import { PracticeTransfer } from './PracticeTransfer';
 import './entry.css';
 
 const dateFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
@@ -39,11 +40,13 @@ function score(round: CourseSession | undefined, step: 'pre' | 'post') {
   return value == null ? '–' : value + '/10';
 }
 
-function RoundSummary({ round }: { round?: CourseSession }) {
+function RoundSummary({ round, syncLabel }: { round?: CourseSession; syncLabel?: string }) {
   const reviewed = new Set(round?.reviewed).size;
   const completed = completedCaseKeys(round?.telemetry.caseResults ?? {});
   return <section className="be-summary" aria-labelledby="be-summary-title">
-    <h2 id="be-summary-title">{round ? 'ความคืบหน้ารอบล่าสุด' : 'เส้นทางการฝึก'}</h2>
+    <h2 id="be-summary-title">{round ? 'ความคืบหน้ารอบล่าสุด' : 'เส้นทางการฝึก'}
+      <small role="status" className="be-sync">{syncLabel}</small>
+    </h2>
     <dl>
       <div><dt><ClipboardCheck />ก่อนเรียน</dt><dd>{score(round, 'pre')}</dd></div>
       <div><dt><BookOpen />บทเรียนที่อ่าน</dt><dd>{reviewed}<small> / 6</small></dd></div>
@@ -53,7 +56,7 @@ function RoundSummary({ round }: { round?: CourseSession }) {
   </section>;
 }
 
-export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, onRestore, onResolveCloud, onLogout, onRetryAccount, logoutState, onRetryLogout, onGuestAfterMismatch, logoutDraft, note, syncNote }: {
+export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, onRestore, onResolveCloud, onLogout, onRetryAccount, logoutState, onRetryLogout, onGuestAfterMismatch, logoutDraft, note, syncNote, syncLabel }: {
   user: BackendUser | null; rounds: CourseSession[]; onStart: () => void;
   onResume: (round: CourseSession) => void; onRestore: () => Promise<void>; onLogout: () => Promise<void>;
   cloudChoices: { local: CourseSession; record: ProgressRecord; serverPosition: string }[];
@@ -63,17 +66,29 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
   onRetryLogout: () => void;
   onGuestAfterMismatch: () => void;
   logoutDraft?: { onOpen: () => Promise<void>; onBackup: () => void; onDiscard: () => Promise<void>; onCancel: () => void };
-  note?: string; syncNote?: string;
+  note?: string; syncNote?: string; syncLabel?: string;
 }) {
   const historyId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [restoring, setRestoring] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const profileKey = 'cardiosim.player.nickname.v1:' + user?.id;
+  const [nickname, setNickname] = useState(() => {
+    try { return user ? localStorage.getItem(profileKey)?.trim().slice(0, 30) ?? '' : ''; }
+    catch { return ''; }
+  });
   async function run(task: () => Promise<void>, fallback: string, restore = false) {
     setBusy(true); setRestoring(restore); setError('');
     try { await task(); } catch { setError(fallback); }
     finally { setBusy(false); setRestoring(false); }
   }
+  const loadHistory = () => run(onRestore, 'เปิดเซฟบนเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', true);
+  useEffect(() => {
+    // Only a verified sign-in starts a pull. Reopening the dashboard, including
+    // after a game return, must not reapply remote history over an active round.
+    if (user && !logoutState && takeLoginRestore(user.id)) void loadHistory();
+  }, [user, logoutState]);
   if (logoutState) return <main className="backend-entry">
     <section className="backend-cloud-conflict" data-backend-logout-state={logoutState} aria-labelledby="logout-title">
       <h1 id="logout-title">{logoutState === 'pending' ? 'กำลังออกจากระบบ' : 'ยังยืนยันการออกจากระบบไม่ได้'}</h1>
@@ -97,15 +112,32 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
     {user ? <>
       <header className="be-bar">
         <Brand />
-        <div className="be-profile">
-          <span className="be-avatar" aria-hidden="true">{user.email.charAt(0).toUpperCase()}</span>
-          <div><b>{user.email}</b><span>{user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</span></div>
-        </div>
+        <button type="button" className="be-profile" aria-expanded={editing} aria-label="แก้ไขโปรไฟล์"
+          onClick={() => setEditing(!editing)}>
+          <span className="be-avatar" aria-hidden="true">{(nickname || user.email).charAt(0).toUpperCase()}</span>
+          <span><b>{nickname || user.email}</b><small>{nickname ? user.email : user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</small></span>
+        </button>
         {user.role === 'admin' && <a href="/?backend-admin=1"><ShieldCheck /> หน้าผู้ดูแล</a>}
         <button type="button" data-backend-logout disabled={busy} onClick={() => void run(onLogout, 'ออกจากระบบไม่ได้ ลองใหม่อีกครั้ง')}>
           <LogOut /><span>ออกจากระบบ</span>
         </button>
       </header>
+      {editing && <form className="be-edit-profile" onSubmit={event => {
+        event.preventDefault();
+        const name = String(new FormData(event.currentTarget).get('nickname') ?? '').trim().slice(0, 30);
+        try {
+          if (name) localStorage.setItem(profileKey, name);
+          else localStorage.removeItem(profileKey);
+          setNickname(name); setEditing(false); setError('');
+        } catch { setError('บันทึกชื่อเล่นไม่ได้ โปรดตรวจสิทธิ์จัดเก็บข้อมูล'); }
+      }}>
+        <label>ชื่อเล่นบนอุปกรณ์นี้
+          <input name="nickname" defaultValue={nickname} maxLength={30} autoComplete="off" placeholder="เว้นว่างเพื่อใช้อีเมล" />
+        </label>
+        <button type="submit">บันทึกชื่อเล่น</button>
+        <button type="button" onClick={() => setEditing(false)}>ยกเลิก</button>
+        <small>ใช้เฉพาะหน้าโปรไฟล์ในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์หรือเปลี่ยนชื่อในเกียรติบัตร</small>
+      </form>}
       <section className="be-hero">
         <Guide />
         <div className="be-intro">
@@ -127,8 +159,8 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         </div>
       </section>
       {notice}
-      {syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
-      <RoundSummary round={latest} />
+      {!restoring && syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
+      <RoundSummary round={latest} syncLabel={restoring ? 'กำลังโหลด…' : latest?.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel} />
     </> : <div className="be-welcome">
       <div className="be-scene"><Brand /><Guide /></div>
       <section className="be-access" aria-labelledby="account-access-title">
@@ -142,7 +174,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
             <button key={account} type="button" data-backend-fixture={account} disabled={busy} aria-describedby="account-data-scope"
               onClick={() => void run(async () => {
                 await chooseFixture(account);
-                location.assign(account === 'admin' ? '/?backend-admin=1' : '/?backend=1');
+                location.assign(account === 'admin' ? '/?backend-admin=1' : '/?backend=1&signedIn=1');
               }, 'เข้าสู่ระบบด้วยบัญชีจำลองไม่ได้ ลองอีกครั้ง')}><Icon />{label}<ChevronRight /></button>
           )}
         </div> : <button type="button" className="be-google" disabled={busy} aria-busy={busy} aria-describedby="account-data-scope"
@@ -203,7 +235,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       <div className="be-history-head">
         <h2 id="backend-history-title"><History />รอบที่บันทึกไว้ <small>{rounds.length}</small></h2>
         {user && <button type="button" data-backend-restore disabled={busy} aria-busy={restoring}
-          onClick={() => void run(onRestore, 'เปิดเซฟบนเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', true)}>
+          onClick={() => void loadHistory()}>
           {restoring ? <LoaderCircle className="be-spin" /> : <CloudDownload />} โหลดรอบจากเซิร์ฟเวอร์
         </button>}
       </div>
@@ -217,11 +249,14 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         const done = r.step === 'results';
         return <li key={r.id}>
           <span className={'be-round-icon' + (done ? ' is-done' : '')}>{done ? <CircleCheck /> : <Clock3 />}</span>
-          <div id={description}>
-            {r.cloud?.copyLabel && <strong>{r.cloud.copyLabel}</strong>}
-            <b className="backend-history-position">{roundDetail(r)}</b>
-            <span>{formatDate(r.updated)} · {done ? 'ฝึกเสร็จแล้ว' : 'ยังฝึกไม่จบ'}</span>
-            <span className="be-round-score">ก่อนเรียน {score(r, 'pre')} · หลังเรียน {score(r, 'post')}</span>
+          <div>
+            <div id={description}>
+              {r.cloud?.copyLabel && <strong>{r.cloud.copyLabel}</strong>}
+              <b className="backend-history-position">{roundDetail(r)}</b>
+              <span>{formatDate(r.updated)} · {done ? 'ฝึกเสร็จแล้ว' : 'ยังฝึกไม่จบ'}</span>
+              <span className="be-round-score">ก่อนเรียน {score(r, 'pre')} · หลังเรียน {score(r, 'post')}</span>
+            </div>
+            {user && !cloudChoices.some(choice => choice.local.id === r.id) && <PracticeTransfer round={r} disabled={busy} />}
           </div>
           <button type="button" disabled={busy} aria-describedby={description} onClick={() => onResume(r)}>เปิดรอบนี้ <ChevronRight /></button>
         </li>;

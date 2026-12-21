@@ -20,6 +20,7 @@ try {
   const api = '/api/cardiosim/v1';
   let mode = 'static', redirects = 0;
   const checks = [];
+  let historyRequests = 0;
   const shots = process.env.CARDIOSIM_LOGIN_SHOTS;
   async function checkLayout(name) {
     for (const [width, height] of [[320, 680], [1280, 800], [390, 844]]) {
@@ -54,6 +55,8 @@ try {
       return route.fulfill({ status: 303, headers: { location: entry + '&' + result } });
     }
     if (url.pathname === api + '/progress' && route.request().method() === 'GET') {
+      historyRequests++;
+      if (historyRequests === 1) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
       return route.fulfill({ json: { rounds: [{
         roundId: 'sample-round', revision: 1, updatedAt: '2026-12-18T05:15:00.000Z',
         data: {
@@ -99,9 +102,23 @@ try {
   assert.equal(checks.at(-1), 'existing=test', 'the callback should verify the session with its cookie');
   assert.ok(checks.slice(0, -1).every(cookie => cookie === null), 'availability checks must omit cookies');
   assert.equal(page.url(), entry);
+  await page.getByRole('alert').filter({ hasText: 'เปิดเซฟบนเซิร์ฟเวอร์ไม่ได้' }).waitFor();
+  assert.equal(historyRequests, 1);
+  assert.ok(await page.locator('[data-backend-start]').isEnabled());
   await checkLayout('new-player');
   await page.locator('[data-backend-restore]').click();
   await page.getByRole('button', { name: 'เปิดรอบนี้' }).waitFor();
+  assert.equal(historyRequests, 2);
+  await page.getByRole('button', { name: 'แก้ไขโปรไฟล์' }).click();
+  await page.getByLabel('ชื่อเล่นบนอุปกรณ์นี้').fill('ผู้ฝึกทดสอบ');
+  await page.getByRole('button', { name: 'บันทึกชื่อเล่น' }).click();
+  await page.reload();
+  await page.getByText('ผู้ฝึกทดสอบ', { exact: true }).waitFor();
+  assert.equal(historyRequests, 2, 'ordinary reload must not trigger an extra restore');
+  await page.context().setOffline(true);
+  await page.locator('.be-sync').filter({ hasText: 'ออฟไลน์' }).waitFor();
+  await page.context().setOffline(false);
+  await page.locator('.be-sync').filter({ hasText: 'ซิงก์แล้ว' }).waitFor();
   const metrics = await page.locator('.be-summary dd').allTextContents();
   assert.deepEqual(metrics.map(value => value.replace(/\s/g, '')), ['0/10', '3/6', '0/2', '–']);
   await checkLayout('dashboard');

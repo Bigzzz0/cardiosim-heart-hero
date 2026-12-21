@@ -46,7 +46,13 @@ export function localFixtureAvailable() {
 export class BackendAccountError extends Error {
   constructor(readonly reason: 'unavailable' | 'ended') { super(reason); }
 }
-export function suspendBackendAccount() { generation++; stopSync(); }
+let restoreAfterLogin: string | undefined;
+export function takeLoginRestore(userId: string) {
+  const requested = restoreAfterLogin === userId;
+  restoreAfterLogin = undefined;
+  return requested;
+}
+export function suspendBackendAccount() { generation++; restoreAfterLogin = undefined; stopSync(); }
 let accountCheck: { marker: string; generation: number; result: Promise<BackendUser | null> } | undefined;
 
 export function currentBackendAccount(): Promise<BackendUser | null> {
@@ -77,11 +83,12 @@ export function currentBackendAccount(): Promise<BackendUser | null> {
     if (requestGeneration !== generation || currentTab() !== expected) throw new BackendAccountError('unavailable');
     if (!user || (expected !== 'pending' && expected !== user.id)) throw new BackendAccountError('ended');
     setTab(user.id);
-    if (expected === 'pending') {
+    if (new URLSearchParams(location.search).get('signedIn') === '1') {
+      restoreAfterLogin = user.id;
       const url = new URL(location.href);
       url.searchParams.delete('signedIn');
       history.replaceState(history.state, '', url.href);
-      notifyBackendSessionChange();
+      if (expected === 'pending') notifyBackendSessionChange();
     }
     return user;
   })().finally(() => { if (accountCheck?.result === result) accountCheck = undefined; });
