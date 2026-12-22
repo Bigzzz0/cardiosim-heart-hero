@@ -222,6 +222,32 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
       COALESCE(SUM(eventCount),0) AS eventCount,COALESCE(SUM(mistakeCount),0) AS mistakeCount
     FROM summary`;
 
+  // Use the roster scope, not its current page. Events can precede the first
+  // course save, so don't count an event-only round as a recorded course step.
+  const learningSummary = db.prepare(roster + `
+    , saved AS (
+      SELECT payload, json_extract(payload,'$.preScore') AS pre,
+        json_extract(payload,'$.postScore') AS post
+      FROM rounds JOIN scope ON scope.id=rounds.player_id
+    ), marked AS (
+      SELECT *, pre BETWEEN 0 AND 10 AND post BETWEEN 0 AND 10 AND
+        (SELECT COUNT(DISTINCT value) FROM json_each(payload,'$.sent')
+         WHERE value IN ('pre','post'))=2 AS paired
+      FROM saved
+    )
+    SELECT COUNT(*) AS savedRounds,
+      COUNT(*) FILTER (WHERE json_extract(payload,'$.step')='results') AS finished,
+      COUNT(*) FILTER (WHERE paired) AS paired,
+      AVG(pre) FILTER (WHERE paired) AS preMean,
+      AVG(post) FILTER (WHERE paired) AS postMean
+    FROM marked`);
+  const caseSummary = db.prepare(roster + `
+    SELECT json_extract(c.value,'$.caseId') AS caseId, COUNT(*) AS attempts,
+      COUNT(json_extract(c.value,'$.score')) AS scored,
+      AVG(json_extract(c.value,'$.score')) AS mean
+    FROM rounds JOIN scope ON scope.id=rounds.player_id, json_each(rounds.payload,'$.cases') c
+    GROUP BY caseId ORDER BY caseId`);
+
   // Split the engine's colon-joined confirmation pairs before aggregation.
   // One committed confirmation can identify several wrong points, but counts
   // once in the event totals and at most once for any given pair.
@@ -401,7 +427,8 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
         const players = db.prepare(stats + ' SELECT * FROM summary ORDER BY id LIMIT ? OFFSET ?')
           .all(...countArgs, limit, offset);
         if (options.exportRows) return { players, total };
-        return { players, total, totals, limit, offset, ...reportIssues(roster, scopeParams, options) };
+        const learning = { ...learningSummary.get(...scopeParams), cases: caseSummary.all(...scopeParams) };
+        return { players, total, totals, limit, offset, learning, ...reportIssues(roster, scopeParams, options) };
       });
     },
     player(query) {

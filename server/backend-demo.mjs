@@ -10,19 +10,36 @@ import { createBackendStore } from './backend-store.mjs';
 import { handleBackendRequest } from './backend-api.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-export async function startPrototype({ port = 0, dbPath } = {}) {
+export async function startPrototype({ port = 0, dbPath, seedAdminPreview } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('Demo is disabled in production');
+  if (seedAdminPreview && dbPath) throw new Error('Preview data requires a temporary database');
   const dir = await mkdtemp(join(tmpdir(), 'cardiosim-backend-'));
+  const server = createServer();
   const vite = await viteServer({
     root, cacheDir: join(dir, 'vite'),
-    server: { middlewareMode: true, hmr: false, allowedHosts: ['127.0.0.1'] },
+    server: { middlewareMode: true, hmr: seedAdminPreview ? { server } : false, allowedHosts: ['127.0.0.1'] },
     appType: 'spa',
   });
   const store = createBackendStore(dbPath || join(dir, 'demo.sqlite'), { scope: 'demo' });
   let auth, origin;
-  const server = createServer(async (req, res) => {
+  server.on('request', async (req, res) => {
     if (!origin || req.headers.host !== new URL(origin).host) {
       res.writeHead(421).end(); return;
+    }
+    if (seedAdminPreview && req.method === 'GET' && req.url === '/admin-preview') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(`<!doctype html><html lang="th"><title>CardioSim · Admin preview</title>
+        <p>กำลังเปิดแดชบอร์ดข้อมูลจำลอง…</p>
+        <script type="module">
+          import { chooseFixture } from '/src/backend/session.ts';
+          try {
+            await chooseFixture('admin');
+            location.replace('/?backend-admin=1');
+          } catch {
+            location.replace('/?backend=1');
+          }
+        </script></html>`);
+      return;
     }
     if (!req.url?.startsWith('/api/cardiosim/v1/')) {
       vite.middlewares(req, res, () => res.writeHead(404).end()); return;
@@ -44,6 +61,7 @@ export async function startPrototype({ port = 0, dbPath } = {}) {
     await rm(dir, { recursive: true, force: true });
   };
   try {
+    seedAdminPreview?.(store);
     await new Promise((ok, fail) => {
       server.once('error', fail);
       server.listen(port, '127.0.0.1', ok);

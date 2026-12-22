@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Activity, ArrowLeft, ChevronRight, ClipboardList, Download, HeartPulse, History, Layers3, Monitor, RefreshCw, Search, ShieldCheck,
-  TriangleAlert, UserRound, UsersRound,
+  ChartNoAxesColumn, CircleCheck, Stethoscope, TriangleAlert, UserRound, UsersRound,
 } from 'lucide-react';
 import { onBackendSessionChange } from './authSignal';
 import type { GameplayEvent, ProgressRecord } from './sync';
@@ -31,7 +31,16 @@ type IssuesReport = {
   caseTotals: { caseId: string; count: number }[];
   totals: Totals;
 };
+type Learning = {
+  savedRounds: number;
+  finished: number;
+  paired: number;
+  preMean: number | null;
+  postMean: number | null;
+  cases: { caseId: string; attempts: number; scored: number; mean: number | null }[];
+};
 type Roster = IssuesReport & {
+  learning?: Learning;
   players: (Account & Totals)[];
   total: number;
   offset: number;
@@ -645,6 +654,51 @@ function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issue
   </>;
 }
 
+function ScoreBar({ label, score, max }: { label: string; score: number | null; max: number }) {
+  return <div className="ca-score">
+    <div>{label}<strong>{score == null ? '–' : score.toFixed(1)}</strong></div>
+    <div aria-hidden="true"><span style={{ width: ((score ?? 0) / max * 100) + '%' }} /></div>
+  </div>;
+}
+
+function LearningOverview({ learning }: { learning: Learning }) {
+  const { savedRounds, finished, paired, preMean, postMean, cases } = learning;
+  const percent = savedRounds ? Math.round(100 * finished / savedRounds) : null;
+  const delta = preMean == null || postMean == null ? null : Math.round((postMean - preMean) * 10) / 10;
+  return <section className="ca-learning" aria-label="ผลการเรียนรู้">
+    <article className="ca-card ca-tests">
+      <h2><ChartNoAxesColumn size={20} aria-hidden="true" />คะแนนเฉลี่ย
+        {delta != null && <small className={delta < 0 ? 'ca-down' : ''}>{delta > 0 ? '+' : ''}{delta.toFixed(1)} คะแนน</small>}
+      </h2>
+      <p className="ca-note">เต็ม 10 · ส่งครบทั้งสองครั้ง {paired} รอบ</p>
+      <ScoreBar label="ก่อนเรียน" score={preMean} max={10} />
+      <ScoreBar label="หลังเรียน" score={postMean} max={10} />
+    </article>
+    <article className="ca-card">
+      <h2><CircleCheck size={20} aria-hidden="true" />อัตราจบรอบ</h2>
+      <p className="ca-note">จาก {savedRounds} รอบที่บันทึกความคืบหน้า</p>
+      <div className="ca-completion">
+        <div className="ca-ring">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r="17" />
+            <circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${percent ?? 0} 100`} />
+          </svg>
+          <b>{percent == null ? '–' : percent + '%'}</b>
+        </div>
+        <div><p>จบแล้ว <b>{finished}</b></p><p>ยังไม่จบ <b>{savedRounds - finished}</b></p></div>
+      </div>
+    </article>
+    <article className="ca-card ca-cases">
+      <h2><Stethoscope size={20} aria-hidden="true" />ผลฝึกแยกเคส</h2>
+      <p className="ca-note">เฉลี่ยเต็ม 100 · เฉพาะรอบที่มีคะแนน</p>
+      {['case-01', 'case-02'].map(id => {
+        const result = cases.find(c => c.caseId === id);
+        return <ScoreBar key={id} label={`${caseName(id)} · ${result?.scored ?? 0} รอบ`} score={result?.mean ?? null} max={100} />;
+      })}
+    </article>
+  </section>;
+}
+
 function ReportView({ reportFault, onBusy, refresh }: {
   reportFault: (state: Fault) => void; onBusy: (busy: boolean) => void; refresh: number;
 }) {
@@ -692,6 +746,18 @@ function ReportView({ reportFault, onBusy, refresh }: {
     return <p className="ca-card ca-message" role="status">ยังไม่มีผู้เล่นที่ส่งข้อมูล</p>;
   }
   return <>
+    <div className="ca-filters">
+      <label className="ca-input">
+        <Search size={19} aria-hidden="true" />
+        <input ref={search} type="search" autoComplete="off" spellCheck={false} aria-label="ค้นหาอีเมล" placeholder="ค้นหาอีเมล"
+          maxLength={128} value={query} onChange={e => { setQuery(e.target.value); selectPlayer(''); resetPage(); issueNavigation.clear(); }} />
+      </label>
+      <div className="ca-chips ca-provider" role="group" aria-label="ประเภทบัญชี">
+        {providers.map(({ id, label }) => <button key={id} type="button" aria-pressed={provider === id} onClick={() => {
+          setProvider(id); selectPlayer(''); resetPage(); issueNavigation.clear();
+        }}>{label}</button>)}
+      </div>
+    </div>
     <section className="ca-summary" aria-labelledby="ca-monitor-title" aria-busy={response.status === 'loading'}>
       <div className="ca-monitor">
         <div className="ca-monitor-label" id="ca-monitor-title"><Monitor size={17} aria-hidden="true" /> สรุปผลการเล่น <small>รวมทุกหน้าตามตัวกรอง</small></div>
@@ -703,21 +769,12 @@ function ReportView({ reportFault, onBusy, refresh }: {
         <Echo />
       </div>
     </section>
+    {data?.learning && !player && <LearningOverview learning={data.learning} />}
     <div className="ca-columns">
       <section className="ca-card ca-roster" aria-labelledby="ca-players-title">
         <div className="ca-panel-top">
           <span className="ca-icon"><UsersRound size={21} aria-hidden="true" /></span>
           <div><h2 id="ca-players-title">ผู้เล่น</h2><p className="ca-note">เลือกบัญชีเพื่อดูรายรอบ</p></div>
-        </div>
-        <label className="ca-input">
-          <Search size={19} aria-hidden="true" />
-          <input ref={search} type="search" autoComplete="off" spellCheck={false} aria-label="ค้นหาอีเมล" placeholder="ค้นหาอีเมล"
-            maxLength={128} value={query} onChange={e => { setQuery(e.target.value); selectPlayer(''); resetPage(); issueNavigation.clear(); }} />
-        </label>
-        <div className="ca-chips ca-provider" role="group" aria-label="ประเภทบัญชี">
-          {providers.map(({ id, label }) => <button key={id} type="button" aria-pressed={provider === id} onClick={() => {
-            setProvider(id); selectPlayer(''); resetPage(); issueNavigation.clear();
-          }}>{label}</button>)}
         </div>
         {data && <>
           <p className="ca-note" role="status">{data.total ? `พบ ${data.total} บัญชี` : 'ไม่พบผู้เล่นที่ตรงกับตัวกรอง'}</p>
@@ -874,12 +931,12 @@ export default function AdminDashboard() {
   return <main className="ca-admin" data-testid="admin-dashboard">
     <div className="ca-wrap">
       <nav className="ca-nav" aria-label="หน้าผู้ดูแล">
-        <span className="ca-brand"><span className="ca-logo"><HeartPulse size={24} aria-hidden="true" /></span><span>CardioSim <small>HEART HERO</small></span></span>
+        <img className="ca-brand" src="/assets/ui/cardiosim-logo-hd.webp" alt="CardioSim Heart Hero Simulation" />
         <a className="ca-btn" href="/?backend=1"><ArrowLeft size={17} aria-hidden="true" /> กลับหน้าเกม</a>
       </nav>
       <div className="ca-title">
-        <p className="ca-eyebrow"><ShieldCheck size={17} aria-hidden="true" /> สำหรับผู้ดูแล</p>
-        <h1>ผลการเล่น</h1>
+        <p className="ca-eyebrow"><ShieldCheck size={17} aria-hidden="true" /> สำหรับผู้ดูแล{access.owner === 'demo:admin' && ' · ข้อมูลจำลอง'}</p>
+        <h1>ภาพรวมการฝึก</h1>
         <p className="ca-note">รวม KKU Mail และ Gmail ที่ซิงก์แล้ว · ไม่รวม Guest</p>
         <button type="button" className="ca-btn" disabled={access.status === 'checking' || (access.status === 'ready' && (busy || cooldown.remaining > 0))} onClick={refresh}>
           <RefreshCw aria-hidden="true" size={17} /> โหลดใหม่

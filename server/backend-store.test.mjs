@@ -40,6 +40,28 @@ const move = {
   kind: 'wrong_target', itemId: 'stethoscope', targetId: 'head', atMs: 1800000000000,
 };
 
+test('admin learning summary pairs submissions within a round across pages and honors account filters', async t => {
+  const { send } = await fixture(t);
+  await send('kku', progress, { ...round, data: { ...round.data, postScore: 10 } }); // unsent post
+  await send('gmail', progress, { ...round, data: {
+    ...round.data, step: 'results', sent: ['pre', 'post'], preScore: 0, postScore: 8, cases: [],
+  } });
+  await send('gmail', events, { events: [{ ...move, roundId: 'no-save' }] });
+  const read = async query => (await send('admin', admin, query)).body;
+  const { learning, totals } = await read({ limit: 1, offset: 1 });
+  assert.equal(totals.roundCount, 3);
+  assert.deepEqual(learning, {
+    savedRounds: 2, finished: 1, paired: 1, preMean: 0, postMean: 8,
+    cases: [
+      { caseId: 'case-01', attempts: 1, scored: 1, mean: 80 },
+      { caseId: 'case-02', attempts: 1, scored: 0, mean: null },
+    ],
+  });
+  assert.deepEqual((await read({ accountType: 'kku' })).learning,
+    { ...learning, savedRounds: 1, finished: 0, paired: 0, preMean: null, postMean: null });
+  assert.deepEqual((await read({ q: 'GMAIL@' })).learning, { ...learning, savedRounds: 1, cases: [] });
+});
+
 async function fixture(t, file = ':memory:', config = {}) {
   let origin;
   const options = {
