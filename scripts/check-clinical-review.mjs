@@ -24,11 +24,20 @@ for (const finding of snapshot.findings) {
 }
 assert(snapshot.cases.every(c => c.gradable));
 assert.equal(snapshot.cases[1].missions.find(m=>m.id==='EMERGENCY_TREATMENT').gradable,false);
-for(const [mission,field] of [['MEDICATION','side-effect'],['IO_BALANCE','balance-total']]){
+for(const [mission,field] of [['MEDICATION','side-effect']]){
   const activity=snapshot.cases[0].missions.find(m=>m.id===mission).activity;
   assert.equal(activity.fields.find(f=>f.id===field).assessmentMode,'record-only');
   assert(!Object.hasOwn(activity.expectedResponses,field));
 }
+// Team reflection explicitly approves magnitude + direction for calculation;
+// keep that software contract distinct from still-pending clinical approval.
+const fluid1 = snapshot.cases[0].missions.find(m=>m.id==='IO_BALANCE').activity;
+assert.equal(fluid1.calculation.expectedResponses['balance-total'], '1900');
+assert.equal(fluid1.calculation.direction, 'negative');
+assert.notEqual(fluid1.fields.find(f=>f.id==='balance-total').assessmentMode, 'record-only');
+const fluid2 = snapshot.cases[1].missions.find(m=>m.id==='IO_BALANCE').activity;
+assert.equal(fluid2.calculation.expectedResponses['balance-total'], '700');
+assert.equal(fluid2.calculation.direction, 'positive');
 assert.deepEqual(snapshot.cases[1].initialVitals, { hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90 }, 'Case 2 admission vitals must match the revised scenario');
 const csv = readFileSync('docs/clinical-review/review-checklist.csv', 'utf8');
 assert(csv.startsWith('\ufeff'), 'Checklist must preserve Thai text in spreadsheet applications');

@@ -65,8 +65,8 @@ Present illness เขียนว่าใส่ท่อช่วยหาย�
 **ผู้ตรวจ:** แพทย์/ผู้สอนกู้ชีพและอาจารย์พยาบาล · **สถานะ:** pending
 
 - [src/components/stages/Stage12CrisisEvent.tsx:37](../../src/components/stages/Stage12CrisisEvent.tsx#L37)
-- [src/game/cases/verticalSlice.ts:142](../../src/game/cases/verticalSlice.ts#L142)
-- [src/game/cases/verticalSlice.ts:169](../../src/game/cases/verticalSlice.ts#L169)
+- [src/game/cases/verticalSlice.ts:143](../../src/game/cases/verticalSlice.ts#L143)
+- [src/game/cases/verticalSlice.ts:170](../../src/game/cases/verticalSlice.ts#L170)
 
 **อ้างอิง:** REF-ACLS, REF-HF — ดู references.md
 
@@ -76,18 +76,18 @@ Present illness เขียนว่าใส่ท่อช่วยหาย�
 
 **ผู้ตรวจ:** เจ้าของเคสและผู้เชี่ยวชาญการจำลองสถานการณ์ · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:169](../../src/game/cases/verticalSlice.ts#L169)
-- [src/game/cases/case02.ts:157](../../src/game/cases/case02.ts#L157)
+- [src/game/cases/verticalSlice.ts:170](../../src/game/cases/verticalSlice.ts#L170)
+- [src/game/cases/case02.ts:158](../../src/game/cases/case02.ts#L158)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 
 ## CLIN-08 · เคส 1 ยอดสุทธิในเอกสารขัดกับรายการสารน้ำ
 
-รายการรับเข้า 1,100 และขับออก 3,000 mL คำนวณได้ −1,900 mL แต่เฉลยระบุ −1,500 mL โปรดยืนยันยอดสุทธิและรายการต้นทาง ช่องยอดสุทธิบันทึกเพื่อฝึกและไม่คิดคะแนน
+ต้นทางเดิมมีเฉลย −1,500 mL ขัดกับรายการรับเข้า 1,100 และขับออก 3,000 mL ทีมยืนยันใน reflection ให้แสดงขนาดผลต่าง 1,900 mL และเลือก Negative แยกกัน โดยคำตอบคำนวณผิดหัก 2 คะแนนครั้งเดียวต่อเคสแล้วแสดงเฉลย โปรดตรวจรายการต้นทาง คำอธิบาย และเกณฑ์ใหม่นี้ทางคลินิก การยืนยัน workflow ของทีมยังไม่ใช่การรับรองจากผู้เชี่ยวชาญ
 
 **ผู้ตรวจ:** อาจารย์พยาบาลเจ้าของเคส · **สถานะ:** pending
 
-- [src/game/cases/verticalSlice.ts:115](../../src/game/cases/verticalSlice.ts#L115)
+- [src/game/cases/verticalSlice.ts:111](../../src/game/cases/verticalSlice.ts#L111)
 - [src/game/cases/case02.ts:88](../../src/game/cases/case02.ts#L88)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
@@ -110,7 +110,7 @@ Present illness เขียนว่าใส่ท่อช่วยหาย�
 **ผู้ตรวจ:** เจ้าของเคส Case 2 · **สถานะ:** pending
 
 - [src/game/cases/case02.ts:23](../../src/game/cases/case02.ts#L23)
-- [src/game/cases/case02.ts:132](../../src/game/cases/case02.ts#L132)
+- [src/game/cases/case02.ts:133](../../src/game/cases/case02.ts#L133)
 
 **อ้างอิง:** ข้อมูลภายในโครงการ/รอเอกสารของทีม
 

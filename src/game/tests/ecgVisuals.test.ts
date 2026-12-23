@@ -31,6 +31,7 @@ test('identification tags stay apart even when leads are swapped', () => {
 test('choosing different leads never reveals the answer on the torso', () => {
   const { targets, layout } = verticalSlice.ecg;
   const ecg = new ECGSystem(targets);
+  for (const step of ['cotton', 'alcohol', 'gel'] as const) { ecg.selectPreparation(step); ecg.completePreparation(); }
   const render = (selected: string) => {
     ecg.selected = selected;
     const sites: number[][] = [];

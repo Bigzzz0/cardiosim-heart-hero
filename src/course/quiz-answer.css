@@ -79,3 +79,8 @@
   border-inline-start: 3px solid #3178a9;
   border-radius: 8px;
 }
+.pre-test-result { width: min(760px, 92%); margin: 40px auto; }
+.pre-test-result h1 { color: #164676; font-size: clamp(23px, 4vw, 34px); line-height: 1.6; }
+.pre-test-result h1:focus-visible { outline: 3px solid #2674a8; outline-offset: 5px; }
+.pre-test-result p { margin: 20px 0; line-height: 1.7; }
+.pre-test-result button { white-space: normal; min-height: 48px; }

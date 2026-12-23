@@ -1,10 +1,12 @@
-import type { GameResult, GameTelemetry } from './game';
+import type { CaseAttempt, CasePass, GameResult, GameTelemetry } from './game';
+import type { CourseSession } from '../course/session';
+import { reflectionScore, validAccounting } from '../game/systems/ScoreSystem';
 
 export type Results = NonNullable<GameTelemetry['caseResults']>;
 export const cases = ['case-01','case-02'] as const;
 type CaseKey = typeof cases[number];
 
-function isStoredResult(key: CaseKey, entry?: GameResult): entry is GameResult {
+export function isStoredResult(key: CaseKey, entry?: GameResult): entry is GameResult {
   return !!entry && entry.caseId === key &&
     (Number.isFinite(Date.parse(entry.completedAt)) || (entry.cloudSummary === true && entry.completedAt === '')) &&
     ((entry.scoreStatus === 'demo' && typeof entry.demoScore === 'number' &&
@@ -12,6 +14,69 @@ function isStoredResult(key: CaseKey, entry?: GameResult): entry is GameResult {
       (entry.scoreStatus === 'unscored' && entry.demoScore === null)) &&
     Array.isArray(entry.findings) && [entry.attempts, entry.mistakes, entry.hints, entry.durationMs]
       .every(value => Number.isFinite(value) && value >= 0);
+}
+
+// Legacy completions may have no stage detail. When detail is supplied, a
+// partial stage set cannot masquerade as a completed case (including retries).
+export function isCompletedResult(key: CaseKey, entry?: GameResult): entry is GameResult {
+  return isStoredResult(key, entry) && entry.scoreStatus === 'demo' &&
+    (entry.scorePolicy === undefined || entry.scorePolicy === 'legacy-v1' || entry.scorePolicy === 'reflection-v2') &&
+    (entry.scorePolicy !== 'reflection-v2' || (validAccounting({ scorePolicy: entry.scorePolicy, breakdown: entry.breakdown,
+      attempts: entry.attempts, mistakeCount: entry.mistakes, hintCount: entry.hints, completionTime: null }) &&
+      reflectionScore(entry.breakdown!, entry.hints) === entry.demoScore)) &&
+    (entry.stages === undefined || (Array.isArray(entry.stages) && entry.stages.length === 7 &&
+      entry.stages.every((stage, i) => !!stage && stage.stage === i + 1 &&
+        [stage.attempts, stage.mistakes, stage.hints, stage.durationMs, stage.score].every(n => Number.isFinite(n) && n >= 0) &&
+        stage.score <= 100 && Array.isArray(stage.practice))));
+}
+
+export const caseSourceId = (result: GameResult, completionId?: string) => completionId
+  ? `completion:${result.caseId}:${completionId}` : `legacy:${result.caseId}:${result.completedAt}`;
+export const caseEvidenceRoundId = (round: CourseSession) => round.parentRoundId ?? round.id;
+
+// Pure migration: only still-present results in this round are evidence.
+// Saving the normalized round persists the evidence in the same CAS write.
+export function withCaseEvidence(round: CourseSession): CourseSession {
+  if (!round.owner || round.owner !== round.telemetry.student.studentId) return round;
+  const history: CaseAttempt[] = Array.isArray(round.caseAttemptHistory) ? round.caseAttemptHistory.filter(a =>
+    a && typeof a.sourceId === 'string' && (a.provenance === 'completion' || a.provenance === 'same-round-backfill') &&
+    a.result && cases.some(key => isStoredResult(key, a.result))) : [];
+  const passes = { ...round.casePasses };
+  for (const key of cases) {
+    const result = round.telemetry.caseResults?.[key];
+    if (!isCompletedResult(key, result)) continue;
+    if (!history.some(a => a.roundId === caseEvidenceRoundId(round) && a.owner === round.owner &&
+      a.result.caseId === key && JSON.stringify(a.result) === JSON.stringify(result))) {
+      history.push({ roundId: caseEvidenceRoundId(round), owner: round.owner, sourceId: caseSourceId(result),
+        provenance: 'same-round-backfill', result: structuredClone(result) });
+    }
+  }
+  for (const attempt of history) {
+    const key = cases.find(k => k === attempt.result.caseId);
+    if (!key || attempt.roundId !== caseEvidenceRoundId(round) || attempt.owner !== round.owner || !attempt.sourceId ||
+      !isCompletedResult(key, attempt.result) || attempt.result.demoScore! < 70) continue;
+    const prior = passes[key];
+    if (prior && validPass(round, prior, history)) continue;
+    passes[key] = { roundId: caseEvidenceRoundId(round), owner: round.owner, caseId: key, sourceId: attempt.sourceId,
+      score: attempt.result.demoScore!, earnedAt: attempt.result.completedAt, provenance: attempt.provenance };
+  }
+  return { ...round, caseAttemptHistory: history, casePasses: passes };
+}
+
+function validPass(round: CourseSession, pass: CasePass, history: CaseAttempt[]) {
+  return pass.roundId === caseEvidenceRoundId(round) && pass.owner === round.owner && pass.owner === round.telemetry.student.studentId &&
+    Number.isFinite(pass.score) && pass.score >= 70 && pass.score <= 100 &&
+    history.some(a => a.roundId === caseEvidenceRoundId(round) && a.owner === round.owner && a.sourceId === pass.sourceId &&
+      a.provenance === pass.provenance && isCompletedResult(pass.caseId, a.result) &&
+      a.result.demoScore === pass.score && a.result.completedAt === pass.earnedAt);
+}
+
+export function earnedCasePasses(round: CourseSession) {
+  const normalized = withCaseEvidence(round);
+  return Object.fromEntries(cases.flatMap(key => {
+    const pass = normalized.casePasses?.[key];
+    return pass && pass.caseId === key && validPass(normalized, pass, normalized.caseAttemptHistory ?? []) ? [[key, pass]] : [];
+  })) as Partial<Record<CaseKey, CasePass>>;
 }
 
 function preferredResult(key: CaseKey, current?: GameResult, candidate?: GameResult): GameResult | undefined {

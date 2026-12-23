@@ -169,7 +169,15 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
   const multiSlots = decision.slots.length >= 6;
   const bedside = decision.presentation === 'bedside-clipboard';
   const carePairing = bedside && decision.slots.some(slot => slot.id === 'care-output');
-  const pockets = decision.slots.map((slot, index) => ({ ...slot, number: String(index + 1).padStart(2, '0') }));
+  const diagnosisPairing = decision.slots.some(slot => slot.id.startsWith('diagnosis-'));
+  const numberedResponse = decision.slots.some(slot => slot.id === 'response') &&
+    !diagnosisPairing && !carePairing;
+  const category = (id: string) => diagnosisPairing
+    ? id.startsWith('diagnosis-') ? 'diagnosis' : id.startsWith('evidence-') ? 'evidence' : undefined
+    : undefined;
+  const pockets = decision.slots.map((slot, index) => ({ ...slot,
+    label: numberedResponse ? `ลำดับที่ ${index + 1}` : slot.label,
+    number: String(index + 1).padStart(2, '0') }));
   function nextCareItem(selector: '.answer-slots' | '.answer-options') {
     const stack = board.current?.querySelector<HTMLElement>(selector);
     if (!stack) return;
@@ -182,10 +190,10 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
   return <div ref={board} onKeyDown={cancelPocket} className={`matching-board ${decision.rows?.length || activity?.fields?.length ? 'has-order' : ''} ${multiSlots ? 'has-multi-slots' : ''}`}>
     {Boolean(decision.rows?.length || activity?.fields?.length) && <section className="decision-order" aria-label="คำสั่งแพทย์ช่วงฉุกเฉิน"><dl>{decision.rows?.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>{activity && <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>}</section>}
     <div className="panel-title">{confirmed && !textOnly && <b className="file-stamp">✓ บันทึกแล้ว</b>}
-      {carePairing ? <b className="care-stack-heading">จัดบัตรลงแฟ้ม</b> : textOnly ? 'จัดการ์ดข้อความลงกรอบ' : 'จัดบัตรลงแฟ้ม'}
-      {carePairing && <div className="care-stack-nav" role="group" aria-label="เลื่อนรายการจับคู่">
-        <button type="button" onClick={() => nextCareItem('.answer-slots')}>ช่องถัดไป <ChevronDown size={13} aria-hidden="true" /></button>
-        <button type="button" onClick={() => nextCareItem('.answer-options')}>การ์ดถัดไป <ChevronDown size={13} aria-hidden="true" /></button>
+      {carePairing ? <b className="care-stack-heading">จัดบัตรลงแฟ้ม</b> : diagnosisPairing ? 'จัดบัตร' : textOnly ? 'จัดการ์ดข้อความลงกรอบ' : 'จัดบัตรลงแฟ้ม'}
+      {(carePairing || diagnosisPairing) && <div className={`care-stack-nav ${diagnosisPairing ? 'diagnosis-scroll-nav' : ''}`} role="group" aria-label="เลื่อนรายการจับคู่">
+        <button type="button" aria-label={diagnosisPairing ? 'เลื่อนช่องคำตอบถัดไป' : undefined} onClick={() => nextCareItem('.answer-slots')}>{diagnosisPairing ? 'ช่อง' : 'ช่องถัดไป'} <ChevronDown size={13} aria-hidden="true" /></button>
+        <button type="button" aria-label={diagnosisPairing ? 'เลื่อนบัตรถัดไป' : undefined} onClick={() => nextCareItem('.answer-options')}>{diagnosisPairing ? 'บัตร' : 'การ์ดถัดไป'} <ChevronDown size={13} aria-hidden="true" /></button>
       </div>}
       {!confirmed && <button type="button" className="pocket-undo" disabled={!undo} onClick={undoLast}
       aria-label="ย้อนการจัดบัตรล่าสุด"><Undo2 size={15} aria-hidden="true"/>ย้อน</button>}
@@ -194,9 +202,9 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
       const optionId = selections.find(value => value.startsWith(`${slot.id}::`))?.split('::')[1];
       const option = decision.options.find(item => item.id === optionId);
 
-      return <div className="answer-slot-wrap" key={slot.id}><button type="button" onClick={event=>selectPocket(event,slot.id)} aria-pressed={activeSlot===slot.id} aria-label={`ช่อง ${slot.number} ${slot.label}: ${option?.label ?? "ว่าง"}`} disabled={confirmed} className={`answer-slot ${option ? 'filled' : ''} ${confirmed ? 'locked' : ''}`} data-answer-slot={slot.id}
+      return <div className="answer-slot-wrap" key={slot.id}><button type="button" onClick={event=>selectPocket(event,slot.id)} aria-pressed={activeSlot===slot.id} aria-label={`${diagnosisPairing || numberedResponse ? slot.label : `ช่อง ${slot.number} ${slot.label}`}: ${option?.label ?? "ว่าง"}`} disabled={confirmed} className={`answer-slot ${option ? 'filled' : ''} ${confirmed ? 'locked' : ''}`} data-answer-slot={slot.id} data-answer-category={category(slot.id)}
           data-drop-preview={slot.id===hoverPocket && !confirmed ? option ? 'replace' : 'place' : undefined}>
-        <span><i className="slot-number">{slot.number}</i>{slot.label}</span>
+        <span>{!diagnosisPairing && !numberedResponse && <i className="slot-number">{slot.number}</i>}{slot.label}</span>
         {option ? <b className="placed-slip" key={option.id}>{!textOnly && <CareArt id={option.id}/>}{option.label}</b> : <small>{textOnly ? 'วางการ์ดที่นี่' : '＋ วางบัตรที่นี่'}</small>}
       </button>{option && !confirmed && <button type="button" className="answer-remove" onClick={event=>removeFromPocket(event,slot.id)} aria-label={`นำบัตรออกจาก ${slot.label}`}><X size={16}/></button>}</div>;
     })}</div>
@@ -204,7 +212,7 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
 
       const propImg = !textOnly && option.icon ? decisionPropArt[option.icon] : undefined;
       const destinations = pockets.filter(slot => selections.includes(`${slot.id}::${option.id}`));
-      return <button key={option.id} className={`answer-card ${destinations.length ? 'assigned' : ''}`} title={option.detail} data-answer-option={option.id} onPointerDown={event => onStartDrag(option.id, event)}
+      return <button key={option.id} className={`answer-card ${destinations.length ? 'assigned' : ''}`} title={option.detail} data-answer-option={option.id} data-answer-category={category(option.id)} onPointerDown={event => onStartDrag(option.id, event)}
         onPointerMove={trackCard} onPointerUp={clearHover} onPointerCancel={clearHover}
         onLostPointerCapture={clearHover} onClick={event => {
         const target = pockets.find(slot => slot.id === activeSlot);
@@ -219,6 +227,7 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
       }} disabled={confirmed}>
         {!textOnly && (propImg ? <span className="answer-prop-badge" aria-hidden="true"><img src={propImg} alt="" draggable={false}/></span> : <CareArt id={option.id}/>)}
         <span className="answer-card-copy">
+          {category(option.id) && <span className="answer-category">{category(option.id) === 'diagnosis' ? 'ข้อวินิจฉัย' : 'ข้อมูลสนับสนุน'}</span>}
           <b>{option.label}</b>
           {textOnly && destinations.length > 0 ? (
             <em className="monitor-placement-receipt">
@@ -230,7 +239,7 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
             </em>
           ) : (
             <>
-              <small>{destinations.length ? `วางแล้ว · ${destinations.map(slot => slot.label).join(' / ')}` : option.detail}</small>
+              {(destinations.length > 0 || !category(option.id)) && <small>{destinations.length ? `วางแล้ว · ${destinations.map(slot => slot.label).join(' / ')}` : option.detail}</small>}
               {destinations.length > 0 && <em className="card-assigned-label">วางแล้ว</em>}
             </>
           )}
@@ -242,6 +251,6 @@ export function DecisionBoard({ decision, selections, confirmed, activity, respo
       `ปล่อยเพื่อ${selections.some(entry=>entry.startsWith(hoverPocket+'::')) ? 'แทนที่บัตรใน' : 'วางบัตรลง'}ช่อง ${pockets.find(slot=>slot.id===hoverPocket)?.number}` :
       activeSlot && !confirmed ?
       `เลือกช่อง ${pockets.find(slot=>slot.id===activeSlot)?.number} · เลือกบัตร หรือกด Esc เพื่อยกเลิก` :
-      'ลากบัตรหรือแตะช่องแล้วแตะบัตร · ใช้ลูกศรเลื่อนและ Enter เลือก'}</small>
+      'เลื่อนรายการเพื่อดูทั้งหมด · ลากบัตรหรือแตะช่องแล้วแตะบัตร · ใช้ลูกศรเลื่อนและ Enter เลือก'}</small>
   </div>;
 }

@@ -1,4 +1,4 @@
-export const instruments = { knowledge: 'final-1', confidence: 'rev-2', satisfaction: '1' } as const;
+export const instruments = { knowledge: 'reflection-2026-12-20', confidence: 'rev-2', satisfaction: '1' } as const;
 export const domains = [
   'การประเมินและการรวบรวมข้อมูลทางคลินิก',
   'การวิเคราะห์ปัญหาและการตัดสินใจทางคลินิก',

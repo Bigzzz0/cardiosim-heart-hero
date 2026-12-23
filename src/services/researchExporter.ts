@@ -1,6 +1,6 @@
 import { confidenceItems, confidenceSummary } from '../data/confidence';
 import { computeSurveySummary, ALL_SURVEY_ITEMS } from '../data/surveyData';
-import { average, cases } from '../types/courseProgress';
+import { average, cases, caseEvidenceRoundId, isStoredResult } from '../types/courseProgress';
 import type { CourseSession } from '../course/session';
 import type { GameResult } from '../types/game';
 import { eligible } from '../course/eligibility';
@@ -110,9 +110,11 @@ export function csv(sessions: CourseSession[]) {
 function researchResult(result: GameResult | undefined): Omit<GameResult, 'starts'> | undefined {
   if (!result) return undefined;
   const { caseId, completedAt, durationMs, attempts, mistakes, hints, findings, clinicalStatus,
-    demoScore, scoreStatus, stages, originalStages, retries, medals, patientComparison, practiceAnswers, cloudSummary } = result;
+    demoScore, scoreStatus, stages, originalStages, retries, medals, patientComparison, practiceAnswers, cloudSummary,
+    scorePolicy, breakdown } = result;
   return { caseId, completedAt, durationMs, attempts, mistakes, hints, findings, clinicalStatus,
-    demoScore, scoreStatus, stages, originalStages, retries, medals, patientComparison, practiceAnswers, cloudSummary };
+    demoScore, scoreStatus, stages, originalStages, retries, medals, patientComparison, practiceAnswers, cloudSummary,
+    scorePolicy, breakdown };
 }
 function researchTelemetry(s: CourseSession) {
   const { gameResult, caseResults, ...rest } = s.telemetry;
@@ -131,6 +133,12 @@ export function asJSON(sessions: CourseSession[]) {
       id: s.id, schema: s.schema, versions: s.versions, owner: s.owner,
       created: s.created, updated: s.updated, step: s.step, cursor: s.cursor,
       reviewed: s.reviewed, selectedLesson: s.selectedLesson, sent: s.sent,
+      // Retain full-case replay measurements, scoped to this learner and round.
+      // Completion receipts and restart snapshots remain local.
+      ...(s.caseAttemptHistory ? { caseAttemptHistory: s.caseAttemptHistory.filter(a =>
+        a.owner === s.owner && s.owner === s.telemetry.student.studentId &&
+        a.roundId === caseEvidenceRoundId(s) && cases.some(key => isStoredResult(key, a.result)))
+        .map(a => ({ provenance: a.provenance, result: researchResult(a.result) })) } : {}),
       telemetry: researchTelemetry(s),
       summary: summary(s),
     })),

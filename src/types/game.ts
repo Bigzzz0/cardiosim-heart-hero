@@ -26,10 +26,14 @@ export interface StudentProfile {
 type VitalSnapshot = Record<'hr' | 'bpSystolic' | 'bpDiastolic' | 'rr' | 'spo2', number | null>;
 
 export interface StageResult {
+  scorePolicy?: import('../game/types').ScorePolicy;
+  breakdown?: import('../game/types').ScoreBreakdown;
   stage:number; mistakes:number; hints:number; attempts:number; score:number; durationMs:number;
   practice:string[];
 }
 export interface GameResult {
+  scorePolicy?: import('../game/types').ScorePolicy;
+  breakdown?: import('../game/types').ScoreBreakdown;
   cloudSummary?: true;
   stages?:StageResult[];
   originalStages?:StageResult[];
@@ -48,6 +52,24 @@ export interface GameResult {
   clinicalStatus: string;
   demoScore: number | null;
   scoreStatus: 'demo' | 'unscored';
+}
+
+// Evidence belongs to one course round, never the player-wide result cache.
+export interface CaseAttempt {
+  roundId: string;
+  owner: string;
+  sourceId: string;
+  provenance: 'completion' | 'same-round-backfill';
+  result: GameResult;
+}
+export interface CasePass {
+  roundId: string;
+  owner: string;
+  caseId: 'case-01' | 'case-02';
+  sourceId: string;
+  score: number;
+  earnedAt: string;
+  provenance: CaseAttempt['provenance'];
 }
 
 export interface QuizQuestion {

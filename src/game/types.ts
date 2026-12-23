@@ -46,6 +46,7 @@ export interface ActivityItem { visual?: 'iv'|'drink'|'urine'; id: string; label
 export interface ActivityZone { id: string; label: string }
 export interface Decision { rows?: { label: string; value: string }[]; options: { id: string; label: string; detail: string; icon?: 'assessment' | 'position' | 'monitor' | 'medication' | 'care' | 'device' }[]; expected: string[]; ordered: boolean; explanation: string; success: string; slots?: DecisionSlot[]; answerMode?: 'select' | 'drag-slot'; presentation?: DecisionPresentation }
 export interface ActivityConfig {
+  calculation?: { expectedResponses: Record<string, string>; direction: string; explanation: string };
   careChoices?: string[];
   careKey?: string;
   drugPhoto?: 'lasix' | 'amiodarone';
@@ -88,6 +89,9 @@ export interface MissionDefinition {
   gradable?: boolean;
 }
 export interface ECGTarget extends Point { id: string; label: string; snapRadius: number; hint: string; mobileLabel: Point; art?: { electrode: string; cable: string; color: string } }
+export const ECG_PREPARATION_STEPS = ['cotton', 'alcohol', 'gel'] as const;
+export type ECGPreparationStep = typeof ECG_PREPARATION_STEPS[number];
+export interface ECGPreparation { version: 1; completed: ECGPreparationStep[] }
 export interface ECGBoardLayout {
   board: { x: number; y: number; width: number; height: number };
   image: { x: number; y: number; width: number; height: number };
@@ -114,8 +118,23 @@ export interface GameCase {
   scenarios: { id: string; title: string; summary: string; enabled: boolean; status: string }[];
 }
 export interface Feedback { kind: 'info' | 'success' | 'error'; text: string }
-export interface ScoreData { review?: MissionState[]; mistakeCount: number; hintCount: number; attempts: number; completionTime: number | null }
+export type ScorePolicy = 'legacy-v1' | 'reflection-v2';
+export interface CalculationAttempt {
+  representation: 'magnitude-direction-v2';
+  mission: MissionState;
+  responses: Record<string, string>;
+  direction: string;
+  correct: boolean;
+}
+/** Raw mistakes remain telemetry. Only these categories determine v2 deductions. */
+export interface ScoreBreakdown {
+  otherMistakes: number;
+  inspectionKeys: string[];
+  calculationAttempts: CalculationAttempt[];
+}
+export interface ScoreData { scorePolicy?: ScorePolicy; breakdown?: ScoreBreakdown; review?: MissionState[]; mistakeCount: number; hintCount: number; attempts: number; completionTime: number | null }
 export interface InteractionEventData {
+  chargedDelta?: number;
   toolId: string | null;
   targetId: string | null;
   point: Point | null;
@@ -135,6 +154,7 @@ export interface InteractionPreview {
 }
 export interface GameEvent { type: string; at: number; detail: string; interaction?: InteractionEventData }
 export interface Checkpoint {
+  ecgPreparation?: ECGPreparation;
   /** Hint already revealed in this mission; absent in older saves. */
   missionHintRevealed?: boolean;
   stageStarts?: Checkpoint[];

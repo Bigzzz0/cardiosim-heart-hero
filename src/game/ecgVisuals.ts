@@ -98,14 +98,14 @@ export function paintLeadGuides(g: Phaser.GameObjects.Graphics, ecg: ECGSystem, 
 }
 
 /** Flexible lead with a shorter bend near its home well, including during drag. */
-export function cablePath(from: Point, to: Point) {
+export function cablePath(from: Point, to: Point, lane = 0) {
   const bend = Math.min(84, Math.hypot(from.x - to.x, from.y - to.y) * .4);
   const points: Point[] = [];
   for (let i = 0; i <= 24; i += 1) {
     const t = i / 24, u = 1 - t;
     const first = u * u * u, second = 3 * u * u * t, third = 3 * u * t * t, last = t * t * t;
     points.push({
-      x: (first + second) * from.x + (third + last) * to.x + second * bend * .1,
+      x: (first + second) * from.x + (third + last) * to.x + second * (bend * .1 + lane),
       y: (first + second) * from.y + (third + last) * to.y + (second - third * .5) * bend,
     });
   }
@@ -119,7 +119,7 @@ export function createCables(scene: Phaser.Scene, ecg: ECGSystem, tray: ECGBoard
     const well = leadDock(tray, index);
     const end = { x: well.x, y: well.y - 5 };
     const color = parseInt((lead.art?.color ?? '#587d96').slice(1), 16);
-    let prevX = NaN, prevY = NaN, wasHeld = false;
+    let prevX = NaN, prevY = NaN, wasHeld = false, wasActive = false;
     return {
       id: lead.id,
       destroy: () => g.destroy(),
@@ -129,11 +129,13 @@ export function createCables(scene: Phaser.Scene, ecg: ECGSystem, tray: ECGBoard
           return;
         }
         g.setVisible(true);
-        if (object.x === prevX && object.y === prevY && held === wasHeld) return;
-        prevX = object.x; prevY = object.y; wasHeld = held;
-        const path = cablePath({ x: prevX + 2, y: prevY + 8 }, end);
-        g.clear().setDepth(held ? 12.5 : 12);
-        if (held) g.lineStyle(8, 0xffffff, .85).strokePoints(path);
+        const active = ecg.selected === lead.id || held;
+        g.setAlpha(ecg.selected && !active ? .3 : 1);
+        if (object.x === prevX && object.y === prevY && held === wasHeld && active === wasActive) return;
+        prevX = object.x; prevY = object.y; wasHeld = held; wasActive = active;
+        const path = cablePath({ x: prevX + 2, y: prevY + 8 }, end, (index - 2.5) * 10);
+        g.clear().setDepth(active ? 12.5 : 12);
+        if (active) g.lineStyle(8, 0xffffff, .85).strokePoints(path);
         g.lineStyle(5.1, 0x163b55, .94).strokePoints(path);
         g.lineStyle(3.2, color, 1).strokePoints(path);
         g.lineStyle(.8, 0xffffff, .48).strokePoints(path.map(p => ({ x: p.x - .65, y: p.y })));

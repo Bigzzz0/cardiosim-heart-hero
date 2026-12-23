@@ -440,3 +440,56 @@ body.dragging .matching-board .answer-remove,
   border-radius: 50%;
   background: #fff;
 }
+
+/* Category is carried by the stable IDs, including after placement/reordering. */
+.storybook-game main[data-mission="DIAGNOSIS"] .surface-content .matching-board :is(.answer-slot, .answer-card)[data-answer-category="diagnosis"] {
+  border-color: #477caa !important;
+  background: #edf6ff !important;
+  color: #214d74;
+}
+.storybook-game main[data-mission="DIAGNOSIS"] .surface-content .matching-board :is(.answer-slot, .answer-card)[data-answer-category="evidence"] {
+  border-color: #8570ac !important;
+  background: #f3effb !important;
+  color: #564071;
+}
+.storybook-game .matching-board [data-answer-category][aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.storybook-game .matching-board .answer-category {
+  display: block;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.storybook-game main[data-mission="DIAGNOSIS"] .matching-board .diagnosis-scroll-nav {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+.storybook-game main[data-mission="DIAGNOSIS"] .matching-board .diagnosis-scroll-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 6px;
+  border: 1px solid #8aafc8;
+  border-radius: 8px;
+  background: #eef8ff;
+  color: #214d74;
+  font: inherit;
+  font-size: 12px;
+  touch-action: manipulation;
+}
+.storybook-game .matching-board :is(.answer-slots, .answer-options) {
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #648caf #edf5fc;
+  /* Local white cover moves with content, revealing the bottom scroll shadow. */
+  background: linear-gradient(#fff 30%, #ffffff00) bottom / 100% 28px local,
+    linear-gradient(#ffffff00, #98b6cc80) bottom / 100% 12px scroll;
+  background-repeat: no-repeat;
+}

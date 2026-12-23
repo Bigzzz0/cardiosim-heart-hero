@@ -1,5 +1,5 @@
 import {stageStarts} from '../../course/stages';
-import type { ActivityConfig, ActivityStepProgress, ChartEntry, Checkpoint, Feedback, GameCase, InteractionEventData, InteractionPreview, Point } from '../types';
+import type { ActivityConfig, ActivityStepProgress, ChartEntry, Checkpoint, ECGPreparationStep, Feedback, GameCase, InteractionEventData, InteractionPreview, Point } from '../types';
 import { EventBus } from './EventBus';
 import { MissionEngine } from './MissionEngine';
 import { validateCase } from './validateCase';
@@ -8,9 +8,9 @@ import { VitalSystem } from '../systems/VitalSystem';
 import { ToolSystem } from '../systems/ToolSystem';
 import { HotspotSystem } from '../systems/HotspotSystem';
 import { InteractionSystem } from '../systems/InteractionSystem';
-import { ECGSystem } from '../systems/ECGSystem';
+import { decodeECGPreparation, ECGSystem } from '../systems/ECGSystem';
 import { EmergencySystem } from '../systems/EmergencySystem';
-import { ScoreSystem } from '../systems/ScoreSystem';
+import { calculationNumber, ScoreSystem } from '../systems/ScoreSystem';
 import { HintSystem } from '../systems/HintSystem';
 import { MonitorSystem } from '../systems/MonitorSystem';
 
@@ -103,7 +103,8 @@ export class CaseEngine {
       const { chartFinding, activity, decision, gradable } = this.mission.current;
       if (chartFinding) this.record(chartFinding);
       for (const field of activity?.fields ?? []) {
-        if (field.assessmentMode === 'record-only' || activity?.gradable === false) {
+        if (field.assessmentMode === 'record-only' || activity?.gradable === false ||
+            !this.usesReflectionCalculation && activity?.kind === 'fluid-balance' && field.id === 'balance-total' && this.config.id === 'cardiosim-vertical-slice') {
           this.practiceAnswers.push(field.label + ' · ' + this.responses[field.id]);
         }
       }
@@ -169,15 +170,18 @@ export class CaseEngine {
       this.refresh();
       return;
     }
-    const targetId = target;
-    const dropPoint = point ?? this.hotspots.definitions.find(item => item.id === targetId) ?? null;
+    const resolvedTarget = point ? this.hotspots.at(point) : this.hotspots.definitions.find(item => item.id === target);
+    if (!resolvedTarget) return;
+    const targetId = resolvedTarget.id;
+    const dropPoint = point ?? resolvedTarget;
     const previewPoint = dropPoint ?? { x: 0, y: 0 };
     const result = this.previewAt(previewPoint);
     if (!this.tools.selected) { this.feedback = { kind: 'info', text: result.reason ?? 'เลือกเครื่องมือจาก Toolbar ก่อนเริ่มตรวจ' }; this.refresh(); return; }
     if (result.outcome !== 'valid' || !result.objective) {
-      if (result.outcome !== 'duplicate' && this.mission.current.gradable !== false) this.score.attempt(false);
-      this.feedback = { kind: result.outcome === 'duplicate' ? 'info' : 'error', text: result.reason ?? 'ตรวจรายการนี้ไม่ได้ในภารกิจปัจจุบัน' };
-      const interaction: InteractionEventData = { toolId: this.tools.selected, targetId: targetId ?? result.targetId, point: dropPoint ? { ...dropPoint } : null, phase: 'rejected', reason: result.reason ?? this.feedback.text };
+      const chargedDelta = result.outcome !== 'duplicate' && this.mission.current.gradable !== false
+        ? this.score.inspection(this.mission.current.id, this.tools.selected, targetId) : 0;
+      this.feedback = { kind: result.outcome === 'duplicate' ? 'info' : 'error', text: (result.reason ?? 'ตรวจรายการนี้ไม่ได้ในภารกิจปัจจุบัน') + (chargedDelta ? ` · ${chargedDelta}` : '') };
+      const interaction: InteractionEventData = { chargedDelta, toolId: this.tools.selected, targetId: targetId ?? result.targetId, point: dropPoint ? { ...dropPoint } : null, phase: 'rejected', reason: this.feedback.text };
       this.emit(result.outcome === 'duplicate' ? 'ALREADY_RECORDED' : 'WRONG_ACTION', target, interaction); return;
     }
     const tool = this.tools.get(result.toolId ?? '');
@@ -204,6 +208,7 @@ export class CaseEngine {
   }
   choose(id: string) {
     if (this.paused || this.mission.current.kind !== 'decision' || this.mission.decisionConfirmed) return;
+    if (this.calculationAttempt) return;
     const definition = this.mission.current.decision;
     if (!definition?.options.some(option => option.id === id)) return;
     if (definition.slots?.length) return;
@@ -230,6 +235,7 @@ export class CaseEngine {
   setResponse(id: string, value: string) {
     if (this.paused || this.mission.current.kind !== 'decision' || this.mission.decisionConfirmed) return;
     const activity = this.mission.current.activity;
+    if (this.calculationAttempt && activity?.calculation?.expectedResponses[id] !== undefined) return;
     if (id === 'care') {
       if (!activity?.careChoices || !/^[1-7]{0,4}$/.test(value) || new Set(value).size !== value.length) return;
     } else if (!activity?.fields?.some(field => field.id === id)) return;
@@ -349,6 +355,7 @@ export class CaseEngine {
   }
   confirmActivity() {
     const activity = this.mission.current.activity;
+    if (this.usesReflectionCalculation) return this.confirmDecision();
     if (this.paused || this.mission.current.kind !== 'decision' || !activity || this.mission.decisionConfirmed || !this.activityReady(activity)) return false;
     const gradable = this.mission.current.gradable !== false && activity.gradable !== false;
     const responsesValid = Object.entries(activity.expectedResponses ?? {}).every(([id, expected]) => {
@@ -367,10 +374,35 @@ export class CaseEngine {
     if (this.paused || this.mission.current.id !== 'CASE_INTRO' || !this.mission.jumpTo('EMERGENCY_TRANSITION')) return false;
     this.responses = {}; this.activitySteps = []; this.activityPlacements = {}; this.activityStepProgress = {}; this.enter(); return true;
   }
+  get calculationAttempt() { return this.score.data.breakdown?.calculationAttempts.find(a => a.mission === this.mission.current.id); }
+  get usesReflectionCalculation() { return this.score.data.scorePolicy === 'reflection-v2' && this.mission.current.gradable !== false && this.mission.current.activity?.gradable !== false && !!this.mission.current.activity?.calculation; }
+  get calculationReady() {
+    const calculation = this.mission.current.activity?.calculation;
+    return this.usesReflectionCalculation && !!calculation && this.mission.decisions.length === 1
+      && Object.keys(calculation.expectedResponses).every(id => (this.responses[id] ?? '').trim().length > 0);
+  }
+  submitCalculation() {
+    if (this.paused || !this.calculationReady || this.calculationAttempt) return false;
+    const calculation = this.mission.current.activity!.calculation!;
+    const responses = Object.fromEntries(Object.keys(calculation.expectedResponses).map(id => [id, this.responses[id]]));
+    const direction = this.mission.decisions[0];
+    const correct = direction === calculation.direction && Object.entries(calculation.expectedResponses)
+      .every(([id, expected]) => calculationNumber(responses[id]) === Number(expected));
+    const delta = this.score.calculation({ representation: 'magnitude-direction-v2', mission: this.mission.current.id, responses, direction, correct });
+    this.feedback = { kind: correct ? 'success' : 'error', text: correct ? 'คำนวณถูกต้อง · เลือกการดูแลและจัดรายการต่อได้'
+      : `${delta ? `${delta} · ` : ''}${calculation.explanation} · เลือกการดูแลและจัดรายการต่อได้` };
+    this.emit(correct ? 'CALCULATION_CONFIRMED' : 'WRONG_ACTION', this.feedback.text);
+    return true;
+  }
   confirmDecision() {
     if (this.paused || this.mission.current.kind !== 'decision' || this.mission.decisionConfirmed || this.mission.decisions.length === 0) return false;
     const activity = this.mission.current.activity;
     if (activity && !this.activityReady(activity)) return false;
+    if (this.usesReflectionCalculation && !this.calculationAttempt) {
+      // A first Confirm submits only the calculation, so its reveal remains visible.
+      this.submitCalculation();
+      return false;
+    }
     if (this.mission.current.gradable === false) {
       if (!this.canContinue) return false;
       this.mission.decisionConfirmed = true;
@@ -379,12 +411,12 @@ export class CaseEngine {
       return true;
     }
     if (!this.canContinue) return false;
-    const fieldsValid = Object.entries(activity?.expectedResponses ?? {}).every(([id, expected]) => {
+    const fieldsValid = this.usesReflectionCalculation || Object.entries(activity?.expectedResponses ?? {}).every(([id, expected]) => {
       const field = activity?.fields?.find(item => item.id === id);
       const actual = (this.responses[id] ?? '').trim();
       return field?.type === 'number' ? Number(actual) === Number(expected) : actual.toLocaleLowerCase() === expected.toLocaleLowerCase();
     });
-    const valid = (!activity?.careKey || activity.careKey === this.responses.care) && this.mission.validateDecision() && fieldsValid && this.activityPlacementsValid(activity); this.score.attempt(valid);
+    const valid = (!activity?.careKey || activity.careKey === this.responses.care) && (this.usesReflectionCalculation || this.mission.validateDecision()) && fieldsValid && this.activityPlacementsValid(activity); this.score.attempt(valid);
     const decision = this.mission.current.decision!;
     const mismatch = decision.slots?.find(slot => !this.mission.decisions.includes(slot.id + '::' + slot.expected));
     this.feedback = { kind: valid ? 'success' : 'error', text: valid ? decision.success :
@@ -395,10 +427,27 @@ export class CaseEngine {
   }
   placeLead(id: string, point: Point) {
     if (this.paused || this.mission.current.kind !== 'placement') return false;
+    if (!this.ecg.preparationReady) {
+      this.feedback = { kind: 'info', text: 'เตรียมผิวก่อนติดสาย ECG · ใช้สำลี → แอลกอฮอล์ → เจลให้ครบตามลำดับ' };
+      this.refresh(); return false;
+    }
     const result = this.ecg.place(id, point);
     if (result === null) return false;
     this.feedback = {kind:'info',text:result ? `${id} วางแล้ว · ${this.ecg.placed.size}/${this.ecg.targets.length} · กด Confirm เพื่อตรวจทั้งชุด` : 'ยังไม่เกาะตำแหน่ง · ลองวางใหม่ได้โดยไม่เสียคะแนน'};
     this.emit(result?'ECG_LEAD_PLACED':'ECG_DROP_CANCELLED',id);return result;
+  }
+  selectECGPreparation(id: ECGPreparationStep) {
+    if (this.paused || this.mission.current.kind !== 'placement' || this.ecg.preparationReady) return false;
+    const names = { cotton: 'สำลี', alcohol: 'แอลกอฮอล์', gel: 'เจล' };
+    const accepted = this.ecg.selectPreparation(id);
+    this.feedback = { kind: 'info', text: accepted ? `เลือก${names[id]}แล้ว · ใช้กับบริเวณทรวงอกเพื่อทำขั้นตอนนี้`
+      : `ยังข้ามขั้นตอนไม่ได้ · ใช้${names[this.ecg.nextPreparation!]}กับบริเวณทรวงอกก่อน` };
+    this.refresh(); return accepted;
+  }
+  completeECGPreparation() {
+    if (this.paused || this.mission.current.kind !== 'placement' || !this.ecg.completePreparation()) return false;
+    this.feedback = { kind: 'info', text: this.ecg.preparationReady ? 'เตรียมผิวครบแล้ว · เลือกสาย ECG เพื่อเริ่มติดได้' : 'ทำขั้นตอนแล้ว · เลือกอุปกรณ์ถัดไป' };
+    this.emit('ECG_PREPARATION_COMPLETED', this.ecg.preparation.completed[this.ecg.preparation.completed.length - 1]); return true;
   }
   removeLead(id:string) {
     if(this.paused || this.mission.current.kind!=='placement' || !this.ecg.remove(id))return false;
@@ -439,11 +488,20 @@ export class CaseEngine {
     if (this.uiElapsed > 80) { this.uiElapsed = 0; this.refresh(); }
   }
   checkpoint(includeStarts=true): Checkpoint {
-    return { missionHintRevealed: this.hints.visible, ...(includeStarts&&this.starts.length?{stageStarts:[...this.starts]}:{}), version: this.config.version, caseId: this.config.id, mission: this.mission.current.id, completed: [...this.mission.completed], chart: this.chart, practiceAnswers: [...this.practiceAnswers], leads: [...this.ecg.placed], leadPlacements:{...this.ecg.placements},ecgConfirmed:this.ecg.confirmed,ecgValidated:[...this.ecg.validated], score: { ...this.score.data }, elapsed: this.elapsed, phaseElapsed: this.mission.phaseElapsed, emergencyElapsed: this.emergency.elapsed, vitals: { ...this.vitals.current }, decisions: this.mission.decisions, decisionConfirmed: this.mission.decisionConfirmed, responses: { ...this.responses }, activitySteps: [...this.activitySteps], activityPlacements: { ...this.activityPlacements }, activityStepProgress: Object.fromEntries(Object.entries(this.activityStepProgress).map(([id,value])=>[id,{...value,actions:{...value.actions}}])) };
+    return structuredClone({ ecgPreparation: this.ecg.preparation, missionHintRevealed: this.hints.visible, ...(includeStarts&&this.starts.length?{stageStarts:this.starts}:{}), version: this.config.version, caseId: this.config.id, mission: this.mission.current.id, completed: [...this.mission.completed], chart: this.chart, practiceAnswers: [...this.practiceAnswers], leads: [...this.ecg.placed], leadPlacements:{...this.ecg.placements},ecgConfirmed:this.ecg.confirmed,ecgValidated:[...this.ecg.validated], score: this.score.data, elapsed: this.elapsed, phaseElapsed: this.mission.phaseElapsed, emergencyElapsed: this.emergency.elapsed, vitals: { ...this.vitals.current }, decisions: this.mission.decisions, decisionConfirmed: this.mission.decisionConfirmed, responses: { ...this.responses }, activitySteps: [...this.activitySteps], activityPlacements: { ...this.activityPlacements }, activityStepProgress: this.activityStepProgress });
   }
   restore(checkpoint: Checkpoint) {
     const index = this.config.missions.findIndex(mission => mission.id === checkpoint.mission);
     if (checkpoint.caseId !== this.config.id || checkpoint.version !== this.config.version || index < 0) throw new Error('Checkpoint does not match case');
+    const afterECG = index > this.config.missions.findIndex(m => m.id === 'ECG_PLACEMENT');
+    const completedLegacy = afterECG || checkpoint.ecgConfirmed === true;
+    const preparation = decodeECGPreparation(checkpoint.ecgPreparation, completedLegacy);
+    if (checkpoint.ecgPreparation && !preparation.completed.includes('gel') && checkpoint.ecgConfirmed) throw Error('Invalid ECG preparation');
+    this.score.restore(checkpoint.score, this.config);
+    checkpoint = structuredClone(checkpoint);
+    if (!checkpoint.ecgPreparation && checkpoint.mission === 'ECG_PLACEMENT' && checkpoint.leadPlacements === undefined && !completedLegacy) {
+      checkpoint.leads = []; checkpoint.leadPlacements = {}; checkpoint.ecgValidated = []; checkpoint.ecgConfirmed = false;
+    }
     this.starts=[...(checkpoint.stageStarts??[])];
     // A new document must keep the current mission's reveal but not guess it
     // from aggregate penalties or review markers shared with mistakes.
@@ -467,9 +525,10 @@ export class CaseEngine {
     this.chart = [...checkpoint.chart];
     if (this.config.missions.slice(0, index+1).some(m => m.id === 'DIAGNOSIS')) this.record('labs');
     this.ecg.placed = new Set(checkpoint.leads);
+    this.ecg.preparation = preparation; this.ecg.preparationSelection = null; this.ecg.selected = null;
     this.ecg.placements={...(checkpoint.leadPlacements??Object.fromEntries(checkpoint.leads.map(id=>[id,id])))};
-    this.ecg.confirmed=checkpoint.ecgConfirmed??checkpoint.leads.length===this.ecg.targets.length;
-    this.ecg.validated=new Set(checkpoint.ecgValidated??(this.ecg.confirmed?checkpoint.leads:[])); this.score.data = { ...checkpoint.score }; this.elapsed = checkpoint.elapsed;
+    this.ecg.confirmed=checkpoint.ecgConfirmed??(completedLegacy && checkpoint.leads.length===this.ecg.targets.length);
+    this.ecg.validated=new Set(checkpoint.ecgValidated??(this.ecg.confirmed?checkpoint.leads:[])); this.elapsed = checkpoint.elapsed;
     for (const mission of this.config.missions.slice(0, index + 1)) { if (mission.onEnter?.patient) this.patient.apply(mission.onEnter.patient); if (mission.onEnter) this.emergency.apply(mission.onEnter); }
     this.emergency.elapsed = checkpoint.emergencyElapsed;
     this.vitals.current = { ...checkpoint.vitals };

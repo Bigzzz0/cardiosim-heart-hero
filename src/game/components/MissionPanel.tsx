@@ -1,4 +1,5 @@
 import { AssessmentQuestFolder } from './AssessmentQuestFolder';
+import { observedPatientChart, observedPatientVitals } from '../presentationAssets';
 import './assessment-next.css';
 import './bedside-ux.css';
 import './case-brief.css';
@@ -143,7 +144,7 @@ export function MissionPanel({
     onAcknowledgeMissing={onAcknowledgeMissing}
     onStartStepDrag={onStartActivityStepDrag}
     onStartSyringeToolDrag={onStartSyringeToolDrag}
-    readings={engine.vitals.current}
+    readings={observedPatientVitals(engine.vitals.current, engine.chart)}
     onStepAction={onStepAction}
     onCompleteStep={onCompleteActivityStep}
     onPlaceSyringeTool={onPlaceSyringeTool}
@@ -231,8 +232,8 @@ export function MissionPanel({
       unlocked={unlocked} before={engine.config.initialVitals} results={results}
       gradable={engine.config.gradable}
       clinicalStatus={engine.config.clinicalStatus}
-      vitals={engine.vitals.current}
-      findings={engine.chart}
+      vitals={observedPatientVitals(engine.vitals.current, engine.chart)}
+      findings={observedPatientChart(engine.chart)}
       patientCondition={engine.patient.state.condition}
       score={engine.score.total}
       timeLabel={elapsedLabel}
@@ -280,7 +281,7 @@ export function MissionPanel({
     </>}
     {mission.kind === 'decision' && decision && (decision.slots || !mission.activity) && (decision.presentation
       ? <InRoomDecisionSurface
-          findings={engine.chart}
+          findings={observedPatientChart(engine.chart)}
           presentation={decision.presentation}
           missionTitle={mission.title}
           instruction={mission.description}

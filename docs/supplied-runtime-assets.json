@@ -1755,5 +1755,19 @@
     "source": "เนื้อหาsimulation/course/quiz-final.docx",
     "sourceSha256": "c9b68c8c8bd1bea168cf5eb1fcf20fe81ceb4ea9fe464b567aa7dd868d4359cf",
     "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/reflection-2026-12-22/lab-flask.png",
+    "sha256": "e0b8a7fb0c993f60fe624b2c8fb8aac039fc7ceabfe85b726c1500a7a8541310",
+    "source": "art/medical-illustration/raw/reflection-2026-12-22/Lab.PNG",
+    "sourceSha256": "70c7742be567882375883b64568e58b93f9ab7b2cd54dcc6e4f0aee70f6df09d",
+    "provider": "medical-illustration"
+  },
+  {
+    "file": "/assets/reflection-2026-12-22/edema-pressure.png",
+    "sha256": "71dcaa92adbbb13311ca2e572211c5e1f0f6e725317beda87eace3881ba6f6f5",
+    "source": "art/medical-illustration/raw/reflection-2026-12-22/pressure.PNG",
+    "sourceSha256": "894ddc4197eb7a78699fbca0c2e764e43e719c3ad2c87c2e9d85af15af4a105c",
+    "provider": "medical-illustration"
   }
 ]

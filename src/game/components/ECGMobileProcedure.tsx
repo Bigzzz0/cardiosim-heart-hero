@@ -1,11 +1,17 @@
 import { electrodeArt, leadSocketArt } from '../electrodeArt';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, ClipboardList, Keyboard, Lightbulb, X } from 'lucide-react';
-import type { ECGTarget, Feedback } from '../types';
+import type { ECGPreparation, ECGPreparationStep, ECGTarget, Feedback } from '../types';
+import { ecgPreparationArt } from '../suppliedECGLayout';
+import { leadTagOffsets } from '../ecgVisuals';
 import './ecg-keyboard-placement.css';
 import {focusPlayGrid} from './playNavigation';
 
 type ECGMobileProcedureProps = {
+  preparation: ECGPreparation;
+  preparationSelection: ECGPreparationStep | null;
+  onSelectPreparation: (id: ECGPreparationStep) => boolean;
+  onCompletePreparation: () => boolean;
   targets: readonly ECGTarget[];
   image: { x: number; y: number; width: number; height: number };
   imageSrc: string;
@@ -34,6 +40,7 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
   const resumeControl = useRef<string>();
   const titleId = useId();
   const tipsId = useId();
+  const ready = props.preparation.completed.length === 3;
 
   const dismiss = () => {
     drawer.current?.close();
@@ -98,6 +105,12 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
     };
   }, [keyboardOpen, props.selected]);
 
+  if (!ready) return <ECGPreparationPanel {...props} onReady={() => requestAnimationFrame(() => {
+    const inline = document.querySelector<HTMLElement>('main > .ecg-mobile-procedure');
+    if (inline?.getClientRects().length) focusNextLead(inline);
+    else launch.current?.focus({ preventScroll: true });
+  })}/>;
+
   return <>
     <button type="button" ref={launch} className="ecg-keyboard-launch" aria-haspopup="dialog"
       onClick={() => setKeyboardOpen(true)}><Keyboard size={20} aria-hidden="true"/> วางสาย ECG ด้วยแป้นพิมพ์</button>
@@ -113,6 +126,36 @@ export function ECGMobileProcedure(props: ECGMobileProcedureProps) {
         </dialog>
       : <ECGProcedureContent {...props}/>}
   </>;
+}
+
+function ECGPreparationPanel(props: ECGMobileProcedureProps & { onReady: () => void }) {
+  const panel = useRef<HTMLElement>(null);
+  const guidance = useId();
+  const steps = ecgPreparationArt.filter(item => item.id !== 'kit');
+  const next = steps[props.preparation.completed.length];
+  const apply = () => {
+    const finishing = props.preparation.completed.length === 2;
+    if (!props.onCompletePreparation()) return;
+    if (finishing) props.onReady();
+    else requestAnimationFrame(() => panel.current?.querySelector<HTMLButtonElement>('[data-preparation-current="true"]')?.focus());
+  };
+  return <section ref={panel} className="ecg-preparation-panel" aria-label="เตรียมผิวก่อนติดสาย ECG" aria-describedby={guidance}>
+    <h2>เตรียมผิวก่อนติดสาย ECG <small>{props.preparation.completed.length}/3</small></h2>
+    <p id={guidance}>ใช้สำลี → แอลกอฮอล์ → เจลตามลำดับ · ยังติดสาย ECG ไม่ได้จนกว่าจะเตรียมครบ</p>
+    <div className="ecg-preparation-tools">{steps.map((item, i) => <button key={item.id} type="button"
+      data-ecg-preparation={item.id} data-preparation-current={next?.id === item.id}
+      disabled={props.preparation.completed.includes(item.id)} aria-pressed={props.preparationSelection === item.id}
+      onClick={event => { const keyboard = event.detail === 0; if (props.onSelectPreparation(item.id) && keyboard)
+        requestAnimationFrame(() => panel.current?.querySelector<HTMLButtonElement>('[data-ecg-apply]')?.focus()); }}>
+      <img src={item.sprite} alt="" draggable="false"/><b>{i + 1}. {item.label}</b>
+      <small>{props.preparation.completed.includes(item.id) ? 'ทำแล้ว ✓' : props.preparationSelection === item.id ? 'เลือกแล้ว' : 'เลือกอุปกรณ์'}</small>
+    </button>)}</div>
+    <button type="button" data-ecg-apply disabled={!props.preparationSelection} onClick={apply}>
+      ใช้{steps.find(item => item.id === props.preparationSelection)?.label ?? 'อุปกรณ์'}กับบริเวณทรวงอก
+    </button>
+    <p className="ecg-preparation-feedback" role="status" aria-live="polite">{props.feedback.text}</p>
+    <p className="ecg-preparation-progress">ขั้นตอนที่บันทึกแล้ว: {props.preparation.completed.length}/3 · เลือกอย่างเดียวยังไม่ถือว่าทำขั้นตอนแล้ว</p>
+  </section>;
 }
 
 function focusNextLead(board: HTMLElement, preferredId?: string) {
@@ -188,15 +231,16 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
         })}
       </svg>
       <svg className="ecg-connection-wires" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-        {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;const x=(at.x-image.x)/image.width*1000,y=(at.y-image.y)/image.height*1000,end=(targets.findIndex(t=>t.id===id)+.5)/targets.length*1000;const wire = `M${x} ${y+18} C${x+45} ${y+150},${end} 860,${end} 1000`;
-          return <g key={id+targetId}>
+        {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;const index=targets.findIndex(t=>t.id===id);const x=(at.x-image.x)/image.width*1000,y=(at.y-image.y)/image.height*1000,end=(index+.5)/targets.length*1000;const wire = `M${x} ${y+18} C${x+(index-2.5)*34} ${y+160},${end} ${790+index*22},${end} 952`;
+          return <g key={id+targetId} data-wire-lead={id} data-wire-target={targetId} className={selected===id?'selected':selected?'muted':''}>
             <path pathLength={1} d={wire} stroke="#24486a" style={{strokeWidth: 12}}/>
             <path pathLength={1} d={wire} stroke={lead?.art?.color ?? '#587d96'}/>
             <path pathLength={1} d={wire} transform="translate(-1.6 0)" stroke="white" style={{strokeWidth: 2, opacity: .48}}/>
             <image className="ecg-wire-port" x={end-42} y={952} width={84} height={60} href={leadSocketArt(lead?.art?.color)}/>
+            <text x={end} y={991} textAnchor="middle" className="ecg-wire-id">{id}</text>
           </g>;})}
       </svg>
-      {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" tabIndex={-1} className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={event=>selectLead(id,event)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={electrodeArt(lead.art.color)} alt="" draggable="false"/>}<b style={{top:targets.findIndex(t=>t.id===id)%2?'100%':'-14px'}}>{id}</b></button>;})}
+      {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" tabIndex={-1} className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={event=>selectLead(id,event)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={electrodeArt(lead.art.color)} alt="" draggable="false"/>}<b style={{left:'calc(50% + '+(leadTagOffsets[targetId]?.[0] ?? 0)+'px)',top:'calc(50% + '+(leadTagOffsets[targetId]?.[1] ?? -24)+'px)'}}>{id}</b></button>;})}
       <div className="ecg-mobile-targets" role="group" aria-label="จุดวางสาย"
         onKeyDown={event=>focusPlayGrid(event,'.ecg-mobile-target',2)}>{targets.map((target,index)=>{
         const complete=validated.has(target.id);

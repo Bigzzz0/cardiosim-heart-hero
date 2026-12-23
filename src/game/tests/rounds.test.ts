@@ -20,13 +20,13 @@ test('separate learners and rounds, preserve zero answers and stage gates', () =
   assert.equal(advance(advance(edited)).step, 'cases');
 });
 
-test('either finished case opens post-learning and certificate needs completed assessments, not a passing score', () => {
+test('either finished case opens post-learning; certificate requires both passes and assessments', () => {
   const created = start({ studentId: 'certificate-fixture', name: 'Test Learner' });
   const waiting = advance(advance(advance(created)));
   assert.equal(nextStep(waiting), 'cases');
   const time = created.created;
   const complete = (caseId: string): GameResult => ({
-    caseId, demoScore: 40, completedAt: time, scoreStatus: 'demo', findings: [],
+    caseId, demoScore: 70, completedAt: time, scoreStatus: 'demo', findings: [],
     attempts: 1, mistakes: 3, hints: 0, durationMs: 1000, clinicalStatus: 'simulation',
   });
   const quiz = (items: typeof PRETEST_QUESTIONS | typeof POSTTEST_QUESTIONS) =>
@@ -50,7 +50,7 @@ test('either finished case opens post-learning and certificate needs completed a
     assert.equal(nextStep(update(waiting, { telemetry: { caseResults: { [key]: result } } })), 'report');
     const round = finished({ [key]: result });
     assert.equal(nextStep(round), 'results');
-    assert.equal(eligible(round), true);
+    assert.equal(eligible(round), false);
     assert.equal(eligible(update(round, { sent: { ...round.sent, survey: undefined } })), false);
     assert.equal(eligible(update(round, { telemetry: { postTestAnswers: {} } })), false);
     assert.equal(eligible(update(round, { telemetry: { confidenceAfter: {} } })), false);

@@ -51,15 +51,18 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
  const selectedObject=interaction.objects.find(object=>object.id===selected);
  // A keyboard pickup is a two-key operation: choose, then place. Don't steal
  // focus from mouse/touch players or jump past a newly opened document.
- const useObject=(event:React.MouseEvent<HTMLButtonElement>, object:WorkbenchObject)=>{
-  if(event.detail && skipClick.current===object.id){skipClick.current=null;return;}
+ const activateObject=(object:WorkbenchObject,keyboard:boolean)=>{
   if(!object.targetId) {
    onAction(step.id,object.id);
    return;
   }
   const pickup=selected!==object.id;
   setSelected(pickup ? object.id : null);
-  if(pickup && event.detail===0) benchRef.current?.querySelector<HTMLButtonElement>('[data-workbench-target]')?.focus();
+  if(pickup && keyboard) benchRef.current?.querySelector<HTMLButtonElement>('[data-workbench-target]')?.focus();
+ };
+ const useObject=(event:React.MouseEvent<HTMLButtonElement>, object:WorkbenchObject)=>{
+  if(event.detail && skipClick.current===object.id){skipClick.current=null;return;}
+  activateObject(object,event.detail===0);
  };
  const placeSelection=(event:React.MouseEvent<HTMLButtonElement>,targetId:string)=>{
   if(!selected) return;
@@ -152,7 +155,19 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
   if(!start || start.pointer!==event.pointerId) return;
   const moved=ghost || Math.hypot(event.clientX-start.x,event.clientY-start.y)>8;
   releaseDrag(event.pointerId);
-  if(!moved) return; // Native click also covers keyboard activation.
+  if(!moved) {
+   // A captured touch can end without a compatibility click after a drag.
+   // Handle the real tap here, and consume its click if the browser emits one.
+   // Mouse and keyboard continue through the native button click handler.
+   if(event.pointerType==='touch') {
+    skipClick.current=start.id;
+    if(start.source.contains(document.elementFromPoint(event.clientX,event.clientY))) {
+     const object=interaction.objects.find(object=>object.id===start.id);
+     if(object) activateObject(object,false);
+    }
+   }
+   return;
+  }
   skipClick.current=start.id;
   const target=targetAt(event);
   if(target) onAction(step.id,start.id,target);

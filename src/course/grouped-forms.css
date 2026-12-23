@@ -1,0 +1,29 @@
+.grouped-course .grouped-page-range { color: #406f96; margin: 10px 0; }
+.grouped-item-map { margin: 12px 0 20px; }
+.grouped-item-map summary { cursor: pointer; min-height: 44px; padding: 10px 0; color: #216aa1; }
+.grouped-item-map nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
+.grouped-item-map nav button { min-width: 44px; min-height: 44px; }
+.grouped-item-map [aria-current='step'] { outline: 2px solid #2674a8; outline-offset: 2px; }
+.grouped-items { display: grid; gap: 24px; }
+.grouped-item { min-width: 0; padding: 16px 0 22px; border-bottom: 1px solid #bdd5e7; scroll-margin-block: 20px; }
+.grouped-item h2 { font-size: clamp(17px, 1.5vw, 21px); line-height: 1.65; margin: 12px 0; overflow-wrap: anywhere; }
+.grouped-item [data-item-heading]:focus-visible { outline: 3px solid #2674a8; outline-offset: 5px; }
+.grouped-item .card-label { display: flex; align-items: center; gap: 6px; width: fit-content; }
+.grouped-item .card-label svg { flex-shrink: 0; }
+.grouped-course .confidence-scale { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 8px; margin: 18px 0 12px; }
+.grouped-course .confidence-scale button { min-width: 44px; max-width: none; width: 100%; min-height: 48px; height: auto; padding: 8px 4px; }
+.grouped-course .survey-scale { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.grouped-course .survey-scale button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 14px; padding: 10px 6px; }
+.grouped-course .survey-scale b { font-size: 19px; }
+.rating-short-label { display: none; }
+.grouped-unanswered { display: inline-block; margin-top: 8px; font-size: 13px; color: #506378; }
+.grouped-error { color: #922d28; background: #fff1ed; padding: 12px; border-left: 4px solid #b04338; }
+.grouped-item[aria-invalid='true'] { border-bottom: 3px solid #b04338; }
+.grouped-course .grouped-nav { flex-wrap: wrap; margin-top: 24px; }
+.grouped-course .survey-notes textarea { box-sizing: border-box; }
+@media (max-width: 600px) {
+  .grouped-course .survey-scale { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rating-full-label { display: none; }
+  .rating-short-label { display: inline; }
+  .grouped-course .survey-scale button { font-size: 13px; }
+}

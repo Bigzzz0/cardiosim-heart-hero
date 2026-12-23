@@ -1,5 +1,34 @@
 /* Desktop keyboard equivalent; the Phaser tray remains the default desktop surface. */
+.storybook-game .ecg-preparation-panel {
+  position: fixed; z-index: 32; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(430px, calc(100vw - 28px)); max-height: calc(100dvh - 110px); overflow: auto;
+  padding: 14px; border: 2px solid #365b76; border-radius: 16px; color: #173f5d; background: #f5fbff;
+  box-shadow: 0 5px 18px #17345555; overscroll-behavior: contain;
+}
+.ecg-preparation-panel h2 { margin: 0; font-size: 18px; }
+.ecg-preparation-panel h2 small { float: right; }
+.ecg-preparation-panel p { margin: 8px 0; font-size: 13px; }
+.ecg-preparation-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.storybook-game .ecg-preparation-panel button { min-height: 44px; border: 2px solid #799db7; border-radius: 10px; padding: 7px; color: inherit; background: white; }
+.ecg-preparation-tools button { display: grid; justify-items: center; gap: 3px; font-size: 13px; }
+.ecg-preparation-tools img { width: 48px; height: 48px; object-fit: contain; }
+.ecg-preparation-tools small { font-size: 11px; }
+.storybook-game .ecg-preparation-tools button[aria-pressed="true"] { border-color: #136798; background: #d7efff; }
+.storybook-game .ecg-preparation-panel button:disabled { opacity: .65; }
+.storybook-game .ecg-preparation-panel [data-ecg-apply] { margin-top: 10px; width: 100%; font-weight: 800; background: #dbedfa; }
+.storybook-game .ecg-preparation-panel button:focus-visible { outline: 3px solid #075889; outline-offset: 2px; }
+@media (max-width: 760px), (orientation: landscape) and (max-height: 450px) and (max-width: 1119px) {
+  .storybook-game .ecg-preparation-panel { left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 450px) {
+  .storybook-game .ecg-preparation-panel { padding: 8px 12px; }
+  .ecg-preparation-panel p { margin: 4px 0; }
+  .ecg-preparation-tools button { grid-template-columns: 32px 1fr; align-items: center; }
+  .ecg-preparation-tools img { width: 30px; height: 30px; grid-row: span 2; }
+  .ecg-preparation-tools b, .ecg-preparation-tools small { justify-self: start; }
+}
 .ecg-keyboard-launch { display: none; }
+.storybook-game :is(.ecg-mobile-lead, .ecg-attached-lead) { touch-action: none; user-select: none; }
 @media (min-width: 761px) {
   .storybook-game .ecg-keyboard-launch {
     position: fixed;

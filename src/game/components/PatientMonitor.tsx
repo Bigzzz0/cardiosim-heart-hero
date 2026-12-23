@@ -161,9 +161,9 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
           <div className="wave-label">ECG · ภาพประกอบ</div>
           {clip ? <RhythmVideo compact /> : trace?<CanvasEKG paused={paused} rhythm={trace.rhythm} heartRate={trace.heartRate} height={60} enableAudioBeep={false} className="monitor-trace"/>:<div className="monitor-no-trace">ECG · ดูค่าชีพจรบนจอ</div>}
           <div className="vital-large vital-hr"><span>HR <small>bpm</small></span><b>{formatVital(vitals.hr)}</b></div>
-          <div className="vital-large vital-spo2 oxygen"><span>SpO₂ <small>%</small></span><b>{formatVital(vitals.spo2, '%')}</b></div>
+          <div className="vital-large vital-spo2 oxygen" data-observed={vitals.spo2 !== null}><span>SpO₂ <small>%</small></span><b aria-label={vitals.spo2 === null ? 'SpO₂ ยังไม่วัด' : undefined}>{formatVital(vitals.spo2, '%')}</b></div>
           <div className="vital-small">
-            <div className="vital-nibp"><span>NIBP <small>mmHg</small></span><b>{formatVital(vitals.bpSystolic)}/{formatVital(vitals.bpDiastolic)}</b></div>
+            <div className="vital-nibp" data-observed={vitals.bpSystolic !== null}><span>NIBP <small>mmHg</small></span><b aria-label={vitals.bpSystolic === null ? 'NBP ยังไม่วัด' : undefined}>{vitals.bpSystolic === null ? '—' : `${formatVital(vitals.bpSystolic)}/${formatVital(vitals.bpDiastolic)}`}</b></div>
             <div className="vital-rr"><span>RR <small>/min</small></span><b>{formatVital(vitals.rr)}</b></div>
           </div>
           <div className="monitor-footer">{footerText}</div>

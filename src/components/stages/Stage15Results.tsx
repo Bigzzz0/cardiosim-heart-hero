@@ -121,7 +121,7 @@ export function Stage15Results({
             </div>
           ))}
         </div>
-        <StageReport results={results} retry={retry} playOptional={playOptional} />
+        <StageReport results={results} round={round} retry={retry} playOptional={playOptional} />
         <section aria-labelledby={knowledgeHeading}>
           <h2 id={knowledgeHeading}>คะแนนแบบทดสอบก่อนและหลังเรียน</h2>
           <Compare title="แบบทดสอบในเกม · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />

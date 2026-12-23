@@ -1,8 +1,8 @@
-import type { GameResult, GameTelemetry, StudentProfile } from '../types/game';
+import type { CaseAttempt, CasePass, GameResult, GameTelemetry, StudentProfile } from '../types/game';
 import type { PendingCaseResult } from '../types/cardioGameBridge';
 import { instruments } from '../data/confidence';
 import { guestOwner, isPrototypeOwner, queueCourseProgress } from '../backend/session';
-import { hasCompletedCase, keepPreferredCase } from '../types/courseProgress';
+import { caseEvidenceRoundId, caseSourceId, hasCompletedCase, isStoredResult, keepPreferredCase, withCaseEvidence } from '../types/courseProgress';
 
 export const path = [
   'pre',
@@ -16,13 +16,16 @@ export const path = [
   'results',
 ] as const;
 export type Step = (typeof path)[number];
-export type SessionPatch = Partial<Omit<CourseSession, 'telemetry'>> & { telemetry?: Partial<GameTelemetry> };
+export type SessionPatch = Partial<Omit<CourseSession, 'telemetry' | 'versions'>> & { telemetry?: Partial<GameTelemetry> };
+export interface InstrumentVersions { knowledge: string; confidence: string; satisfaction: string }
 export interface CourseSession {
   id: string;
   schema: 2;
   writeRevision?: number;
   // For a fork, keep the old same-browser game checkpoint with its local copy.
   gameStorageId?: string;
+  // Only an explicit local conflict copy shares its original course lineage.
+  parentRoundId?: string;
   // Persisted in the same transaction as answers; the transient outbox is not
   // authoritative about whether this device has unsent work.
   cloud?: {
@@ -33,7 +36,10 @@ export interface CourseSession {
   };
   // At most one receipt per case/checkpoint lane, separate from research data.
   caseCompletions?: Record<string, string>;
-  versions: typeof instruments;
+  caseAttemptHistory?: CaseAttempt[];
+  casePasses?: Partial<Record<'case-01' | 'case-02', CasePass>>;
+  certificatePolicy?: 'per-case-70-v1';
+  versions: InstrumentVersions;
   owner: string;
   created: string;
   updated: string;
@@ -49,7 +55,8 @@ export function start(student: StudentProfile): CourseSession {
   return {
     id: crypto.randomUUID(),
     schema: 2,
-    versions: instruments,
+    certificatePolicy: 'per-case-70-v1',
+    versions: { ...instruments },
     owner: student.studentId,
     created: now,
     updated: now,
@@ -76,9 +83,15 @@ export function update(s: CourseSession, patch: SessionPatch): CourseSession {
   return {
     ...s,
     ...patch,
+    versions: preservedVersions(s),
     updated: new Date().toISOString(),
     telemetry: { ...s.telemetry, ...patch.telemetry },
   };
+}
+// Missing knowledge metadata predates the supplied replacement bank. Never
+// upgrade an existing round to the latest key while loading or editing it.
+function preservedVersions(s: CourseSession): InstrumentVersions {
+  return { ...instruments, ...s.versions, knowledge: s.versions?.knowledge === undefined ? 'final-1' : s.versions.knowledge };
 }
 export function nextStep(s: CourseSession): Step {
   return (
@@ -167,7 +180,7 @@ export const roundVersion = (s?: CourseSession): number | null => s ? s.writeRev
 
 export async function saveRound(s: CourseSession, expected: number | null = s.writeRevision ?? null, options?: { skipBackend?: boolean }) {
   const db = await database();
-  const saved = { ...s, writeRevision: (expected ?? 0) + 1 };
+  const saved = { ...withCaseEvidence(s), versions: preservedVersions(s), writeRevision: (expected ?? 0) + 1 };
   return new Promise<CourseSession>((resolve, reject) => {
     const tx = db.transaction('rounds', 'readwrite');
     const store = tx.objectStore('rounds');
@@ -243,6 +256,7 @@ export async function replaceRoundFromCloud(candidate: CourseSession, expected?:
       ))) return;
       if (preserve && current) store.add({
         ...current, id: crypto.randomUUID(), writeRevision: 1,
+        parentRoundId: caseEvidenceRoundId(current),
         gameStorageId: current.gameStorageId ?? current.id,
         cloud: { revision: 0, dirty: false, forceLocal: true, copyLabel: 'สำเนาในเครื่อง · ไม่ซิงก์', unknownElapsed: current.cloud?.unknownElapsed },
       } satisfies CourseSession);
@@ -258,18 +272,28 @@ export async function replaceRoundFromCloud(candidate: CourseSession, expected?:
   });
 }
 
-export function applyCaseResult(s: CourseSession, result: GameResult, elapsedSeconds: number) {
+export function applyCaseResult(s: CourseSession, result: GameResult, elapsedSeconds: number, completionId?: string) {
   const key = result.caseId;
-  if ((key !== 'case-01' && key !== 'case-02') || !Number.isFinite(elapsedSeconds) || elapsedSeconds < 0)
+  if ((key !== 'case-01' && key !== 'case-02') || !isStoredResult(key, result) ||
+    s.owner !== s.telemetry.student.studentId || !Number.isFinite(elapsedSeconds) || elapsedSeconds < 0)
     throw new Error('Invalid case return');
+  const prior = withCaseEvidence(s);
+  const sourceId = caseSourceId(result, completionId);
+  const duplicate = prior.caseAttemptHistory?.find(a => a.roundId === caseEvidenceRoundId(s) && a.owner === s.owner && a.sourceId === sourceId);
+  if (duplicate) {
+    if (JSON.stringify(duplicate.result) !== JSON.stringify(result)) throw new Error('Changed case completion');
+    return prior;
+  }
   const caseResults = keepPreferredCase(s.telemetry.caseResults ?? {}, result);
-  const next = update(s, { telemetry: {
+  const next = update(prior, { caseAttemptHistory: [...(prior.caseAttemptHistory ?? []), {
+    roundId: caseEvidenceRoundId(s), owner: s.owner, sourceId, provenance: 'completion', result: structuredClone(result),
+  }], telemetry: {
     gameResult: caseResults[key],
     caseResults,
     totalTimeSeconds: s.telemetry.totalTimeSeconds + elapsedSeconds,
   } });
   next.step = nextStep(next);
-  return next;
+  return withCaseEvidence(next);
 }
 function completionSlot(pending: PendingCaseResult, retryStage?: number) {
   const key = pending.result.caseId;
@@ -281,7 +305,12 @@ function completionSlot(pending: PendingCaseResult, retryStage?: number) {
 
 export function hasCaseReceipt(round: CourseSession, pending: PendingCaseResult, retryStage?: number) {
   const slot = completionSlot(pending, retryStage);
-  if (pending.completionId) return round.caseCompletions?.[slot] === pending.completionId;
+  if (round.owner !== round.telemetry.student.studentId) return false;
+  if (round.caseAttemptHistory?.some(a => a.roundId === caseEvidenceRoundId(round) && a.owner === round.owner &&
+    a.sourceId === caseSourceId(pending.result, pending.completionId) &&
+    JSON.stringify(a.result) === JSON.stringify(pending.result))) return true;
+  if (pending.completionId) return round.caseCompletions?.[slot] === pending.completionId &&
+    JSON.stringify(round.telemetry.caseResults?.[pending.result.caseId as 'case-01' | 'case-02']) === JSON.stringify(pending.result);
   // Already-persisted result from an older bridge without a completion ID.
   const result = pending.result;
   const key = result.caseId as 'case-01' | 'case-02';
@@ -290,7 +319,7 @@ export function hasCaseReceipt(round: CourseSession, pending: PendingCaseResult,
 
 export async function saveCaseReturn(round: CourseSession, pending: PendingCaseResult, expected: number, retryStage?: number) {
   if (hasCaseReceipt(round, pending, retryStage)) return round;
-  const next = applyCaseResult(round, pending.result, pending.elapsedSeconds);
+  const next = applyCaseResult(round, pending.result, pending.elapsedSeconds, pending.completionId);
   if (pending.completionId) {
     next.caseCompletions = { ...round.caseCompletions, [completionSlot(pending, retryStage)]: pending.completionId };
   }
@@ -306,11 +335,13 @@ export async function saveCaseReturn(round: CourseSession, pending: PendingCaseR
     throw error;
   }
 }
-export const loadRound = (id: string) =>
-  transaction<CourseSession | undefined>('readonly', (store) => store.get(id));
+export const loadRound = async (id: string) => {
+  const round = await transaction<CourseSession | undefined>('readonly', (store) => store.get(id));
+  return round ? withCaseEvidence({ ...round, versions: preservedVersions(round) }) : undefined;
+};
 function currentRounds(all: CourseSession[]) {
   // getAll() previously returned equal-time records in primary-key order.
-  return all.filter((s) => s.schema === 2).sort((a, b) =>
+  return all.filter((s) => s.schema === 2).map(s => withCaseEvidence({ ...s, versions: preservedVersions(s) })).sort((a, b) =>
     b.updated.localeCompare(a.updated) || indexedDB.cmp(a.id, b.id));
 }
 export async function rounds(owner: string): Promise<CourseSession[]> {

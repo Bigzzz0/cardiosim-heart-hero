@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { examCenterY, stationFrame } from '../roomFraming';
 import { instrumentPose, returnArc } from '../toolVisuals';
 import { createCables, createECGStation, leadTagOffsets, paintLeadGuides } from '../ecgVisuals';
-import { paintDrop, paintDwell, paintHint } from '../hintVisuals';
+import { paintDwell, paintHint } from '../hintVisuals';
 import { createDaylight, createRoomMatte, groundBed, needsRoomMatte } from '../roomVisuals';
 import { ASSETS } from '../../constants/assets';
 import { clientToWorld, worldToClient, ROOM_UI_OCCLUDERS } from '../presentationCoordinates';
@@ -194,7 +194,7 @@ export class PatientRoomScene extends Phaser.Scene {
         if (this.engine.mission.current.id !== 'PATIENT_INFORMATION') this.replyMotion.clear();
         this.syncMissionView();
       }
-      if (['ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED','ECG_DROP_CANCELLED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
+      if (['ECG_PREPARATION_COMPLETED','ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED','ECG_DROP_CANCELLED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
     });
     const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.reduceMotion = reducedMotion();
@@ -930,7 +930,7 @@ export class PatientRoomScene extends Phaser.Scene {
       lead.setName(target.id).setSize(26, 28);
       if (!this.engine.ecg.validated.has(target.id)) {
         lead.setInteractive({ useHandCursor: true }); this.input.setDraggable(lead);
-        lead.on('pointerdown', () => { if (!this.engine.paused) { this.engine.ecg.selected = target.id; this.engine.refresh(); } });
+        lead.on('pointerdown', () => { if (!this.engine.paused && this.engine.ecg.preparationReady) { this.engine.ecg.selected = target.id; this.engine.refresh(); } });
       }
       this.leads.set(target.id, lead); this.leadLayer?.add(lead);
     });
@@ -974,7 +974,8 @@ export class PatientRoomScene extends Phaser.Scene {
       if (animate && !this.reduceMotion && (object.x !== x || object.y !== y)) {
         this.tweens.add({targets:object, x, y, duration:180, ease:'Cubic.Out'});
       } else object.setPosition(x,y);
-      if(this.engine.ecg.validated.has(lead.id))object.disableInteractive();
+      if(this.engine.ecg.validated.has(lead.id) || !this.engine.ecg.preparationReady)object.disableInteractive();
+      else object.setInteractive({ useHandCursor: true });
     });
   }
 
@@ -1183,34 +1184,14 @@ export class PatientRoomScene extends Phaser.Scene {
       else this.toolGhostLabel?.setVisible(false);
     }
     if (kind === 'interaction') {
-      const pointerPreview = this.engine.tools.dragging && dragPoint ? this.engine.previewAt(dragPoint) : null;
-      const nextObjective = this.engine.mission.current.objectives?.find(objective => !this.engine.mission.completed.has(objective.id));
-      const firstInteraction = this.engine.config.missions.find(mission => mission.kind === 'interaction' && mission.objectives?.length);
-      const onboardingObjective = firstInteraction?.objectives?.[0];
-      const onboardingActive = firstInteraction?.id === this.engine.mission.current.id
-        && Boolean(onboardingObjective && !this.engine.mission.completed.has(onboardingObjective.id));
+      // The DOM layer owns neutral + markers and keyboard focus. Do not
+      // advertise tool correctness with canvas rings before an action occurs.
       for (const hotspot of this.engine.hotspots.definitions) {
-        const pending = this.engine.interaction.pending?.objective.target === hotspot.id;
-        const isNextTarget = nextObjective?.target === hotspot.id;
-        const candidate = this.engine.previewAt({ x: hotspot.x, y: hotspot.y });
-        const validDrop = (this.engine.tools.dragging || Boolean(this.engine.tools.selected)) && candidate.outcome === 'valid';
-        const hinted = this.engine.hints.visible && Boolean(this.engine.tools.selected) && candidate.outcome === 'valid';
-        const hovered = Boolean(this.engine.tools.dragging && pointerPreview?.targetId === hotspot.id);
-        // PatientHotspotLayer owns the interview target until the timed interaction begins.
-        const talkTarget = validDrop && actionToolId === 'interview';
         const name = this.hotspotLabels.get(hotspot.id);
-        const focused = this.engine.tools.dragging || Boolean(this.engine.tools.selected) || this.engine.hints.visible || (onboardingActive && onboardingObjective?.target === hotspot.id);
-        const showFocus = this.debug || validDrop || pending || hinted || hovered || (isNextTarget && focused);
-        if (name && (this.debug || (hinted && !pending))) {
-          name.setText(isNextTarget && !pending && focused ? `ถัดไป · ${hotspot.label}` : hotspot.label);
+        if (name && this.debug) {
+          name.setText(hotspot.label);
           paintHint(graphics, name, this.cameraWorldView, this.cameras.main.zoom, hotspot, this.engine.hotspots.definitions);
         } else name?.setVisible(false);
-        if (hovered && pointerPreview && !talkTarget && !pending) {
-          paintDrop(graphics, hotspot, this.cameras.main.zoom, pointerPreview.outcome);
-        } else if (!pending && (this.debug || (this.engine.tools.dragging && showFocus && !talkTarget))) {
-          const pulse = this.reduceMotion ? 0 : Math.sin(time / 250) * 1.5;
-          graphics.lineStyle(validDrop ? 3 : 2, 0x3282b6, .82).strokeCircle(hotspot.x, hotspot.y, hotspot.radius + pulse);
-        }
       }
       const currentPending = this.engine.interaction.pending;
       if (currentPending) {

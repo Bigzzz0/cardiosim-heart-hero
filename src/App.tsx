@@ -2,6 +2,7 @@ import './course/feedback';
 import './course/motion.css';
 import { Research } from './course/Research';
 import { CertificateModal } from './components/common/CertificateModal';
+import { eligible } from './course/eligibility';
 import { Stage15Results } from './components/stages/Stage15Results';
 import { Stage16Survey } from './components/stages/Stage16Survey';
 import { StageReport } from './course/StageReport';
@@ -34,6 +35,7 @@ import {
   type SessionPatch,
 } from './course/session';
 import { Confidence } from './course/Confidence';
+import { recordPreTestResult, acknowledgePreTestResult, hasPreTestResult } from './course/preTestResultState';
 import { TrailBar } from './course/TrailBar';
 import { roundDetail } from './course/roundDetail';
 import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
@@ -372,7 +374,16 @@ function Course({ prototype }: { prototype: boolean }) {
   }
   function finish(changes: SessionPatch['telemetry'] = {}) {
     if (writer.current?.returnDraft) return;
-    if (live.current && live.current.step === round?.step) void commit(advance(live.current, changes));
+    if (!live.current || live.current.step !== round?.step) return;
+    if (live.current.step === 'pre') {
+      // Ignore a second activation from the pre-submit render. Only the saved
+      // result screen may acknowledge the receipt; storage errors use retry.
+      if (status !== 'saved' || live.current.sent.pre !== round.sent.pre) return;
+      const next = hasPreTestResult(live.current)
+        ? acknowledgePreTestResult(live.current)
+        : changes.preTestScore === undefined ? live.current : recordPreTestResult(live.current, changes.preTestScore);
+      if (next !== live.current) void commit(next);
+    } else void commit(advance(live.current, changes));
   }
   function home() {
     ++revision.current;
@@ -678,7 +689,7 @@ function Course({ prototype }: { prototype: boolean }) {
         courseContent.current = node;
         if (node) node.inert = Boolean(writer.current?.returnDraft);
       }}>
-        {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} />}
+        {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} busy={status !== 'saved'} />}
         {step === 'post' && <Stage14PostTest round={round} patch={patch} finish={finish} />}
         {step === 'lessons' && (
           <Stage2LearningHub
@@ -696,28 +707,31 @@ function Course({ prototype }: { prototype: boolean }) {
           />
         )}
         {(step === 'before' || step === 'after') && (
-          <Confidence round={round} patch={patch} finish={finish} />
+          <Confidence round={round} patch={patch} finish={finish} busy={status !== 'saved'} />
         )}
         {step === 'report' && (
           <section className="course-sheet report-sheet">
-            <StageReport results={t.caseResults ?? {}} playOptional={launch} />
+            <StageReport results={t.caseResults ?? {}} round={round} playOptional={launch} />
             <button className="primary-course" onClick={() => finish()}>
               ไปแบบทดสอบหลังเรียน
             </button>
           </section>
         )}
-        {step === 'survey' && <Stage16Survey round={round} patch={patch} finish={finish} />}
+        {step === 'survey' && <Stage16Survey round={round} patch={patch} finish={finish} busy={status !== 'saved'} />}
         {step === 'results' && (
           <Stage15Results round={round} retry={launch} playOptional={launch}>
             <div className="end-actions">
               {!prototype && <CertificateModal
                 round={round}
                 saved={status === 'saved'}
-                issue={(date) =>
-                  commit(
-                    update(round, { telemetry: { certificateDates: [...(t.certificateDates ?? []), date] } }),
-                  ).then(() => {})
-                }
+                issue={async (date) => {
+                  const current = live.current;
+                  if (!current || current.id !== round.id || status !== 'saved' || !eligible(current))
+                    throw new Error('Certificate requirements not met');
+                  await commit(update(current, { telemetry: {
+                    certificateDates: [...(current.telemetry.certificateDates ?? []), date],
+                  } }));
+                }}
               />}
             </div>
           </Stage15Results>

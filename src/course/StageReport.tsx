@@ -4,6 +4,8 @@ import { stageNames } from './stages';
 import type { Results } from '../types/courseProgress';
 import { average, cases, completedCaseKeys } from '../types/courseProgress';
 import { starsFor } from '../game/systems/ScoreSystem';
+import { earnedCasePasses } from '../types/courseProgress';
+import type { CourseSession } from './session';
 
 export function demoScoreCaption(completedCount: number) {
   if (completedCount === 2) return 'คะแนนจำลองเฉลี่ยจากสองเคส';
@@ -20,11 +22,14 @@ export function StageReport({
   results,
   retry,
   playOptional,
+  round,
 }: {
   results: Results;
   retry?: (key: string, stage: number) => void;
   playOptional?: (key: string) => void;
+  round?: CourseSession;
 }) {
+  const passes = round ? earnedCasePasses(round) : {};
   const completed = completedCaseKeys(results);
   const [active, choose] = useState(completed[0] ?? cases.find(key => results[key]));
   const [reviewOnly, setReviewOnly] = useState(false);
@@ -67,6 +72,16 @@ export function StageReport({
         <BookOpenCheck size={24} aria-hidden /> สมุดภารกิจ · {score ?? '—'} / 100
       </h2>
       <p>{demoScoreCaption(completed.length)} · รอบฝึกไม่นับรวม</p>
+      {round && <section className="case-pass-status" aria-label="เงื่อนไขคะแนนรายเคสสำหรับเกียรติบัตร">
+        <h3>เกียรติบัตร: ผ่านทั้งสองเคส เคสละอย่างน้อย 70 / 100</h3>
+        <p>ใช้คะแนนแต่ละเคสแยกกัน ค่าเฉลี่ยเป็นข้อมูลสรุปเท่านั้น และต้องส่งแบบทดสอบกับแบบประเมินครบ</p>
+        {cases.map((key, index) => <div key={key} data-case-pass={key}>
+          <p>เคส {index + 1} · คะแนนล่าสุด {results[key]?.demoScore ?? 'ยังไม่มีคะแนน'} / 100 · {passes[key]
+            ? `ผ่านแล้ว (คะแนนที่ได้รับสิทธิ์ ${passes[key]!.score} / 100)` : 'ยังไม่ผ่านเกณฑ์ 70 / 100'}</p>
+          {!passes[key] && playOptional && <button className="blue-course" type="button"
+            onClick={() => playOptional(key)} aria-label={`เล่นซ้ำเคส ${index + 1} เพื่อผ่านเกณฑ์เกียรติบัตร`}>เล่นซ้ำ · เคส {index + 1}</button>}
+        </div>)}
+      </section>}
       <div className="journal-index" role="group" aria-label="เปิดสมุดรายเคส">
         {cases.map((key, i) => {
           const score = results[key]?.demoScore;
@@ -145,9 +160,9 @@ export function StageReport({
                     <button
                       className="blue-course"
                       onClick={() => retry(key, s.stage)}
-                      aria-label={'เล่นแก้เคส ' + (i + 1) + ' ด่าน ' + s.stage}
+                      aria-label={'เล่นซ้ำเคส ' + (i + 1) + ' ด่าน ' + s.stage}
                     >
-                      เล่นแก้
+                      เล่นซ้ำ
                     </button>
                   )}
                 </div>

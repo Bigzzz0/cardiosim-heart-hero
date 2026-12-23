@@ -107,12 +107,13 @@ export const verticalSlice: GameCase = {
       careChoices: ["ประเมินอาการและอาการแสดงของภาวะHypotension", "ประเมินอาการและอาการของภาวะHypokalemia เช่น กล้ามเนื้ออ่อนแรง หัวใจเต้นผิดจังหวะ", "จัดท่านอนราบและยกปลายเท้าสูงเพื่อเพิ่มเลือดกลับเข้าสู่หัวใจ", "บันทึกสารน้ำเข้า–ออก (I/O) และติดตามปริมาณปัสสาวะอย่างใกล้ชิด", "ให้ Furosemide 80 mg IV อย่างต่อเนื่อง", "ส่งเสริมให้ผู้ป่วยดื่มน้ำเพิ่มมากกว่า 2,000 mL/day เพื่อกระตุ้นการทำงานของไตและเพิ่มปริมาณปัสสาวะ", "ติดตามค่า Electrolyte ได้แก่ K"], careKey: '1247', presentation: 'io-board', gradable: true, source: 'Stage11IORecord.tsx', eyebrow: 'BEDSIDE I/O BOARD · CASE 01 DEMO', title: 'บันทึกสารน้ำข้างเตียง',
       items: [{ visual:'iv', id: 'iv-intake', label: 'IV · 300 mL', zoneId: 'intake' }, { visual:'drink', id: 'oral-intake', label: 'Oral · 800 mL', zoneId: 'intake' }, { visual:'urine', id: 'urine-output', label: 'Urine · 3,000 mL', zoneId: 'output' }],
       zones: [{ id: 'intake', label: 'INTAKE · สารน้ำเข้า' }, { id: 'output', label: 'OUTPUT · สารน้ำออก' }],
-      notice: 'บันทึก 24 ชั่วโมง · ช่องสุทธิใช้ฝึกคำนวณ ไม่คิดคะแนน',
+      notice: 'บันทึก 24 ชั่วโมง · กรอกขนาดผลต่าง แล้วเลือก Positive หรือ Negative แยกกัน',
+      calculation: { expectedResponses: { 'intake-total': '1100', 'output-total': '3000', 'balance-total': '1900' }, direction: 'negative', explanation: 'เข้า 1,100 − ออก 3,000 = −1,900 mL ดังนั้นขนาดผลต่าง 1,900 mL และ Negative' },
       rows: [{ label: 'IV intake', value: '300 mL' }, { label: 'Oral intake', value: '800 mL' }, { label: 'Urine output', value: '3,000 mL' }],
       fields: [
         { id: 'intake-total', label: 'สารน้ำเข้ารวม · mL', placeholder: 'ระบุผลรวม Intake', type: 'number' },
         { id: 'output-total', label: 'สารน้ำออกรวม · mL', placeholder: 'ระบุผลรวม Output', type: 'number' },
-        { id: 'balance-total', label: 'สมดุลสุทธิ · mL', assessmentMode: 'record-only', placeholder: 'คำนวณ Intake − Output', type: 'number' },
+        { id: 'balance-total', label: 'ขนาดผลต่าง (ไม่ใส่เครื่องหมาย) · mL', placeholder: 'ระบุขนาดผลต่าง', type: 'number' },
       ],
       expectedResponses: { 'intake-total': '1100', 'output-total': '3000' },
       success: 'คำนวณตรงกับข้อมูล I/O เดโม · บันทึกผลแล้ว',
@@ -121,7 +122,7 @@ export const verticalSlice: GameCase = {
       options: [
         { id: 'positive', label: 'POSITIVE', detail: 'สารน้ำเข้ามากกว่าสารน้ำออก', icon: 'assessment' },
         { id: 'negative', label: 'NEGATIVE', detail: 'สารน้ำออกมากกว่าสารน้ำเข้า', icon: 'assessment' },
-      ], expected: ['negative'], ordered: false, explanation: 'ตรวจยอดเข้า ออกและแนวโน้ม จากนั้นทบทวนตัวเลือกการดูแลทั้ง 4 ข้อ', success: 'เข้า 1,100 − ออก 3,000 = −1,900 mL จากรายการ · ช่องสุทธิไม่คิดคะแนน',
+      ], expected: ['negative'], ordered: false, explanation: 'ตรวจยอดเข้า ออกและแนวโน้ม จากนั้นทบทวนตัวเลือกการดูแลทั้ง 4 ข้อ', success: 'เข้า 1,100 − ออก 3,000 = −1,900 mL · ขนาดผลต่าง 1,900 mL และ Negative',
     } },
     { id: 'EMERGENCY_TRANSITION', kind: 'transition', phase: 'EMERGENCY', title: 'อาการผู้ป่วย\nกำลังเปลี่ยนไป', description: 'สังเกตการหายใจและ Monitor เตรียมประเมิน ABC ในห้องผู้ป่วยเดิม', hint: 'ดู BP, HR, RR และ SpO₂ ที่กำลังเปลี่ยนแปลง · ระบบเข้าสู่ ABC อัตโนมัติ', autoAfter: 5000, onEnter: { emergency: true, alarm: true, duration: 5000, vitals: { bpSystolic: 180, bpDiastolic: 105, hr: 125, rr: 34, spo2: 82 }, patient: { condition: 'critical', breathing: 'severe', animation: 'critical' } } },
     { id: 'ABC_ASSESSMENT', kind: 'interaction', ordered: true, phase: '07 · EMERGENCY / ABC', title: 'ประเมิน ABC\nอย่างเป็นลำดับ', description: 'ใช้เครื่องมือ “ประเมิน ABC” ตรวจผู้ป่วยตามลำดับ A → B → C ไม่ต้องเปลี่ยนออกจากห้อง', hint: 'A → ศีรษะ · B → ทรวงอก · C → ข้อมือ เลือกเครื่องมือประเมิน ABC', button: 'เตรียมติด ECG', objectives: [

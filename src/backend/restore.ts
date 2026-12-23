@@ -1,17 +1,19 @@
 import { path, start, type CourseSession } from '../course/session';
-import { cases } from '../types/courseProgress';
+import { cases, withCaseEvidence } from '../types/courseProgress';
 import { ownerOf } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
+import { resolveKnowledgeVersion } from '../data/knowledgeVersions';
 
 export function restoredRound(record: ProgressRecord & { updatedAt?: string }, user: BackendUser): CourseSession | null {
   const row = record.data;
   const round = start({ studentId: ownerOf(user.id), name: 'ผู้เล่น' });
   const step = path.find(candidate => candidate === row.step);
-  if (!step || row.version !== round.versions.knowledge || (row.instrumentVersions &&
-    Object.keys(round.versions).some(key => {
-      const instrument = key as keyof CourseSession['versions'];
-      return row.instrumentVersions?.[instrument] !== round.versions[instrument];
-    }))) return null;
+  const knowledge = resolveKnowledgeVersion(row.version);
+  if (!step || !knowledge || (row.instrumentVersions && (
+    row.instrumentVersions.knowledge !== knowledge ||
+    row.instrumentVersions.confidence !== round.versions.confidence ||
+    row.instrumentVersions.satisfaction !== round.versions.satisfaction
+  ))) return null;
   // Legacy snapshots contain completion flags but not their dates. Empty
   // dates mean “unknown”, not the time this device downloaded the record.
   const timestamp = validDate(record.updatedAt) ?? '';
@@ -33,6 +35,7 @@ export function restoredRound(record: ProgressRecord & { updatedAt?: string }, u
   const maxCursor = step === 'pre' || step === 'post' || step === 'survey' ? 9 : step === 'before' || step === 'after' ? 16 : 0;
   return {
     ...round, id: record.roundId, created: validDate(row.createdAt) ?? '', updated: timestamp,
+    versions: { ...round.versions, knowledge },
     cloud: { revision: record.revision, dirty: false, ...(!knownElapsed && { unknownElapsed: true as const }) },
     step, cursor: Math.max(0, Math.min(row.cursor, maxCursor)), reviewed: row.reviewed.filter(n => n >= 1 && n <= 6),
     selectedLesson: Math.max(1, Math.min(6, row.selectedLesson)), sent,
@@ -56,6 +59,7 @@ function validDate(date: string | undefined) {
 // local detail when the cloud moves forward; copy the local round if a server
 // case replaced a richer, different local case summary.
 export function retainLocalDetails(remote: CourseSession, local: CourseSession) {
+  if (remote.id !== local.id || remote.owner !== local.owner) return { candidate: remote, preserve: true };
   const telemetry = { ...remote.telemetry, feedbackText: local.telemetry.feedbackText };
   telemetry.caseResults = { ...telemetry.caseResults };
   const receipts: CourseSession['caseCompletions'] = {};
@@ -72,5 +76,9 @@ export function retainLocalDetails(remote: CourseSession, local: CourseSession) 
         if (slot === key || slot.startsWith(key + ':')) receipts[slot] = id;
     } else if (!previous.cloudSummary) preserve = true;
   }
-  return { candidate: { ...remote, caseCompletions: receipts, telemetry }, preserve };
+  const evidence = withCaseEvidence(local);
+  return { candidate: withCaseEvidence({ ...remote, caseCompletions: receipts, telemetry: {
+    ...telemetry, certificateDates: local.telemetry.certificateDates,
+  }, parentRoundId: local.parentRoundId, certificatePolicy: local.certificatePolicy, casePasses: evidence.casePasses,
+    caseAttemptHistory: evidence.caseAttemptHistory }), preserve };
 }

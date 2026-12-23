@@ -26,8 +26,8 @@ export function carePlan(second: boolean): MissionDefinition[] {
   options.push({id:'evidence-abdominal', label:'ปวดท้อง คลื่นไส้ มีผื่นคัน',detail:'ข้อมูลสนับสนุน'},
     {id:'evidence-secretions',label:'คัดจมูก ปวดศีรษะ มีเสมหะมากขึ้น',detail:'ข้อมูลสนับสนุน'});
   const care = ['monitoring','oxygen','diuresis','labs'];
-  const careSlots = (second ? [1,0,2,3] : [0,1,2,3]).map(i => (
-    {id:'care-'+ids[i],label:labels[i],expected:'care-'+care[i]}
+  const careSlots = ids.map((id, i) => (
+    {id:'care-'+id,label:labels[i],expected:'care-'+care[i]}
   ));
   return [
     {id:'DIAGNOSIS',kind:'decision',phase:'03 · NURSING DIAGNOSIS',title:'จัดลำดับปัญหาและจับคู่หลักฐาน',

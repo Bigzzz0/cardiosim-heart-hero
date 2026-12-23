@@ -6,6 +6,8 @@ import type { QuizQuestion, GameTelemetry } from '../types/game';
 import type { CourseSession, SessionPatch } from './session';
 import { nextButtonRow } from './nextButtonRow';
 import { ImageRecoveryNotice, useQuizImages } from './quizImages';
+import { hasPreTestResult } from './preTestResultState';
+import { PreTestResult } from './PreTestResultView';
 import './cards.css';
 import './quiz-answer.css';
 import './confidence-index.css';
@@ -14,6 +16,7 @@ export interface FormProps {
   round: CourseSession;
   patch: (p: SessionPatch) => void;
   finish: (changes?: Partial<GameTelemetry>) => void;
+  busy?: boolean;
 }
 export function Guide({ text, happy = false }: { text: string; happy?: boolean }) {
   return (
@@ -39,6 +42,7 @@ export function Cards({
   label,
   children,
   selectedChoice,
+  busy,
 }: FormProps & {
   total: number;
   done: (id: number) => boolean;
@@ -227,7 +231,7 @@ export function Cards({
             </span>
           )}
           {count === total ? (
-            <button className="primary-course" onClick={submit}>
+            <button className="primary-course" onClick={submit} disabled={busy}>
               ยืนยันและส่ง <Check size={18} />
             </button>
           ) : (
@@ -245,13 +249,16 @@ export function Cards({
     </div>
   );
 }
-export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuestion[] }) {
+export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuestion[] | null }) {
   const { round, patch, finish } = props;
+  if (!questions) return <p role="alert">ไม่รองรับเวอร์ชันแบบทดสอบของรอบนี้ กรุณาติดต่อผู้ดูแล โดยคำตอบและคะแนนเดิมยังถูกเก็บไว้</p>;
+  if (hasPreTestResult(round)) return <PreTestResult {...props} />;
   const pre = round.step === 'pre';
   const field = pre ? 'preTestAnswers' : 'postTestAnswers';
   const answers = round.telemetry[field];
   const q = questions[round.cursor];
   function submit() {
+    if (!questions || round.sent[round.step] !== undefined) return;
     if (!questions.every((q) => answers[q.id])) return;
     const score = questions.filter((q) => q.correctAnswer === answers[q.id]).length;
     const prior = round.telemetry.preTestScore;
@@ -275,6 +282,7 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
       submit={submit}
     >
       <QuizBody question={q} answer={answers[q.id]} choose={(key) => {
+        if (round.sent[round.step] !== undefined) return;
         clinicalAudio.playHeartBeep(740, 0.04);
         patch({ telemetry: { [field]: { ...answers, [q.id]: key } } });
       }} />

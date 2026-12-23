@@ -104,6 +104,19 @@
 }
 
 .target-keyboard-label { display: none; }
+.examination-plus { display: none; }
+.storybook-game .hotspot-control.has-marker .examination-plus,
+.storybook-game .hotspot-control:focus-visible .examination-plus {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: #173d60;
+  font: 700 30px/1 sans-serif;
+  text-shadow: -1px -1px white, 1px -1px white, -1px 1px white, 1px 1px white;
+}
 .storybook-game .hotspot-control-layer .hotspot-control:focus-visible {
   z-index: 2;
   outline: 3px solid #122c55;
@@ -306,3 +319,24 @@
   pointer-events: none;
 }
 .storybook-game .toolbar .tool-selected-flag svg { color: inherit; }
+
+.lab-results-modal {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 20px;
+  border: 2px solid #3c7da6;
+  border-radius: 18px;
+  background: #f8fcff;
+  color: #173d60;
+  font: inherit;
+  line-height: 1.65;
+}
+.lab-results-modal::backdrop { background: #12334a88; }
+.lab-results-modal header { display: flex; align-items: center; gap: 12px; height: auto; padding: 0; }
+.lab-results-modal header img { width: 40px; height: 52px; object-fit: contain; }
+.lab-results-modal h2 { font-size: 20px; flex: 1; }
+.lab-results-modal h3 { font-size: 17px; }
+.lab-results-modal button { min-width: 44px; min-height: 44px; display: flex; align-items: center; gap: 5px; font: inherit; }
+.lab-results-modal small { display: block; overflow-wrap: anywhere; }
+.lab-results-modal button:focus-visible { outline: 3px solid #154d7b; outline-offset: 3px; }

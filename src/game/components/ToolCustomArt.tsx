@@ -1,4 +1,5 @@
 import { GameArt, type Paints } from './GameArt';
+import { ASSETS } from '../../constants/assets';
 
 const ink = '#22496b';
 const heart = 'M0 11C-3 8-13 3-13-4C-13-12-4-14 0-8C4-14 13-12 13-4C13 3 3 8 0 11Z';
@@ -111,9 +112,10 @@ function Stethoscope({ blue, pearl, pink }: Paints) {
 
 const tools = { stethoscope: Stethoscope, bp: PressureCuff, spo2: Oximeter, interview: Interview, ehr: Chart, hint: Hint };
 
-export function hasToolCustomArt(toolId: string) { return Object.prototype.hasOwnProperty.call(tools, toolId); }
+export function hasToolCustomArt(toolId: string) { return toolId === 'lab' || Object.prototype.hasOwnProperty.call(tools, toolId); }
 
 export function ToolCustomArt({ toolId, sprite }: { toolId: string; sprite?: string }) {
+  if (toolId === 'lab') return <img className="tool-art" data-supplied-tool-art="lab" src={ASSETS.reflection.labFlask} alt="" draggable={false}/>;
   const Art = tools[toolId as keyof typeof tools];
   if (!Art) return sprite ? <img className="tool-art" src={sprite} alt="" draggable={false}/> : <span className="tool-text-symbol">{toolId}</span>;
   return <GameArt className="tool-art tool-custom-svg" viewBox="0 0 96 80">

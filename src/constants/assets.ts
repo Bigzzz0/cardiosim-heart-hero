@@ -6,8 +6,13 @@
  */
 
 import suppliedECGArt from '../game/suppliedECGArt.json';
+import reflectionArt from '../game/reflectionArt.json';
 
 export const ASSETS = {
+  reflection: {
+    labFlask: reflectionArt.assets.find(asset => asset.id === 'lab')!.file,
+    edemaPressure: reflectionArt.assets.find(asset => asset.id === 'pressure')!.file,
+  },
   /**
    * Room and environment backgrounds
    */

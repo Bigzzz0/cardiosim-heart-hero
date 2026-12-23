@@ -1,56 +1,39 @@
 import { Frown, Meh, Smile, SmilePlus, Laugh } from 'lucide-react';
 import { ALL_SURVEY_ITEMS, SURVEY_DOMAINS, SURVEY_SCALE_OPTIONS } from '../../data/surveyData';
-import { Cards, type FormProps } from '../../course/Quiz';
+import { type FormProps } from '../../course/Quiz';
+import { GroupedForm } from '../../course/GroupedForm';
+import { RatingScale } from '../../course/RatingScale';
+import { validSatisfaction } from '../../course/groupedForms';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 
 export function Stage16Survey(props: FormProps) {
-  const {
-    round: { cursor, telemetry },
-    patch,
-    finish,
-  } = props;
-  const q = ALL_SURVEY_ITEMS[cursor];
+  const { round: { telemetry }, patch, finish } = props;
   const expressions = [Frown, Meh, Smile, SmilePlus, Laugh];
   const answers = telemetry.surveyScores;
-  return (
-    <Cards
-      {...props}
-      title="ความพึงพอใจ"
-      total={ALL_SURVEY_ITEMS.length}
-      label={SURVEY_DOMAINS.find((d) => d.id === q.domainId)!.title}
-      done={(id) => answers['q' + id] !== undefined}
-      submit={() => finish({ completedAt: new Date().toISOString() })}
-    >
-      <h2>{q.text}</h2>
-      <div className="quiz-options">
-        {SURVEY_SCALE_OPTIONS.map(({ score, label }) => {
-          const Face = expressions[score-1];
-          return (
-          <button
-            key={score}
-            className="quiz-choice"
-            aria-pressed={answers[q.id] === score}
-            onClick={() => {
-              clinicalAudio.playHeartBeep(720, 0.04);
-              patch({ telemetry: { surveyScores: { ...answers, [q.id]: score } } });
-            }}
-          >
-            <b>{score}</b>
-            {label}
-            <Face size={26} aria-hidden />
-          </button>
-        )})}
-      </div>
-      {cursor === 9 && (
-        <label className="survey-notes">
-          ข้อเสนอแนะเพิ่มเติม (ถ้ามี)
-          <textarea
-            rows={3}
-            value={telemetry.feedbackText}
-            onChange={(e) => patch({ telemetry: { feedbackText: e.target.value } })}
-          />
-        </label>
-      )}
-    </Cards>
-  );
+  return <GroupedForm {...props} title="ความพึงพอใจ" total={ALL_SURVEY_ITEMS.length}
+    answered={id => validSatisfaction(answers['q' + id])}
+    submit={() => {
+      if (ALL_SURVEY_ITEMS.every(q => validSatisfaction(answers[q.id]))) finish({ completedAt: new Date().toISOString() });
+    }} renderItem={(index, headingId) => {
+      const q = ALL_SURVEY_ITEMS[index];
+      return <>
+        <div className="card-label">{SURVEY_DOMAINS.find(d => d.id === q.domainId)!.title}</div>
+        <h2 id={headingId} data-item-heading tabIndex={-1}>{q.text}</h2>
+        <RatingScale label={`ข้อ ${q.number} ระดับความพึงพอใจ 1 ถึง 5`} value={answers[q.id]}
+          className="confidence-scale survey-scale" options={SURVEY_SCALE_OPTIONS.map(({ score, label, shortLabel }) => {
+            const Face = expressions[score - 1];
+            return { value: score, label: `${score} ${label}`, content: <>
+              <Face size={24} aria-hidden /><b>{score}</b>
+              <span className="rating-full-label">{label}</span><span className="rating-short-label" aria-hidden>{shortLabel}</span>
+            </> };
+          })} choose={score => {
+            clinicalAudio.playHeartBeep(720, 0.04);
+            patch({ telemetry: { surveyScores: { ...answers, [q.id]: score } } });
+          }} />
+      </>;
+    }} notes={<label className="survey-notes">
+      ข้อเสนอแนะเพิ่มเติม (ถ้ามี)
+      <textarea rows={3} value={telemetry.feedbackText}
+        onChange={event => patch({ telemetry: { feedbackText: event.target.value } })} />
+    </label>} />;
 }
