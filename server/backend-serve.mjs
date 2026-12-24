@@ -71,7 +71,7 @@ const server = createServer({ requestTimeout: 30000 }, async (req, res) => {
   try {
     if (req.url.startsWith('/api/cardiosim/v1/')) {
       if (await auth.handleAuthRequest(req, res)) return;
-      if (await handleBackendRequest(req, res, { store, origin, authenticate: auth.authenticate, auditActorId, auditAdminAccess, limitAdminReport, limitLearnerApi, onRevokeAdmin: auth.revokeAdmin })) return;
+      if (await handleBackendRequest(req, res, { store, origin, authenticate: auth.authenticate, auditActorId, auditAdminAccess, limitAdminReport, limitLearnerApi, onRevokeAdmin: auth.demoteAdminSessions })) return;
       res.writeHead(404).end(); return;
     }
     if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }

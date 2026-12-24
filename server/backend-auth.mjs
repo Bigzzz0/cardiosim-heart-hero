@@ -245,8 +245,10 @@ export function createBackendAuth({
       (!Array.isArray(google.adminSubjects) || !google.adminSubjects.every(validSubject)))) {
     throw new Error('Invalid Google sign-in configuration');
   }
-  const adminSubjects = new Set(google?.adminSubjects ?? []);
-  const verify = google && googleVerifier(google, request, now, adminSubjects, isAdminRevoked);
+  const configuredAdmins = new Set(google?.adminSubjects ?? []);
+  const memoryRevokedAdmins = new Set();
+  const isRevokedSubject = subject => memoryRevokedAdmins.has(subject) || Boolean(isAdminRevoked?.(subject));
+  const verify = google && googleVerifier(google, request, now, configuredAdmins, isRevokedSubject);
   const cookieName = secure ? '__Host-cardiosim' : `cardiosim-local-${site.port || '80'}`;
   const flowName = cookieName + '-flow';
   const signingKey = randomBytes(32);
@@ -291,9 +293,9 @@ export function createBackendAuth({
     const key = signedKey(req, cookieName);
     const entry = fresh(sessions, key, elapsed);
     if (!entry) return null;
-    if (entry.user.role === 'admin' && typeof isAdminRevoked === 'function') {
+    if (entry.user.role === 'admin') {
       const subject = entry.user.id.startsWith('google:') ? entry.user.id.slice('google:'.length) : entry.user.id;
-      if (isAdminRevoked(subject)) {
+      if (isRevokedSubject(subject)) {
         const demoted = { ...entry, user: Object.freeze({ ...entry.user, role: 'player' }) };
         sessions.set(key, demoted);
         return demoted;
@@ -431,10 +433,9 @@ export function createBackendAuth({
     }
     return revoked;
   }
-  function revokeAdmin(userId) {
+  function demoteAdminSessions(userId) {
     if (typeof userId !== 'string' || !userId) return 0;
     const subject = userId.startsWith('google:') ? userId.slice('google:'.length) : userId;
-    adminSubjects.delete(subject);
     let demoted = 0;
     for (const [key, entry] of sessions) {
       if ((entry.user.id === userId || entry.user.id === 'google:' + subject) && entry.user.role === 'admin') {
@@ -443,6 +444,17 @@ export function createBackendAuth({
       }
     }
     return demoted;
+  }
+  function revokeAdmin(userId) {
+    if (typeof userId !== 'string' || !userId) return 0;
+    const subject = userId.startsWith('google:') ? userId.slice('google:'.length) : userId;
+    memoryRevokedAdmins.add(subject);
+    return demoteAdminSessions(userId);
+  }
+  function restoreAdmin(userId) {
+    if (typeof userId !== 'string' || !userId) return false;
+    const subject = userId.startsWith('google:') ? userId.slice('google:'.length) : userId;
+    return memoryRevokedAdmins.delete(subject);
   }
   function revokeAll() {
     const count = sessions.size;
@@ -455,5 +467,5 @@ export function createBackendAuth({
     for (const key of sessions.keys()) fresh(sessions, key, elapsed);
     return sessions.size;
   }
-  return { authenticate, handleAuthRequest, revokeUser, revokeAdmin, revokeAll, activeSessionCount };
+  return { authenticate, handleAuthRequest, revokeUser, demoteAdminSessions, revokeAdmin, restoreAdmin, revokeAll, activeSessionCount };
 }

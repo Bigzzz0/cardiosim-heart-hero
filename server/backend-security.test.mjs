@@ -134,7 +134,7 @@ async function createSecurityHarness(t, {
         auditTimeoutMs,
         limitAdminReport,
         limitLearnerApi,
-        onRevokeAdmin: auth.revokeAdmin,
+        onRevokeAdmin: auth.demoteAdminSessions,
       })) return;
       res.writeHead(404).end();
     } catch {
@@ -540,6 +540,34 @@ test('Phase 5A: admin revocation via HTTP API and CLI persists across restarts a
       body: {},
     });
     assert.equal(a2Denied.status, 403);
+
+    // Restore Admin #2 via CLI WITHOUT restarting the running server:
+    // - old demoted cookie stays player (no silent re-elevation)
+    // - fresh login immediately regains admin WITHOUT server restart!
+    assert.equal(manageAdmins({ action: 'restore', dbPath: dbFile, scope: 'demo', subject: admin2Sub }).restored, true);
+    assert.equal((await first.httpCall('/session', { cookie: a2.cookie })).json.user.role, 'player');
+    const a2FreshLoginNoRestart = await first.loginAs({ sub: admin2Sub, email: 'deputy.admin@kkumail.com', hd: 'kkumail.com' });
+    assert.equal((await first.httpCall('/session', { cookie: a2FreshLoginNoRestart.cookie })).json.user.role, 'admin');
+    assert.equal((await first.httpCall('/admin/players', {
+      method: 'POST',
+      cookie: a2FreshLoginNoRestart.cookie,
+      headers: { 'x-cardiosim-owner': a2FreshLoginNoRestart.id },
+      body: {},
+    })).status, 200);
+
+    // Re-revoke Admin #2 via HTTP API before restart persistence check
+    assert.equal((await first.httpCall('/admin/revoke', {
+      method: 'POST',
+      cookie: a1.cookie,
+      headers: { 'x-cardiosim-owner': a1.id },
+      body: { subject: admin2Sub },
+    })).status, 200);
+    assert.equal((await first.httpCall('/admin/players', {
+      method: 'POST',
+      cookie: a2FreshLoginNoRestart.cookie,
+      headers: { 'x-cardiosim-owner': a2FreshLoginNoRestart.id },
+      body: {},
+    })).status, 403);
 
     // CLI revokes Admin #1 on the ALREADY-RUNNING server via WAL -> next request immediately denied WITHOUT restart!
     const cliRevoke = manageAdmins({ action: 'revoke', dbPath: dbFile, scope: 'demo', subject: adminSub });
