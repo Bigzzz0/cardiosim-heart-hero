@@ -378,57 +378,78 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
 
     async addEvents(user, events) {
       const receivedAt = now().toISOString();
-      const uniqueIds = [...new Set(events.map(e => e.eventId))];
-      // Use json_each(?) so this lookup always uses exactly 2 bound SQL parameters,
-      // staying safely within Cloudflare D1's 100-parameter-per-statement limit for up to 200 events.
-      const existingRes = await stmt(
-        'SELECT event_id AS eventId, payload FROM play_events WHERE player_id=? AND event_id IN (SELECT value FROM json_each(?))',
-        user.id, JSON.stringify(uniqueIds),
-      ).all();
-      const existingMap = new Map((existingRes.results ?? []).map(r => [r.eventId, JSON.parse(r.payload)]));
-
-      const seenInBatch = new Map();
-      const toInsert = [];
-      const roundIds = new Set();
+      const deduped = new Map();
       for (const event of events) {
-        if (existingMap.has(event.eventId)) {
-          if (!deepEqual(existingMap.get(event.eventId), event)) {
+        if (deduped.has(event.eventId)) {
+          if (!deepEqual(deduped.get(event.eventId), event)) {
             throw new D1WriteConflict('event_conflict');
           }
           continue;
         }
-        if (seenInBatch.has(event.eventId)) {
-          if (!deepEqual(seenInBatch.get(event.eventId), event)) {
-            throw new D1WriteConflict('event_conflict');
-          }
-          continue;
-        }
-        seenInBatch.set(event.eventId, event);
-        toInsert.push(event);
-        roundIds.add(event.roundId);
+        deduped.set(event.eventId, event);
       }
+      const uniqueIds = [...deduped.keys()];
+      const idsJson = JSON.stringify(uniqueIds);
+      const isUniqueConflict = error => {
+        const msg = `${error?.message ?? ''} ${error?.cause?.message ?? ''}`;
+        return /UNIQUE constraint failed|SQLITE_CONSTRAINT/i.test(msg);
+      };
 
-      const ops = [
-        stmt(`
-          INSERT INTO players(id, email, account_type) VALUES(?, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET email=excluded.email, account_type=excluded.account_type
-          WHERE email<>excluded.email OR account_type<>excluded.account_type`,
-          user.id, user.email, user.accountType),
-      ];
-      for (const event of toInsert) {
-        ops.push(stmt(
-          'INSERT INTO play_events(player_id, event_id, payload, received_at) VALUES(?, ?, ?, ?)',
-          user.id, event.eventId, JSON.stringify(event), receivedAt,
-        ));
+      const maxAttempts = 8;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        // Always uses 2 bound SQL parameters regardless of batch size (1..200).
+        const existingRes = await stmt(
+          'SELECT event_id AS eventId, payload FROM play_events WHERE player_id=? AND event_id IN (SELECT value FROM json_each(?))',
+          user.id, idsJson,
+        ).all();
+        const existingMap = new Map((existingRes.results ?? []).map(r => [r.eventId, JSON.parse(r.payload)]));
+
+        const toInsert = [];
+        const roundIds = new Set();
+        for (const [eventId, event] of deduped) {
+          if (existingMap.has(eventId)) {
+            if (!deepEqual(existingMap.get(eventId), event)) {
+              throw new D1WriteConflict('event_conflict');
+            }
+            continue;
+          }
+          toInsert.push(event);
+          roundIds.add(event.roundId);
+        }
+
+        if (toInsert.length === 0) return uniqueIds;
+
+        const ops = [
+          stmt(`
+            INSERT INTO players(id, email, account_type) VALUES(?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET email=excluded.email, account_type=excluded.account_type
+            WHERE email<>excluded.email OR account_type<>excluded.account_type`,
+            user.id, user.email, user.accountType),
+        ];
+        for (const event of toInsert) {
+          ops.push(stmt(
+            'INSERT INTO play_events(player_id, event_id, payload, received_at) VALUES(?, ?, ?, ?)',
+            user.id, event.eventId, JSON.stringify(event), receivedAt,
+          ));
+        }
+        for (const roundId of roundIds) {
+          ops.push(stmt(
+            'INSERT OR IGNORE INTO round_order(player_id, round_id, first_seen_at) VALUES(?, ?, ?)',
+            user.id, roundId, receivedAt,
+          ));
+        }
+        try {
+          await db.batch(ops);
+          return uniqueIds;
+        } catch (error) {
+          // A concurrent request from the same player inserted an overlapping eventId:
+          // D1 rolled back this entire batch atomically. Re-read and either reconcile
+          // identical/partial overlaps or surface 409 event_conflict with zero partial writes.
+          if (isUniqueConflict(error) && attempt + 1 < maxAttempts) continue;
+          throw error;
+        }
       }
-      for (const roundId of roundIds) {
-        ops.push(stmt(
-          'INSERT OR IGNORE INTO round_order(player_id, round_id, first_seen_at) VALUES(?, ?, ?)',
-          user.id, roundId, receivedAt,
-        ));
-      }
-      await db.batch(ops);
-      return uniqueIds;
+      throw new Error('Failed to settle concurrent event batch');
     },
 
     // --- Admin Reports & Research Export ---

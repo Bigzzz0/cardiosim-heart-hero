@@ -268,17 +268,27 @@ async function runStage(concurrency) {
       const batch1 = buildCaseEvents(n, 1);
       assert.equal((await call('post_events', '/events', { method: 'POST', cookie: user.cookie, headers, body: { events: batch1 } })).status, 200);
 
-      // Simultaneous Wi-Fi dropout barrier: ALL N students reconnect and replay at the exact same moment!
+      // Simultaneous Wi-Fi dropout + 2-tab concurrent sync storm:
+      // ALL N students have TWO tabs open firing overlapping PUT /progress and POST /events AT THE SAME INSTANT!
       waitingAtDropout++;
       if (waitingAtDropout === concurrency) dropoutBarrier.resolve();
       await dropoutBarrier.promise;
 
       reconnectStormStart = Math.min(reconnectStormStart, performance.now());
-      assert.equal((await call('retry_put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers, body: snap1 })).status, 200);
-      assert.equal((await call('retry_post_events', '/events', { method: 'POST', cookie: user.cookie, headers, body: { events: batch1 } })).status, 200);
+      const batch2 = buildCaseEvents(n, 2);
+      // Tab 1 replays batch1 + first half of batch2; Tab 2 concurrently replays snap1 + overlapping batch2!
+      const [tab1Put, tab2Put, tab1Ev, tab2Ev] = await Promise.all([
+        call('retry_put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers, body: snap1 }),
+        call('retry_put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers, body: snap1 }),
+        call('retry_post_events', '/events', { method: 'POST', cookie: user.cookie, headers, body: { events: [...batch1, batch2[0], batch2[1]] } }),
+        call('post_events', '/events', { method: 'POST', cookie: user.cookie, headers, body: { events: [batch2[1], batch2[2], batch2[3]] } }),
+      ]);
+      assert.equal(tab1Put.status, 200);
+      assert.equal(tab2Put.status, 200);
+      assert.equal(tab1Ev.status, 200);
+      assert.equal(tab2Ev.status, 200);
       reconnectStormEnd = Math.max(reconnectStormEnd, performance.now());
 
-      assert.equal((await call('post_events', '/events', { method: 'POST', cookie: user.cookie, headers, body: { events: buildCaseEvents(n, 2) } })).status, 200);
       assert.equal((await call('put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers, body: buildRoundSnapshot(n, 2) })).status, 200);
       const finalLoad = await call('get_progress', '/progress', { cookie: user.cookie, headers });
       assert.equal(finalLoad.status, 200);

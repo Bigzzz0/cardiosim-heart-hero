@@ -257,3 +257,79 @@ test('Phase 5E.1 (Miniflare real D1): 99/100/101/200 events, retry, duplicate, c
   assert.ok(pruned.rateLimitsDeleted >= 2);
   assert.equal((await h.call('/session', { cookie: student.cookie })).json.user.id, student.id);
 });
+
+test('Phase 5E.2 (Miniflare real D1): concurrent same-player event sync handles identical (1..200), partial overlap, and conflicting payloads atomically', async t => {
+  const h = await createMiniflareHarness(t);
+  const student = await h.login({ sub: '500002', email: 'two.tabs@kkumail.com', hd: 'kkumail.com' });
+  const headers = { 'x-cardiosim-owner': student.id };
+  const sendEvents = events => h.call('/events', { method: 'POST', cookie: student.cookie, headers, body: { events } });
+  const makeEvent = (id, overrides = {}) => ({
+    eventId: id,
+    roundId: 'race-round',
+    attemptId: 'try-1',
+    caseId: 'case-01',
+    stageId: 'ASSESSMENT',
+    kind: 'step_success',
+    itemId: 'stethoscope',
+    targetId: 'chest',
+    atMs: 1800000000000,
+    ...overrides,
+  });
+
+  async function countStored(ids) {
+    const row = await h.db
+      .prepare('SELECT COUNT(*) AS n FROM play_events WHERE player_id=? AND event_id IN (SELECT value FROM json_each(?))')
+      .bind(student.id, JSON.stringify([...ids]))
+      .first();
+    return row.n;
+  }
+
+  // 1. Concurrent identical batches across all boundary sizes: 1, 5, 99, 100, 101, 200 -> 200/200, exact row count
+  for (const size of [1, 5, 99, 100, 101, 200]) {
+    const batch = Array.from({ length: size }, (_, i) => makeEvent(`same-${size}-${i}`, { atMs: 1800000000000 + i }));
+    const [r1, r2] = await Promise.all([sendEvents(batch), sendEvents(batch)]);
+    assert.deepEqual([r1.status, r2.status], [200, 200], `Identical concurrent batch (${size}) must return 200/200`);
+    assert.equal(await countStored(batch.map(e => e.eventId)), size);
+  }
+
+  // 2. Concurrent partial overlap ([a, b] and [b, c]) -> 200/200, all 3 rows saved with 0 duplicates
+  const a = makeEvent('overlap-a', { atMs: 1800000010001 });
+  const b = makeEvent('overlap-b', { atMs: 1800000010002 });
+  const c = makeEvent('overlap-c', { atMs: 1800000010003 });
+  const [p1, p2] = await Promise.all([sendEvents([a, b]), sendEvents([b, c])]);
+  assert.deepEqual([p1.status, p2.status], [200, 200]);
+  assert.equal(await countStored(['overlap-a', 'overlap-b', 'overlap-c']), 3);
+
+  // 3. Concurrent 3-tab overlapping storm ([t1, t2], [t2, t3], [t3, t1]) -> all 200, exact 3 rows
+  const t1 = makeEvent('tri-1', { atMs: 1800000020001 });
+  const t2 = makeEvent('tri-2', { atMs: 1800000020002 });
+  const t3 = makeEvent('tri-3', { atMs: 1800000020003 });
+  const tri = await Promise.all([sendEvents([t1, t2]), sendEvents([t2, t3]), sendEvents([t3, t1])]);
+  assert.deepEqual(tri.map(r => r.status), [200, 200, 200]);
+  assert.equal(await countStored(['tri-1', 'tri-2', 'tri-3']), 3);
+
+  // 4. Concurrent single-event conflict -> 200/409, exact 1 row
+  const [c1, c2] = await Promise.all([
+    sendEvents([makeEvent('conflict-single', { atMs: 1800000030001 })]),
+    sendEvents([makeEvent('conflict-single', { atMs: 1800000030002 })]),
+  ]);
+  assert.deepEqual([c1.status, c2.status].sort(), [200, 409]);
+  assert.equal(await countStored(['conflict-single']), 1);
+
+  // 5. Atomic rollback check on concurrent multi-item conflict:
+  //    Tab A sends [winA, shared(v1)], Tab B sends [shared(v2), winB].
+  //    Exactly ONE succeeds (200) and the other returns 409 with ZERO partial rows committed!
+  const [m1, m2] = await Promise.all([
+    sendEvents([makeEvent('atomic-a', { atMs: 1800000040001 }), makeEvent('atomic-shared', { atMs: 1800000040002 })]),
+    sendEvents([makeEvent('atomic-shared', { atMs: 1800000040099 }), makeEvent('atomic-b', { atMs: 1800000040003 })]),
+  ]);
+  assert.deepEqual([m1.status, m2.status].sort(), [200, 409]);
+  assert.equal(await countStored(['atomic-a', 'atomic-shared', 'atomic-b']), 2, 'Loser batch must roll back completely with 0 partial writes');
+  if (m1.status === 200) {
+    assert.equal(await countStored(['atomic-a']), 1);
+    assert.equal(await countStored(['atomic-b']), 0);
+  } else {
+    assert.equal(await countStored(['atomic-b']), 1);
+    assert.equal(await countStored(['atomic-a']), 0);
+  }
+});
