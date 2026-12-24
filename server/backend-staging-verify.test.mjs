@@ -46,6 +46,10 @@ test('Phase 5D: verifyLiveStaging validates headers, immutable asset cache, PKCE
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' }).end();
       return;
     }
+    if (url.pathname.startsWith('/assets/')) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+      return;
+    }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
       .end('<!doctype html><div id="root"></div><script type="module" src="/assets/main-AbCd1234.js"></script>');
   });
@@ -93,8 +97,8 @@ test('Phase 5D: verifyLiveStaging validates headers, immutable asset cache, PKCE
 
   const report = await verifyLiveStaging({ origin: httpsOrigin, fetcher: localFetcher });
   assert.equal(report.ok, true, JSON.stringify(report.checks.filter(c => !c.ok)));
-  assert.equal(report.passed, 8);
-  assert.equal(report.total, 8);
+  assert.equal(report.passed, 9);
+  assert.equal(report.total, 9);
   assert.equal(store.players().total, 0, 'Live verification must never create player records');
 
   // Non-HTTPS origins must be rejected by default

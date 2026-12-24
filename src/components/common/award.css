@@ -19,11 +19,32 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
-  padding: 4px;
+  padding: 6px 8px;
   border-radius: 14px;
   background: #eff8ff;
   gap: 10px;
   flex-wrap: wrap;
+}
+.award-name-note {
+  margin: 0;
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 13px;
+  color: #214e78;
+  line-height: 1.45;
+}
+.award-name-note strong {
+  color: #103252;
+}
+.award-name-note span {
+  color: #466989;
+}
+.award-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 .award-tools button:disabled,
 .award-status button[aria-disabled="true"] {

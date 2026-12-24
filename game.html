@@ -70,6 +70,7 @@
       }
       #room-boot strong span { color: #08736f; }
       #room-boot p { margin: 8px 0 0; }
+      #room-boot .boot-detail { margin-top: 6px; font-size: 13px; color: #365f7a; }
       #room-boot .boot-track {
         width: 100%;
         height: 6px;
@@ -86,6 +87,15 @@
         height: 100%;
         background: #087f87;
         border-radius: inherit;
+      }
+      #room-boot .boot-track[data-mode="determinate"]::before {
+        margin-inline: 0;
+        width: var(--boot-progress, 0%);
+        animation: none !important;
+        transition: width 120ms ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #room-boot .boot-track[data-mode="determinate"]::before { transition: none; }
       }
       @media (prefers-reduced-motion: no-preference) {
         html:not(.course-reduced) #room-boot .boot-track::before {
@@ -119,7 +129,8 @@
       <div>
         <strong>Cardio<span>Sim</span></strong>
         <div class="boot-wait">
-          <p role="status">กำลังเตรียมห้องผู้ป่วย…</p>
+          <p role="status" aria-live="polite">กำลังเตรียมห้องผู้ป่วย…</p>
+          <p id="boot-detail" class="boot-detail" aria-live="polite" hidden></p>
           <div id="boot-local" hidden>
             <p>แตก ZIP ทั้งหมดบนคอมพิวเตอร์ เปิดเทอร์มินัลในโฟลเดอร์ที่แตก แล้วใช้คำสั่งสำหรับเครื่องของคุณ</p>
             <p>Windows<br /><code>py -3 play-trial.py</code></p>
@@ -141,7 +152,10 @@
         const root = document.getElementById('root');
         const actions = document.getElementById('boot-actions');
         const notice = document.querySelector('#room-boot [role=status]');
+        const detail = document.getElementById('boot-detail');
         const track = document.querySelector('#room-boot .boot-track');
+        const homeLink = actions.querySelector('a');
+        const retryBtn = actions.querySelector('button');
         // A file URL cannot resolve the built modules. Retrying or following
         // the root-relative home link would only reload this file or open the disk root.
         if (location.protocol === 'file:') {
@@ -150,21 +164,77 @@
           track.hidden = true;
           return;
         }
+        const isBackend = new URLSearchParams(location.search).get('backend') === '1';
+        if (isBackend) {
+          notice.textContent = 'กำลังตรวจสอบบัญชี…';
+          homeLink.href = '/?backend=1';
+        } else {
+          notice.textContent = 'กำลังโหลดเกม…';
+        }
+        let fatal = false;
+        const setIndeterminate = (text) => {
+          if (!root.hasAttribute('inert') || fatal) return;
+          notice.textContent = text;
+          detail.hidden = true;
+          detail.textContent = '';
+          delete track.dataset.mode;
+          track.style.removeProperty('--boot-progress');
+        };
         const retry = () => location.reload();
-        const offer = text => {
+        const offer = (text, opts = {}) => {
           if (!root.hasAttribute('inert')) return;
-          clearTimeout(timer);
+          if (opts.fatal) {
+            fatal = true;
+            clearTimeout(timer);
+            track.hidden = true;
+            detail.hidden = true;
+          }
           notice.textContent = text;
           actions.hidden = false;
-          track.hidden = true;
+          if (opts.sessionExpired) {
+            retryBtn.hidden = true;
+            homeLink.textContent = 'เข้าสู่ระบบใหม่';
+            homeLink.href = '/?backend=1';
+          }
         };
-        const offline = () => offer('การเชื่อมต่อขาดหาย ลองอีกครั้งเมื่อกลับมาออนไลน์');
-        const moduleFailed = () => offer('โหลดเกมไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง');
+        const onStage = (event) => {
+          const stage = event.detail?.stage;
+          if (stage === 'auth') setIndeterminate('กำลังตรวจสอบบัญชี…');
+          else if (stage === 'bundle') setIndeterminate('กำลังโหลดเกม…');
+          else if (stage === 'room') setIndeterminate('กำลังเตรียมห้องผู้ป่วย…');
+          else if (stage === 'ready') {
+            clearTimeout(timer);
+            notice.textContent = 'พร้อมเล่น';
+            detail.hidden = true;
+          } else if (stage === 'session-expired') {
+            offer('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง', { fatal: true, sessionExpired: true });
+          } else if (stage === 'asset-failed') {
+            offer('โหลดไฟล์จำเป็นของห้องผู้ป่วยไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง', { fatal: true });
+          }
+        };
+        const onProgress = (event) => {
+          if (!root.hasAttribute('inert') || fatal) return;
+          const raw = Number(event.detail?.value ?? 0);
+          if (!Number.isFinite(raw)) return;
+          // Never report 100% before the first playable room frame has rendered.
+          const pct = Math.max(0, Math.min(99, Math.floor(raw * 100)));
+          notice.textContent = 'กำลังเตรียมห้องผู้ป่วย…';
+          detail.hidden = false;
+          detail.textContent = 'กำลังโหลดภาพจำเป็นของห้องผู้ป่วย (' + pct + '%)';
+          track.hidden = false;
+          track.dataset.mode = 'determinate';
+          track.style.setProperty('--boot-progress', pct + '%');
+        };
+        const offline = () => offer('การเชื่อมต่อขาดหาย ลองอีกครั้งเมื่อกลับมาออนไลน์', { fatal: true });
+        const moduleFailed = () => offer('โหลดเกมไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง', { fatal: true });
         const failed = event => {
           if (event.target instanceof HTMLScriptElement && event.target.type === 'module')
             moduleFailed();
         };
-        const timer = setTimeout(() => offer('การโหลดใช้เวลานานกว่าปกติ รอต่อได้หรือลองอีกครั้ง'), 15000);
+        const timer = setTimeout(() => {
+          // Keep the progress track visible so learners can still wait without auto-reloading.
+          offer('การโหลดใช้เวลานานกว่าปกติ รอต่อได้หรือลองอีกครั้ง', { fatal: false });
+        }, 15000);
         const ready = new MutationObserver(() => {
           if (root.hasAttribute('inert')) return;
           clearTimeout(timer);
@@ -172,13 +242,17 @@
           removeEventListener('error', failed, true);
           removeEventListener('offline', offline);
           removeEventListener('cardiosim:room-load-failed', moduleFailed);
-          actions.querySelector('button').removeEventListener('click', retry);
+          removeEventListener('cardiosim:boot-stage', onStage);
+          removeEventListener('cardiosim:room-preload-progress', onProgress);
+          retryBtn.removeEventListener('click', retry);
         });
         ready.observe(root, { attributes: true, attributeFilter: ['inert'] });
         addEventListener('error', failed, true);
         addEventListener('offline', offline);
         addEventListener('cardiosim:room-load-failed', moduleFailed);
-        actions.querySelector('button').addEventListener('click', retry);
+        addEventListener('cardiosim:boot-stage', onStage);
+        addEventListener('cardiosim:room-preload-progress', onProgress);
+        retryBtn.addEventListener('click', retry);
       })();
     </script>
     <script type="module" src="/src/game/entry.ts"></script>

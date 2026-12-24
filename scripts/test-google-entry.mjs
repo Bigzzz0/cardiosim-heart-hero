@@ -1,5 +1,7 @@
 // Exercise the production UI with local, synthetic responses only. No OAuth credentials.
 import assert from 'node:assert/strict';
+import { mkdtempDisposableSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
@@ -16,7 +18,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(12_000);
   const entry = origin + '/?backend=1';
-  const login = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' });
+  const login = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Gmail ส่วนตัว' });
+  const kku = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย KKU Mail' });
+  const accountChoices = [];
   const api = '/api/cardiosim/v1';
   let mode = 'static', redirects = 0;
   const checks = [];
@@ -47,9 +51,10 @@ try {
       checks.push(cookie);
       if (mode === 'static') return route.fulfill({ contentType: 'text/html', body: '<html></html>' });
       if (mode === 'offline') return route.abort();
-      return route.fulfill({ json: { google: mode !== 'disabled', user: cookie ? player : null } });
+      return route.fulfill({ json: { google: mode !== 'disabled', user: cookie && mode === 'success' ? player : null } });
     }
     if (url.pathname === api + '/auth/google') {
+      accountChoices.push(url.searchParams.get('account'));
       redirects++;
       const result = mode === 'success' ? 'signedIn=1' : 'authError=' + mode;
       return route.fulfill({ status: 303, headers: { location: entry + '&' + result } });
@@ -72,7 +77,7 @@ try {
   await page.goto(entry);
   await login.waitFor();
   await checkLayout('login');
-  assert.equal(checks.length, 0);
+  assert.deepEqual(checks.splice(0), ['existing=test'], 'a fresh tab probes the session once');
   for (const [scenario, message] of [
     ['static', 'ยังไม่เปิดให้เข้าสู่ระบบ'], ['disabled', 'ยังไม่เปิดให้เข้าสู่ระบบ'], ['offline', 'ติดต่อระบบบัญชีไม่ได้'],
   ]) {
@@ -90,18 +95,28 @@ try {
   await page.getByRole('alert').filter({ hasText: 'จัดเก็บข้อมูล' }).waitFor();
   assert.equal(redirects, 0);
   await page.reload();
-  for (const [scenario, message] of [['cancelled', 'ยกเลิกการเข้าสู่ระบบ'], ['blocked', 'โปรดเลือกบัญชีอื่น']]) {
+  await login.waitFor();
+  assert.equal(checks.pop(), 'existing=test', 'reload verifies the browser cookie');
+  for (const [scenario, message] of [['cancelled', 'ยกเลิกการเข้าสู่ระบบ'], ['blocked', 'โปรดเลือกบัญชีอื่น'],
+    ['kku_required', 'กรุณาเลือกบัญชี KKU Mail'], ['gmail_required', 'กรุณาเลือกบัญชีส่วนตัว']]) {
     mode = scenario;
-    await login.click();
+    await (scenario === 'kku_required' ? kku : login).click();
     await page.getByRole('status').filter({ hasText: message }).waitFor();
   }
   mode = 'success';
   await login.click();
   await page.getByText(player.email, { exact: false }).waitFor();
-  assert.equal(redirects, 3);
+  assert.equal(redirects, 5);
+  assert.deepEqual(accountChoices, ['gmail', 'gmail', 'kku', 'gmail', 'gmail']);
   assert.equal(checks.at(-1), 'existing=test', 'the callback should verify the session with its cookie');
   assert.ok(checks.slice(0, -1).every(cookie => cookie === null), 'availability checks must omit cookies');
   assert.equal(page.url(), entry);
+  // First-time sign-in prompts for full name before showing the dashboard.
+  await page.getByTestId('first-login-name-setup').waitFor();
+  await page.locator('[data-backend-save-name]').click();
+  await page.getByRole('alert').filter({ hasText: 'กรุณากรอกชื่อ-นามสกุล' }).waitFor();
+  await page.getByLabel('ชื่อ-นามสกุล (สำหรับโปรไฟล์และเกียรติบัตร)').fill('ผู้ฝึก ทดสอบ');
+  await page.locator('[data-backend-save-name]').click();
   await page.getByRole('alert').filter({ hasText: 'เปิดเซฟบนเซิร์ฟเวอร์ไม่ได้' }).waitFor();
   assert.equal(historyRequests, 1);
   assert.ok(await page.locator('[data-backend-start]').isEnabled());
@@ -109,11 +124,12 @@ try {
   await page.locator('[data-backend-restore]').click();
   await page.getByRole('button', { name: 'เปิดรอบนี้' }).waitFor();
   assert.equal(historyRequests, 2);
-  await page.getByRole('button', { name: 'แก้ไขโปรไฟล์' }).click();
-  await page.getByLabel('ชื่อเล่นบนอุปกรณ์นี้').fill('ผู้ฝึกทดสอบ');
-  await page.getByRole('button', { name: 'บันทึกชื่อเล่น' }).click();
+  await page.locator('[data-backend-settings]').click();
+  await page.getByTestId('home-settings-panel').waitFor();
+  await page.getByLabel('ชื่อ-นามสกุล (ใช้แสดงบนโปรไฟล์และเกียรติบัตร)').fill('ผู้ฝึกทดสอบ ใหม่');
+  await page.locator('[data-backend-save-settings]').click();
   await page.reload();
-  await page.getByText('ผู้ฝึกทดสอบ', { exact: true }).waitFor();
+  await page.getByText('ผู้ฝึกทดสอบ ใหม่', { exact: true }).waitFor();
   assert.equal(historyRequests, 2, 'ordinary reload must not trigger an extra restore');
   await page.context().setOffline(true);
   await page.locator('.be-sync').filter({ hasText: 'ออฟไลน์' }).waitFor();
@@ -126,7 +142,95 @@ try {
   await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
   await page.locator('.backend-entry').waitFor({ state: 'detached' });
   console.log('PASS Google entry, mobile and desktop dashboard, zero score, cloud restore and resume');
+  await checkBrowserRestart(origin, player);
 } finally {
   await browser?.close();
   await server.close();
+}
+
+async function checkBrowserRestart(origin, player) {
+  // Use a new, temporary browser profile. Only the synthetic HttpOnly cookie
+  // survives restart, with no interaction with the developer's Chrome profile.
+  const profile = mkdtempDisposableSync(join(tmpdir(), 'cardiosim-login-'));
+  const entry = origin + '/?backend=1';
+  const fixture = 'cardiosim-test=synthetic';
+  let context, valid = true, failLogout = true, owner = player;
+  async function openProfile() {
+    context = await chromium.launchPersistentContext(profile.path, {
+      executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+      headless: true,
+    });
+    context.setDefaultTimeout(8000);
+    await context.route('**/*', async route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (url.origin !== origin) return route.abort();
+      if (!url.pathname.startsWith('/api/')) return route.continue();
+      if (url.pathname.endsWith('/session')) {
+        const active = valid && (await req.headerValue('cookie')) === fixture;
+        return route.fulfill({ json: { user: active ? owner : null, google: true } });
+      }
+      if (url.pathname.endsWith('/auth/google')) {
+        owner = { ...player, id: 'google:second', email: 'second@example.invalid' };
+        return route.fulfill({ status: 303, headers: { location: entry + '&signedIn=1' } });
+      }
+      if (url.pathname.endsWith('/auth/logout')) {
+        if (failLogout) return route.abort();
+        if (await req.headerValue('x-cardiosim-owner') !== owner.id)
+          return route.fulfill({ status: 403, json: { error: 'owner_mismatch' } });
+        valid = false;
+        return route.fulfill({ json: { user: null } });
+      }
+      return route.fulfill({ json: { rounds: [] } });
+    });
+  }
+  async function openTab(signedIn) {
+    const tab = await context.newPage();
+    await tab.goto(entry);
+    await tab.locator(signedIn ? '[data-backend-logout]' : '[data-login=gmail]').waitFor();
+    return tab;
+  }
+  try {
+    await openProfile();
+    const guest = await openTab(false);
+    await guest.locator('[data-backend-local]').click();
+    await guest.locator('.backend-entry').waitFor({ state: 'detached' });
+    await context.addCookies([{ name: 'cardiosim-test', value: 'synthetic', url: origin,
+      httpOnly: true, sameSite: 'Lax', expires: Math.floor(Date.now() / 1000) + 3600 }]);
+    await guest.goto(entry);
+    // An explicit Guest tab stays Guest after reload (resuming its Guest round if
+    // already committed, or returning to anonymous login — never adopting the cookie).
+    await guest.locator('[data-login=gmail], [data-course=pre]').first().waitFor();
+    assert.equal(await guest.locator('[data-backend-logout]').count(), 0, 'Guest tab must never adopt sibling cookie');
+    if (await guest.locator('[data-course=pre]').isVisible()) {
+      await guest.getByRole('button', { name: /หน้าแรก|กลับหน้าหลัก/ }).first().click();
+    }
+    await guest.locator('[data-login=gmail]').waitFor();
+    const active = await openTab(true);
+    await active.reload();
+    await active.locator('[data-backend-logout]').waitFor();
+    await active.close();
+    await openTab(true);
+    await context.close();
+    await openProfile();
+    const reopened = await openTab(true);
+    await reopened.locator('[data-backend-logout]').click();
+    await reopened.locator('[data-backend-retry-logout]').waitFor();
+    const sibling = await openTab(false);
+    await sibling.locator('[data-login=gmail]').click();
+    await sibling.getByText('second@example.invalid', { exact: false }).waitFor();
+    failLogout = false;
+    await reopened.locator('[data-backend-retry-logout]').click();
+    await reopened.locator('[data-backend-logout-state="different-account"]').waitFor();
+    const latest = await openTab(true);
+    await latest.getByText('second@example.invalid', { exact: false }).waitFor();
+    await latest.locator('[data-backend-logout]').click();
+    await latest.locator('[data-login=gmail]').waitFor();
+    assert.equal(valid, false);
+    await openTab(false);
+    console.log('PASS Guest isolation, cookie restore on refresh, new tab and browser restart, failed and completed logout');
+  } finally {
+    await context?.close();
+    profile.remove();
+  }
 }

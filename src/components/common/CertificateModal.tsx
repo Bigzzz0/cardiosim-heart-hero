@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Award, Printer, RefreshCw, X } from 'lucide-react';
 import { eligible, historicalCertificate } from '../../course/eligibility';
 import type { CourseSession } from '../../course/session';
+import { isAccountOwner, playerFullNameFromOwner } from '../../backend/playerProfile';
 import './award.css';
 
 const template = new URL('../../course/achievement.jpg', import.meta.url).href;
@@ -64,7 +65,8 @@ export function CertificateModal({
   const [revealed, reveal] = useState(false);
   const history = round.telemetry.certificateDates ?? [];
   const issued = history[history.length - 1];
-  const name = round.telemetry.student.name;
+  const accountOwned = isAccountOwner(round.owner);
+  const name = playerFullNameFromOwner(round.owner) || round.telemetry.student.name;
   const latest = useRef({ round, saved });
   latest.current = { round, saved };
   useLayoutEffect(() => {
@@ -119,22 +121,30 @@ export function CertificateModal({
           aria-label="เกียรติบัตร CardioSim"
         >
           <div className="award-tools">
-            <button
-              className="primary-course"
-              ref={printButton}
-              disabled={art !== 'ready' || !saved || !issued}
-              onClick={() => {
-                if (latest.current.saved && latest.current.round.telemetry.certificateDates?.length &&
-                    art === 'ready' && eligible(latest.current.round)) window.print();
-              }}
-            >
-              <Printer size={18} />
-              พิมพ์ / บันทึก PDF
-            </button>
-            <button ref={closeButton} className="blue-course" onClick={() => dialog.current?.close()}>
-              <X size={16} />
-              ปิด
-            </button>
+            {accountOwned && (
+              <p className="award-name-note">
+                ชื่อบนเกียรติบัตร: <strong>{name}</strong>
+                <span> · เปลี่ยนชื่อได้ที่ปุ่ม “ตั้งค่า” ในหน้าแรก</span>
+              </p>
+            )}
+            <div className="award-actions">
+              <button
+                className="primary-course"
+                ref={printButton}
+                disabled={art !== 'ready' || !saved || !issued}
+                onClick={() => {
+                  if (latest.current.saved && latest.current.round.telemetry.certificateDates?.length &&
+                      art === 'ready' && eligible(latest.current.round)) window.print();
+                }}
+              >
+                <Printer size={18} />
+                พิมพ์ / บันทึก PDF
+              </button>
+              <button ref={closeButton} className="blue-course" onClick={() => dialog.current?.close()}>
+                <X size={16} />
+                ปิด
+              </button>
+            </div>
           </div>
           {art !== 'ready' && (
             <div className="award-status">

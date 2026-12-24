@@ -1,4 +1,5 @@
 import { reducedMotion } from '../../course/preferences';
+import { prefetchGameRoomChunks } from '../../course/prefetchGameRoom';
 import {starsFor} from '../../game/systems/ScoreSystem';
 import { checkpointKey, type Results } from '../../types/courseProgress';
 import React, { useMemo, useState } from 'react';
@@ -10,6 +11,7 @@ import {
   ClipboardList,
   Clock,
   HeartPulse,
+  SkipForward,
   Sparkles,
   UserRound,
   X,
@@ -26,6 +28,7 @@ interface Stage3ScenarioSelectProps {
   studentId?: string;
   results?: Results;
   onSelectScenario: (scenarioId: string) => void | Promise<boolean>;
+  onSkip?: () => void;
 }
 
 type CaseProgressStatus = 'none' | 'in_progress' | 'summary_checkpoint' | 'cleared' | 'practice';
@@ -99,7 +102,7 @@ const scenarios = [
   },
 ];
 
-export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario, studentId, results }) => {
+export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario, onSkip, studentId, results }) => {
   const [brief, openFile] = useState<(typeof scenarios)[number]>();
   const compare = React.useRef<HTMLDialogElement>(null);
   const launched = React.useRef(false);
@@ -139,8 +142,23 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
     const timeout = window.setTimeout(() => enter(brief.id), 900);
     return () => clearTimeout(timeout);
   }, [brief, enter]);
+  React.useEffect(() => {
+    // Warm up heavy room chunks (Phaser + main JS/CSS) at low priority once the
+    // learner reaches case selection, respecting Save-Data / slow connections.
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(() => { prefetchGameRoomChunks(); }, { timeout: 600 });
+      return () => { w.cancelIdleCallback?.(id); };
+    }
+    const timer = window.setTimeout(() => { prefetchGameRoomChunks(); }, 180);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [focusedCase, setFocusedCase] = useState<'case-01' | 'case-02' | null>(null);
   function previewCase(id: 'case-01' | 'case-02') {
+    prefetchGameRoomChunks();
     // The mobile briefing sits above the cards. Keep it stable while a tap or keyboard focus targets a case.
     if (!window.matchMedia('(max-width: 680px)').matches) setFocusedCase(id);
   }
@@ -250,14 +268,26 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
               <h1 id="scenario-heading" data-course-heading tabIndex={-1}>เลือกเคสผู้ป่วย</h1>
               <p>เริ่มจากเคสไหนก่อนก็ได้ จบ 1 เคสก็ทำแบบทดสอบหลังเรียนได้เลย ส่วนเกียรติบัตรต้องผ่านทั้งสองเคส เคสละ 70 คะแนนขึ้นไป</p>
             </div>
-            <button
-              type="button"
-              className="case-compare-toggle"
-              aria-haspopup="dialog"
-              onClick={() => compare.current?.showModal()}
-            >
-              <Columns2 size={17} aria-hidden /> เทียบสองเคส
-            </button>
+            <div className="scenario-brief-actions">
+              <button
+                type="button"
+                className="case-compare-toggle"
+                aria-haspopup="dialog"
+                onClick={() => compare.current?.showModal()}
+              >
+                <Columns2 size={17} aria-hidden /> เทียบสองเคส
+              </button>
+              {onSkip && (
+                <button
+                  type="button"
+                  className="case-skip-toggle"
+                  onClick={onSkip}
+                  disabled={Boolean(pending)}
+                >
+                  <SkipForward size={16} aria-hidden /> ข้าม (Skip)
+                </button>
+              )}
+            </div>
           </header>
 
           <dialog ref={compare} className="case-compare" aria-labelledby="case-compare-title">

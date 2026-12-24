@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { getPlatformProxy } from 'wrangler';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { createD1Store } from '../cloudflare/d1-store.mjs';
 import { KNOWLEDGE_ANSWER_KEYS } from '../cloudflare/validation.mjs';
 import { createCloudflareApp } from '../cloudflare/worker-app.mjs';
@@ -27,6 +28,60 @@ const campusIp = '203.0.113.77';
 const schemaSql = readFileSync(new URL('../cloudflare/schema.sql', import.meta.url), 'utf8');
 const signer = await generateKeyPair('RS256');
 const jwk = { ...await exportJWK(signer.publicKey), kid: 'mf-key-1', alg: 'RS256', use: 'sig' };
+
+// Exercise native workerd fetch and Web Crypto, not just Node with a D1 proxy.
+// Intercept outbound HTTP only after the Worker has constructed its requests.
+test('workerd exchanges Google codes, checks signed identities and rejects redirects', async t => {
+  const tokenUrl = 'https://oauth2.googleapis.com/token';
+  const certsUrl = 'https://www.googleapis.com/oauth2/v3/certs';
+  let redirectAt;
+  const requests = [];
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    host: '127.0.0.1', compatibilityDate: '2026-01-01',
+    modules: [
+      { type: 'ESModule', path: 'test-entry.mjs', contents: `
+        import { createWebGoogleVerifier } from './cloudflare/web-crypto.mjs';
+        export default { async fetch(request, env) {
+          const verify = createWebGoogleVerifier({ clientId: env.CLIENT_ID, clientSecret: env.CLIENT_SECRET });
+          try {
+            const user = await verify({ code: new URL(request.url).pathname.slice(1),
+              redirectUri: 'https://example.org/callback', verifier: 'mock-verifier', nonce: 'mock-nonce' });
+            return new Response(user.accountType);
+          } catch { return new Response(null, { status: 401 }); }
+        } };
+      ` },
+      { type: 'ESModule', path: 'cloudflare/web-crypto.mjs' },
+      { type: 'ESModule', path: 'server/backend-auth-config.mjs' },
+    ],
+    bindings: { CLIENT_ID: clientId, CLIENT_SECRET: clientSecret },
+    outboundService: async request => {
+      requests.push(request.url);
+      if (request.url === redirectAt) return Response.redirect('https://unexpected.invalid/', 307);
+      if (request.url === certsUrl) return Response.json({ keys: [jwk] });
+      if (request.url !== tokenUrl) return new Response(null, { status: 404 });
+      const params = new URLSearchParams(await request.text());
+      const kku = params.get('code') === 'kku';
+      const id_token = await new SignJWT({
+        sub: '100001', email_verified: true, nonce: 'mock-nonce',
+        ...(kku ? { email: 'student@kkumail.com', hd: 'kkumail.com' } : { email: 'student@gmail.com' }),
+      }).setProtectedHeader({ alg: 'RS256', kid: jwk.kid }).setIssuer('https://accounts.google.com')
+        .setAudience(clientId).setIssuedAt().setExpirationTime('5m').sign(signer.privateKey);
+      return Response.json({ id_token });
+    },
+  }));
+  t.after(() => mf.dispose());
+  for (const account of ['gmail', 'kku']) {
+    const res = await mf.dispatchFetch(origin + '/' + account);
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), account);
+    assert.deepEqual(requests.splice(0), [tokenUrl, certsUrl]);
+  }
+  for (redirectAt of [tokenUrl, certsUrl]) {
+    const res = await mf.dispatchFetch(origin + '/gmail');
+    assert.equal(res.status, 401);
+    assert.deepEqual(requests.splice(0), redirectAt === tokenUrl ? [tokenUrl] : [tokenUrl, certsUrl]);
+  }
+});
 
 function splitSqlStatements(sql) {
   const cleaned = sql
@@ -128,10 +183,11 @@ async function createMiniflareHarness(t, { wallNow = () => Date.UTC(2026, 11, 24
     };
   }
 
-  async function login({ sub, email, hd }) {
-    const start = await call('/auth/google');
+  async function login({ sub, email, hd, account, expectedError }) {
+    const start = await call('/auth/google' + (account ? '?account=' + account : ''));
     assert.equal(start.status, 303);
     const authUrl = new URL(start.headers.get('location'));
+    assert.equal(authUrl.searchParams.get('hd'), account === 'kku' ? 'kkumail.com' : null);
     const code = `mf-code-${sub}-${Math.random().toString(36).slice(2)}`;
     pendingClaims.set(code, {
       sub, email, hd,
@@ -144,6 +200,11 @@ async function createMiniflareHarness(t, { wallNow = () => Date.UTC(2026, 11, 24
       { cookie: flowCookie },
     );
     assert.equal(cb.status, 303);
+    if (expectedError) {
+      assert.equal(cb.headers.get('location'), '/?backend=1&authError=' + expectedError);
+      assert.ok(!cb.cookies.some(c => c.startsWith('__Host-cardiosim=')));
+      return;
+    }
     assert.equal(cb.headers.get('location'), '/?backend=1&signedIn=1');
     return {
       cookie: cb.cookies.find(c => c.startsWith('__Host-cardiosim='))?.split(';')[0] ?? '',
@@ -153,6 +214,23 @@ async function createMiniflareHarness(t, { wallNow = () => Date.UTC(2026, 11, 24
 
   return { db, store, call, login };
 }
+
+test('KKU Mail and personal Gmail choices bind to verified identities in D1', async t => {
+  const h = await createMiniflareHarness(t);
+  const kku = { sub: '600001', email: 'test@kkumail.com', hd: 'kkumail.com' };
+  const gmail = { sub: '600002', email: 'test@gmail.com' };
+  await h.login({ ...gmail, account: 'kku', expectedError: 'kku_required' });
+  await h.login({ ...kku, account: 'gmail', expectedError: 'gmail_required' });
+  for (const [account, identity] of [['kku', kku], ['gmail', gmail]]) {
+    const session = await h.login({ ...identity, account });
+    const { user } = (await h.call('/session', session)).json;
+    assert.equal(user.accountType, account);
+    assert.equal(user.role, 'player');
+  }
+  for (const query of ['account=other', 'account=kku&account=gmail']) {
+    assert.equal((await h.call('/auth/google?' + query)).status, 400);
+  }
+});
 
 test('Phase 5E.1 (Miniflare real D1): 99/100/101/200 events, retry, duplicate, conflict rollback, grading, revocation+restore, SPSS export, and pruning', async t => {
   let time = Date.UTC(2026, 11, 24, 11, 0, 0);

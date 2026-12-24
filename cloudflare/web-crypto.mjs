@@ -85,6 +85,8 @@ export function validSubject(s) {
 }
 
 async function readBoundedText(response, limit) {
+  // With redirect: 'manual', reject every redirect here without following it.
+  // The staging workerd compatibility date does not support redirect: 'error'.
   const body = response.body;
   if (response.status !== 200 || !body || Number(response.headers.get('content-length')) > limit) {
     if (body) void body.cancel().catch(() => {});
@@ -141,7 +143,7 @@ export function createWebGoogleVerifier({
     }
     const res = await fetcher('https://www.googleapis.com/oauth2/v3/certs', {
       method: 'GET',
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     });
     const text = await readBoundedText(res, maxSigningKeysBytes);
@@ -170,7 +172,7 @@ export function createWebGoogleVerifier({
   return async ({ code, redirectUri, verifier, nonce }) => {
     const exchange = await fetcher('https://oauth2.googleapis.com/token', {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({

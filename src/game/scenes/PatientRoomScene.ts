@@ -79,56 +79,168 @@ export class PatientRoomScene extends Phaser.Scene {
   private roomMatte?: Phaser.GameObjects.Image;
   private daylight?: ReturnType<typeof createDaylight>;
   private dustMotes: Array<{ shape: Phaser.GameObjects.Arc; baseX: number; baseY: number; speed: number; phase: number }> = [];
+  private deferredPhase: 'idle' | 'loading' | 'done' = 'idle';
+  private ecgPhase: 'idle' | 'queued' | 'loading' | 'done' = 'idle';
+  private onDeferredLoadComplete?: () => void;
+  private onECGLoadComplete?: () => void;
 
   constructor(readonly engine: CaseEngine, readonly gameAudio: AudioSystem, readonly debug: boolean) { super('PatientRoomScene'); }
 
+  private isMalePatient() {
+    return this.engine.config.id.includes('case-02');
+  }
+
+  private queuePatientRigImages() {
+    const pb = ASSETS.patientBed;
+    const entries: Array<[string, string]> = [
+      ['pb-neck', pb.neck],
+      ['pb-topwear', pb.topwear],
+      ['pb-blanket', pb.blanket],
+      ['pb-handwear', pb.handwear],
+      ['pb-ears', pb.ears],
+      ['pb-face', pb.face],
+      ['pb-eyewhite-r', pb.eyewhiteR],
+      ['pb-eyewhite-l', pb.eyewhiteL],
+      ['pb-irides-r', pb.iridesR],
+      ['pb-irides-l', pb.iridesL],
+      ['pb-eyelash-r', pb.eyelashR],
+      ['pb-eyelash-l', pb.eyelashL],
+      ['pb-nose', pb.nose],
+      ['pb-mouth', pb.mouth],
+    ];
+    if (!this.isMalePatient()) {
+      entries.push(
+        ['pb-back-hair', pb.backHair],
+        ['pb-eyebrow-r', pb.eyebrowR],
+        ['pb-eyebrow-l', pb.eyebrowL],
+        ['pb-front-hair', pb.frontHair],
+        ['pb-headwear', pb.headwear],
+      );
+    }
+    for (const [key, url] of entries) {
+      if (!this.textures.exists(key)) this.load.image(key, url);
+    }
+  }
+
   preload() {
+    window.dispatchEvent(new CustomEvent('cardiosim:boot-stage', { detail: { stage: 'room' } }));
     // Reuse the page's image preloads instead of requesting each asset as an XHR blob.
     this.load.imageLoadType = 'HTMLImageElement';
     const assets = this.engine.config.assets;
+    // Report real Phaser loader progress ONLY for initial essential room/patient images.
+    const onProgress = (value: number) => {
+      window.dispatchEvent(new CustomEvent('cardiosim:room-preload-progress', { detail: { value } }));
+    };
+    const onLoadError = (file: { key?: string }) => {
+      if (file?.key === 'room' || file?.key === 'patient') {
+        window.dispatchEvent(new CustomEvent('cardiosim:boot-stage', { detail: { stage: 'asset-failed' } }));
+      }
+    };
+    const cleanupPreloadListeners = () => {
+      this.load.off(Phaser.Loader.Events.PROGRESS, onProgress);
+      this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
+    };
+    this.load.on(Phaser.Loader.Events.PROGRESS, onProgress);
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
+    this.load.once(Phaser.Loader.Events.COMPLETE, cleanupPreloadListeners);
+    // Only block first render on the preloaded base room and patient layers.
     this.load.image('room', assets.room);
-    this.load.image('clinic-sky', ASSETS.clinicMotion.bgSkyClouds);
-    this.load.image('clinic-curtain-l', ASSETS.clinicMotion.bgCurtainLeft);
-    this.load.image('clinic-curtain-r', ASSETS.clinicMotion.bgCurtainRight);
     this.load.image('patient', assets.patient);
-    this.load.image('patient-critical', assets.patientCritical);
+    if (assets.patientCritical && assets.patientCritical !== assets.patient) {
+      this.load.image('patient-critical', assets.patientCritical);
+    }
     if (assets.patientSupport) {
       this.load.image('patient-bed', assets.patientSupport.bed);
       this.load.image('patient-pillow', assets.patientSupport.pillow);
-      const pb = ASSETS.patientBed;
-      this.load.image('pb-neck', pb.neck);
-      this.load.image('pb-topwear', pb.topwear);
-      this.load.image('pb-blanket', pb.blanket);
-      this.load.image('pb-handwear', pb.handwear);
-      this.load.image('pb-back-hair', pb.backHair);
-      this.load.image('pb-ears', pb.ears);
-      this.load.image('pb-face', pb.face);
-      this.load.image('pb-eyewhite-r', pb.eyewhiteR);
-      this.load.image('pb-eyewhite-l', pb.eyewhiteL);
-      this.load.image('pb-irides-r', pb.iridesR);
-      this.load.image('pb-irides-l', pb.iridesL);
-      this.load.image('pb-eyelash-r', pb.eyelashR);
-      this.load.image('pb-eyelash-l', pb.eyelashL);
-      this.load.image('pb-nose', pb.nose);
-      this.load.image('pb-mouth', pb.mouth);
-      this.load.image('pb-eyebrow-r', pb.eyebrowR);
-      this.load.image('pb-eyebrow-l', pb.eyebrowL);
-      this.load.image('pb-front-hair', pb.frontHair);
-      this.load.image('pb-headwear', pb.headwear);
+      // Case 2 renders the male rig over the shared base portrait; preload its
+      // compact parts so frame 1 already shows the male patient.
+      if (this.isMalePatient()) this.queuePatientRigImages();
     }
-    this.load.image('ecg-leads', assets.ecgLeads);
-    this.load.image('ecg-chest', assets.ecgChest);
-    for (const target of this.engine.config.ecg.targets) {
-      if (target.art) this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
-      this.load.image(`ecg-socket-${target.id}`, leadSocketArt(target.art?.color));
-    }
-    for (const item of ecgPreparationArt) this.load.image(`ecg-prep-${item.id}`, item.sprite);
+  }
+
+  private loadDeferredRoomAssets() {
+    if (this.deferredPhase !== 'idle' || !this.sys.isActive()) return;
+    this.deferredPhase = 'loading';
+    const assets = this.engine.config.assets;
+    if (!this.textures.exists('clinic-sky')) this.load.image('clinic-sky', ASSETS.clinicMotion.bgSkyClouds);
+    if (!this.textures.exists('clinic-curtain-l')) this.load.image('clinic-curtain-l', ASSETS.clinicMotion.bgCurtainLeft);
+    if (!this.textures.exists('clinic-curtain-r')) this.load.image('clinic-curtain-r', ASSETS.clinicMotion.bgCurtainRight);
+    if (assets.patientSupport && !this.patientRigActive) this.queuePatientRigImages();
     for (const tool of this.engine.config.tools) {
       const illustration = toolIllustrationTexture(tool.id);
-      if (illustration) this.load.image(`tool-illustrated-${tool.id}`, illustration);
-      if (tool.sprite) this.load.image(`tool-${tool.id}`, tool.sprite);
-      if (tool.visual?.contactSprite) this.load.image(`tool-contact-${tool.id}`, tool.visual.contactSprite);
+      if (illustration && !this.textures.exists(`tool-illustrated-${tool.id}`)) {
+        this.load.image(`tool-illustrated-${tool.id}`, illustration);
+      }
+      if (tool.sprite && !this.textures.exists(`tool-${tool.id}`)) {
+        this.load.image(`tool-${tool.id}`, tool.sprite);
+      }
+      if (tool.visual?.contactSprite && !this.textures.exists(`tool-contact-${tool.id}`)) {
+        this.load.image(`tool-contact-${tool.id}`, tool.visual.contactSprite);
+      }
     }
+    const finish = () => {
+      this.onDeferredLoadComplete = undefined;
+      this.deferredPhase = 'done';
+      if (!this.sys.isActive()) return;
+      if (!this.daylight) this.daylight = createDaylight(this, this.engine.config.presentation!.background);
+      if (assets.patientSupport && !this.patientRigActive && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
+        registerMalePatientTextures(this);
+        this.buildSeparatedPatientRig();
+      }
+      if (this.ecgPhase === 'queued' || (this.engine.mission.current.kind === 'placement' && window.innerWidth > 760)) {
+        this.startECGLoad();
+      }
+    };
+    if (this.load.totalToLoad === 0) {
+      finish();
+      return;
+    }
+    this.onDeferredLoadComplete = finish;
+    this.load.once(Phaser.Loader.Events.COMPLETE, finish);
+    this.load.start();
+  }
+
+  private startECGLoad() {
+    if (this.ecgPhase === 'loading' || this.ecgPhase === 'done' || !this.sys.isActive()) return;
+    if (this.deferredPhase === 'loading' || this.load.isLoading()) {
+      this.ecgPhase = 'queued';
+      return;
+    }
+    this.ecgPhase = 'loading';
+    const assets = this.engine.config.assets;
+    if (!this.textures.exists('ecg-leads')) this.load.image('ecg-leads', assets.ecgLeads);
+    if (!this.textures.exists('ecg-chest')) this.load.image('ecg-chest', assets.ecgChest);
+    for (const target of this.engine.config.ecg.targets) {
+      if (target.art && !this.textures.exists(`ecg-electrode-${target.id}`)) {
+        this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
+      }
+      if (!this.textures.exists(`ecg-socket-${target.id}`)) {
+        this.load.image(`ecg-socket-${target.id}`, leadSocketArt(target.art?.color));
+      }
+    }
+    for (const item of ecgPreparationArt) {
+      if (!this.textures.exists(`ecg-prep-${item.id}`)) this.load.image(`ecg-prep-${item.id}`, item.sprite);
+    }
+    const finish = () => {
+      this.onECGLoadComplete = undefined;
+      this.ecgPhase = 'done';
+      if (this.sys.isActive() && this.engine.mission.current.kind === 'placement' && window.innerWidth > 760 && !this.ecgBoard) {
+        this.makeECGBoard();
+      }
+    };
+    if (this.load.totalToLoad === 0) {
+      finish();
+      return;
+    }
+    this.onECGLoadComplete = finish;
+    this.load.once(Phaser.Loader.Events.COMPLETE, finish);
+    this.load.start();
+  }
+
+  private ensureECGBoard() {
+    if (this.ecgBoard) return;
+    if (this.ecgPhase === 'done') this.makeECGBoard();
+    else this.startECGLoad();
   }
 
   create() {
@@ -138,7 +250,7 @@ export class PatientRoomScene extends Phaser.Scene {
     // exposes empty canvas edges on wide or portrait displays.
     const layout = this.engine.config.presentation!;
     this.add.image(layout.background.x, layout.background.y, 'room').setDisplaySize(layout.background.width, layout.background.height);
-    this.daylight = createDaylight(this, layout.background);
+    if (this.textures.exists('clinic-sky')) this.daylight = createDaylight(this, layout.background);
     this.dustMotes = [];
     for (let i = 0; i < 8; i += 1) {
       const bx = 360 + i * 74;
@@ -155,14 +267,15 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     this.patient = this.add.image(body.x, body.y, 'patient').setDisplaySize(body.width, body.height).setDepth(5);
     this.patientBaseScale = { x: this.patient.scaleX, y: this.patient.scaleY };
-    this.criticalPatient = this.add.image(body.x, body.y, 'patient-critical').setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
+    const criticalKey = this.textures.exists('patient-critical') ? 'patient-critical' : 'patient';
+    this.criticalPatient = this.add.image(body.x, body.y, criticalKey).setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
     if (assets.patient === assets.patientCritical) this.criticalPatient.setTint(0xe4b5a8);
     if (assets.patientSupport && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
       registerMalePatientTextures(this);
       this.buildSeparatedPatientRig();
     }
     this.graphics = this.add.graphics().setDepth(10);
-    this.toolGhost = this.add.image(0, 0, 'ecg-leads').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
+    this.toolGhost = this.add.image(0, 0, 'patient').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
     if (this.textures.exists('bedside-contact-shadow')) {
       this.toolShadow = this.add.image(0, 0, 'bedside-contact-shadow').setDepth(29).setVisible(false);
     }
@@ -257,6 +370,8 @@ export class PatientRoomScene extends Phaser.Scene {
       this.resizeObserver = undefined;
       window.removeEventListener('resize', this.queueResize);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.frameFromCanvas);
+      if (this.onDeferredLoadComplete) this.load.off(Phaser.Loader.Events.COMPLETE, this.onDeferredLoadComplete);
+      if (this.onECGLoadComplete) this.load.off(Phaser.Loader.Events.COMPLETE, this.onECGLoadComplete);
       if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame);
       this.resizeFrame = 0;
     });
@@ -265,7 +380,10 @@ export class PatientRoomScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.CREATE, () => this.applyCameraFrame());
     // Only the first fully drawn room may expose the HUD, monitor and start controls.
     this.events.once(Phaser.Scenes.Events.RENDER, () => {
+      window.dispatchEvent(new CustomEvent('cardiosim:boot-stage', { detail: { stage: 'ready' } }));
       this.game.canvas.closest('#root')?.removeAttribute('inert');
+      window.dispatchEvent(new Event('cardiosim:room-ready'));
+      this.loadDeferredRoomAssets();
     });
   }
 
@@ -1088,7 +1206,7 @@ export class PatientRoomScene extends Phaser.Scene {
     if (this.lastKind !== kind) {
       this.hotspotLabels.forEach(name => name.setVisible(false));
       this.clearECGBoard();
-      if (kind === 'placement' && !isPhone()) this.makeECGBoard();
+      if (kind === 'placement' && !isPhone()) this.ensureECGBoard();
       this.lastKind = kind;
     }
     if (this.lastMissionId !== missionId) {
@@ -1096,7 +1214,7 @@ export class PatientRoomScene extends Phaser.Scene {
       this.lastMissionId = missionId;
       this.queueResize();
     }
-    if (kind === 'placement' && !isPhone() && !this.ecgBoard) this.makeECGBoard();
+    if (kind === 'placement' && !isPhone() && !this.ecgBoard) this.ensureECGBoard();
     if (kind === 'placement' && isPhone() && this.ecgBoard) this.clearECGBoard();
   }
 

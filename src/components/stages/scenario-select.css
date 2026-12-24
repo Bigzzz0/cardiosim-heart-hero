@@ -1438,7 +1438,15 @@
   cursor: progress;
 }
 
+.scenario-brief-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .case-compare-toggle,
+.case-skip-toggle,
 .case-compare button {
   display: inline-flex;
   align-items: center;
@@ -1454,6 +1462,21 @@
   font-weight: 700;
   font-size: 14px;
   box-shadow: 0 2px #98c0dc;
+  cursor: pointer;
+}
+.case-skip-toggle {
+  border-color: #cbd5e1;
+  color: #475569;
+  background: linear-gradient(#ffffff, #f1f5f9);
+  box-shadow: 0 2px #cbd5e1;
+}
+.case-skip-toggle:hover:not(:disabled) {
+  background: linear-gradient(#ffffff, #e2e8f0);
+  color: #1e293b;
+}
+.case-skip-toggle:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 .case-compare {
   width: min(94vw, 660px);
