@@ -28,9 +28,11 @@ import {Resume} from '../../course/Resume';
 import type {CourseSession} from '../../course/session';
 import '../../course/entry.css';
 import '../../course/entry-fit.css';
-interface Stage0LandingProps { onResume?:(s:CourseSession)=>void; onStartGame: (profile: StudentProfile) => void; }
+type Stage0LandingProps =
+  | { onPlay: () => void; onResume?: never; onStartGame?: never }
+  | { onPlay?: never; onResume?: (s: CourseSession) => void; onStartGame: (profile: StudentProfile) => void };
 
-export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResume }) => {
+export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onResume, onPlay }) => {
   const [showLogin, setShowLogin] = useState(false);
   const [startExcited, setStartExcited] = useState(false);
   const [missingLogo, setMissingLogo] = useState(false);
@@ -178,6 +180,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
 
   const openLogin = () => {
     clinicalAudio.playHeartBeep(880, 0.1);
+    if (onPlay) return onPlay();
     setShowLogin(true);
   };
 
@@ -206,7 +209,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
     }
     setValidationError(null);
     clinicalAudio.playHeartBeep(880, 0.1);
-    onStartGame({ studentId: studentId.trim(), name: name.trim(), institution: institution.trim() });
+    onStartGame?.({ studentId: studentId.trim(), name: name.trim(), institution: institution.trim() });
   };
 
   const idValid = Boolean(studentId.trim());
@@ -426,7 +429,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
             >
               <i className="spark-pair" aria-hidden="true"/>
               <IllustratedButton artwork="start" onClick={openLogin}>เริ่มเกม START</IllustratedButton>
-              <Resume resume={onResume}/>
+              {!onPlay && <Resume resume={onResume}/>}
             </div>
           </div>
 

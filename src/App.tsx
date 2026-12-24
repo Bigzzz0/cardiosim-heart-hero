@@ -88,6 +88,7 @@ type RoundWriter = {
 type CloudChoice = { record: ProgressRecord; local: CourseSession; serverPosition: string };
 
 function Course({ prototype }: { prototype: boolean }) {
+  const [coverDismissed, setCoverDismissed] = useState(false);
   const [account, setAccount] = useState<BackendUser | null>(null);
   const [historyRows, setHistoryRows] = useState<CourseSession[]>([]);
   const [backendNote, setBackendNote] = useState('');
@@ -600,6 +601,10 @@ function Course({ prototype }: { prototype: boolean }) {
   }, [ready, round?.step]);
   if (!ready) return <PlayerLoading />;
   if (!round) {
+    if (prototype && !coverDismissed && !account && !accountIssue && !backendNote &&
+        !logoutState && status !== 'error' && !history.state?.skipCourseResume) {
+      return <Stage0Landing onPlay={() => setCoverDismissed(true)} />;
+    }
     if (prototype) return <BackendEntry
       key={account?.id ?? 'guest'} user={account} rounds={historyRows} syncNote={syncNote} syncLabel={syncLabel} cloudChoices={cloudChoices}
       logoutState={logoutState}
