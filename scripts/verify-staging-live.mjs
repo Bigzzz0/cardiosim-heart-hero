@@ -69,9 +69,23 @@ export async function verifyLiveStaging({ origin, fetcher = fetch, allowLocalHtt
     const assetPath = match[1];
     const res = await get(assetPath, { method: 'HEAD' });
     assert.equal(res.status, 200, `Expected 200 for ${assetPath}, got ${res.status}`);
+    const contentType = res.headers.get('content-type') ?? '';
+    assert.doesNotMatch(contentType, /^text\/html\b/i, `Hashed asset ${assetPath} returned HTML fallback`);
     const cache = res.headers.get('cache-control') ?? '';
-    assert.match(cache, /immutable/, `Expected immutable cache header on ${assetPath}, got "${cache}"`);
-    return { assetPath, cacheControl: cache };
+    assert.doesNotMatch(cache, /\bno-store\b/i, `Hashed asset ${assetPath} must NOT contain no-store: "${cache}"`);
+    const maxAges = cache.match(/\bmax-age=\d+/gi) ?? [];
+    assert.equal(maxAges.length, 1, `Expected single max-age on ${assetPath}, got "${cache}"`);
+    assert.match(cache, /\bmax-age=31536000\b/i, `Expected 1-year max-age on ${assetPath}, got "${cache}"`);
+    assert.match(cache, /\bimmutable\b/i, `Expected immutable cache header on ${assetPath}, got "${cache}"`);
+    return { assetPath, cacheControl: cache, contentType };
+  });
+
+  await check('missing_asset_never_returns_html_200', async () => {
+    const res = await get('/assets/__missing_probe_12345678.js', { method: 'HEAD' });
+    const contentType = res.headers.get('content-type') ?? '';
+    assert.ok(!(res.status === 200 && /^text\/html\b/i.test(contentType)),
+      `Missing asset path returned 200 text/html fallback`);
+    return { status: res.status };
   });
 
   await check('session_endpoint_live_google_only', async () => {
