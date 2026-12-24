@@ -1,8 +1,11 @@
 import { startPrototype } from '../server/backend-demo.mjs';
 
+const playerPreview = process.argv.includes('--player');
+
 // Creates a fresh, loopback-only demo on every launch. No real identities or saved games.
-function seedAdminPreview(store) {
+function seedAdminPreview(store, setTime) {
   const now = Date.now();
+  const daysBack = [13, 12, 11, 10, 9, 9, 8, 8, 7, 7, 7, 6, 5, 5, 5, 4, 4, 3, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0];
   const steps = ['pre', 'before', 'lessons', 'cases', 'report', 'post', 'after', 'survey', 'results'];
   const samples = [
     ['ASSESSMENT', 'stethoscope', 'head'],
@@ -13,15 +16,17 @@ function seedAdminPreview(store) {
   const answers = seed => Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 'กขคง'[(seed + i) % 4]]));
   const confidence = base => Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, base + i % 3]));
   for (let i = 1; i <= 24; i++) {
-    const name = 'learner' + String(i).padStart(2, '0');
-    const user = { id: 'demo:' + name, email: name + '@example.invalid', accountType: i % 3 ? 'kku' : 'gmail' };
+    const account = playerPreview && (i === 1 ? 'kku' : i === 4 ? 'gmail' : null);
+    const name = account || 'learner' + String(i).padStart(2, '0');
+    const user = { id: 'demo:' + name, email: name + '@example.invalid', accountType: account || (i % 3 ? 'kku' : 'gmail') };
     for (let j = 0; j < (i <= 8 ? 2 : 1); j++) {
       const n = i + j * 24;
       const roundId = 'sample-' + n;
       const step = n % 4 ? 'results' : n % 8 ? 'cases' : 'post';
       const finished = step === 'results';
-      const start = now - (34 - n) * 3600000;
-      const preScore = 3 + n % 6;
+      const start = now - daysBack[n - 1] * 86400000 - 900000;
+      setTime(new Date(start + 900000));
+      const preScore = 3 + n % 6 + j;
       const events = [];
       const cases = ['case-01', 'case-02'].slice(0, step === 'cases' ? 1 : 2).map((caseId, k) => {
         const mistakes = k ? (n * 3) % 5 : n % 3;
@@ -52,6 +57,6 @@ function seedAdminPreview(store) {
   }
 }
 
-const app = await startPrototype({ port: 4181, seedAdminPreview });
-console.log(app.origin + '/admin-preview');
+const app = await startPrototype({ port: playerPreview ? 4182 : 4181, seedAdminPreview });
+console.log(app.origin + (playerPreview ? '/?backend=1' : '/admin-preview'));
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => app.close());

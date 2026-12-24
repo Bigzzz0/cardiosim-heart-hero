@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { WriteConflict } from './backend-store.mjs';
-import { buildAdminWorkbook, workbookType } from './admin-workbook.mjs';
+import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from './admin-workbook.mjs';
 
 const base = '/api/cardiosim/v1';
 const routes = new Map([
@@ -75,12 +75,19 @@ function validEvent(e) {
     integer(e.atMs, 8_640_000_000_000_000, 1);
 }
 
+function validDay(day) {
+  if (typeof day !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(day)) return false;
+  const parsed = new Date(day + 'T00:00:00Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
+}
 function reportQuery(body, detail) {
-  const allowed = ['caseId', 'stageId', 'issueLimit', 'issueOffset',
+  const allowed = ['from', 'to', 'caseId', 'stageId', 'issueLimit', 'issueOffset',
     ...(detail ? ['roundId', 'roundLimit', 'roundOffset', 'eventLimit', 'eventOffset']
       : ['q', 'accountType', 'limit', 'offset'])];
   if (!shape(body, detail ? ['playerId'] : [], allowed)) return null;
   const v = { ...body };
+  if ((v.from !== undefined && !validDay(v.from)) || (v.to !== undefined && !validDay(v.to)) ||
+      (v.from && v.to && v.from > v.to)) return null;
   if (v.accountType === '') delete v.accountType;
   if (v.caseId === '') delete v.caseId;
   if (v.stageId === '') delete v.stageId;
@@ -204,13 +211,15 @@ export async function handleBackendRequest(req, res, {
   const expected = req.headers['x-cardiosim-owner'];
   let auditUser = null;
   let exportWorkbook = false;
+  let research = false;
   async function writeAudit(status) {
     const actor = auditUser ? auditActorId(auditUser.id) : null;
     // Never include the path URL, filter values, returned rows or raw subject.
     if (auditUser && (typeof actor !== 'string' || !/^[0-9a-f]{64}$/.test(actor))) {
       throw new Error('Missing audit pseudonym');
     }
-    await auditAdminAccess({ actor, report: exportWorkbook ? (detail ? 'player_xlsx' : 'players_xlsx') : (detail ? 'player' : 'players'), status, at: new Date().toISOString() });
+    const report = research ? 'research_xlsx' : exportWorkbook ? (detail ? 'player_xlsx' : 'players_xlsx') : (detail ? 'player' : 'players');
+    await auditAdminAccess({ actor, report, status, at: new Date().toISOString() });
   }
   function respond(status, body, audit = true) {
     if (admin && audit && auditAdminAccess) {
@@ -276,9 +285,10 @@ export async function handleBackendRequest(req, res, {
     if (current.id !== user.id) return respond(403, { error: 'owner_mismatch' });
     if (admin) {
       if (current.role !== 'admin') return respond(403, { error: 'admin_required' });
-      exportWorkbook = record(body) && body.format === 'xlsx';
+      research = !detail && record(body) && body.format === 'research_xlsx';
+      exportWorkbook = research || (record(body) && body.format === 'xlsx');
       if (exportWorkbook && (!shape(body, detail ? ['format', 'playerId'] : ['format'],
-          detail ? ['roundId'] : ['q', 'accountType']) || expected !== current.id)) {
+          ['from', 'to', ...(detail ? ['roundId'] : ['q', 'accountType'])]) || expected !== current.id)) {
         return respond(expected !== current.id ? 403 : 400, { error: 'invalid_export_request' });
       }
       const query = reportQuery(exportWorkbook ? Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'format')) : body, detail);
@@ -290,18 +300,19 @@ export async function handleBackendRequest(req, res, {
       }
       // One bounded, consistent report snapshot; never silently emit a truncated file.
       const maxPlayers = 1_000, maxRounds = 500;
-      if (exportWorkbook) Object.assign(query, detail
+      if (research) Object.assign(query, { limit: maxRounds, researchRows: true });
+      else if (exportWorkbook) Object.assign(query, detail
         ? { roundLimit: query.roundId ? 1 : maxRounds + 1, exportRows: true }
         : { limit: maxPlayers, exportRows: true });
       const report = detail ? store.player(query) : store.players(query);
       if (!report) return respond(404, { error: 'player_not_found' });
-      if (exportWorkbook && (detail ? report.player.rounds.length > maxRounds : report.total > maxPlayers)) {
+      if (exportWorkbook && (detail ? report.player.rounds.length > maxRounds : report.total > (research ? maxRounds : maxPlayers))) {
         return respond(413, { error: 'export_too_large' });
       }
       if (exportWorkbook && (detail ? !report.player.rounds.length : !report.total)) {
         return respond(404, { error: 'export_no_rows' });
       }
-      const bytes = exportWorkbook ? buildAdminWorkbook(report, detail) : undefined;
+      const bytes = research ? buildResearchWorkbook(report.rows) : exportWorkbook ? buildAdminWorkbook(report, detail) : undefined;
       if (auditAdminAccess) {
         try {
           await waitForAudit(writeAudit(200), auditTimeoutMs);
@@ -315,7 +326,7 @@ export async function handleBackendRequest(req, res, {
         if (final.role !== 'admin') return respond(403, { error: 'admin_required' });
       }
       if (bytes) {
-        const name = detail ? 'rounds' : 'players';
+        const name = research ? 'research' : detail ? 'rounds' : 'players';
         res.writeHead(200, {
           'Content-Type': workbookType,
           'Content-Disposition': `attachment; filename="cardiosim-${name}.xlsx"`,

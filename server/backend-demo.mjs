@@ -20,7 +20,10 @@ export async function startPrototype({ port = 0, dbPath, seedAdminPreview } = {}
     server: { middlewareMode: true, hmr: seedAdminPreview ? { server } : false, allowedHosts: ['127.0.0.1'] },
     appType: 'spa',
   });
-  const store = createBackendStore(dbPath || join(dir, 'demo.sqlite'), { scope: 'demo' });
+  let previewTime;
+  const store = createBackendStore(dbPath || join(dir, 'demo.sqlite'), {
+    scope: 'demo', now: () => previewTime ?? new Date(),
+  });
   let auth, origin;
   server.on('request', async (req, res) => {
     if (!origin || req.headers.host !== new URL(origin).host) {
@@ -61,7 +64,8 @@ export async function startPrototype({ port = 0, dbPath, seedAdminPreview } = {}
     await rm(dir, { recursive: true, force: true });
   };
   try {
-    seedAdminPreview?.(store);
+    seedAdminPreview?.(store, date => { previewTime = date; });
+    previewTime = undefined;
     await new Promise((ok, fail) => {
       server.once('error', fail);
       server.listen(port, '127.0.0.1', ok);

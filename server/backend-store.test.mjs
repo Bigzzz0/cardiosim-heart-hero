@@ -62,6 +62,78 @@ test('admin learning summary pairs submissions within a round across pages and h
   assert.deepEqual((await read({ q: 'GMAIL@' })).learning, { ...learning, savedRounds: 1, cases: [] });
 });
 
+test('Thai first-receipt dates scope roster, daily unique players, stable round numbers, events and exports', async t => {
+  let time = new Date('2026-01-31T16:59:59.999Z');
+  const { send } = await fixture(t, ':memory:', { store: createBackendStore(':memory:', { now: () => time }) });
+  await send('kku', progress, round);
+  await send('gmail', progress, round);
+  time = new Date('2026-01-31T17:00:00.000Z');
+  await send('kku', progress, { ...round, revision: 1, data: { ...round.data, preScore: 8 } });
+  await send('kku', events, { events: [move, { ...move, eventId: 'move-2', roundId: 'two' }] });
+  await send('kku', progress, { ...round, roundId: 'three' });
+  const range = { from: '2026-02-01', to: '2026-02-01' };
+  for (const bad of [{ from: '2026-02-29' }, { to: null }, { from: '2026-02-02', to: '2026-02-01' }]) {
+    assert.equal((await send('admin', admin, bad)).status, 400);
+  }
+  const all = (await send('admin', admin, { limit: 1 })).body;
+  assert.deepEqual(all.daily, [
+    { day: '2026-02-01', players: 1, rounds: 2 }, { day: '2026-01-31', players: 2, rounds: 2 },
+  ]);
+  const filtered = (await send('admin', admin, range)).body;
+  assert.equal(filtered.total, 1);
+  assert.equal(filtered.learning.savedRounds, 1);
+  assert.deepEqual(filtered.totals, { roundCount: 2, eventCount: 1, mistakeCount: 1 });
+  const person = (await send('admin', detail, selection('kku', range))).body;
+  assert.deepEqual(person.player.rounds.map(r => r.roundNumber), [2, 3]);
+  assert.deepEqual(person.player.events.map(e => e.roundNumber), [2]);
+  assert.equal(person.issues[0].count, 1);
+  const xlsx = await send('admin', detail, selection('kku', { ...range, format: 'xlsx' }));
+  assert.match(strFromU8(unzipSync(xlsx.body)['xl/worksheets/sheet1.xml']), /<c r="B2"><v>2<\/v>/);
+  const lookup = { ...range, format: 'xlsx', roundId: round.roundId };
+  assert.equal((await send('admin', detail, selection('kku', lookup))).status, 404);
+  const roster = await send('admin', admin, { ...range, format: 'xlsx' });
+  assert.doesNotMatch(strFromU8(unzipSync(roster.body)['xl/worksheets/sheet1.xml']), /gmail/);
+  assert.equal((await send('admin', admin, { from: '2026-02-02' })).body.total, 0);
+});
+
+test('paired ratings and numeric research export omit unsent values and identifiers, preserve zero and audit access', async t => {
+  const history = [];
+  const { send } = await fixture(t, ':memory:', {
+    auditActorId: () => 'b'.repeat(64),
+    auditAdminAccess: createAdminAuditWriter((line, done) => { history.push(JSON.parse(line)); done(null, line.length); }),
+  });
+  const confidence = value => Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, value]));
+  const data = { ...round.data, sent: ['pre', 'post', 'before', 'after', 'survey'], preScore: 0, postScore: 8,
+    confidenceBefore: confidence(0), confidenceAfter: confidence(7),
+    surveyScores: Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['q' + (i + 1), 4])) };
+  await send('kku', progress, { ...round, data });
+  await send('kku', progress, { ...round, roundId: 'draft', data: { ...data, sent: ['before'], confidenceBefore: confidence(10) } });
+  await send('gmail', progress, { ...round, data: { ...data, confidenceBefore: { 1: 5 }, surveyScores: { q1: 1 } } });
+  const { evaluation } = (await send('admin', admin, { limit: 1 })).body;
+  assert.deepEqual(evaluation, { pairs: 1, beforeMean: 0, afterMean: 7, surveys: 1, satisfaction: 4 });
+  const person = (await send('admin', detail, selection('kku', { roundLimit: 1, roundOffset: 1 }))).body;
+  assert.equal(person.scores.postMean, 8);
+  assert.equal(person.scores.paired, 1);
+  const query = { format: 'research_xlsx', q: 'kku@' };
+  assert.equal((await send('gmail', admin, query)).status, 403);
+  assert.equal((await send('admin', admin, query, { 'X-Cardiosim-Owner': undefined })).status, 403);
+  assert.equal((await send('admin', admin, { ...query, limit: 2 })).status, 400);
+  assert.equal((await send('admin', admin, { ...query, to: '1000-01-01' })).status, 404);
+  const file = await send('admin', admin, query);
+  assert.equal(file.status, 200);
+  assert.equal(history.at(-1).report, 'research_xlsx');
+  const book = unzipSync(file.body);
+  const sheet = strFromU8(book['xl/worksheets/sheet1.xml']);
+  assert.match(sheet, /<c r="E2"><v>0<\/v>/);
+  assert.match(sheet, /<c r="G2"><v>8<\/v>/);
+  assert.match(sheet, /<c r="J2"><v>7<\/v>/);
+  assert.match(sheet, /<c r="K2"><v>4<\/v>/);
+  assert.match(sheet, /<c r="A3"><v>1<\/v>/);
+  assert.doesNotMatch(sheet, /r="(?:E3|K3|N3|A4)"/);
+  assert.match(strFromU8(book['xl/worksheets/sheet2.xml']), /survey_10/);
+  for (const xml of Object.values(book)) assert.doesNotMatch(strFromU8(xml), /example\.invalid|demo:|round-one|draft/);
+});
+
 async function fixture(t, file = ':memory:', config = {}) {
   let origin;
   const options = {
@@ -577,4 +649,8 @@ test('Excel export never returns a partial result when the bound is exceeded', a
   assert.deepEqual([result.status, result.body.error], [413, 'export_too_large']);
   assert.equal(captured.limit, 1_000);
   assert.equal(captured.exportRows, true);
+  const research = await send('admin', admin, { format: 'research_xlsx' });
+  assert.deepEqual([research.status, research.body.error], [413, 'export_too_large']);
+  assert.equal(captured.limit, 500);
+  assert.equal(captured.researchRows, true);
 });

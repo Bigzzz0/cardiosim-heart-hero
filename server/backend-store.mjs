@@ -84,7 +84,7 @@ function openScoped(file, scope) {
 
 // The caller supplies a private location outside the web root, or explicitly
 // chooses :memory: for tests. A live store must be explicitly requested.
-export function createBackendStore(file, { scope = 'demo' } = {}) {
+export function createBackendStore(file, { scope = 'demo', now = () => new Date() } = {}) {
   const db = openScoped(file, scope);
   try {
     const { user_version } = db.prepare('PRAGMA user_version').get();
@@ -187,21 +187,31 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
     return { rounds: page.map(unpack), nextCursor: hasMore ? page.at(-1).roundId : null };
   }
 
+  // The first server receipt is stable even when a later save replaces the snapshot.
+  const day = "date(first_seen_at,'+7 hours')";
+  const dateRange = query => [query.from ?? '0001-01-01', query.to ?? '9999-12-31'];
+  const activeRounds = `
+    , eligible AS (
+      SELECT o.*,o.rowid AS receipt, ${day} AS day FROM round_order o JOIN accounts a ON a.id=o.player_id
+      WHERE ${day} BETWEEN ? AND ?
+    ), scope AS (SELECT * FROM accounts WHERE id IN (SELECT player_id FROM eligible))
+    , chosen AS (
+      SELECT e.* FROM report_events e JOIN eligible o
+        ON o.player_id=e.player_id AND e.round_id=+o.round_id`;
   const roster = `
-    WITH RECURSIVE scope AS (
+    WITH RECURSIVE accounts AS (
       SELECT id,email,account_type AS accountType FROM players
       WHERE (?='' OR INSTR(LOWER(email), ?) > 0) AND (? IS NULL OR account_type=?)
-    ), chosen AS (SELECT e.* FROM report_events e JOIN scope p ON p.id=e.player_id)`;
+    )${activeRounds})`;
   const single = `
-    WITH RECURSIVE scope AS (
+    WITH RECURSIVE accounts AS (
       SELECT id,email,account_type AS accountType FROM players WHERE id=?
-    ), chosen AS (
-      SELECT e.* FROM report_events e JOIN scope p ON p.id=e.player_id
+    )${activeRounds}
       WHERE (? IS NULL OR e.round_id=?)
     )`;
   const roundStats = `
     SELECT o.player_id,COUNT(*) AS roundCount,MAX(COALESCE(r.updated_at,o.first_seen_at)) AS lastRound
-    FROM round_order o JOIN scope p ON p.id=o.player_id
+    FROM eligible o
     LEFT JOIN rounds r ON r.player_id=o.player_id AND r.round_id=o.round_id
     GROUP BY o.player_id`;
   const matchingPoint = '(? IS NULL OR case_id=?) AND (? IS NULL OR stage_id=?)';
@@ -224,28 +234,58 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
 
   // Use the roster scope, not its current page. Events can precede the first
   // course save, so don't count an event-only round as a recorded course step.
-  const learningSummary = db.prepare(roster + `
+  const daily = db.prepare(roster + `
+    SELECT day,COUNT(DISTINCT player_id) AS players,COUNT(*) AS rounds
+    FROM eligible GROUP BY day ORDER BY day DESC LIMIT 14`);
+  const savedSql = `
     , saved AS (
-      SELECT payload, json_extract(payload,'$.preScore') AS pre,
+      SELECT o.player_id,o.round_id,o.day,o.receipt,r.payload, json_extract(payload,'$.preScore') AS pre,
         json_extract(payload,'$.postScore') AS post
-      FROM rounds JOIN scope ON scope.id=rounds.player_id
+      FROM eligible o JOIN rounds r USING(player_id,round_id)
     ), marked AS (
       SELECT *, pre BETWEEN 0 AND 10 AND post BETWEEN 0 AND 10 AND
         (SELECT COUNT(DISTINCT value) FROM json_each(payload,'$.sent')
          WHERE value IN ('pre','post'))=2 AS paired
       FROM saved
-    )
+    )`;
+  const scoreStats = `
     SELECT COUNT(*) AS savedRounds,
       COUNT(*) FILTER (WHERE json_extract(payload,'$.step')='results') AS finished,
       COUNT(*) FILTER (WHERE paired) AS paired,
       AVG(pre) FILTER (WHERE paired) AS preMean,
       AVG(post) FILTER (WHERE paired) AS postMean
-    FROM marked`);
+    FROM marked`;
+  const learningSummary = db.prepare(roster + savedSql + scoreStats);
+  const personalScores = db.prepare(single + savedSql + scoreStats);
+  // Only submitted, complete scales have a mean. Use the same rule for exports.
+  const rating = (step, key, count) => `
+    CASE WHEN EXISTS (SELECT 1 FROM json_each(payload,'$.sent') WHERE value='${step}')
+    THEN (SELECT CASE WHEN COUNT(value)=${count} THEN AVG(value) END FROM json_each(payload,'$.${key}')) END`;
+  const scales = includeRounds => roster + savedSql + `
+    , rated AS MATERIALIZED (
+      SELECT ${includeRounds ? 'player_id,receipt,day,payload,' : ''}
+        ${rating('before','confidenceBefore',17)} AS beforeMean,
+        ${rating('after','confidenceAfter',17)} AS afterMean,
+        ${rating('survey','surveyScores',10)} AS satisfaction
+      FROM saved
+    )`;
+  const evaluation = db.prepare(scales(false) + `
+    SELECT COUNT(*) FILTER (WHERE beforeMean IS NOT NULL AND afterMean IS NOT NULL) AS pairs,
+      AVG(beforeMean) FILTER (WHERE afterMean IS NOT NULL) AS beforeMean,
+      AVG(afterMean) FILTER (WHERE beforeMean IS NOT NULL) AS afterMean,
+      COUNT(satisfaction) AS surveys, AVG(satisfaction) AS satisfaction
+    FROM rated`);
+  const researchRows = db.prepare(scales(true) + `
+    SELECT DENSE_RANK() OVER (ORDER BY player_id) AS participant,
+      ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY receipt) AS sequence,
+      day,payload,beforeMean,afterMean,satisfaction
+    FROM rated ORDER BY player_id,receipt`);
+  const savedCount = db.prepare(roster + savedSql + ' SELECT COUNT(*) AS total FROM saved');
   const caseSummary = db.prepare(roster + `
     SELECT json_extract(c.value,'$.caseId') AS caseId, COUNT(*) AS attempts,
       COUNT(json_extract(c.value,'$.score')) AS scored,
       AVG(json_extract(c.value,'$.score')) AS mean
-    FROM rounds JOIN scope ON scope.id=rounds.player_id, json_each(rounds.payload,'$.cases') c
+    FROM eligible o JOIN rounds USING(player_id,round_id), json_each(rounds.payload,'$.cases') c
     GROUP BY caseId ORDER BY caseId`);
 
   // Split the engine's colon-joined confirmation pairs before aggregation.
@@ -293,8 +333,10 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
   }
 
   const allOrdered = `
-    SELECT o.player_id,o.round_id,o.first_seen_at,ROW_NUMBER() OVER (ORDER BY o.rowid) AS roundNumber
-    FROM round_order o WHERE o.player_id=?`;
+    SELECT * FROM (
+      SELECT o.player_id,o.round_id,o.first_seen_at,ROW_NUMBER() OVER (ORDER BY o.rowid) AS roundNumber
+      FROM round_order o WHERE o.player_id=?
+    ) WHERE ${day} BETWEEN ? AND ?`;
   const listAdminRounds = db.prepare(`
     WITH ordered AS (${allOrdered})
     SELECT o.round_id AS roundId,o.roundNumber,r.revision,r.payload,COALESCE(r.updated_at,o.first_seen_at) AS updatedAt
@@ -369,7 +411,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
     db.exec('BEGIN IMMEDIATE');
     try {
       profile.run(user.id, user.email, user.accountType);
-      const result = fn(new Date().toISOString());
+      const result = fn(now().toISOString());
       db.exec('COMMIT');
       return result;
     } catch (error) {
@@ -419,27 +461,34 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
       const options = { limit: 25, offset: 0, issueLimit: 25, issueOffset: 0, ...query };
       const { q = '', accountType = null, caseId = null, stageId = null, limit, offset } = options;
       const search = q.trim().toLowerCase();
-      const scopeParams = [search, search, accountType, accountType];
+      const scopeParams = [search, search, accountType, accountType, ...dateRange(query)];
       const stats = roster + totalsSql;
       const countArgs = [...scopeParams, caseId, caseId, stageId, stageId];
       return read(() => {
+        if (options.researchRows) {
+          const { total } = savedCount.get(...scopeParams);
+          return { total, rows: total > limit ? [] : researchRows.all(...scopeParams) };
+        }
         const { total, ...totals } = db.prepare(stats + totalsResult).get(...countArgs);
         const players = db.prepare(stats + ' SELECT * FROM summary ORDER BY id LIMIT ? OFFSET ?')
           .all(...countArgs, limit, offset);
         if (options.exportRows) return { players, total };
         const learning = { ...learningSummary.get(...scopeParams), cases: caseSummary.all(...scopeParams) };
-        return { players, total, totals, limit, offset, learning, ...reportIssues(roster, scopeParams, options) };
+        return { players, total, totals, limit, offset, learning, daily: daily.all(...scopeParams),
+          evaluation: evaluation.get(...scopeParams),
+          ...reportIssues(roster, scopeParams, options) };
       });
     },
     player(query) {
       const options = { eventLimit: 25, eventOffset: 0, issueLimit: 25, issueOffset: 0, roundLimit: 25, roundOffset: 0, ...query };
       const { playerId, roundId = null, caseId = null, stageId = null, eventLimit, eventOffset, roundLimit, roundOffset } = options;
-      const scopeParams = [playerId, roundId, roundId];
+      const orderedParams = [playerId, ...dateRange(query)];
+      const scopeParams = [...orderedParams, roundId, roundId];
       return read(() => {
         if (options.exportRows) {
           const account = db.prepare('SELECT id,email,account_type AS accountType FROM players WHERE id=?').get(playerId);
           if (!account) return null;
-          const rounds = exportAdminRounds.all(playerId, roundId, roundId, roundLimit).map(unpackAdminRound);
+          const rounds = exportAdminRounds.all(...scopeParams, roundLimit).map(unpackAdminRound);
           return { player: { ...account, rounds, caseVisits: caseVisits(playerId, rounds) } };
         }
         const summary = db.prepare(single + totalsSql + ' SELECT * FROM summary')
@@ -448,12 +497,13 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
         const { id, email, accountType, roundCount, eventCount, mistakeCount } = summary;
         // Apply the selected round after numbering the complete history.
         // A scoped report must not materialize unrelated response payloads.
-        const rounds = listAdminRounds.all(id, id, roundId, roundId, roundLimit, roundOffset).map(unpackAdminRound);
-        const events = listAdminEvents.all(id, id, roundId, roundId, id, roundId, roundId, eventLimit, eventOffset)
+        const rounds = listAdminRounds.all(...orderedParams, id, roundId, roundId, roundLimit, roundOffset).map(unpackAdminRound);
+        const events = listAdminEvents.all(...orderedParams, id, roundId, roundId, id, roundId, roundId, eventLimit, eventOffset)
           .map(({ payload, roundNumber, attemptNumber }) => ({
             ...JSON.parse(payload), roundNumber, ...(attemptNumber == null ? {} : { attemptNumber }),
           }));
         return { player: { id, email, accountType, rounds, events, caseVisits: caseVisits(id, rounds) }, totals: { roundCount, eventCount, mistakeCount },
+          ...(!roundId && { scores: personalScores.get(...scopeParams) }),
           eventLimit, eventOffset, roundLimit, roundOffset, ...reportIssues(single, scopeParams, options) };
       });
     },

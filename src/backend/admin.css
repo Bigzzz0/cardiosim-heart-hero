@@ -164,6 +164,48 @@
 .ca-admin .ca-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 .ca-admin .ca-filters .ca-input { margin: 0; flex: 1 1 240px; min-width: 0; }
 .ca-admin .ca-provider button { flex: 1 0 auto; padding-inline: 16px; }
+.ca-admin .ca-period {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: -4px 0 16px;
+  padding: 12px 14px; background: #f9fcff; border: 1px solid var(--ca-line); border-radius: 15px;
+  font-size: .89rem;
+}
+.ca-admin .ca-period > div { margin-right: auto; }
+.ca-admin .ca-period strong, .ca-admin .ca-insights h2 { display: flex; align-items: center; gap: 7px; }
+.ca-admin .ca-period label { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.ca-admin .ca-period input { background: white; border: 1px solid #adc9db; border-radius: 9px; padding: 4px 9px; width: 155px; }
+.ca-admin .ca-period .ca-btn:not(:disabled)[type=submit] { color: white; background: var(--ca-blue); }
+.ca-admin .ca-insights { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; margin-bottom: 18px; }
+.ca-admin .ca-insights h2, .ca-admin .ca-progress h2 { font-size: 1.06rem; margin-bottom: 5px; }
+.ca-admin .ca-insights svg, .ca-admin .ca-period svg { color: var(--ca-blue); }
+.ca-admin .ca-days { display: flex; gap: clamp(2px, .6vw, 9px); margin: 10px 0; }
+.ca-admin .ca-days > div {
+  flex: 1; max-width: 46px; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-end; font-size: .84rem; min-height: 126px;
+}
+.ca-admin .ca-days span { width: 78%; border-radius: 6px 6px 1px 1px; background: linear-gradient(#53b3ea,#2376bd); }
+.ca-admin .ca-days small { width: 100%; text-align: center; color: var(--ca-muted); font-size: .77rem; border-top: 1px solid var(--ca-line); }
+.ca-admin .ca-days > div:last-child span { background: #0b9e8f; }
+.ca-admin .ca-scales { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--ca-faint); }
+.ca-admin .ca-scales .ca-score:last-child span { background: #0b9e8f; }
+.ca-admin .ca-evaluation > .ca-score span { background: #8071cf; }
+.ca-admin .ca-evaluation > .ca-note:last-child { margin-top: 6px; }
+.ca-admin .ca-progress table { width: 100%; text-align: center; font-size: .875rem; border-collapse: collapse; }
+.ca-admin .ca-progress caption { text-align: left; color: var(--ca-muted); margin-bottom: 10px; }
+.ca-admin .ca-progress :is(th,td) { padding: 7px 2px; border-bottom: 1px solid var(--ca-faint); }
+.ca-admin .ca-progress thead { background: var(--ca-ice); }
+.ca-admin .ca-progress td:last-child { font-weight: 650; color: var(--ca-blue); }
+@media (max-width: 970px) {
+  .ca-admin .ca-period > div { width: 100%; }
+  .ca-admin .ca-period label { flex: 1; }
+  .ca-admin .ca-period input { width: 100%; flex: 1; }
+}
+@media (max-width: 760px) {
+  .ca-admin .ca-insights { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ca-admin .ca-period label { flex: 1 1 42%; display: block; }
+  .ca-admin .ca-period input { display: block; font-size: .81rem; padding-inline: 4px; }
+  .ca-admin .ca-period button { flex: 1 1 42%; }
+  .ca-admin .ca-days > div { font-size: .76rem; }
+}
 .ca-admin .ca-learning { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 .ca-admin .ca-learning h2 { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; font-size: 1.06rem; margin-bottom: 3px; }
 .ca-admin .ca-learning h2 svg { color: var(--ca-blue); }

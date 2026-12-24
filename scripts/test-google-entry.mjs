@@ -120,6 +120,7 @@ try {
   await page.context().setOffline(false);
   await page.locator('.be-sync').filter({ hasText: 'ซิงก์แล้ว' }).waitFor();
   const metrics = await page.locator('.be-summary dd').allTextContents();
+  assert.equal(await page.locator('.be-route [aria-current=step]').innerText(), 'บทเรียน');
   assert.deepEqual(metrics.map(value => value.replace(/\s/g, '')), ['0/10', '3/6', '0/2', '–']);
   await checkLayout('dashboard');
   await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();

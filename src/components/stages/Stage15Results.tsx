@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { Medal, Star, HeartPulse, ClipboardCheck, Pill, Siren } from 'lucide-react';
+import { Medal, Star } from 'lucide-react';
+import { PulseLine } from '../../course/PlayerTheme';
 import { ExportButtons } from '../../course/Research';
 import { Guide } from '../../course/Quiz';
 import { demoScoreCaption, StageReport } from '../../course/StageReport';
@@ -80,11 +81,13 @@ export function Stage15Results({
   const confidenceHeading = useId();
   const satisfactionHeading = useId();
   const finished = completed.length > 0;
+  const pre = t.preTestScore, post = t.postTestScore;
+  const difference = pre == null || post == null ? null : post - pre;
   useEffect(() => {
     if (finished) clinicalAudio.playSuccessChime();
   }, [finished]);
   return (
-    <div className="end-stage">
+    <div className="end-stage player-view">
       <Guide
         happy={finished}
         text={
@@ -98,32 +101,40 @@ export function Stage15Results({
           {finished && <div className="end-sparkles" aria-hidden="true">
             {Array.from({length:16},(_,i) => <i key={i} style={{left: (i*37%98)+'%',top:(i*67%87)+'%',animationDelay:(i%5*.12)+'s'}}>✦</i>)}
           </div>}
-          <div className="reward-stars">
-            <Star />
-            <Medal />
-            <Star />
+          <PulseLine />
+          <div className="reward-main">
+            <div className="reward-score">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="54" />
+                {score != null && score > 0 && <circle cx="60" cy="60" r="54" pathLength="100" strokeDasharray={`${score} 100`} />}
+              </svg>
+              <b>{score ?? '—'}</b><small> / 100</small>
+            </div>
+            <div>
+              <div className="reward-stars" aria-hidden="true"><Star /><Medal /><Star /></div>
+              <h1 data-course-heading tabIndex={-1}>{finished ? 'จบรอบเรียนแล้ว!' : 'สรุปผลการเรียน'}</h1>
+              <p>{demoScoreCaption(completed.length)}</p>
+            </div>
           </div>
-          <h1 data-course-heading tabIndex={-1}>{finished ? 'จบรอบเรียนแล้ว!' : 'สรุปผลการเรียน'}</h1>
-          <div className="reward-score">
-            {score ?? '—'}
-            <small> / 100</small>
-            {score != null && <span className="reward-gauge" aria-hidden><i style={{width:score+'%'}} /></span>}
-          </div>
-          <p>{demoScoreCaption(completed.length)}</p>
+          <dl className="reward-summary">
+            <div><dt>ก่อนเรียน</dt><dd>{pre ?? '–'}<small> / 10</small></dd></div>
+            <div><dt>หลังเรียน</dt><dd>{post ?? '–'}<small> / 10</small></dd></div>
+            <div><dt>ผลต่าง</dt><dd>{difference == null ? '–' : (difference > 0 ? '+' : '') + difference}</dd></div>
+          </dl>
           <small>ใช้ทบทวนเท่านั้น ไม่ใช้ตัดเกรด · เนื้อหาคลินิกยังรอผู้เชี่ยวชาญตรวจรับรอง</small>
           {children}
         </div>
-        <div className="medals">
-          {[HeartPulse, ClipboardCheck, Pill, Siren].map((Icon, i) => (
-            <div key={i}>
-              <Icon style={{animationDelay:(.34+i*.13)+'s'}} />
-              {['การประเมิน', 'วางแผน', 'ยาและสารน้ำ', 'ภาวะฉุกเฉิน'][i]}
-            </div>
-          ))}
-        </div>
+        <nav className="result-jump" aria-label="ไปที่ผลการเรียน">
+          {[[knowledgeHeading, 'แบบทดสอบ'], [confidenceHeading, 'ความมั่นใจ'], [satisfactionHeading, 'ความพึงพอใจ']].map(([id, label]) =>
+            <button type="button" key={id} onClick={() => {
+              const heading = document.getElementById(id);
+              heading?.focus({ preventScroll: true });
+              heading?.scrollIntoView({ block: 'start' });
+            }}>{label}</button>)}
+        </nav>
         <StageReport results={results} retry={retry} playOptional={playOptional} />
         <section aria-labelledby={knowledgeHeading}>
-          <h2 id={knowledgeHeading}>คะแนนแบบทดสอบก่อนและหลังเรียน</h2>
+          <h2 id={knowledgeHeading} tabIndex={-1}>คะแนนแบบทดสอบก่อนและหลังเรียน</h2>
           <Compare title="แบบทดสอบในเกม · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />
           <p className="result-gain">
             <b>Learning Gain: {gainCopy(t)}</b>
@@ -131,7 +142,7 @@ export function Stage15Results({
           </p>
         </section>
         <section aria-labelledby={confidenceHeading}>
-          <h2 id={confidenceHeading}>ความมั่นใจที่ประเมินด้วยตนเอง</h2>
+          <h2 id={confidenceHeading} tabIndex={-1}>ความมั่นใจที่ประเมินด้วยตนเอง</h2>
           <p className="result-comparison-note">มาจากแบบประเมินตนเอง ไม่ใช่คะแนนทดสอบทักษะหรือผลรับรองสมรรถนะ แสดงค่าเฉลี่ยเมื่อมีคำตอบครบทุกข้อของหัวข้อนั้น</p>
           <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall} missingLabels={confidenceLabels()} selfReported />
           {domains.map((name, i) => (
@@ -139,7 +150,7 @@ export function Stage15Results({
           ))}
         </section>
         <section className="result-satisfaction" aria-labelledby={satisfactionHeading}>
-          <h2 id={satisfactionHeading}>ความพึงพอใจที่ประเมินด้วยตนเอง</h2>
+          <h2 id={satisfactionHeading} tabIndex={-1}>ความพึงพอใจที่ประเมินด้วยตนเอง</h2>
           {survey.overallMean === null ? (
             <p>ไม่มีคำตอบแบบประเมินในรอบนี้</p>
           ) : (

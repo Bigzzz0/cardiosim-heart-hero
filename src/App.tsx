@@ -40,6 +40,7 @@ import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGam
 import { hasCompletedCase, readResults } from './types/courseProgress';
 import './course/course.css';
 import { BackendEntry } from './backend/BackendEntry';
+import { PlayerLoading } from './course/PlayerTheme';
 import AdminDashboard from './backend/AdminDashboard';
 import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
 import { onBackendSessionChange } from './backend/authSignal';
@@ -543,7 +544,7 @@ function Course({ prototype }: { prototype: boolean }) {
       heading.scrollIntoView({ block: 'center' });
     }
   }, [ready, round?.step]);
-  if (!ready) return <div className="course-loading">กำลังเปิดแฟ้ม…</div>;
+  if (!ready) return <PlayerLoading />;
   if (!round) {
     if (prototype) return <BackendEntry
       key={account?.id ?? 'guest'} user={account} rounds={historyRows} syncNote={syncNote} syncLabel={syncLabel} cloudChoices={cloudChoices}

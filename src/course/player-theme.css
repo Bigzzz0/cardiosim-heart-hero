@@ -1,0 +1,43 @@
+.player-view {
+  --player-ink: #15325a;
+  --player-muted: #455f80;
+  --player-line: #cfe2f4;
+  --player-blue: #185fca;
+  --player-mint: #008477;
+  --player-rose: #d82e67;
+  --player-shadow: 0 3px 0 #183c6606, 0 12px 32px #174d8410;
+  font-variant-numeric: tabular-nums;
+}
+.player-pulse {
+  display: block;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.course-loading.player-view {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: linear-gradient(#f4fbffe6, #cce6fbc9), url('/assets/ui/login-backdrop.webp') center / cover;
+}
+.player-loading-card {
+  width: min(100%, 340px);
+  padding: 34px;
+  background: #ffffffef;
+  border-radius: 30px;
+  box-shadow: var(--player-shadow);
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  color: var(--player-ink);
+}
+.player-loading-card img { width: 180px; }
+.player-loading-card span { display: flex; align-items: center; gap: 8px; }
+.player-loading-card span svg { color: var(--player-rose); }
+.player-loading-card .player-pulse { width: 100%; color: var(--player-blue); }
+@media (prefers-reduced-motion: no-preference) {
+  .player-loading-card .player-pulse { stroke-dasharray: 100 32; animation: player-pulse 1.6s linear infinite; }
+  @keyframes player-pulse { to { stroke-dashoffset: -132; } }
+}

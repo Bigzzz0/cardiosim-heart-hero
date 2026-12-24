@@ -24,6 +24,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "preview:admin": "node scripts/preview-admin.mjs",
+    "preview:player": "node scripts/preview-admin.mjs --player",
     "test:game:workbench": "tsx scripts/test-game-bedside.ts",
     "test:game:ecg": "tsx scripts/test-game-ecg.ts",
     "test:game:layout": "tsx scripts/test-game-layout.ts",

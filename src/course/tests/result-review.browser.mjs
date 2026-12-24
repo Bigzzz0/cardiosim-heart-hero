@@ -59,6 +59,12 @@ try {
     assert.doesNotMatch(await satisfaction.innerText(), /เฉลี่ย|\/ 5/, 'missing survey must not look like a score');
     await knowledge.getByText(/Learning Gain.*0\.50/).waitFor();
     assert.deepEqual(await knowledge.locator('.compare-row strong').allTextContents(), ['0', '5']);
+    assert.deepEqual(await page.locator('.reward-summary dd').allTextContents(), ['0 / 10', '5 / 10', '+5']);
+    const jumps = page.getByRole('navigation', { name: 'ไปที่ผลการเรียน' });
+    for (const [label, region] of [['แบบทดสอบ', knowledge], ['ความมั่นใจ', confidence], ['ความพึงพอใจ', satisfaction]]) {
+      await jumps.getByRole('button', { name: label }).press('Enter');
+      assert.ok(await region.locator('h2').evaluate(el => document.activeElement === el));
+    }
     assert.equal(await knowledge.locator('.compare-row em').first().evaluate(el => el.style.width), '0%');
     await confidence.getByText(/ไม่ใช่คะแนนทดสอบทักษะ/).waitFor();
     const overall = confidence.locator('.compare-row').first();
