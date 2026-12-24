@@ -1,0 +1,259 @@
+// Real Cloudflare Wrangler + Miniflare (workerd) D1 integration tests (Phase 5E.1).
+// Uses getPlatformProxy() to obtain a genuine local Miniflare D1 binding (with real
+// D1 SQLite engine and 100-SQL-parameter limit) alongside our SQLite adapter tests.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { getPlatformProxy } from 'wrangler';
+import { createD1Store } from '../cloudflare/d1-store.mjs';
+import { KNOWLEDGE_ANSWER_KEYS } from '../cloudflare/validation.mjs';
+import { createCloudflareApp } from '../cloudflare/worker-app.mjs';
+import { inspectResearchWorkbookBytes } from '../scripts/audit-research-data.mjs';
+
+const origin = 'https://cardiosim-mf.pages.dev';
+const api = '/api/cardiosim/v1';
+const clientId = 'mf-client';
+const clientSecret = 'mf-secret-canary';
+const auditKeyHex = 'f1'.repeat(32);
+const cookieSecretHex = 'e2'.repeat(32);
+const admin1Sub = '700000000000000000001';
+const admin2Sub = '700000000000000000002';
+const campusIp = '203.0.113.77';
+
+const schemaSql = readFileSync(new URL('../cloudflare/schema.sql', import.meta.url), 'utf8');
+const signer = await generateKeyPair('RS256');
+const jwk = { ...await exportJWK(signer.publicKey), kid: 'mf-key-1', alg: 'RS256', use: 'sig' };
+
+function splitSqlStatements(sql) {
+  const cleaned = sql
+    .split(/\r?\n/)
+    .filter(line => !line.trim().startsWith('--'))
+    .join('\n');
+  return cleaned
+    .split(/;\s*(?:\n|$)/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+async function createMiniflareHarness(t, { wallNow = () => Date.UTC(2026, 11, 24, 11, 0, 0) } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'cardiosim-mf-d1-'));
+  const configPath = join(dir, 'wrangler.toml');
+  writeFileSync(configPath, [
+    'name = "cardiosim-miniflare-test"',
+    'compatibility_date = "2026-01-01"',
+    '[[d1_databases]]',
+    'binding = "DB"',
+    'database_name = "cardiosim-miniflare-db"',
+    'database_id = "00000000-0000-0000-0000-000000000000"',
+  ].join('\n') + '\n');
+
+  const proxy = await getPlatformProxy({ configPath, persist: false });
+  t.after(async () => {
+    await proxy.dispose();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const db = proxy.env.DB;
+  for (const statement of splitSqlStatements(schemaSql)) {
+    await db.prepare(statement).run();
+  }
+
+  const store = createD1Store(db, { now: () => new Date(wallNow()) });
+  const pendingClaims = new Map();
+  const app = createCloudflareApp({
+    store,
+    now: () => wallNow(),
+    env: {
+      CARDIOSIM_ENABLE_REAL_ACCOUNTS: '1',
+      CARDIOSIM_ORIGIN: origin,
+      CARDIOSIM_GOOGLE_CLIENT_ID: clientId,
+      CARDIOSIM_GOOGLE_CLIENT_SECRET: clientSecret,
+      CARDIOSIM_KKU_DOMAINS: 'kkumail.com',
+      CARDIOSIM_ADMIN_SUBJECTS: `${admin1Sub},${admin2Sub}`,
+      CARDIOSIM_AUDIT_KEY: auditKeyHex,
+      CARDIOSIM_COOKIE_SECRET: cookieSecretHex,
+    },
+    fetcher: async (url, options) => {
+      if (String(url) === 'https://www.googleapis.com/oauth2/v3/certs') {
+        return Response.json({ keys: [jwk] }, { headers: { 'Cache-Control': 'public, max-age=300' } });
+      }
+      const body = Object.fromEntries(new URLSearchParams(options.body));
+      const claim = pendingClaims.get(body.code);
+      if (!claim) return new Response('invalid_grant', { status: 400 });
+      pendingClaims.delete(body.code);
+      const challenge = createHash('sha256').update(body.code_verifier).digest('base64url');
+      assert.equal(challenge, claim.challenge);
+      const nowSec = Math.floor(wallNow() / 1000);
+      const id_token = await new SignJWT({
+        sub: claim.sub, email: claim.email, email_verified: true, nonce: claim.nonce,
+        ...(claim.hd ? { hd: claim.hd } : {}),
+      })
+        .setProtectedHeader({ alg: 'RS256', kid: jwk.kid })
+        .setIssuer('https://accounts.google.com')
+        .setAudience(clientId)
+        .setIssuedAt(nowSec)
+        .setExpirationTime(nowSec + 300)
+        .sign(signer.privateKey);
+      return Response.json({ id_token });
+    },
+  });
+
+  async function call(path, { method = 'GET', cookie = '', headers = {}, body } = {}) {
+    const req = new Request(origin + api + path, {
+      method,
+      headers: {
+        host: new URL(origin).host,
+        origin,
+        'cf-connecting-ip': campusIp,
+        ...(cookie ? { cookie } : {}),
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...headers,
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    const res = await app.handle(req, proxy.ctx);
+    const cookies = res.headers.getSetCookie?.() ?? [];
+    const raw = new Uint8Array(await res.arrayBuffer());
+    const text = new TextDecoder().decode(raw);
+    return {
+      status: res.status,
+      headers: res.headers,
+      cookies,
+      raw,
+      json: res.headers.get('content-type')?.startsWith('application/json') ? JSON.parse(text) : null,
+    };
+  }
+
+  async function login({ sub, email, hd }) {
+    const start = await call('/auth/google');
+    assert.equal(start.status, 303);
+    const authUrl = new URL(start.headers.get('location'));
+    const code = `mf-code-${sub}-${Math.random().toString(36).slice(2)}`;
+    pendingClaims.set(code, {
+      sub, email, hd,
+      nonce: authUrl.searchParams.get('nonce'),
+      challenge: authUrl.searchParams.get('code_challenge'),
+    });
+    const flowCookie = start.cookies.find(c => c.startsWith('__Host-cardiosim-flow='))?.split(';')[0] ?? '';
+    const cb = await call(
+      `/auth/google/callback?state=${encodeURIComponent(authUrl.searchParams.get('state'))}&code=${encodeURIComponent(code)}`,
+      { cookie: flowCookie },
+    );
+    assert.equal(cb.status, 303);
+    assert.equal(cb.headers.get('location'), '/?backend=1&signedIn=1');
+    return {
+      cookie: cb.cookies.find(c => c.startsWith('__Host-cardiosim='))?.split(';')[0] ?? '',
+      id: `google:${sub}`,
+    };
+  }
+
+  return { db, store, call, login };
+}
+
+test('Phase 5E.1 (Miniflare real D1): 99/100/101/200 events, retry, duplicate, conflict rollback, grading, revocation+restore, SPSS export, and pruning', async t => {
+  let time = Date.UTC(2026, 11, 24, 11, 0, 0);
+  const h = await createMiniflareHarness(t, { wallNow: () => time });
+
+  const student = await h.login({ sub: '500001', email: 'mf.student@kkumail.com', hd: 'kkumail.com' });
+  const admin1 = await h.login({ sub: admin1Sub, email: 'mf.admin1@kkumail.com', hd: 'kkumail.com' });
+  const admin2 = await h.login({ sub: admin2Sub, email: 'mf.admin2@kkumail.com', hd: 'kkumail.com' });
+  const studentHeaders = { 'x-cardiosim-owner': student.id };
+
+  // 1. Real Miniflare D1 boundary test: 99, 100, 101, and 200 events in single POSTs (verifies json_each fix!)
+  const makeBatch = (prefix, count, baseTs) =>
+    Array.from({ length: count }, (_, i) => ({
+      eventId: `${prefix}-ev-${String(i + 1).padStart(3, '0')}`,
+      roundId: 'mf-round-1',
+      attemptId: 'try-1',
+      caseId: 'case-01',
+      stageId: 'ASSESSMENT',
+      kind: i % 4 === 0 ? 'wrong_target' : 'step_success',
+      ...(i % 4 === 0 ? { reason: 'wrong_target' } : {}),
+      itemId: 'stethoscope',
+      targetId: i % 4 === 0 ? 'head' : 'chest',
+      atMs: baseTs + i,
+    }));
+
+  for (const [idx, count] of [99, 100, 101, 200].entries()) {
+    const res = await h.call('/events', {
+      method: 'POST', cookie: student.cookie, headers: studentHeaders,
+      body: { events: makeBatch(`mf${count}`, count, 1800000000000 + idx * 1000) },
+    });
+    assert.equal(res.status, 200, `Miniflare D1 must accept ${count} events without hitting 100-param error`);
+    assert.equal(res.json.accepted.length, count);
+  }
+
+  // Exact retry of 200-event batch (idempotent) + intra-batch duplicate
+  const retryBatch = makeBatch('mf200', 200, 1800000003000);
+  assert.equal((await h.call('/events', { method: 'POST', cookie: student.cookie, headers: studentHeaders, body: { events: retryBatch } })).status, 200);
+  const dupBatch = makeBatch('mfdup', 100, 1800000010000);
+  dupBatch.push({ ...dupBatch[0] });
+  const dupRes = await h.call('/events', { method: 'POST', cookie: student.cookie, headers: studentHeaders, body: { events: dupBatch } });
+  assert.equal(dupRes.status, 200);
+  assert.equal(dupRes.json.accepted.length, 100);
+
+  // Conflict inside a 200-event batch must return 409 and write 0 new rows
+  const conflictBatch = [...makeBatch('mfabort', 199, 1800000020000), { ...retryBatch[199], targetId: 'arm' }];
+  assert.equal((await h.call('/events', { method: 'POST', cookie: student.cookie, headers: studentHeaders, body: { events: conflictBatch } })).status, 409);
+
+  const dbEventCount = (await h.db.prepare('SELECT COUNT(*) AS n FROM play_events WHERE player_id=?').bind(student.id).first()).n;
+  assert.equal(dbEventCount, 99 + 100 + 101 + 200 + 100);
+
+  // 2. Write-time server grading on real Miniflare D1 (forged preScore=10 on all-wrong answers -> 0)
+  const wrongPre = Object.fromEntries(Object.entries(KNOWLEDGE_ANSWER_KEYS['final-1'].pre).map(([k, v]) => [k, v === 'ก' ? 'ข' : 'ก']));
+  const putRes = await h.call('/progress', {
+    method: 'PUT',
+    cookie: student.cookie,
+    headers: studentHeaders,
+    body: {
+      roundId: 'mf-round-1',
+      revision: 0,
+      data: {
+        step: 'results', selectedLesson: 6, cursor: 0, reviewed: [1, 2, 3, 4, 5, 6],
+        version: 'final-1', instrumentVersions: { knowledge: 'final-1', confidence: 'rev-2', satisfaction: '1' },
+        sent: ['pre', 'before', 'lessons', 'post', 'after', 'survey'],
+        preAnswers: wrongPre, postAnswers: { ...KNOWLEDGE_ANSWER_KEYS['final-1'].post },
+        preScore: 10, postScore: 10,
+        confidenceBefore: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, 0])),
+        confidenceAfter: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, 8])),
+        surveyScores: Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['q' + (i + 1), 5])),
+        cases: [{ caseId: 'case-01', attempts: 2, mistakes: 0, hints: 0, durationMs: 15000, score: 100 }],
+      },
+    },
+  });
+  assert.equal(putRes.status, 200);
+  assert.equal(putRes.json.data.preScore, 0);
+  assert.equal(putRes.json.data.postScore, 10);
+
+  // 3. SPSS 77-var XLSX export on real Miniflare D1 + admin audit log persisted
+  const spss = await h.call('/admin/players', {
+    method: 'POST', cookie: admin1.cookie, headers: { 'x-cardiosim-owner': admin1.id }, body: { format: 'research_xlsx' },
+  });
+  assert.equal(spss.status, 200);
+  assert.equal(inspectResearchWorkbookBytes(spss.raw, ['mf.student@kkumail.com', student.id]).spssCompliant, true);
+
+  // 4. Admin revocation + live restore without restart on real Miniflare D1
+  assert.equal((await h.call('/admin/revoke', {
+    method: 'POST', cookie: admin1.cookie, headers: { 'x-cardiosim-owner': admin1.id }, body: { subject: admin2Sub },
+  })).status, 200);
+  assert.equal((await h.call('/admin/players', {
+    method: 'POST', cookie: admin2.cookie, headers: { 'x-cardiosim-owner': admin2.id }, body: {},
+  })).status, 403);
+  await h.store.restoreAdminSubject(admin2Sub);
+  assert.equal((await h.call('/session', { cookie: admin2.cookie })).json.user.role, 'player');
+  const admin2Fresh = await h.login({ sub: admin2Sub, email: 'mf.admin2@kkumail.com', hd: 'kkumail.com' });
+  assert.equal((await h.call('/session', { cookie: admin2Fresh.cookie })).json.user.role, 'admin');
+
+  // 5. Expired sessions, abandoned OAuth flows, and stale rate limits pruned cleanly on real D1
+  assert.equal((await h.call('/auth/google')).status, 303); // abandoned flow
+  time += 70 * 60 * 1000; // +70 min -> 1h admin sessions & 10m flow & 1m rate limits expired; 8h student active
+  const pruned = await h.store.pruneExpiredAuthState(time);
+  assert.ok(pruned.sessionsDeleted >= 2);
+  assert.equal(pruned.flowsDeleted, 1);
+  assert.ok(pruned.rateLimitsDeleted >= 2);
+  assert.equal((await h.call('/session', { cookie: student.cookie })).json.user.id, student.id);
+});

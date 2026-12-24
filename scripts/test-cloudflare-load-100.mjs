@@ -25,13 +25,14 @@ const cookieSecretHex = 'b8'.repeat(32);
 const adminSub = '900000000000000000001';
 const campusIp = '203.0.113.100';
 
-// Official Cloudflare Free Plan daily/per-request quotas
+// Official Cloudflare Free Plan daily/per-request/storage quotas
 const CF_FREE_QUOTAS = {
   workerRequestsPerDay: 100_000,
   workerCpuMsPerRequest: 10,
   d1RowsReadPerDay: 5_000_000,
   d1RowsWrittenPerDay: 100_000,
-  d1StorageMB: 5_120,
+  d1StoragePerDbMB: 500,
+  d1StorageAccountTotalMB: 5_120,
 };
 
 const signer = await generateKeyPair('RS256');
@@ -246,6 +247,12 @@ async function runStage(concurrency) {
       }
     })();
 
+    // Synchronize all N students at a simultaneous classroom Wi-Fi dropout + reconnect storm!
+    let waitingAtDropout = 0;
+    const dropoutBarrier = Promise.withResolvers();
+    let reconnectStormStart = Infinity;
+    let reconnectStormEnd = 0;
+
     await Promise.all(Array.from({ length: concurrency }, async (_, idx) => {
       const n = idx + 1;
       const isKku = n % 5 !== 0;
@@ -260,9 +267,17 @@ async function runStage(concurrency) {
       assert.equal((await call('put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers, body: snap1 })).status, 200);
       const batch1 = buildCaseEvents(n, 1);
       assert.equal((await call('post_events', '/events', { method: 'POST', cookie: user.cookie, headers, body: { events: batch1 } })).status, 200);
-      // Idempotent offline retry replay
+
+      // Simultaneous Wi-Fi dropout barrier: ALL N students reconnect and replay at the exact same moment!
+      waitingAtDropout++;
+      if (waitingAtDropout === concurrency) dropoutBarrier.resolve();
+      await dropoutBarrier.promise;
+
+      reconnectStormStart = Math.min(reconnectStormStart, performance.now());
       assert.equal((await call('retry_put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers, body: snap1 })).status, 200);
       assert.equal((await call('retry_post_events', '/events', { method: 'POST', cookie: user.cookie, headers, body: { events: batch1 } })).status, 200);
+      reconnectStormEnd = Math.max(reconnectStormEnd, performance.now());
+
       assert.equal((await call('post_events', '/events', { method: 'POST', cookie: user.cookie, headers, body: { events: buildCaseEvents(n, 2) } })).status, 200);
       assert.equal((await call('put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers, body: buildRoundSnapshot(n, 2) })).status, 200);
       const finalLoad = await call('get_progress', '/progress', { cookie: user.cookie, headers });
@@ -302,10 +317,12 @@ async function runStage(concurrency) {
 
     const fileSize = p => (existsSync(p) ? statSync(p).size : 0);
     const storageKB = Number(((fileSize(dbPath) + fileSize(dbPath + '-wal')) / 1024).toFixed(1));
+    const prunedAfterExpiry = await store.pruneExpiredAuthState(Date.now() + 2 * 3600 * 1000);
 
     return {
       concurrency,
       wallMs: Number(wallMs.toFixed(1)),
+      simultaneousReconnectStormMs: Number((reconnectStormEnd - reconnectStormStart).toFixed(1)),
       totalWorkerRequests: totalRequests,
       errorRatePct: 0,
       rateLimited429,
@@ -314,6 +331,7 @@ async function runStage(concurrency) {
       spssFinalExportCpuMs: xlsxCpuMs,
       spssFinalExportBytes: xlsxRes.raw.byteLength,
       liveSpssExportsDuringLoad: liveSpssExports,
+      prunedAfter2h: prunedAfterExpiry,
       d1: {
         ...d1Metrics,
         storageKB,
@@ -322,7 +340,8 @@ async function runStage(concurrency) {
         workerRequestsDailyPct: Number(((totalRequests / CF_FREE_QUOTAS.workerRequestsPerDay) * 100).toFixed(2)),
         d1RowsReadDailyPct: Number(((d1Metrics.rowsRead / CF_FREE_QUOTAS.d1RowsReadPerDay) * 100).toFixed(2)),
         d1RowsWrittenDailyPct: Number(((d1Metrics.rowsWritten / CF_FREE_QUOTAS.d1RowsWrittenPerDay) * 100).toFixed(2)),
-        d1StoragePct: Number((((storageKB / 1024) / CF_FREE_QUOTAS.d1StorageMB) * 100).toFixed(4)),
+        d1PerDb500MBPct: Number((((storageKB / 1024) / CF_FREE_QUOTAS.d1StoragePerDbMB) * 100).toFixed(3)),
+        d1Account5GBPct: Number((((storageKB / 1024) / CF_FREE_QUOTAS.d1StorageAccountTotalMB) * 100).toFixed(4)),
         maxClassroomsPerDayByD1Writes: Math.floor(CF_FREE_QUOTAS.d1RowsWrittenPerDay / Math.max(1, d1Metrics.rowsWritten)),
         maxClassroomsPerDayByWorkerReqs: Math.floor(CF_FREE_QUOTAS.workerRequestsPerDay / Math.max(1, totalRequests)),
       },

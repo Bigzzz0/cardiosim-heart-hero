@@ -12,12 +12,12 @@ const securityHeaders = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/cardiosim/v1/')) {
       const store = createD1Store(env.DB);
       const app = createCloudflareApp({ store, env });
-      return (await app.handle(request)) ?? new Response('Not Found', { status: 404 });
+      return (await app.handle(request, ctx)) ?? new Response('Not Found', { status: 404 });
     }
     if (!['GET', 'HEAD'].includes(request.method)) {
       return new Response(null, { status: 405, headers: securityHeaders });
@@ -39,5 +39,10 @@ export default {
       headers.set('Cache-Control', 'no-store');
     }
     return new Response(assetResponse.body, { status: assetResponse.status, statusText: assetResponse.statusText, headers });
+  },
+  async scheduled(_controller, env, ctx) {
+    if (!env?.DB) return;
+    const store = createD1Store(env.DB);
+    ctx.waitUntil(store.pruneExpiredAuthState(Date.now()));
   },
 };

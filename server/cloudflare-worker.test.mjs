@@ -292,3 +292,89 @@ test('Phase 5E: D1 backup script verifies SQL dump replay, SHA-256, counts, and 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Phase 5E.1: addEvents handles 99, 100, 101, and 200 events under D1 100-param cap with idempotent retry, dedupe, and atomic conflict rollback', async t => {
+  const h = createHarness(t);
+  const student = await h.login({ sub: '300099', email: 'batch.student@kkumail.com', hd: 'kkumail.com' });
+  const headers = { 'x-cardiosim-owner': student.id };
+
+  const makeBatch = (prefix, count, baseTs) =>
+    Array.from({ length: count }, (_, i) => ({
+      eventId: `${prefix}-e-${String(i + 1).padStart(3, '0')}`,
+      roundId: `${prefix}-round`,
+      attemptId: 'try-1',
+      caseId: 'case-01',
+      stageId: 'ASSESSMENT',
+      kind: i % 3 === 0 ? 'wrong_target' : 'step_success',
+      ...(i % 3 === 0 ? { reason: 'wrong_target' } : {}),
+      itemId: 'stethoscope',
+      targetId: i % 3 === 0 ? 'head' : 'chest',
+      atMs: baseTs + i,
+    }));
+
+  // 1. Boundary sizes: 99, 100, 101, and 200 distinct events in single batches
+  let expectedTotal = 0;
+  for (const [idx, size] of [99, 100, 101, 200].entries()) {
+    const batch = makeBatch(`sz${size}`, size, 1800000000000 + idx * 1000);
+    const res = await h.call('/events', { method: 'POST', cookie: student.cookie, headers, body: { events: batch } });
+    assert.equal(res.status, 200, `Expected 200 for ${size}-event batch, got ${res.status}`);
+    assert.equal(res.json.accepted.length, size);
+    expectedTotal += size;
+  }
+
+  // 2. Exact retry of the 200-event batch must be idempotent (0 duplicates)
+  const retry200 = makeBatch('sz200', 200, 1800000000000 + 3000);
+  const retryRes = await h.call('/events', { method: 'POST', cookie: student.cookie, headers, body: { events: retry200 } });
+  assert.equal(retryRes.status, 200);
+  assert.equal(retryRes.json.accepted.length, 200);
+
+  // 3. Intra-batch duplicate inside a 101-event payload deduplicates cleanly
+  const dupBatch = makeBatch('dup', 100, 1800000010000);
+  dupBatch.push({ ...dupBatch[0] }); // 101 items, 100 unique IDs
+  const dupRes = await h.call('/events', { method: 'POST', cookie: student.cookie, headers, body: { events: dupBatch } });
+  assert.equal(dupRes.status, 200);
+  assert.equal(dupRes.json.accepted.length, 100);
+  expectedTotal += 100;
+
+  // 4. Conflict on 1 event inside a 200-event batch returns 409 and rolls back ALL 200 items (0 partial writes)
+  const conflictBatch = [
+    ...makeBatch('uncommitted', 199, 1800000020000),
+    { ...retry200[199], targetId: 'arm' }, // conflicts with already-stored event
+  ];
+  const conflictRes = await h.call('/events', { method: 'POST', cookie: student.cookie, headers, body: { events: conflictBatch } });
+  assert.equal(conflictRes.status, 409);
+  assert.equal(conflictRes.json.error, 'event_conflict');
+
+  // 5. Over-limit 201 events rejected with 400
+  const over = await h.call('/events', {
+    method: 'POST', cookie: student.cookie, headers, body: { events: makeBatch('over', 201, 1800000030000) },
+  });
+  assert.equal(over.status, 400);
+
+  // 6. Verify zero data loss and exact persisted event count (99+100+101+200+100 = 600)
+  const storedCount = h.d1.rawSqlite.prepare('SELECT COUNT(*) AS n FROM play_events WHERE player_id=?').get(student.id).n;
+  assert.equal(storedCount, expectedTotal);
+});
+
+test('Phase 5E.1: pruneExpiredAuthState removes expired sessions, abandoned OAuth flows, and stale rate limits while keeping active rows', async t => {
+  let time = Date.UTC(2026, 11, 24, 10, 0, 0);
+  const h = createHarness(t, { wallNow: () => time });
+
+  // Create an admin session (1h TTL), a player session (8h TTL), an abandoned OAuth flow (10m TTL), and rate-limit rows
+  const admin = await h.login({ sub: admin1Sub, email: 'lead.prune@kkumail.com', hd: 'kkumail.com' });
+  const student = await h.login({ sub: '300088', email: 'student.prune@kkumail.com', hd: 'kkumail.com' });
+  const abandonedFlow = await h.call('/auth/google');
+  assert.equal(abandonedFlow.status, 303);
+
+  // Advance 70 minutes: abandoned flow (10m) expired, admin session (1h) expired, rate limits (1m) stale,
+  // while player session (8h) is STILL ACTIVE!
+  time += 70 * 60 * 1000;
+  const pruned = await h.store.pruneExpiredAuthState(time);
+  assert.equal(pruned.sessionsDeleted, 1, 'Expired 1h admin session must be pruned');
+  assert.equal(pruned.flowsDeleted, 1, 'Abandoned 10m OAuth flow must be pruned');
+  assert.ok(pruned.rateLimitsDeleted >= 2, 'Stale rate-limit windows must be pruned');
+
+  // Active 8h student session must still work cleanly; expired admin session must be gone
+  assert.equal((await h.call('/session', { cookie: student.cookie })).json.user.id, student.id);
+  assert.equal((await h.call('/session', { cookie: admin.cookie })).json.user, null);
+});

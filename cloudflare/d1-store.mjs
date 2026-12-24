@@ -287,6 +287,21 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
       return Math.max(1, Math.ceil((row.windowStartMs + windowMs - nowMs) / 1000));
     },
 
+    // --- Bounded Cleanup of Expired Sessions, OAuth Flows, and Stale Rate-Limit Windows ---
+    async pruneExpiredAuthState(nowMs, { rateLimitWindowMs = 60_000 } = {}) {
+      const rateCutoff = nowMs - rateLimitWindowMs * 2;
+      const [sessRes, flowRes, rateRes] = await db.batch([
+        stmt('DELETE FROM sessions WHERE expires_at_ms <= ?', nowMs),
+        stmt('DELETE FROM oauth_flows WHERE expires_at_ms <= ?', nowMs),
+        stmt('DELETE FROM rate_limits WHERE window_start_ms <= ?', rateCutoff),
+      ]);
+      return {
+        sessionsDeleted: sessRes.meta?.changes ?? 0,
+        flowsDeleted: flowRes.meta?.changes ?? 0,
+        rateLimitsDeleted: rateRes.meta?.changes ?? 0,
+      };
+    },
+
     // --- Durable Fail-Closed Admin Audit Log ---
     async writeAdminAudit({ actor, report, status, at }) {
       if ((actor !== null && (typeof actor !== 'string' || !/^[0-9a-f]{64}$/.test(actor))) ||
@@ -364,10 +379,11 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
     async addEvents(user, events) {
       const receivedAt = now().toISOString();
       const uniqueIds = [...new Set(events.map(e => e.eventId))];
-      const placeholders = uniqueIds.map(() => '?').join(',');
+      // Use json_each(?) so this lookup always uses exactly 2 bound SQL parameters,
+      // staying safely within Cloudflare D1's 100-parameter-per-statement limit for up to 200 events.
       const existingRes = await stmt(
-        `SELECT event_id AS eventId, payload FROM play_events WHERE player_id=? AND event_id IN (${placeholders})`,
-        user.id, ...uniqueIds,
+        'SELECT event_id AS eventId, payload FROM play_events WHERE player_id=? AND event_id IN (SELECT value FROM json_each(?))',
+        user.id, JSON.stringify(uniqueIds),
       ).all();
       const existingMap = new Map((existingRes.results ?? []).map(r => [r.eventId, JSON.parse(r.payload)]));
 

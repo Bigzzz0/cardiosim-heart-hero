@@ -20,6 +20,7 @@ const progressPageSize = 50;
 const flowTTLSec = 600;
 const adminSessionTTLSec = 3600;
 const playerSessionTTLSec = 28800;
+const isolatePruneState = { lastMs: -Infinity };
 
 function securityHeaders(extra = {}) {
   return {
@@ -124,7 +125,18 @@ export function createCloudflareApp({
     adminPerMin: limits.adminPerMin ?? 60,
     adminGlobalPerMin: limits.adminGlobalPerMin ?? 240,
     windowMs: limits.windowMs ?? 60_000,
+    pruneIntervalMs: limits.pruneIntervalMs ?? 600_000,
   };
+  const pruneState = now === Date.now ? isolatePruneState : { lastMs: -Infinity };
+
+  function maybeSchedulePrune(ctx) {
+    if (typeof store.pruneExpiredAuthState !== 'function') return;
+    const ts = now();
+    if (ts - pruneState.lastMs < rateConfig.pruneIntervalMs) return;
+    pruneState.lastMs = ts;
+    const task = store.pruneExpiredAuthState(ts, { rateLimitWindowMs: rateConfig.windowMs }).catch(() => {});
+    if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(task);
+  }
 
   let cookieCryptoKeyPromise;
   let auditCryptoKeyPromise;
@@ -205,13 +217,14 @@ export function createCloudflareApp({
     return new Response(null, { status: 303, headers });
   }
 
-  async function handle(request) {
+  async function handle(request, ctx) {
     const reqUrl = new URL(request.url);
     const path = reqUrl.pathname;
     if (!path.startsWith(base + '/')) return null;
 
     const reqHost = request.headers.get('host') || reqUrl.host;
     if (reqHost !== site.host) return jsonResponse(403, { error: 'origin_denied' });
+    maybeSchedulePrune(ctx);
 
     // --- Auth Routes ---
     if (path === base + '/session') {

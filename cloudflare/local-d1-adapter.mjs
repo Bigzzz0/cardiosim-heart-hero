@@ -48,6 +48,10 @@ export function createLocalD1Database(file = ':memory:') {
   }
 
   function executeStatement(sql, params, mode) {
+    // Enforce Cloudflare D1's real 100 bound SQL parameter limit locally so regressions are caught early.
+    if (params.length > 100) {
+      throw new Error(`D1_ERROR: too many SQL variables (${params.length} > 100)`);
+    }
     metrics.queries++;
     const prepared = sqlite.prepare(sql);
     const trimmed = sql.trimStart().toUpperCase();

@@ -15,7 +15,7 @@ export async function onRequest(context) {
   try {
     const store = createD1Store(env.DB);
     const app = createCloudflareApp({ store, env });
-    const response = await app.handle(request);
+    const response = await app.handle(request, context);
     return response ?? new Response(JSON.stringify({ error: 'not_found' }), {
       status: 404,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },

@@ -16,6 +16,13 @@ CARDIOSIM_ORIGIN = "https://cardiosim-heart-hero-staging.pages.dev"
 CARDIOSIM_KKU_DOMAINS = "kkumail.com"
 # Comma-separated verified Google `sub` IDs (NOT emails). Set via Cloudflare Dashboard / wrangler secrets.
 CARDIOSIM_ADMIN_SUBJECTS = ""
+# Cap XLSX rounds per export to stay safely under Cloudflare Workers Free 10 ms CPU limit.
+CARDIOSIM_MAX_EXPORT_ROUNDS = "250"
+
+# Optional for standalone Worker deployment (`cloudflare/worker.mjs`):
+# Cloudflare Free includes 5 free Cron Triggers to clean expired sessions/flows/rate limits.
+# [triggers]
+# crons = ["0 */6 * * *"]
 
 # Set sensitive values ONLY via `npx wrangler pages secret put <NAME>` (NEVER put in wrangler.toml):
 #   CARDIOSIM_GOOGLE_CLIENT_ID

@@ -87,6 +87,9 @@ CREATE INDEX IF NOT EXISTS sessions_expiry_idx
 CREATE INDEX IF NOT EXISTS oauth_flows_expiry_idx
   ON oauth_flows(expires_at_ms);
 
+CREATE INDEX IF NOT EXISTS rate_limits_window_idx
+  ON rate_limits(window_start_ms);
+
 CREATE INDEX IF NOT EXISTS admin_audit_at_idx
   ON admin_audit_logs(at);
 

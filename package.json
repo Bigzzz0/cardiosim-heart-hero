@@ -43,6 +43,7 @@
     "backend:verify-staging": "node scripts/verify-staging-live.mjs",
     "cf:prepare": "npm run build && node scripts/prepare-cloudflare-pages.mjs",
     "cf:backup:d1": "node scripts/backup-d1.mjs",
+    "test:cf:miniflare": "node --test server/cloudflare-miniflare.test.mjs",
     "test:cf:load": "node scripts/test-cloudflare-load-100.mjs",
     "test:backend": "node --test server/*.test.mjs",
     "test:backend:load": "node scripts/load-test-100.mjs",
@@ -70,11 +71,13 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",
+    "miniflare": "^5.20261217.1",
     "playwright": "^1.62.1",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
     "tsx": "^4.23.15",
     "typescript": "^5.6.3",
-    "vite": "^5.4.10"
+    "vite": "^5.4.10",
+    "wrangler": "^4.177.0"
   }
 }
