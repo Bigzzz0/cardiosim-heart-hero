@@ -104,7 +104,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
   const medBannerTitle = nextStep ? nextStep.label : activity.title;
   return <section ref={station} onClickCapture={event=>{
     keyboardHandoff.current=event.detail===0 && event.target instanceof Element &&
-      !!event.target.closest('.workbench-confirm,.syringe-confirm,.activity-equipment-token');
+      !!event.target.closest('.workbench-confirm,.syringe-confirm,.syringe-bubbles,.activity-equipment-token');
   }} className={`activity-card medication-station-card ${totalSteps > 0 && !nextStep ? 'is-complete' : ''} ${nextStep?.interaction ? 'has-active-workbench' : ''}`}>
     <div className="medication-head-row">
       <div className="activity-head" role="status" aria-atomic="true"><span>{medBannerEyebrow}</span><b>{medBannerTitle}</b></div>

@@ -14,22 +14,22 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.locator('.phaser-host canvas').waitFor();
   if(await case2Page.locator('.brand small').innerText()!=='CASE-02')throw new Error('Web scenario selection did not load the Case 2 patient room');
   const case2VitalText=()=>case2Page.locator('.monitor .vital-large b, .monitor .vital-small b').allTextContents();
-  if(await case2Page.locator('.monitor-no-trace').count()!==1||JSON.stringify(await case2VitalText())!==JSON.stringify(['144','90%','148/88','26']))throw new Error('Case 2 admission must show the sourced vitals without fabricating a rhythm strip');
+  if(await case2Page.locator('.monitor-no-trace').count()!==1||JSON.stringify(await case2VitalText())!==JSON.stringify(['144','—','—','26']))throw new Error('Case 2 admission must keep SpO2 and NIBP blank until measured and show the sourced vitals without fabricating a rhythm strip');
   await case2Page.screenshot({path:'screenshots/game-02-handover.png'});
   const case2Canvas=case2Page.locator('.phaser-host canvas');
-  const case2Point=async(x,y)=>case2Page.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Case 2 Phaser world view unavailable');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x,y});
+  const case2Point=async(x,y)=>case2Page.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist','616,645':'leg'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Case 2 Phaser world view unavailable');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x,y});
   const case2Drag=async(source,target)=>{const from=await source.boundingBox();if(!from)throw Error('Case 2 drag source bounds unavailable');const end=await case2Point(target.x,target.y);await case2Page.mouse.move(from.x+from.width/2,from.y+from.height/2);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:9});await case2Page.mouse.up();};
   await case2Page.getByRole('button',{name:'เริ่มดูแลผู้ป่วย'}).click();
   await case2Drag(case2Page.locator('.toolbar button').filter({hasText:'ซักประวัติ'}),{x:550,y:280});
   await case2Page.waitForFunction(()=>document.querySelectorAll('.objective.done').length===1);
   for(const n of [1,2,4,6,7])await case2Page.locator('[data-question=ask-'+n+']').click();
   await case2Page.locator('.interview-sheet .primary').click();
-  if(JSON.stringify(await case2VitalText())!==JSON.stringify(['144','90%','148/88','26']))throw new Error('Case 2 assessment vitals must match page 3');
-  for(const [index,[name,target]] of [['Stethoscope',{x:550,y:395}],['BP cuff',{x:490,y:442}],['SpO₂',{x:526,y:575}]].entries()){
+  for(const [index,[name,target]] of [['Stethoscope',{x:550,y:395}],['BP cuff',{x:490,y:442}],['SpO₂',{x:526,y:575}],['กดบุ๋ม',{x:616,y:645}]].entries()){
     await case2Drag(case2Page.locator('.toolbar button').filter({hasText:name}),target);
     await case2Page.waitForFunction(count=>document.querySelectorAll('.objective.done').length>=count,index+1);
   }
-  await case2Page.waitForFunction(()=>document.querySelectorAll('.objective.done').length===3);
+  await case2Page.waitForFunction(()=>document.querySelectorAll('.objective.done').length===4);
+  if(JSON.stringify(await case2VitalText())!==JSON.stringify(['144','90%','148/88','26']))throw new Error('Measured case 2 vitals must match page 3');
   if(await case2Page.locator('.feedback.error').count())throw new Error('Case 2 assessment should record actions as ungraded practice');
   await case2Page.getByRole('button',{name:'ส่งผลตรวจ',exact:true}).click();
   const diagnosisAnswers=['output','gas','fluid','electrolyte'].flatMap((id,index)=>[[`diagnosis-${index+1}`,`diagnosis-${id}`],[`evidence-${index+1}`,`evidence-${id}`]]);
@@ -98,6 +98,8 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   for(const i of [1,2,4,5])await case2Page.locator('.io-care button').nth(i-1).click();
   await case2Page.locator('.balance-options button').filter({hasText:'POSITIVE'}).click();
   await case2Page.getByRole('button',{name:'ยืนยันคำตอบ',exact:true}).click();
+  await case2Page.locator('.fluid-check').getByText('คำนวณถูกต้อง',{exact:true}).waitFor();
+  await case2Page.getByRole('button',{name:'ยืนยันคำตอบ',exact:true}).click();
   await case2Page.locator('.feedback').getByText(/\+700 mL/).waitFor();
   if(await case2Page.locator('.feedback.error').count())throw new Error('Correct case 2 I/O should pass');
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
@@ -114,15 +116,16 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   if(await case2Page.getByText('เริ่ม CPR',{exact:true}).count())throw Error('Premature CPR');
   await case2Page.getByRole('button',{name:'เตรียมติด ECG'}).click();
   await case2Page.screenshot({path:'screenshots/game-02-ecg.png'});
+  for(const step of ['cotton','alcohol','gel']){await case2Page.locator(`[data-ecg-preparation=${step}]`).click();for(let press=0;press<5;press+=1)await case2Page.locator('[data-ecg-apply]').click();await case2Page.locator(`[data-ecg-preparation=${step}]:enabled`).waitFor({state:'detached'});}
   const case2Targets=JSON.parse(await case2Page.locator('main').getAttribute('data-ecg-targets')??'[]');
   const case2Layout=JSON.parse(await case2Page.locator('main').getAttribute('data-ecg-layout')??'{}');
-  const case2LeadDrag=async(index)=>{const tray=await case2Point(case2Layout.tray.x+index*case2Layout.tray.spacing,case2Layout.tray.y);const target=case2Targets[index];const end=await case2Point(target.x,target.y);await case2Page.mouse.move(tray.x,tray.y);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:8});await case2Page.mouse.up();};
-  for(let index=0;index<6;index++){await case2LeadDrag(index);await case2Page.waitForFunction(count=>document.querySelectorAll('.lead-status button.lead-done').length>=count,index+1);}
+  const case2LeadDrag=async(index)=>{const dock=case2Layout.tray,slot=dock.slots?.[index]??index,columns=dock.columns??case2Targets.length;const tray=await case2Point(dock.x+slot%columns*dock.spacing,dock.y+Math.floor(slot/columns)*(dock.rowHeight??0));const target=case2Targets[index];const end=await case2Point(target.x,target.y);await case2Page.mouse.move(tray.x,tray.y);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:8});await case2Page.mouse.up();};
+  for(let index=0;index<10;index++){await case2LeadDrag(index);await case2Page.waitForFunction(count=>document.querySelectorAll('.lead-status button.lead-done').length>=count,index+1);}
   await case2Page.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
   await case2Page.getByRole('button',{name:'Confirm · บันทึก ECG'}).click();
   await case2Page.locator('img.rhythm-review').waitFor();
   await case2Page.waitForFunction(()=>document.querySelector('img.rhythm-review')?.naturalWidth>0);
-  await case2Page.locator('.ecg-answer-dock select').selectOption({label:'Ventricular tachycardia'});
+  await case2Page.locator('.ecg-answer-dock').getByRole('radio',{name:'Ventricular tachycardia'}).check();
   await case2Page.getByRole('button',{name:'บันทึกการอ่าน ECG'}).click();
   await case2Page.getByRole('button',{name:'ต่อไป'}).click();
   await case2Page.locator('[data-answer-slot=response]').waitFor();

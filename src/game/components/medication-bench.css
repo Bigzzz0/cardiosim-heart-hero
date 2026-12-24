@@ -1,0 +1,95 @@
+/* While a step is being done, one slim row holds the route, the order and the
+   list; everything below it is bench. */
+.storybook-game .medication-station-card.has-active-workbench { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.storybook-game .has-active-workbench > .medication-head-row { position: absolute; width: 1px; height: 1px; padding: 0 !important; margin: 0; border: 0 !important; overflow: hidden; clip-path: inset(50%); }
+.storybook-game .has-active-workbench > .med-quest-rail { order: 0; margin: 0 !important; }
+.storybook-game .has-active-workbench > .medication-order-card { order: 1; width: auto; max-width: none; margin: 0 !important; }
+.storybook-game .has-active-workbench > .medication-order-card > summary { width: auto !important; min-height: 44px; align-items: center; padding: 4px 14px !important; border-radius: 13px; font-size: 14px; white-space: nowrap; }
+.storybook-game .has-active-workbench > .medication-procedure { display: contents !important; }
+.storybook-game .has-active-workbench > .medication-procedure > div:first-child { order: 2; min-width: 0; }
+.storybook-game .has-active-workbench > .medication-procedure .medication-overview { float: none; width: auto; min-width: 0; min-height: 44px; margin: 0 !important; padding: 4px 14px; border-radius: 13px; font-size: 14px; white-space: nowrap; }
+.storybook-game .has-active-workbench > .medication-order-card[open],
+.storybook-game .has-active-workbench > .medication-procedure > div:first-child:has(.expanded) { order: 3; grid-column: 1 / -1; }
+.storybook-game .has-active-workbench > .medication-procedure > .medication-equipment-tray { order: 4; grid-column: 1 / -1; min-width: 0; margin: 0; }
+.storybook-game .has-active-workbench > .activity-notice { order: 5; grid-column: 1 / -1; margin: 0 !important; }
+@media (--phone) {
+  .storybook-game .medication-station-card.has-active-workbench { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .storybook-game .has-active-workbench > .med-quest-rail { grid-column: 1 / -1; }
+  .storybook-game .has-active-workbench > .medication-order-card > summary,
+  .storybook-game .has-active-workbench > .medication-procedure .medication-overview { width: 100% !important; font-size: 13px; padding-inline: 8px !important; white-space: normal; line-height: 1.25; }
+  .storybook-game .has-active-workbench > .medication-order-card > summary > :is(svg, img) { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .workbench-object.reviewed > svg:first-child,
+  html:not(.course-reduced) .workbench-object.reviewed > img:first-child { animation: bench-pick .4s cubic-bezier(.2, 1.7, .4, 1); }
+  html:not(.course-reduced) .workbench-target > span > i { animation: bench-drop .42s cubic-bezier(.3, 1.6, .5, 1); }
+  html:not(.course-reduced) .med-quest-node.is-current { animation: bench-here 1.5s ease-in-out infinite; }
+  html:not(.course-reduced) .workbench-object .object-detail { animation: bench-note .3s ease-out; }
+}
+@keyframes bench-pick { 0% { transform: none; } 45% { transform: translateY(-9px) scale(1.18) rotate(-7deg); } 100% { transform: none; } }
+@keyframes bench-drop { from { transform: translateY(-32px) scale(1.25) rotate(10deg); opacity: 0; } }
+@keyframes bench-here { 50% { box-shadow: 0 0 0 4px #84c9f580; } }
+@keyframes bench-note { from { opacity: 0; transform: translateY(-8px); } }
+
+/* The drawing-up bench: one bright table, nothing below the fold. */
+.storybook-game .syringe-minigame { padding: 8px 10px; }
+.storybook-game .syringe-game-instruction { min-height: 0; margin: 0 0 6px; }
+.storybook-game .syringe-game-instruction .syringe-game-icon { width: 28px; height: 28px; }
+.storybook-game .syringe-game-instruction > span:last-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.storybook-game .syringe-game-instruction b { color: #173e5f; font-size: 16px; }
+.storybook-game .syringe-workbench {
+  min-height: 190px; padding: 3px 12px; border: 2px solid #9cc7e4; border-radius: 18px;
+  background: radial-gradient(circle at 50% 40%, #fff, #e2f4ff 62%, #cbe7f8); box-shadow: inset 0 0 0 3px #fff, inset 0 -12px #b9dcf1;
+}
+.storybook-game .syringe-minigame:not(.is-placed) .syringe-workbench { justify-content: space-evenly; }
+.storybook-game .syringe-minigame:not(.is-placed) .ampoule-drop-target { width: 118px; height: 160px; }
+.storybook-game .syringe-minigame:not(.is-placed) .ampoule-svg-art { width: auto; height: 112px; }
+.storybook-game .syringe-minigame:not(.is-placed) .syringe-tool-token { min-height: 118px; padding: 12px 20px; }
+.storybook-game .syringe-minigame:not(.is-placed) .supplied-syringe-token { width: 150px !important; height: 52px !important; }
+@media (--phone) {
+  .storybook-game .syringe-minigame:not(.is-placed) .ampoule-drop-target { width: 96px; }
+  .storybook-game .syringe-minigame:not(.is-placed) .syringe-tool-token { min-width: 0; padding: 10px; }
+  .storybook-game .syringe-minigame:not(.is-placed) .supplied-syringe-token { width: 110px !important; height: 42px !important; }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .storybook-game .syringe-minigame:not(.is-placed) .syringe-workbench { min-height: 118px; }
+  .storybook-game .syringe-minigame:not(.is-placed) .ampoule-drop-target { height: 106px; }
+  .storybook-game .syringe-minigame:not(.is-placed) .ampoule-svg-art { height: 72px; }
+  .storybook-game .syringe-minigame:not(.is-placed) .syringe-tool-token { min-height: 100px; padding: 6px 16px; }
+}
+@media (--roomy) {
+  .storybook-game .syringe-readout { display: flex; align-items: center; gap: 12px; margin-top: 6px; min-height: 48px; }
+  .storybook-game .syringe-readout .syringe-volume-status { flex: 1; }
+  .storybook-game .syringe-readout .syringe-adjust { width: auto; }
+  .storybook-game .syringe-readout .syringe-confirm { margin: 0; padding-inline: 22px; }
+}
+@media (--roomy) { .storybook-game .syringe-readout .syringe-adjust span { display: none; } }
+@media (max-height: 450px) and (orientation: landscape) {
+  .storybook-game .ampoule-stage { height: 112px; }
+  .storybook-game .syringe-minigame .syringe-game-instruction { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .syringe-minigame:not(.is-placed) .syringe-tool-token:not(:active) .supplied-syringe-token { animation: token-offer 1.7s ease-in-out infinite; }
+  html:not(.course-reduced) .syringe-minigame:not(.is-placed) .ampoule-drop-target { animation: bench-pop .42s cubic-bezier(.2, 1.5, .4, 1); }
+  html:not(.course-reduced) .syringe-minigame.is-placed .syringe-instrument:not(:has(.syringe-bubbles)) .syringe-body-art { animation: needle-in .42s cubic-bezier(.2, 1, .3, 1); }
+}
+@keyframes token-offer { 50% { translate: -9px 0; rotate: -1.5deg; } }
+@keyframes bench-pop { from { opacity: 0; scale: .7; } }
+@keyframes needle-in { from { opacity: 0; translate: 90px -14px; } }
+
+/* With height to spare the bench grows into it: large objects instead of an empty sheet. */
+@media (min-height: 700px) {
+  .storybook-game .medication-station-card.has-active-workbench { padding: 10px 14px; row-gap: 14px; }
+  .storybook-game .object-workbench .workbench-object-tray { gap: 12px; }
+  .storybook-game .object-workbench .workbench-object-tray > .workbench-object { flex-direction: column; flex-wrap: nowrap; min-height: clamp(118px, 18vh, 190px); font-size: 16px; }
+  .storybook-game .object-workbench .workbench-object-tray > .workbench-object > :is(img, svg):first-child { width: auto; height: clamp(52px, 8.5vh, 92px); max-width: 80%; object-fit: contain; }
+  .storybook-game .object-workbench .workbench-confirm { min-height: 54px; margin-top: 16px; font-size: 17px; }
+}
+@media (min-height: 700px) and (--phone) {
+  .storybook-game .object-workbench .workbench-object-tray > .workbench-object { min-height: 94px; padding: 6px; gap: 4px; font-size: 14px; }
+  .storybook-game .object-workbench .workbench-object-tray > .workbench-object > :is(img, svg):first-child { height: 46px; }
+  .storybook-game .object-workbench .workbench-confirm { margin-top: 10px; }
+}
+/* One sheet, not a frame inside a frame. */
+.storybook-game .activity-surface-content > .medication-station-card { border-color: transparent; box-shadow: none; }

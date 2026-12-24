@@ -132,14 +132,14 @@
 .storybook-game .monitor.monitor-alarm .monitor-footer { color: #ffbcbf; }
 
 /* Keep the existing zoom control on the bezel, off the LIVE badge. */
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .monitor:not(.is-extended) .monitor-zoom-btn {
     top: auto;
     bottom: 92.5%;
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .monitor .monitor-zoom-btn { bottom: 32%; }
   .storybook-game .monitor.is-extended .monitor-zoom-btn { bottom: 37%; }
 

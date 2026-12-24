@@ -1,0 +1,58 @@
+.ampoule-opening { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(210px, .9fr); gap: 14px; align-items: center; }
+.ampoule-stage {
+  display: flex; justify-content: center; box-sizing: border-box; padding: 6px 0; height: clamp(170px, 31vh, 300px); border: 2px solid #9cc7e4; border-radius: 18px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #fff, #e2f4ff 62%, #cbe7f8); box-shadow: inset 0 0 0 3px #fff, inset 0 -14px #b9dcf1;
+}
+.ampoule-stage:active { cursor: grabbing; }
+.ampoule-big { position: relative; height: 100%; aspect-ratio: 120 / 200; }
+.storybook-game .ampoule-big > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.ampoule-top { transform-origin: 60px 72px; transition: transform .16s ease-out; }
+[data-ampoule-phase="open"] .ampoule-top { animation: ampoule-fly .6s cubic-bezier(.3, .4, .6, 1) forwards; }
+.ampoule-pad { position: absolute; width: 66%; margin: -17% 0 0 -33%; pointer-events: none; filter: drop-shadow(0 5px 3px #1c456640); }
+.ampoule-pad svg { display: block; width: 100%; height: auto; }
+.ampoule-pad.is-demo { animation: ampoule-wipe-demo 1.5s ease-in-out infinite; }
+.ampoule-hand { position: absolute; top: 4%; left: 58%; color: #fff; pointer-events: none; animation: ampoule-pull-demo 1.4s ease-in-out infinite; }
+.ampoule-hand svg { fill: #d02f78; stroke: #fff; filter: drop-shadow(0 2px 0 #8d1b50); }
+.ampoule-shine { animation: ampoule-shine 1.2s ease-in-out infinite; }
+.ampoule-guide { display: grid; gap: 8px; min-width: 0; }
+.ampoule-guide ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ampoule-guide li { display: flex; align-items: center; gap: 9px; padding: 5px 10px; border: 2px solid transparent; border-radius: 12px; color: #55758e; font-size: 15px; font-weight: 700; }
+.ampoule-guide li i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #d7e8f3; color: #365a75; font-size: 13px; font-style: normal; }
+.ampoule-guide li[data-now] { border-color: #f08ab8; background: #fff3f9; color: #8d1b50; }
+.ampoule-guide li[data-now] i { background: #d02f78; color: #fff; }
+.ampoule-guide li[data-done] { color: #0b6d60; }
+.ampoule-guide li[data-done] i { background: #0b7d6d; color: #fff; animation: ampoule-tick .35s cubic-bezier(.2, 1.7, .4, 1); }
+.ampoule-guide p { margin: 0; color: #21496a; font-size: 15px; line-height: 1.5; }
+.ampoule-meter { height: 12px; border: 2px solid #8dbbd9; border-radius: 999px; background: #fff; overflow: hidden; }
+.ampoule-meter b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(#ff9ac5, #e34591); transition: width .15s; }
+.storybook-game .ampoule-action { min-height: 44px; padding: 6px 16px; border: 2px solid #7fb4d8; border-radius: 999px; background: linear-gradient(#fff, #dcf0fc); color: #1b4a73; font-size: 14px; font-weight: 700; }
+
+/* Air in the barrel. */
+.storybook-game .syringe-bubbles { position: absolute; left: -8px; top: 10px; width: calc(100% + 8px); height: 92px; padding: 0; z-index: 6; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.syringe-bubbles i { position: absolute; min-width: 11px; border: 2px solid #3f8fc0; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 24%, #d8f3ff 60%, #9fd8f5); aspect-ratio: 1; translate: -50% -50%; animation: bubble-wobble 1.3s ease-in-out infinite; }
+.syringe-bubbles i[data-gone] { animation: bubble-out .6s ease-in forwards; }
+.storybook-game .syringe-instrument.is-tapped .syringe-body-art { animation: syringe-tap .22s ease-out; }
+@keyframes ampoule-wipe-demo { 0%, 100% { transform: translateX(-30%) rotate(-6deg); } 50% { transform: translateX(30%) rotate(6deg); } }
+@keyframes ampoule-pull-demo { 0%, 100% { transform: none; opacity: 1; } 65% { transform: translateX(44px) rotate(24deg); opacity: 1; } 82% { opacity: 0; } }
+@keyframes ampoule-shine { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes ampoule-fly { 0% { transform: rotate(21deg); } 45% { transform: translate(34px, -30px) rotate(95deg); opacity: 1; } 100% { transform: translate(64px, 74px) rotate(210deg); opacity: 0; } }
+@keyframes ampoule-tick { from { transform: scale(.2); } }
+@keyframes bubble-wobble { 50% { transform: translateY(-2px) scale(1.06, .95); } }
+@keyframes bubble-out { 40% { left: 14%; top: 50%; transform: scale(.9); opacity: 1; } 100% { left: 1%; top: 50%; transform: scale(.3); opacity: 0; } }
+@keyframes syringe-tap { 30% { transform: translateY(5px) rotate(.7deg); } 65% { transform: translateY(-2px); } }
+@media (--phone) and (orientation: portrait) {
+  .ampoule-opening { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ampoule-stage { height: clamp(170px, 26vh, 220px); }
+  .ampoule-guide ol { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 2px; }
+  .ampoule-guide li { padding: 3px 7px; gap: 5px; font-size: 13px; }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .ampoule-stage { height: 150px; }
+  .ampoule-guide { gap: 4px; }
+  .ampoule-guide ol { grid-template-columns: repeat(3, auto); gap: 2px; }
+  .ampoule-guide li { padding: 2px 5px; font-size: 12px; gap: 4px; }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .storybook-game .syringe-minigame:has(.ampoule-opening) > .syringe-game-instruction { display: none; }
+  .storybook-game .syringe-minigame:has(.ampoule-opening) { padding: 6px; }
+}

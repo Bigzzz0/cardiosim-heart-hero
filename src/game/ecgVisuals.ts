@@ -3,10 +3,15 @@ import type { ECGSystem } from './systems/ECGSystem';
 import type { ECGBoardLayout, Point } from './types';
 import { ecgPreparationArt } from './suppliedECGLayout';
 
-/** Derive the six physical slots from the engine, not from the panel decoration. */
+/** Derive the physical slots from the engine, not from the panel decoration. */
 export function leadDock(tray: ECGBoardLayout['tray'], index: number) {
-  return { x: tray.x + index * tray.spacing, y: tray.y, width: tray.spacing - 6, height: 47 };
+  const slot = tray.slots[index];
+  return { x: tray.x + slot % tray.columns * tray.spacing, y: tray.y + Math.floor(slot / tray.columns) * tray.rowHeight, width: tray.spacing - 6, height: 47 };
 }
+
+/** Frame of each jar drawn down the left side of the ECG board. */
+export const preparationShelf = (board: ECGBoardLayout['board'], index: number) =>
+  ({ x: board.x + 13, y: board.y + 52 + index * 71, width: 72, height: 65 });
 
 export function createECGStation(scene: Phaser.Scene, layout: ECGBoardLayout, leadCount: number) {
   const { board, image, tray } = layout;
@@ -37,8 +42,9 @@ export function createECGStation(scene: Phaser.Scene, layout: ECGBoardLayout, le
 
   surface.fillStyle(0xe4f1f9).fillRoundedRect(x + 8, y + 47, 82, tray.y - y - 80, 13);
   ecgPreparationArt.forEach((item, index) => {
-    const cx = x + 49, cy = y + 76 + index * 71;
-    surface.fillStyle(0xffffff).fillRoundedRect(cx - 36, cy - 24, 72, 65, 10);
+    const shelf = preparationShelf(board, index);
+    const cx = shelf.x + shelf.width / 2, cy = shelf.y + 24;
+    surface.fillStyle(0xffffff).fillRoundedRect(shelf.x, shelf.y, shelf.width, shelf.height, 10);
     panel.add(scene.add.image(cx, cy, `ecg-prep-${item.id}`).setDisplaySize(38, 38));
     label(cx, cy + 28, item.label, 11);
   });
@@ -49,7 +55,8 @@ export function createECGStation(scene: Phaser.Scene, layout: ECGBoardLayout, le
     label(cx, image.y + 39, side, 14);
   }
 
-  surface.fillStyle(0xd6e8f3).fillRoundedRect(x + 8, tray.y - 28, width - 16, 56, 13);
+  const trayDrop = Math.floor((leadCount - 1) / tray.columns) * tray.rowHeight;
+  surface.fillStyle(0xd6e8f3).fillRoundedRect(x + 8, tray.y - 28, width - 16, 56 + trayDrop, 13);
   for (let i = 0; i < leadCount; i += 1) {
     const slot = leadDock(tray, i);
     const left = slot.x - slot.width / 2;
@@ -57,9 +64,9 @@ export function createECGStation(scene: Phaser.Scene, layout: ECGBoardLayout, le
     surface.fillStyle(0x94b6ce).fillRoundedRect(left, top, slot.width, slot.height, 10);
     surface.fillStyle(0xf5fbff).fillRoundedRect(left + 1, top + 2, slot.width - 2, slot.height - 3, 9);
   }
-  label(x + 51, tray.y, 'ถาดสาย', 13);
-  label(x + width - 47, tray.y - 10, 'วางแล้ว', 11);
-  const tally = label(x + width - 47, tray.y + 8, '0/' + leadCount, 17);
+  label(x + 51, tray.y + trayDrop / 2, 'ถาดสาย', 13);
+  label(x + width - 47, tray.y + trayDrop / 2 - 10, 'วางแล้ว', 11);
+  const tally = label(x + width - 47, tray.y + trayDrop / 2 + 8, '0/' + leadCount, 17);
   return { panel, tally };
 }
 
@@ -67,6 +74,7 @@ export function createECGStation(scene: Phaser.Scene, layout: ECGBoardLayout, le
 export const leadTagOffsets: Record<string, [number, number]> = {
   V1: [-3, -24], V2: [-10, -24], V3: [-24, 4],
   V4: [-6, 23], V5: [12, 23], V6: [10, -22],
+  RA: [0, -24], LA: [0, -24], RL: [0, -24], LL: [0, -24],
 };
 
 /** Mark *where* a drop can land, never *which* lead belongs there. */
@@ -98,14 +106,14 @@ export function paintLeadGuides(g: Phaser.GameObjects.Graphics, ecg: ECGSystem, 
 }
 
 /** Flexible lead with a shorter bend near its home well, including during drag. */
-export function cablePath(from: Point, to: Point) {
+export function cablePath(from: Point, to: Point, lane = 0) {
   const bend = Math.min(84, Math.hypot(from.x - to.x, from.y - to.y) * .4);
   const points: Point[] = [];
   for (let i = 0; i <= 24; i += 1) {
     const t = i / 24, u = 1 - t;
     const first = u * u * u, second = 3 * u * u * t, third = 3 * u * t * t, last = t * t * t;
     points.push({
-      x: (first + second) * from.x + (third + last) * to.x + second * bend * .1,
+      x: (first + second) * from.x + (third + last) * to.x + second * (bend * .1 + lane),
       y: (first + second) * from.y + (third + last) * to.y + (second - third * .5) * bend,
     });
   }
@@ -119,7 +127,7 @@ export function createCables(scene: Phaser.Scene, ecg: ECGSystem, tray: ECGBoard
     const well = leadDock(tray, index);
     const end = { x: well.x, y: well.y - 5 };
     const color = parseInt((lead.art?.color ?? '#587d96').slice(1), 16);
-    let prevX = NaN, prevY = NaN, wasHeld = false;
+    let prevX = NaN, prevY = NaN, wasHeld = false, wasActive = false;
     return {
       id: lead.id,
       destroy: () => g.destroy(),
@@ -129,11 +137,13 @@ export function createCables(scene: Phaser.Scene, ecg: ECGSystem, tray: ECGBoard
           return;
         }
         g.setVisible(true);
-        if (object.x === prevX && object.y === prevY && held === wasHeld) return;
-        prevX = object.x; prevY = object.y; wasHeld = held;
-        const path = cablePath({ x: prevX + 2, y: prevY + 8 }, end);
-        g.clear().setDepth(held ? 12.5 : 12);
-        if (held) g.lineStyle(8, 0xffffff, .85).strokePoints(path);
+        const active = ecg.selected === lead.id || held;
+        g.setAlpha(ecg.selected && !active ? .3 : 1);
+        if (object.x === prevX && object.y === prevY && held === wasHeld && active === wasActive) return;
+        prevX = object.x; prevY = object.y; wasHeld = held; wasActive = active;
+        const path = cablePath({ x: prevX + 2, y: prevY + 8 }, end, (tray.slots[index] % tray.columns - (tray.columns - 1) / 2) * 4);
+        g.clear().setDepth(active ? 12.5 : 12);
+        if (active) g.lineStyle(8, 0xffffff, .85).strokePoints(path);
         g.lineStyle(5.1, 0x163b55, .94).strokePoints(path);
         g.lineStyle(3.2, color, 1).strokePoints(path);
         g.lineStyle(.8, 0xffffff, .48).strokePoints(path.map(p => ({ x: p.x - .65, y: p.y })));

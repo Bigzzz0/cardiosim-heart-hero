@@ -1,20 +1,32 @@
 import { ASSETS } from '../constants/assets';
 import source from './suppliedECGArt.json';
-import type { ECGBoardLayout, ECGTarget } from './types';
+import type { ECGBoardLayout, ECGTarget, Point } from './types';
 
 /** Source-drawn positions, mapped onto an aspect-correct torso with no answer labels. */
 export const suppliedECGLayout: ECGBoardLayout = {
-  board: { x: 310, y: 105, width: 530, height: 420 },
+  board: { x: 310, y: 105, width: 530, height: 470 },
   image: { x: 423, y: 150, width: 355, height: 355 * source.size[1] / source.size[0] },
-  tray: { x: 432, y: 490, spacing: 57 },
+  tray: { x: 450, y: 487, spacing: 68, columns: 5, rowHeight: 51,
+    // Row 1: RA V1 V3 V5 LA. Row 2: RL V2 V4 V6 LL. Cables then hang almost straight down.
+    slots: [1, 6, 2, 7, 3, 8, 0, 4, 5, 9] },
 };
 
-const mobileLabels = [{ x: .1, y: .18 }, { x: .9, y: .18 }, { x: .1, y: .5 }, { x: .9, y: .5 }, { x: .1, y: .82 }, { x: .9, y: .82 }];
-export const suppliedECGTargets: ECGTarget[] = ASSETS.ecg.chestLeads.map((lead, index, leads) => {
+// Letter buttons sit on the side that keeps their guide lines from crossing.
+const mobileLabels: Record<string, Point> = {
+  RA: { x: .1, y: .1 }, V1: { x: 0, y: .3 }, V3: { x: .1, y: .5 }, V4: { x: 0, y: .7 }, RL: { x: .1, y: .9 },
+  LA: { x: .9, y: .1 }, V2: { x: 1, y: .3 }, V6: { x: .9, y: .5 }, V5: { x: 1, y: .7 }, LL: { x: .9, y: .9 },
+};
+const shortLabels: Record<string, Point> = {
+  RA: { x: -.11, y: .16 }, V1: { x: .085, y: .33 }, V3: { x: -.11, y: .5 }, V4: { x: .085, y: .67 }, RL: { x: -.11, y: .84 },
+  LA: { x: 1.095, y: .16 }, V2: { x: .9, y: .33 }, V6: { x: 1.095, y: .5 }, V5: { x: .9, y: .67 }, LL: { x: 1.095, y: .84 },
+};
+type LeadArt = { id: string; x: number; y: number; color: string; electrode?: string; cable?: string };
+const suppliedLeads: LeadArt[] = [...ASSETS.ecg.chestLeads, ...ASSETS.ecg.limbLeads];
+export const suppliedECGTargets: ECGTarget[] = suppliedLeads.map((lead, _index, leads) => {
   const image = suppliedECGLayout.image;
   const closest = Math.min(...leads.filter(other => other.id !== lead.id).map(other => Math.hypot((lead.x - other.x) * image.width, (lead.y - other.y) * image.height)));
   return { id: lead.id, label: lead.id, x: image.x + lead.x * image.width, y: image.y + lead.y * image.height,
-    snapRadius: Math.min(19, closest * .45), mobileLabel: mobileLabels[index],
+    snapRadius: Math.min(19, closest * .45), mobileLabel: mobileLabels[lead.id], shortLabel: shortLabels[lead.id],
     hint: 'ตำแหน่งจากภาพต้นฉบับเวชนิทัศน์ · รอผู้เชี่ยวชาญตรวจรับรอง', art: { electrode: lead.electrode, cable: lead.cable, color: lead.color } };
 });
 

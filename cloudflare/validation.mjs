@@ -10,6 +10,10 @@ export const KNOWLEDGE_ANSWER_KEYS = Object.freeze({
     pre: Object.freeze({ 1: 'ง', 2: 'ค', 3: 'ค', 4: 'ข', 5: 'ค', 6: 'ข', 7: 'ก', 8: 'ก', 9: 'ข', 10: 'ก' }),
     post: Object.freeze({ 1: 'ก', 2: 'ข', 3: 'ข', 4: 'ง', 5: 'ค', 6: 'ง', 7: 'ข', 8: 'ค', 9: 'ก', 10: 'ง' }),
   }),
+  'reflection-2026-12-20': Object.freeze({
+    pre: Object.freeze({ 1: 'ง', 2: 'ก', 3: 'ค', 4: 'ข', 5: 'ค', 6: 'ข', 7: 'ก', 8: 'ก', 9: 'ข', 10: 'ก' }),
+    post: Object.freeze({ 1: 'ก', 2: 'ข', 3: 'ข', 4: 'ง', 5: 'ค', 6: 'ง', 7: 'ข', 8: 'ค', 9: 'ก', 10: 'ง' }),
+  }),
 });
 
 export const steps = ['pre', 'before', 'lessons', 'cases', 'report', 'post', 'after', 'survey', 'results'];

@@ -48,10 +48,10 @@ try {
   await save('resume');
   await click('.round-link');
   await p.locator('.quiz-choice[aria-pressed=true]').waitFor();
-  await click('.question-map');
-  await p.locator('.card-index button').nth(2).tap();
-  await p.locator('.card-index').waitFor({ state: 'hidden' });
-  assert.equal(await p.locator('.card-index [aria-current=step]').innerText(), '3');
+  await click('.grouped-item-map summary');
+  await p.locator('.grouped-item-map nav button').nth(2).tap();
+  await p.locator('.grouped-item-map nav').waitFor({ state: 'hidden' });
+  assert.ok(await p.locator('[data-form-item="3"] [data-item-heading]').evaluate(node => node === document.activeElement));
   await p.evaluate(async () => {
     const m = await import('/src/course/session.ts');
     const s = m.start({ studentId: 'qa', name: 'นักศึกษาทดสอบ' });

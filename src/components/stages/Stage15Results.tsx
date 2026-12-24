@@ -1,11 +1,15 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { Medal, Star } from 'lucide-react';
-import { PulseLine } from '../../course/PlayerTheme';
+import { PulseLine, ScoreMedal } from '../../course/PlayerTheme';
+import { SkillArt, StarArt, TrophyArt } from '../../game/components/MissionRewardIllustrations';
+import { starsFor } from '../../game/systems/ScoreSystem';
 import { ExportButtons } from '../../course/Research';
-import { Guide } from '../../course/Quiz';
-import { demoScoreCaption, StageReport } from '../../course/StageReport';
+import { Guide } from '../../course/Guide';
+import { burstFrom } from '../../course/effects';
+import { AnswerReview } from '../../course/AnswerReview';
+import { historicalCertificate } from '../../course/eligibility';
+import { demoScoreCaption, playVerb, StageReport } from '../../course/StageReport';
 import type { CourseSession } from '../../course/session';
-import { average, completedCaseKeys } from '../../types/courseProgress';
+import { average, cases, completedCaseKeys, earnedCasePasses } from '../../types/courseProgress';
 import { confidenceCoverage, confidenceSummary, domains } from '../../data/confidence';
 import { computeSurveySummary } from '../../data/surveyData';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
@@ -81,10 +85,18 @@ export function Stage15Results({
   const confidenceHeading = useId();
   const satisfactionHeading = useId();
   const finished = completed.length > 0;
+  const passes = earnedCasePasses(round);
+  // Rounds issued under the earlier policy keep their certificate.
+  const goal = finished && !historicalCertificate(round) ? cases.find(key => !passes[key]) : undefined;
+  const stars = score == null ? 0 : starsFor(score);
   const pre = t.preTestScore, post = t.postTestScore;
   const difference = pre == null || post == null ? null : post - pre;
   useEffect(() => {
-    if (finished) clinicalAudio.playSuccessChime();
+    if (!finished) return;
+    clinicalAudio.playSuccessChime();
+    const timers = [350, 900].map((delay, index) => window.setTimeout(() =>
+      burstFrom(document.querySelector('.end-hero .reward-stars'), 'confetti', { count: 30, spread: 170 + index * 90, lift: 40 }), delay));
+    return () => timers.forEach(timer => window.clearTimeout(timer));
   }, [finished]);
   return (
     <div className="end-stage player-view">
@@ -103,25 +115,28 @@ export function Stage15Results({
           </div>}
           <PulseLine />
           <div className="reward-main">
-            <div className="reward-score">
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle cx="60" cy="60" r="54" />
-                {score != null && score > 0 && <circle cx="60" cy="60" r="54" pathLength="100" strokeDasharray={`${score} 100`} />}
-              </svg>
-              <b>{score ?? '—'}</b><small> / 100</small>
+            <div className="reward-stars" role="img" aria-label={stars + ' จาก 3 ดาว'}>
+              {[0, 1, 2].map(i => <StarArt key={i} earned={i < stars} />)}
             </div>
-            <div>
-              <div className="reward-stars" aria-hidden="true"><Star /><Medal /><Star /></div>
-              <h1 data-course-heading tabIndex={-1}>{finished ? 'จบรอบเรียนแล้ว!' : 'สรุปผลการเรียน'}</h1>
-              <p>{demoScoreCaption(completed.length)}</p>
-            </div>
+            <h1 className="game-ribbon" data-course-heading tabIndex={-1}>{finished ? 'จบรอบเรียนแล้ว!' : 'สรุปผลการเรียน'}</h1>
+            <ScoreMedal value={score} max={100} unit="%" />
+            <p>{demoScoreCaption(completed.length)}</p>
           </div>
           <dl className="reward-summary">
-            <div><dt>ก่อนเรียน</dt><dd>{pre ?? '–'}<small> / 10</small></dd></div>
-            <div><dt>หลังเรียน</dt><dd>{post ?? '–'}<small> / 10</small></dd></div>
-            <div><dt>ผลต่าง</dt><dd>{difference == null ? '–' : (difference > 0 ? '+' : '') + difference}</dd></div>
+            <div><dt><SkillArt skill="planning" />ก่อนเรียน</dt><dd>{pre ?? '–'}<small> / 10</small></dd></div>
+            <div><dt><TrophyArt />หลังเรียน</dt><dd>{post ?? '–'}<small> / 10</small></dd></div>
+            <div><dt><StarArt earned={difference != null && difference > 0} />ผลต่าง</dt><dd>{difference == null ? '–' : (difference > 0 ? '+' : '') + difference}</dd></div>
           </dl>
           <small>ใช้ทบทวนเท่านั้น ไม่ใช้ตัดเกรด · เนื้อหาคลินิกยังรอผู้เชี่ยวชาญตรวจรับรอง</small>
+          {goal && <div className="certificate-goal">
+            <TrophyArt />
+            <p><b>อีกนิดเดียวก็ได้เกียรติบัตร</b>{results[goal]
+              ? `เคส ${cases.indexOf(goal) + 1} ได้ ${results[goal].demoScore ?? 0} คะแนน ต้องได้อย่างน้อย 70`
+              : `เหลือเล่นเคส ${cases.indexOf(goal) + 1} ให้ได้อย่างน้อย 70 คะแนน`}</p>
+            <button type="button" className="primary-course" onClick={() => playOptional(goal)}>
+              {playVerb(results, goal)}เคส {cases.indexOf(goal) + 1}
+            </button>
+          </div>}
           {children}
         </div>
         <nav className="result-jump" aria-label="ไปที่ผลการเรียน">
@@ -132,7 +147,7 @@ export function Stage15Results({
               heading?.scrollIntoView({ block: 'start' });
             }}>{label}</button>)}
         </nav>
-        <StageReport results={results} retry={retry} playOptional={playOptional} />
+        <StageReport results={results} round={round} retry={retry} playOptional={playOptional} />
         <section aria-labelledby={knowledgeHeading}>
           <h2 id={knowledgeHeading} tabIndex={-1}>คะแนนแบบทดสอบก่อนและหลังเรียน</h2>
           <Compare title="แบบทดสอบในเกม · เต็ม 10" before={t.preTestScore ?? null} after={t.postTestScore ?? null} />
@@ -140,6 +155,7 @@ export function Stage15Results({
             <b>Learning Gain: {gainCopy(t)}</b>
             <span> เทียบคะแนนที่เปลี่ยนไปกับคะแนนที่ยังเพิ่มได้จากก่อนเรียน</span>
           </p>
+          <AnswerReview round={round} />
         </section>
         <section aria-labelledby={confidenceHeading}>
           <h2 id={confidenceHeading} tabIndex={-1}>ความมั่นใจที่ประเมินด้วยตนเอง</h2>

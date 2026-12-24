@@ -1,6 +1,11 @@
+import tailwindcss from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
+import uiScale from './scripts/postcss-ui-scale.js';
+
 export default {
-  plugins: {
-    tailwindcss: {},
-    autoprefixer: {},
-  },
+  plugins: [
+    tailwindcss,
+    uiScale(),
+    autoprefixer,
+  ],
 }

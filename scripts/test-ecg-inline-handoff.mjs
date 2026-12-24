@@ -18,6 +18,8 @@ try {
   for (const [id, width, height] of [['case-01', 390, 844], ['case-02', 844, 390]]) {
     const game = new CaseEngine(getGameCase(id));
     game.mission.jumpTo('ECG_PLACEMENT');
+    // Skin preparation comes first; these checks start at the leads.
+    for (const item of ['cotton', 'alcohol', 'gel']) { game.selectECGPreparation(item); game.completeECGPreparation(); }
     const save = game.checkpoint();
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(9000);
@@ -37,6 +39,8 @@ try {
     const compact = { width, height };
 
     await inline.locator('[data-ecg-tray-lead="V2"]').press('Enter');
+    await focused(inline.locator('[data-mobile-ecg-target="RA"]'));
+    await page.keyboard.press('ArrowDown');
     await focused(inline.locator('[data-mobile-ecg-target="V1"]'));
     await page.keyboard.press('ArrowDown');
     await focused(target(inline));

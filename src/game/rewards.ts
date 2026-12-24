@@ -25,7 +25,7 @@ export const reviewTips: Record<string,string> = {
   MEDICATION:'ตรวจใบสั่งยาคู่กับฉลากและขั้นตอนเตรียมยา',
   IO_BALANCE:'แยกรายการน้ำเข้าและออกก่อนรวมยอดแต่ละฝั่ง',
   ABC_ASSESSMENT:'ทวนผลตรวจแต่ละขั้นของ ABC',
-  ECG_PLACEMENT:'ทวนจุดวาง V1 ถึง V6 บนผัง',
+  ECG_PLACEMENT:'ทวนจุดวาง V1 ถึง V6 และ limb lead บนผัง',
   ECG_INTERPRETATION:'ย้อนดูคลื่นและเปรียบเทียบกับตัวเลือก',
   EMERGENCY_TREATMENT:'ทบทวนลำดับการช่วยเหลือตามอาการที่เปลี่ยนไป',
 };

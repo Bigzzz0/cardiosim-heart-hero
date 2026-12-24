@@ -31,7 +31,7 @@ body.dragging main.presentation-field .mission-panel {
   background: linear-gradient(180deg, #1c3b3b, #142d33);
   box-shadow: inset 0 1px #ffffff16, 0 2px 8px #06131855;
   color: #e2f3e8;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .8px;
   line-height: 1;
@@ -67,7 +67,7 @@ body.dragging main.presentation-field .mission-panel {
 .hud-step-count {
   min-width: 48px;
   color: #c5ddd0;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .4px;
 }
@@ -95,7 +95,7 @@ body.dragging main.presentation-field .mission-panel {
   background: linear-gradient(180deg, #733c3c, #512d35);
   box-shadow: inset 0 1px #ffd9bd38, 0 0 15px #f16b5642;
   color: #fff1de;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 1px;
 }
@@ -168,7 +168,7 @@ body.dragging main.presentation-field .mission-panel {
   100% { opacity: .2; }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .game-hud {
     padding-inline: 8px;
   }
@@ -202,7 +202,7 @@ body.dragging main.presentation-field .mission-panel {
   .game-hud .hud-step-count {
     display: inline;
     min-width: 34px;
-    font-size: 9px;
+    font-size: 12px;
     text-align: center;
   }
 
@@ -412,11 +412,11 @@ body.dragging main.presentation-field .mission-panel {
 .surface-icon { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border: 1px solid #a1bdab; border-radius: 9px; background: #d5e6d8; color: #31594c; }
 .surface-monitor-response .surface-icon { border-color: #5b897d; background: #1d413c; color: #9be5ba; }
 .surface-heading { display: grid; gap: 1px; min-width: 0; }
-.surface-heading small { color: #658779; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; }
+.surface-heading small { color: #658779; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; }
 .surface-heading b { color: #243e37; font-size: 17px; line-height: 1.25; }
 .surface-monitor-response .surface-heading small { color: #9bb9ac; }
 .surface-monitor-response .surface-heading b { color: #e7f4e9; }
-.surface-status { display: flex; align-items: center; gap: 6px; margin-left: auto; color: #56776a; font-size: 11px; white-space: nowrap; }
+.surface-status { display: flex; align-items: center; gap: 6px; margin-left: auto; color: #56776a; font-size: 12px; white-space: nowrap; }
 .surface-status i { width: 7px; height: 7px; border-radius: 50%; background: #74ce9b; box-shadow: 0 0 9px #74ce9b88; }
 .surface-monitor-response .surface-status { color: #afd4c0; }
 .surface-instruction { display: grid; gap: 3px; margin: 0 0 9px; padding: 10px 11px; border-left: 3px solid #668b74; border-radius: 6px; background: #d8e1d2; }
@@ -427,7 +427,7 @@ body.dragging main.presentation-field .mission-panel {
 .surface-monitor-response .surface-instruction span { color: #b7cec4; }
 .surface-content .matching-board { margin: 0; padding: 11px; border-color: #bdc5b3; background: #f0f0e3; }
 .surface-monitor-response .surface-content .matching-board { border-color: #385454; background: #132a31; }
-.surface-content .panel-title { color: #607a6c; font-size: 10px; }
+.surface-content .panel-title { color: #607a6c; font-size: 12px; }
 .surface-monitor-response .surface-content .panel-title { color: #96b7aa; }
 .surface-bedside-clipboard .answer-card { border-color: #bac8b8; background: linear-gradient(135deg, #fffef2, #e4eadd); color: #315348; }
 .surface-bedside-clipboard .answer-card b { color: #29483c; }
@@ -549,25 +549,25 @@ body.dragging main.presentation-field .mission-panel {
 .activity-surface-hardware { display: flex; align-items: center; gap: 10px; min-height: 55px; padding: 9px 14px; border-bottom: 1px solid #9fc5ad2d; background: linear-gradient(90deg,#25453f,#17343a 64%,#1b3036); }
 .activity-surface-icon { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; border: 1px solid #78a78d; border-radius: 10px; background: #31554a; color: #b9ebce; box-shadow: inset 0 1px #ffffff2b; }
 .activity-surface-hardware > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
-.activity-surface-hardware small { color: #abd3bb; font-size: 10px; font-weight: 800; letter-spacing: 1.3px; }
+.activity-surface-hardware small { color: #abd3bb; font-size: 12px; font-weight: 800; letter-spacing: 1.3px; }
 .activity-surface-hardware b { color: #f0f7ef; font-size: 17px; line-height: 1.2; }
-.activity-surface-ready { margin-left: auto; padding: 6px 9px; border: 1px solid #7ab99565; border-radius: 7px; background: #173c32; color: #aeeac2; font-size: 10px; font-style: normal; font-weight: 900; letter-spacing: 1px; }
+.activity-surface-ready { margin-left: auto; padding: 6px 9px; border: 1px solid #7ab99565; border-radius: 7px; background: #173c32; color: #aeeac2; font-size: 12px; font-style: normal; font-weight: 900; letter-spacing: 1px; }
 .activity-surface-instruction { display: grid; gap: 4px; margin: 10px 12px 0; padding: 9px 11px; border-left: 3px solid #e6c57e; border-radius: 6px; background: #203b3a; }
 .activity-surface-instruction b { color: #fff0ce; font-size: 15px; line-height: 1.3; }
 .activity-surface-instruction span { color: #c4d8cc; font-size: 14px; line-height: 1.4; }
 .activity-surface-content { padding: 10px 12px 12px; }
 .activity-card { display: grid; gap: 10px; max-width: none; margin: 0; padding: 12px; border: 1px solid #58736f; border-radius: 12px; background: linear-gradient(155deg,#183238,#10252c); color: #e5f0e9; }
 .activity-card .activity-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
-.activity-card .activity-head > span { color: #a6ccb5; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+.activity-card .activity-head > span { color: #a6ccb5; font-size: 12px; font-weight: 800; letter-spacing: 1px; }
 .activity-card .activity-head > b { color: #eef5ed; font-size: 16px; }
 .activity-card .activity-notice { margin: 0; padding: 7px 9px; border: 1px solid #cbb47754; border-radius: 7px; background: #39342a; color: #f2db9e; font-size: 13px; line-height: 1.4; }
 .medication-order-card { padding: 10px; border: 1px solid #738879; border-radius: 10px; background: linear-gradient(135deg,#ecebd9,#d8e0d4); color: #263c36; box-shadow: inset 0 1px #ffffffb0; }
 .order-card-head { display: flex; align-items: center; gap: 7px; min-height: 27px; color: #36574a; }
 .order-card-head b { font-size: 13px; }
-.order-card-head > span { margin-left: auto; padding: 4px 6px; border: 1px solid #728476; border-radius: 4px; color: #53685b; font-size: 9px; font-weight: 900; letter-spacing: .7px; }
+.order-card-head > span { margin-left: auto; padding: 4px 6px; border: 1px solid #728476; border-radius: 4px; color: #53685b; font-size: 12px; font-weight: 900; letter-spacing: .7px; }
 .medication-order-card .activity-rows { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; margin-top: 8px; }
 .medication-order-card .activity-rows > div { min-width: 0; padding: 8px; border: 1px solid #acb9a9; border-radius: 6px; background: #f4f3e9; }
-.medication-order-card .activity-rows span { display: block; margin-bottom: 4px; color: #607469; font-size: 11px; }
+.medication-order-card .activity-rows span { display: block; margin-bottom: 4px; color: #607469; font-size: 12px; }
 .medication-order-card .activity-rows b { display: block; color: #243d34; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .medication-procedure { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(160px,.72fr); gap: 10px; }
 .medication-procedure.has-syringe-activity { grid-template-columns: minmax(0,1fr); }
@@ -575,7 +575,7 @@ body.dragging main.presentation-field .mission-panel {
 .medication-step { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 6px 8px; border: 1px solid #46615d; border-radius: 8px; background: #142b31; color: #d4e4dc; text-align: left; cursor: pointer; }
 .medication-step.current { grid-column: 1 / -1; min-height: 62px; border-color: #d2b66e; background: linear-gradient(115deg,#51452e,#283c37); box-shadow: 0 0 0 2px #d2b66e22; }
 .medication-step.complete { border-color: #578a70; background: #1b3a32; color: #caf0d6; }
-.step-number { display: grid; flex: 0 0 27px; width: 27px; height: 27px; place-items: center; border-radius: 50%; background: #283f41; color: #c1d7cc; font-size: 11px; font-weight: 900; }
+.step-number { display: grid; flex: 0 0 27px; width: 27px; height: 27px; place-items: center; border-radius: 50%; background: #283f41; color: #c1d7cc; font-size: 12px; font-weight: 900; }
 .medication-step.current .step-number { background: #d1b66e; color: #302d23; }
 .medication-step.complete .step-number { background: #438464; color: white; }
 .step-copy { display: grid; gap: 3px; min-width: 0; }
@@ -583,7 +583,7 @@ body.dragging main.presentation-field .mission-panel {
 .step-copy small { color: #e7d9ae; font-size: 12px; line-height: 1.35; }
 .medication-step > svg { flex: 0 0 auto; margin-left: auto; color: #9bcab0; }
 .medication-equipment-tray { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; border: 1px dashed #638179; border-radius: 10px; background: #0d222a; text-align: center; }
-.equipment-tray-label { align-self: stretch; color: #a8c9b7; font-size: 11px; font-weight: 800; letter-spacing: .7px; text-align: left; }
+.equipment-tray-label { align-self: stretch; color: #a8c9b7; font-size: 12px; font-weight: 800; letter-spacing: .7px; text-align: left; }
 .activity-equipment-token { display: grid; justify-items: center; align-content: center; gap: 5px; width: 100%; min-height: 118px; padding: 8px; border: 1px solid #8ab49a; border-radius: 11px; background: linear-gradient(145deg,#31594b,#1c3e3d); color: #e8f5e9; touch-action: none; cursor: grab; box-shadow: 0 6px 15px #06121677, inset 0 1px #ffffff25; }
 .activity-equipment-token:active { cursor: grabbing; transform: translateY(2px) scale(.98); }
 .equipment-token-art { display: grid; width: 49px; height: 49px; place-items: center; border: 1px solid #acd5b2; border-radius: 50%; background: #c9e1c0; color: #23483a; }
@@ -606,13 +606,13 @@ body.dragging main.presentation-field .mission-panel {
 .ampoule-neck { width: 12px; height: 8px; margin-bottom: -5px; border: 1px solid #b4cdbd; border-bottom: 0; background: #d2e3d4; }
 .ampoule-body { position: relative; display: grid; width: 29px; height: 39px; place-items: center; border: 1px solid #bbd4c4; border-radius: 3px 3px 9px 9px; background: linear-gradient(90deg,#b9d5c887,#f5f5dfad 45%,#91b99d99); box-shadow: inset 0 -9px #b0cfae; color: #34574a; }
 .ampoule-body i { position: absolute; right: 2px; bottom: 2px; left: 2px; height: 35%; background: #b3d5ba; opacity: .85; }
-.ampoule-body b { z-index: 1; font-size: 8px; letter-spacing: .04em; }
-.ampoule-drop-target small { max-width: 62px; color: #b9d5c4; font-size: 10px; line-height: 1.1; text-align: center; }
+.ampoule-body b { z-index: 1; font-size: 12px; letter-spacing: .04em; }
+.ampoule-drop-target small { max-width: 62px; color: #b9d5c4; font-size: 12px; line-height: 1.1; text-align: center; }
 .syringe-tool-token { display: grid; align-content: center; justify-items: center; gap: 4px; min-width: 0; min-height: 84px; padding: 6px; border: 1px solid #8ab49a; border-radius: 8px; background: linear-gradient(145deg,#31594b,#1c3e3d); color: #e8f5e9; touch-action: none; cursor: grab; box-shadow: 0 5px 12px #06121677,inset 0 1px #ffffff25; }
 .syringe-tool-token:active { cursor: grabbing; transform: translateY(1px) scale(.98); }
 .syringe-tool-token svg { color: #bfe5ca; }
 .syringe-tool-token b { font-size: 13px; }
-.syringe-tool-token small { color: #c1d9c9; font-size: 11px; }
+.syringe-tool-token small { color: #c1d9c9; font-size: 12px; }
 .syringe-instrument { display: flex; align-items: center; min-width: 0; width: 100%; height: 68px; padding: 6px 2px; }
 .syringe-needle { width: 13px; height: 2px; flex: 0 0 13px; background: #d0dedc; box-shadow: 0 1px #54706f; }
 .syringe-hub { width: 10px; height: 10px; flex: 0 0 10px; border: 1px solid #b4d3c1; border-radius: 2px; background: #699682; transform: rotate(45deg); }
@@ -621,7 +621,7 @@ body.dragging main.presentation-field .mission-panel {
 .syringe-ticks { position: absolute; inset: 0 4px; }
 .syringe-ticks span { position: absolute; top: 2px; height: 10px; border-left: 1px solid #526c62; }
 .syringe-ticks span.major { height: 18px; border-color: #304f43; }
-.syringe-ticks span i { position: absolute; top: 18px; left: -4px; color: #254538; font-size: 9px; font-style: normal; line-height: 1; }
+.syringe-ticks span i { position: absolute; top: 18px; left: -4px; color: #254538; font-size: 12px; font-style: normal; line-height: 1; }
 .syringe-target-mark { position: absolute; z-index: 1; top: -5px; bottom: -5px; border-left: 2px solid #e0a75e; pointer-events: none; }
 .syringe-target-mark::before { position: absolute; top: -1px; left: -4px; width: 6px; height: 6px; border: 1px solid #704b26; border-radius: 50%; background: #f0c477; content: ''; }
 .syringe-plunger { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: transparent; cursor: ew-resize; touch-action: none; }
@@ -673,7 +673,7 @@ body.dragging main.presentation-field .mission-panel {
 .ecg-review-console { grid-template-columns: minmax(0,1fr); }
 .ecg-console-display { overflow: hidden; border: 5px solid #526962; border-radius: 12px; background: #091a20; box-shadow: inset 0 0 0 1px #9ebab533,0 7px 16px #06141977; }
 .ecg-console-bezel { display: flex; align-items: center; gap: 8px; min-height: 35px; padding: 5px 9px; background: linear-gradient(90deg,#304944,#253a3b); color: #cce5d5; }
-.ecg-console-bezel span { font-size: 10px; font-weight: 900; letter-spacing: 1px; }
+.ecg-console-bezel span { font-size: 12px; font-weight: 900; letter-spacing: 1px; }
 .ecg-console-bezel i { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: #7ddea1; box-shadow: 0 0 9px #70dd9b; }
 .ecg-console-screen { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; min-height: 128px; padding: 12px; background: radial-gradient(ellipse at 50% 30%,#173538,#07171d 70%); }
 .ecg-readout { display: grid; align-content: center; gap: 7px; min-width: 0; padding: 10px; border: 1px solid #3d6660; border-radius: 8px; background: #0b2225; }
@@ -688,7 +688,7 @@ body.dragging main.presentation-field .mission-panel {
 .missing-data-title { display: flex; align-items: center; gap: 10px; }
 .missing-data-title > svg { flex: 0 0 auto; color: #e2c779; }
 .missing-data-title > span { display: grid; gap: 2px; }
-.missing-data-title small { color: #d8c58e; font-size: 10px; font-weight: 900; letter-spacing: 1px; }
+.missing-data-title small { color: #d8c58e; font-size: 12px; font-weight: 900; letter-spacing: 1px; }
 .missing-data-title b { color: #fff1ce; font-size: 17px; }
 .missing-data-card > p { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: #d5d1bc; font-size: 14px; line-height: 1.45; }
 .missing-data-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px; border: 1px solid #807552; border-radius: 7px; background: #3a3b31; font-size: 14px; }
@@ -702,7 +702,7 @@ body.dragging main.presentation-field .mission-panel {
 .in-room-activity-surface select:focus-visible { outline: 3px solid #f2d68c; outline-offset: 2px; }
 .in-room-activity-surface button:disabled { cursor: default; opacity: .72; }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .tool-tutorial-tip { bottom: calc(100% + 7px); padding: 8px 10px; }
   .tool-tutorial-tip span { font-size: 14px; }
   .hotspot-control::after { font-size: 12px; }
@@ -715,9 +715,9 @@ body.dragging main.presentation-field .mission-panel {
   .surface-monitor-response { padding: 9px; }
   .surface-hardware { min-height: 36px; gap: 7px; padding-bottom: 6px; }
   .surface-icon { flex-basis: 30px; width: 30px; height: 30px; }
-  .surface-heading small { font-size: 9px; }
+  .surface-heading small { font-size: 12px; }
   .surface-heading b { font-size: 15px; }
-  .surface-status { font-size: 10px; }
+  .surface-status { font-size: 12px; }
   .surface-instruction { gap: 2px; margin-bottom: 6px; padding: 7px 8px; }
   .surface-instruction b { font-size: 14px; }
   .surface-instruction span { font-size: 12px; }
@@ -726,8 +726,8 @@ body.dragging main.presentation-field .mission-panel {
   .surface-content .answer-slot { min-width: 0; min-height: 52px; padding: 6px; }
   .surface-content .answer-card { min-height: 48px; padding: 7px; }
   .surface-content .answer-card b { font-size: 13px; }
-  .surface-content .answer-card small { font-size: 11px; }
-  .surface-content .drag-help { font-size: 11px; }
+  .surface-content .answer-card small { font-size: 12px; }
+  .surface-content .drag-help { font-size: 12px; }
   .mode-bedside-clipboard > .feedback,
   .mode-monitor-response > .feedback { min-height: 40px; margin: 6px 0; padding: 7px; font-size: 13px; }
   .mode-bedside-clipboard > .mission-actions,
@@ -757,7 +757,7 @@ body.dragging main.presentation-field .mission-panel {
   .medication-step-list { grid-template-columns: 1fr; gap: 4px; max-height: 238px; overflow: auto; overscroll-behavior: contain; }
   .medication-step { min-height: 44px; padding: 5px; }
   .medication-step.current { grid-column: auto; min-height: 58px; }
-  .step-number { flex-basis: 23px; width: 23px; height: 23px; font-size: 10px; }
+  .step-number { flex-basis: 23px; width: 23px; height: 23px; font-size: 12px; }
   .step-copy b { font-size: 12px; }
   .step-copy small { font-size: 12px; }
   .medication-step > svg { width: 15px; height: 15px; }
@@ -766,7 +766,7 @@ body.dragging main.presentation-field .mission-panel {
   .syringe-minigame { padding: 8px; }
   .syringe-readout { grid-template-columns: auto minmax(0,1fr); }
   .syringe-confirm { grid-column: 1 / -1; width: 100%; }
-  .equipment-tray-label { font-size: 10px; }
+  .equipment-tray-label { font-size: 12px; }
   .activity-equipment-token { min-height: 108px; padding: 6px 4px; }
   .equipment-token-art { width: 39px; height: 39px; }
   .activity-equipment-token b { font-size: 13px; }

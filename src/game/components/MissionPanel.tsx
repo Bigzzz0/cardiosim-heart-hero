@@ -1,4 +1,5 @@
 import { AssessmentQuestFolder } from './AssessmentQuestFolder';
+import { observedPatientChart, observedPatientVitals } from '../presentationAssets';
 import './assessment-next.css';
 import './bedside-ux.css';
 import './case-brief.css';
@@ -7,6 +8,9 @@ import { reviewTips } from '../rewards';
 import React from 'react';
 import { Check, ChevronRight, Circle, ClipboardList, Clock3, Lightbulb, Radio, ShieldAlert, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { StageResult } from '../../types/game';
+import { playerText, rejectedSlot } from '../playerText';
+import { hintCost } from '../hintCost';
 import { CaseEngine } from '../core/CaseEngine';
 import type { ActivityStepProgress, Hotspot, MedicalTool, Objective } from '../types';
 import { DecisionBoard } from './DecisionBoard';
@@ -17,6 +21,7 @@ import { medicationDestination, MedicationFooterGuide } from './MedicationFooter
 import { InRoomDecisionSurface } from './InRoomDecisionSurface';
 import { InRoomActivitySurface } from './InRoomActivitySurface';
 import { VnNurseCoach } from './VnNurseCoach';
+import { TouchScrollRails } from './TouchScrollRails';
 import type { BedPostureMode } from './AnimatedPatientBed';
 
 export type MissionPresentation = 'briefing' | 'field' | 'decision-board' | 'bedside-clipboard' | 'monitor-response' | 'medication-station' | 'io-board' | 'ecg-console' | 'worksheet' | 'procedure' | 'result';
@@ -25,6 +30,8 @@ type MissionPanelProps = {
   unlocked?: boolean;
   results?: import('../../types/courseProgress').Results;
   engine: CaseEngine;
+  feedbackText: string;
+  lastStage: StageResult | null;
   presentation: MissionPresentation;
   isOpen: boolean;
   interactionToastActive: boolean;
@@ -65,7 +72,7 @@ type MissionPanelProps = {
 };
 
 export function MissionPanel({
-  engine, unlocked, results, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
+  engine, feedbackText, lastStage, unlocked, results, presentation, isOpen, interactionToastActive, emergency, elapsedLabel, emergencyElapsedLabel,
   primaryLabel, nextObjective, nextTool, nextHotspot, nextToolIcon: NextToolIcon, onToggle, onMainAction,
   onHint, onOpenChart, onRestart, savedRound, onPostTest, resultRecovery, onStartAnswerDrag, onClickAnswer,
   activitySteps, activityStepProgress, activityPlacements, selectedActivityItemId, onAcknowledgeMissing, onStartActivityStepDrag,
@@ -98,6 +105,7 @@ export function MissionPanel({
     ? <SavedRoundActions title={savedRound.title} onResume={savedRound.onResume} onRestart={onRestart}/>
     : null;
   const decision = mission.decision;
+  const nextHintCost = hintCost(engine);
   const pendingIO = presentation === 'io-board' && mission.activity && !engine.paused &&
     !engine.canContinue && !engine.mission.decisionConfirmed
     ? ioGaps(mission.activity, activityPlacements, engine.responses, !!decision && !engine.mission.decisions.length)
@@ -124,7 +132,7 @@ export function MissionPanel({
   const compactProgress = mission.objectives
     ? `${objectiveDone}/${mission.objectives.length} จุดตรวจ · ${mission.objectives.find(item => !engine.mission.completed.has(item.id))?.label ?? 'ครบแล้ว'}`
     : mission.kind === 'placement'
-      ? `${engine.ecg.placed.size}/6 leads · ${engine.ecg.complete ? 'ครบแล้ว · พร้อมยืนยัน' : engine.ecg.selected ? `กำลังวาง ${engine.ecg.selected}` : 'ลาก lead จากถาดไปยังผังทรวงอก'}`
+      ? `${engine.ecg.placed.size}/${engine.ecg.targets.length} leads · ${engine.ecg.complete ? 'ครบแล้ว · พร้อมยืนยัน' : engine.ecg.selected ? `กำลังวาง ${engine.ecg.selected}` : 'ลาก lead จากถาดไปยังผังทรวงอก'}`
       : mission.kind === 'transition'
         ? 'สังเกตผู้ป่วยและ Monitor ในห้องเดิม'
         : mission.activity?.title ?? 'ดูเป้าหมายปัจจุบัน';
@@ -143,7 +151,7 @@ export function MissionPanel({
     onAcknowledgeMissing={onAcknowledgeMissing}
     onStartStepDrag={onStartActivityStepDrag}
     onStartSyringeToolDrag={onStartSyringeToolDrag}
-    readings={engine.vitals.current}
+    readings={observedPatientVitals(engine.vitals.current, engine.chart)}
     onStepAction={onStepAction}
     onCompleteStep={onCompleteActivityStep}
     onPlaceSyringeTool={onPlaceSyringeTool}
@@ -193,11 +201,15 @@ export function MissionPanel({
     )}
     <span className="phase-label">{mission.phase}</span>
     <h2>{mission.id === 'CASE_INTRO' ? engine.config.title : mission.title.split('\n').map((part, index) => <React.Fragment key={`${index}-${part}`}>{index > 0 && <br/>}{part}</React.Fragment>)}</h2>
-    {presentation === 'field' && nextObjective && nextTool && nextHotspot && NextToolIcon && <div className="action-brief">
+    {assessment && !assessmentReady && <div className="action-brief">
+      <span className="action-tool-icon"><ClipboardList size={17}/></span>
+      <span><small>ภารกิจตอนนี้</small><b>ตรวจให้ครบ {objectiveCount} จุด</b></span>
+    </div>}
+    {presentation === 'field' && !assessment && nextObjective && nextTool && nextHotspot && NextToolIcon && <div className="action-brief">
       <span className="action-tool-icon"><NextToolIcon size={17}/></span>
-      <span><small>ขั้นตอนถัดไป</small><b>{mission.id==='ABC_ASSESSMENT'?<span className="abc-path" aria-label="ประเมิน ABC">
+      <span><small>ขั้นตอนถัดไป</small><b>{mission.id==='ABC_ASSESSMENT'?<><span className="abc-path" aria-label="ประเมิน ABC">
         {mission.objectives?.map((o,i)=><i key={o.id} className={engine.mission.completed.has(o.id)?'passed':o.id===nextObjective.id?'now':''}>{'ABC'[i]}</i>)}
-      </span>:nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</b></span>
+      </span><em>ตรวจตามลำดับ</em></>:<>{nextTool.name}<ChevronRight size={14}/>{nextHotspot.label}</>}</b></span>
     </div>}
     <div className="mission-compact">
       {!assessment && !saveActions && <p>{compactProgress}</p>}
@@ -206,7 +218,7 @@ export function MissionPanel({
       </div>}
       {saveActions ? (!isOpen && saveActions) : assessment ? (!isOpen && folder('compact')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('compact')}
     </div>
-    {mission.id !== 'CASE_INTRO' && <p>{mission.description}</p>}
+    {mission.id !== 'CASE_INTRO' && <p>{playerText(mission.description)}</p>}
     {mission.objectives && <div className="objectives">
       <div className="panel-title">CHECKLIST <span>{objectiveDone}/{mission.objectives.length}</span></div>
       {mission.objectives.map(item => {
@@ -220,7 +232,7 @@ export function MissionPanel({
       })}
     </div>}
     {mission.kind === 'placement' && <div className="objectives">
-      <div className="panel-title">ECG LEADS <span>{engine.ecg.placed.size}/6</span></div>
+      <div className="panel-title">ECG LEADS <span>{engine.ecg.placed.size}/{engine.ecg.targets.length}</span></div>
       <div className="lead-status">{engine.config.ecg.targets.map(lead => <button key={lead.id} className={engine.ecg.placed.has(lead.id) ? 'lead-done' : ''} onClick={() => { engine.ecg.selected = lead.id; engine.refresh(); }} title={lead.hint}>
         {engine.ecg.validated.has(lead.id) ? <Check size={12}/> : lead.id}
       </button>)}</div>
@@ -231,11 +243,12 @@ export function MissionPanel({
       unlocked={unlocked} before={engine.config.initialVitals} results={results}
       gradable={engine.config.gradable}
       clinicalStatus={engine.config.clinicalStatus}
-      vitals={engine.vitals.current}
-      findings={engine.chart}
+      vitals={observedPatientVitals(engine.vitals.current, engine.chart)}
+      findings={observedPatientChart(engine.chart)}
       patientCondition={engine.patient.state.condition}
       score={engine.score.total}
       timeLabel={elapsedLabel}
+      lastStage={lastStage}
       attempts={engine.score.data.attempts}
       practiceAnswers={engine.practiceAnswers}
       review={engine.config.missions.filter(m => engine.score.data.review?.includes(m.id)).map(m => reviewTips[m.id] ?? m.title.replace(/\n/g, ' '))}
@@ -251,10 +264,10 @@ export function MissionPanel({
         ? <span className="response-message"><b>พี่พยาบาล</b> {engine.config.scenarios[0].id === 'case-02'
           ? 'ผู้ป่วยพูดคุยได้ดีขึ้นแล้วค่ะ'
           : 'ผู้ป่วยหอบน้อยลงแล้วค่ะ'}</span>
-        : <span>{engine.feedback.text}</span>}
+        : <span>{feedbackText}</span>}
     </div>}
     {mission.kind !== 'summary' && !(mission.kind === 'intro' && mission.id === 'CASE_INTRO') && <div className="mission-actions">
-      <button className="hint-button" onClick={onHint} aria-label="คำใบ้ · Hint"><Lightbulb size={16}/> ใบ้</button>
+      <button className="hint-button" onClick={onHint} aria-label="คำใบ้ · Hint" title={nextHintCost ? `หัก ${nextHintCost} คะแนน` : undefined}><Lightbulb size={16}/> ใบ้{nextHintCost > 0 && <small className="hint-cost" aria-hidden="true">−{nextHintCost}</small>}</button>
       <button className="chart-button" onClick={onOpenChart} aria-label={`แฟ้มผู้ป่วย · Patient chart ${engine.chart.length}`}><ClipboardList size={17}/> แฟ้ม <span>{engine.chart.length}</span></button>
       {pendingIO.length > 0 && <IOReadiness gaps={pendingIO} descriptionId={ioDescriptionId} />}
       {medGuide && <MedicationFooterGuide destination={medGuide} descriptionId={medDescriptionId} />}
@@ -280,10 +293,10 @@ export function MissionPanel({
     </>}
     {mission.kind === 'decision' && decision && (decision.slots || !mission.activity) && (decision.presentation
       ? <InRoomDecisionSurface
-          findings={engine.chart}
+          findings={observedPatientChart(engine.chart)}
           presentation={decision.presentation}
           missionTitle={mission.title}
-          instruction={mission.description}
+          instruction={playerText(mission.description)}
           bedPosture={bedPosture}
           bedBreathing={bedBreathing}
           bedTitle="แบบจำลองระดับเตียงผู้ป่วย"
@@ -293,6 +306,8 @@ export function MissionPanel({
           responses={engine.responses}
           onSetResponse={(id,value)=>engine.setResponse(id,value)}
           selections={engine.mission.decisions}
+          wrongSlot={rejectedSlot(decision, engine.mission.decisions, engine.feedback)}
+          attempts={engine.score.data.attempts}
           confirmed={engine.mission.decisionConfirmed}
           onStartDrag={onStartAnswerDrag}
           onRemoveSlot={slotId=>engine.removeDecisionSlot(slotId)}
@@ -305,6 +320,8 @@ export function MissionPanel({
           responses={engine.responses}
           onSetResponse={(id,value)=>engine.setResponse(id,value)}
           selections={engine.mission.decisions}
+          wrongSlot={rejectedSlot(decision, engine.mission.decisions, engine.feedback)}
+          attempts={engine.score.data.attempts}
           confirmed={engine.mission.decisionConfirmed}
           onStartDrag={onStartAnswerDrag}
           onRemoveSlot={slotId=>engine.removeDecisionSlot(slotId)}
@@ -312,12 +329,13 @@ export function MissionPanel({
           onChoose={optionId => engine.choose(optionId)}
         />)}
     {mission.kind === 'decision' && mission.activity && !(mission.activity.kind === 'matching' && decision?.slots) && (mission.activity.presentation
-      ? <InRoomActivitySurface presentation={mission.activity.presentation} missionTitle={mission.title} instruction={mission.description}>{worksheet}</InRoomActivitySurface>
+      ? <InRoomActivitySurface presentation={mission.activity.presentation} missionTitle={mission.title} instruction={playerText(mission.description)}>{worksheet}</InRoomActivitySurface>
       : worksheet)}
     {saveActions ? (isOpen && saveActions) : assessment ? (isOpen && folder('full')) : mission.kind !== 'summary' && !(mission.kind === 'interaction' && !engine.canContinue) && actionButton('full')}
     {mission.id === 'ECG_INTERPRETATION' && <span className="clinical-pending"><ShieldAlert size={13}/> สื่อจำลองเพื่อการศึกษา</span>}
     {mission.id === 'EMERGENCY_TREATMENT' && <span className="clinical-pending">⚑ สถานการณ์ฝึกจำลอง · ห้ามใช้เป็นแนวทางรักษา</span>}
-    {emergency && <div className="response-timer"><Clock3 size={14}/> EMERGENCY RESPONSE <b>{emergencyElapsedLabel}</b></div>}
+    {emergency && <div className="response-timer"><Clock3 size={16} aria-hidden="true"/> เวลาตั้งแต่เกิดเหตุ <b>{emergencyElapsedLabel}</b></div>}
     <div className="aside-footer"><span>LEARN BY DOING</span><p>ค่าตัวอย่างจากเอกสารที่แนบ<br/>รอผู้เชี่ยวชาญตรวจเนื้อหาทางคลินิก</p></div>
+    {mission.kind === 'decision' && isOpen && <TouchScrollRails/>}
   </aside>;
 }

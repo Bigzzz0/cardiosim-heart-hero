@@ -1,3 +1,4 @@
+import {clearAir,openAmpoule} from './workbench-browser-helpers.mjs';
 import {chromium, type Page} from 'playwright';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -18,7 +19,8 @@ try{
   const steps=game.mission.current.activity!.steps!;game.activitySteps=steps.slice(0,3).map(s=>s.id);
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<760});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(checkpoint=>localStorage.setItem(`cardiosim.phaser.checkpoint.${checkpoint.caseId}.v2`,JSON.stringify(checkpoint)),game.checkpoint());
-  await page.goto(`http://127.0.0.1:${port}/game.html`);await page.locator('.resume-banner button').first().click();
+  await page.goto(`http://127.0.0.1:${port}/game.html`);await page.locator('.saved-round-resume').first().click();
+  await openAmpoule(page);
   const token=page.locator('.syringe-tool-token');await token.scrollIntoViewIfNeeded();
   const source=(await token.boundingBox())!;const target=(await page.locator('.ampoule-drop-target').boundingBox())!;
   await drag(page,{x:source.x+source.width/2,y:source.y+source.height/2},{x:target.x+target.width/2,y:target.y+target.height/2},width<760);
@@ -49,7 +51,7 @@ try{
   assert.equal(await page.locator('[data-activity-step-target="step_draw_med"].complete').count(),0,'Draft edits must not complete the step before Confirm');
   await page.screenshot({path:`screenshots/bedside-syringe-${width}x${height}.png`});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal scrolling');
-  await page.locator('.syringe-confirm').click();await page.locator('[data-activity-step-target="step_draw_med"].complete').waitFor({state:'attached'});
+  await page.locator('.syringe-confirm').click();await clearAir(page);await page.locator('[data-activity-step-target="step_draw_med"].complete').waitFor({state:'attached'});
   assert.deepEqual(errors,[]);await page.close();
  }
  console.log('Bedside workbench passed four sizes: real mouse/touch plunger, keyboard, Confirm/retry and no answer reveal.');

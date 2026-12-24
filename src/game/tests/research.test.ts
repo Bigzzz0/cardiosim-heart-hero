@@ -63,6 +63,9 @@ test('research JSON keeps stage and retry measurements, while the original repla
   const engine = new CaseEngine(verticalSlice);
   engine.next();
   const checkpoint = engine.checkpoint(false);
+  // This fixture represents a historical result with the legacy score policy.
+  delete checkpoint.score.scorePolicy;
+  delete checkpoint.score.breakdown;
   assert.equal(checkpoint.mission, 'PATIENT_INFORMATION');
   const stage = { stage: 1, mistakes: 1, attempts: 2, durationMs: 15, hints: 0, score: 97, practice: ['ตัวอย่าง'] };
   const result: GameResult = {
@@ -91,7 +94,43 @@ test('research JSON distinguishes unavailable restored elapsed time from a measu
   assert.equal(b.telemetry.totalTimeSeconds, null);
   assert.equal(unknown.telemetry.totalTimeSeconds, 0);
 });
-test('award requires actual assessment answers, independent of recorded demo score', () => {
+
+test('research JSON retains earlier calculation answers after a lower full-case replay without exporting checkpoints or foreign evidence', () => {
+  const round = start({ studentId: 'SYNTH', name: 'Example' });
+  const checkpoint = new CaseEngine(verticalSlice).checkpoint(false);
+  const first: GameResult = {
+    caseId: 'case-01', completedAt: round.created, durationMs: 1000,
+    attempts: 1, mistakes: 1, hints: 0, findings: [], clinicalStatus: 'simulation',
+    demoScore: 98, scoreStatus: 'demo', scorePolicy: 'reflection-v2', starts: [checkpoint],
+    breakdown: { otherMistakes: 0, inspectionKeys: [], calculationAttempts: [{
+      representation: 'magnitude-direction-v2', mission: 'IO_BALANCE',
+      responses: { 'intake-total': '123', 'output-total': '3500', 'balance-total': '3377' },
+      direction: 'negative', correct: false,
+    }] },
+  };
+  const latest: GameResult = { ...first, demoScore: 85, mistakes: 5,
+    completedAt: new Date(Date.parse(round.created) + 1000).toISOString(),
+    breakdown: { otherMistakes: 5, inspectionKeys: [], calculationAttempts: [] } };
+  const attempt = { roundId: round.id, owner: round.owner, sourceId: 'private-device-receipt',
+    provenance: 'completion' as const, result: first };
+  round.caseAttemptHistory = [attempt, { ...attempt, result: latest },
+    { ...attempt, owner: 'OTHER' }, { ...attempt, roundId: 'OTHER-ROUND' }];
+  round.telemetry.caseResults = { 'case-01': latest };
+  round.telemetry.gameResult = latest;
+  const before = structuredClone(round);
+  const text = asJSON([round]);
+  const [report] = JSON.parse(text);
+  assert.deepEqual(report.caseAttemptHistory.map((a: { result: GameResult }) => a.result.demoScore), [98, 85]);
+  assert.equal(report.caseAttemptHistory[0].result.breakdown.calculationAttempts[0].responses['intake-total'], '123');
+  assert.equal(report.caseAttemptHistory[0].result.scorePolicy, 'reflection-v2');
+  assert.deepEqual(report.telemetry.caseResults['case-01'].breakdown, latest.breakdown);
+  assert.equal(report.telemetry.gameResult.demoScore, 85);
+  assert.equal(report.caseAttemptHistory[0].result.starts, undefined);
+  assert.equal(report.caseAttemptHistory[0].sourceId, undefined);
+  assert.ok(!text.includes('private-device-receipt'));
+  assert.deepEqual(round, before, 'export does not mutate local replay evidence');
+});
+test('award requires actual assessment answers and both separate passing case scores', () => {
   const s = start({ studentId: '9', name: 'ผู้เล่น' });
   const fill = (n: number, v: string | number, prefix = '') =>
     Object.fromEntries(Array.from({ length: n }, (_, i) => [prefix + (i + 1), v]));
@@ -118,7 +157,7 @@ test('award requires actual assessment answers, independent of recorded demo sco
   });
   for (const score of [0, 69, 69.99, 70, 71, 100]) {
     s.telemetry.caseResults = { 'case-01': result('case-01', 70), 'case-02': result('case-02', score) };
-    assert.equal(eligible(s), true);
+    assert.equal(eligible(s), score >= 70);
   }
   assert.equal(researchRow(s).change_mean, 10);
   for (const field of [

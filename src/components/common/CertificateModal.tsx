@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Award, Printer, RefreshCw, X } from 'lucide-react';
-import { eligible } from '../../course/eligibility';
+import { eligible, historicalCertificate } from '../../course/eligibility';
 import type { CourseSession } from '../../course/session';
 import './award.css';
 
@@ -65,6 +65,8 @@ export function CertificateModal({
   const history = round.telemetry.certificateDates ?? [];
   const issued = history[history.length - 1];
   const name = round.telemetry.student.name;
+  const latest = useRef({ round, saved });
+  latest.current = { round, saved };
   useLayoutEffect(() => {
     if (art !== 'ready' || !advanceAfterRetry.current) return;
     advanceAfterRetry.current = false;
@@ -83,12 +85,16 @@ export function CertificateModal({
       timeZone: 'Asia/Bangkok',
     });
   async function open() {
+    if (!latest.current.saved || !eligible(latest.current.round)) return;
     if (!issued)
       try {
         await issue(new Date().toISOString());
       } catch {
         return;
       }
+    // The successful write resolves before React necessarily paints saved=true.
+    // Open once; the print control remains disabled until that paint completes.
+    if (!eligible(latest.current.round)) return;
     reveal(Boolean(issued));
     dialog.current?.showModal();
   }
@@ -99,6 +105,7 @@ export function CertificateModal({
         {issued ? 'พิมพ์เกียรติบัตรอีกครั้ง' : 'รับเกียรติบัตร'}
       </button>
       {issued && <small>ออกเมื่อ {date(issued)}</small>}
+      {historicalCertificate(round) && <small>เกียรติบัตรเดิมที่ออกก่อนใช้เกณฑ์คะแนนรายเคส ยังคงเปิดและพิมพ์ได้</small>}
       {createPortal(
         <dialog
           ref={dialog}
@@ -117,7 +124,8 @@ export function CertificateModal({
               ref={printButton}
               disabled={art !== 'ready' || !saved || !issued}
               onClick={() => {
-                if (eligible(round)) window.print();
+                if (latest.current.saved && latest.current.round.telemetry.certificateDates?.length &&
+                    art === 'ready' && eligible(latest.current.round)) window.print();
               }}
             >
               <Printer size={18} />

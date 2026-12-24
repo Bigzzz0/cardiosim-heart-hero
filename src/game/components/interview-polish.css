@@ -190,7 +190,7 @@
 /* A short landscape phone still needs a full touch target between the HUD
    and the tray before the interview can start. Keep icons and labels beside
    one another rather than stacking them below the patient. */
-@media (orientation: landscape) and (min-width: 480px) and (max-width: 760px) and (max-height: 250px) {
+@media (orientation: landscape) and (min-width: 480px) and (--phone) and (max-height: 250px) {
   .storybook-game:has(main[data-mission="PATIENT_INFORMATION"]) {
     --game-tray-height: 62px;
     --game-tray-bottom: 6px;

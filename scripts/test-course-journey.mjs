@@ -72,7 +72,7 @@ try {
     async function form(step, count, selector) {
       await check(step);
       for (let i = 0; i < count; i++) {
-        const choices = page.locator(selector);
+        const choices = page.locator(`[data-form-item="${i + 1}"] ${selector}`);
         const j = step === 'after' ? 10 : 0;
         await choices.nth(j).tap();
         if (i === 0) {
@@ -81,8 +81,8 @@ try {
           await page.locator(selector + '[aria-pressed=true]').waitFor();
         }
         if (step === 'survey' && i === 9) await page.fill('textarea', 'ภาษาไทย, "ยอดเยี่ยม"');
-        await click('.card-nav .primary-course');
       }
+      await click('.form-dock .primary-course');
     }
     await page.goto(base);
     await click('.illustrated-cover-start .illustrated-button');
@@ -120,7 +120,7 @@ try {
     await click('.report-sheet .primary-course');
     await form('post', 10, '.quiz-choice');
     await form('after', 17, '.confidence-scale button');
-    await form('survey', 10, '.quiz-choice');
+    await form('survey', 10, '.confidence-scale button');
     await check('results');
     const savedRound = async () => page.evaluate(async id => (await import('/src/course/session.ts')).loadRound(id), id);
     const single = await savedRound();
@@ -138,7 +138,7 @@ try {
     await page.getByText(/พิมพ์เกียรติบัตรอีกครั้ง/).waitFor();
     assert.equal((await savedRound()).telemetry.certificateDates.length, 1);
     const second = 3 - first;
-    await finishCase(second, () => page.getByRole('button', { name: 'ลองเล่นเคส ' + second + ' (ไม่บังคับ)' }).click());
+    await finishCase(second, () => page.getByRole('button', { name: 'เริ่มเคส ' + second + ' เพื่อผ่านเกณฑ์เกียรติบัตร' }).click());
     await check('results');
     await page.getByText(/พิมพ์เกียรติบัตรอีกครั้ง/).waitFor();
     assert.equal((await savedRound()).telemetry.certificateDates.length, 1);

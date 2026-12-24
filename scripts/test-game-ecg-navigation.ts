@@ -7,6 +7,8 @@ import { CaseEngine } from '../src/game/core/CaseEngine';
 const checkpointKey = `cardiosim.phaser.checkpoint.${verticalSlice.id}.v2`;
 const game = new CaseEngine(verticalSlice);
 game.mission.jumpTo('ECG_PLACEMENT');
+// Skin preparation comes first; these checks start at the leads.
+for (const item of ['cotton', 'alcohol', 'gel'] as const) { game.selectECGPreparation(item); game.completeECGPreparation(); }
 
 async function focused(button: Locator) {
   const page = button.page();
@@ -52,8 +54,9 @@ try {
     await board.waitFor();
     const firstLead = board.getByRole('button', { name: /^เลือกสาย V1/ });
     const secondLead = board.getByRole('button', { name: /^เลือกสาย V2/ });
-    const firstTarget = board.locator('[data-mobile-ecg-target="V1"]');
-    const secondTarget = board.locator('[data-mobile-ecg-target="V2"]');
+    // Focus follows the letters on the board, so it starts at A and B whatever lead is held.
+    const firstTarget = board.locator('[data-mobile-ecg-target="RA"]');
+    const secondTarget = board.locator('[data-mobile-ecg-target="LA"]');
     if (mobile) await firstLead.focus();
     await focused(firstLead);
 
@@ -63,7 +66,7 @@ try {
     await focused(secondTarget);
     await page.keyboard.press('Enter');
     await focused(secondLead);
-    assert.deepEqual(await placements(page), { V1: 'V2' });
+    assert.deepEqual(await placements(page), { V1: 'LA' });
 
     await page.keyboard.press('ArrowLeft');
     await focused(firstLead);
@@ -72,7 +75,7 @@ try {
     await page.keyboard.press('Escape');
     await focused(firstLead);
     assert.equal(await firstLead.getAttribute('aria-pressed'), 'false');
-    assert.deepEqual(await placements(page), { V1: 'V2' });
+    assert.deepEqual(await placements(page), { V1: 'LA' });
     assert.equal(await board.isVisible(), true);
 
     await page.keyboard.press('Enter');
@@ -80,7 +83,7 @@ try {
     if (mobile) await cancel.tap();
     else await cancel.press('Enter');
     await cancel.waitFor({ state: 'hidden' });
-    assert.deepEqual(await placements(page), { V1: 'V2' });
+    assert.deepEqual(await placements(page), { V1: 'LA' });
 
     const hint = board.getByRole('button', { name: 'ใบ้', exact: true });
     await firstLead.evaluate(button => {

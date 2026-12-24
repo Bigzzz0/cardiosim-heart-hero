@@ -184,7 +184,6 @@ export const launchChecks = [
       const choice = (n, i) => question(n).locator('.quiz-choice').nth(i);
       const answered = page.getByRole('progressbar', { name: 'จำนวนข้อที่ตอบแล้ว' });
       await choice(1, 1).tap();
-      await page.getByRole('button', { name: 'ข้อถัดไป', exact: true }).tap();
       await choice(2, 2).tap();
       await saved.waitFor();
       assert.equal(await answered.getAttribute('value'), '2');
@@ -204,10 +203,7 @@ export const launchChecks = [
       assert.equal(await panel.isVisible(), false);
       assert.equal(await answered.getAttribute('value'), '2');
       assert.equal(await choice(2, 2).getAttribute('aria-pressed'), 'true');
-      await page.getByRole('button', { name: 'ย้อนกลับ', exact: true }).tap();
       assert.equal(await choice(1, 1).getAttribute('aria-pressed'), 'true');
-      await page.getByRole('button', { name: 'ข้อถัดไป', exact: true }).tap();
-      await page.getByRole('button', { name: 'ข้อถัดไป', exact: true }).tap();
       await choice(3, 0).tap();
       await saved.waitFor();
       assert.equal(await answered.getAttribute('value'), '3');

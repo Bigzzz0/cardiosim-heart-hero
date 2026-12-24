@@ -43,7 +43,10 @@ try {
     const slider = monitor.getByRole('slider', { name: 'ตำแหน่งในคลื่น ECG' });
     const zoom = monitor.getByRole('button', { name: 'ขยายจอ ECG', exact: true });
     const collapse = monitor.getByRole('button', { name: 'ย่อจอ ECG', exact: true });
-    const answer = panel.getByRole('combobox');
+    // Answer cards, or a menu where a sideways phone has no room for them.
+    const cards = !(width > height && height <= 450);
+    const answer = cards ? panel.locator('.rhythm-cards label').first() : panel.getByRole('combobox');
+    const drafted = () => cards ? answer.getByRole('radio').isChecked() : answer.inputValue();
     const videoSelector = '.ecg-monitor-unit video';
     await page.waitForFunction(selector => document.querySelector(selector)?.readyState >= 1, videoSelector);
     const video = page.locator(videoSelector);
@@ -80,8 +83,8 @@ try {
     else await page.waitForFunction(selector => document.querySelector(selector)?.currentTime > 0.3, videoSelector);
 
     // A draft must survive spotlight view without committing an answer.
-    await answer.selectOption({ index: 1 });
-    const draft = await answer.inputValue();
+    await (cards ? answer.getByRole('radio').check() : answer.selectOption({ index: 1 }));
+    const draft = await drafted();
     if (touch) {
       const { width, height } = await slider.boundingBox();
       await slider.tap({ position: { x: width * 0.65, y: height / 2 } });
@@ -104,7 +107,7 @@ try {
     else await page.keyboard.press('Escape');
     await zoom.and(page.locator(':focus')).waitFor();
     assert.deepEqual(await snapshot(), held);
-    assert.equal(await answer.inputValue(), draft);
+    assert.equal(await drafted(), draft);
     await activate(monitor.getByRole('button', { name: 'เล่นต่อ', exact: true }));
     await page.waitForFunction(({ selector, time }) => {
       const v = document.querySelector(selector);

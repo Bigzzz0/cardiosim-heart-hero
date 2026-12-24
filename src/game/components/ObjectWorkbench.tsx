@@ -5,6 +5,7 @@ import React, { useRef, useState } from 'react';
 import { Check, ClipboardList, Hand, IdCard, Monitor, Pill, Syringe } from 'lucide-react';
 import type { ActivityConfig, ActivityStep, ActivityStepProgress, ObjectWorkbenchInteraction, VitalSigns, WorkbenchObject } from '../types';
 import { WorkbenchObjectArt } from './WorkbenchObjectArt';
+import { HandScrub } from './HandScrub';
 import './workbench-play.css';
 
 interface Props {
@@ -28,6 +29,7 @@ function ObjectGraphic({object}:{object:WorkbenchObject}) {
 
 export function ObjectWorkbench({step,interaction,activity,progress,readings,onAction,onComplete}:Props) {
  const [selected,setSelected]=useState<string|null>(null);
+ const [scrubbing,setScrubbing]=useState<string|null>(null);
  const [ghost,setGhost]=useState<{x:number;y:number;label:string;over?:string}|null>(null);
  const held=useRef<{id:string;pointer:number;source:HTMLButtonElement;x:number;y:number}|null>(null);
  const skipClick=useRef<string|null>(null);
@@ -51,15 +53,19 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
  const selectedObject=interaction.objects.find(object=>object.id===selected);
  // A keyboard pickup is a two-key operation: choose, then place. Don't steal
  // focus from mouse/touch players or jump past a newly opened document.
- const useObject=(event:React.MouseEvent<HTMLButtonElement>, object:WorkbenchObject)=>{
-  if(event.detail && skipClick.current===object.id){skipClick.current=null;return;}
+ const activateObject=(object:WorkbenchObject,keyboard:boolean)=>{
   if(!object.targetId) {
+   if(object.id==='aseptic-review' && actions[object.id]===undefined) {setSelected(null);setScrubbing(object.id);return;}
    onAction(step.id,object.id);
    return;
   }
   const pickup=selected!==object.id;
   setSelected(pickup ? object.id : null);
-  if(pickup && event.detail===0) benchRef.current?.querySelector<HTMLButtonElement>('[data-workbench-target]')?.focus();
+  if(pickup && keyboard) benchRef.current?.querySelector<HTMLButtonElement>('[data-workbench-target]')?.focus();
+ };
+ const useObject=(event:React.MouseEvent<HTMLButtonElement>, object:WorkbenchObject)=>{
+  if(event.detail && skipClick.current===object.id){skipClick.current=null;return;}
+  activateObject(object,event.detail===0);
  };
  const placeSelection=(event:React.MouseEvent<HTMLButtonElement>,targetId:string)=>{
   if(!selected) return;
@@ -82,7 +88,7 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
   if(!focusAfterDrop.current) return;
   focusAfterDrop.current=false;
   benchRef.current?.querySelector<HTMLButtonElement>('[data-workbench-object]:not(.reviewed),.workbench-confirm')?.focus();
- },[selected,dragging,revealPlacement]);
+ },[selected,dragging,scrubbing,revealPlacement]);
  const returnSelection=(keyboard:boolean)=>{
   const source=benchRef.current?.querySelector<HTMLButtonElement>('.workbench-object.selected');
   setSelected(null);
@@ -152,12 +158,44 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
   if(!start || start.pointer!==event.pointerId) return;
   const moved=ghost || Math.hypot(event.clientX-start.x,event.clientY-start.y)>8;
   releaseDrag(event.pointerId);
-  if(!moved) return; // Native click also covers keyboard activation.
+  if(!moved) {
+   // A captured touch can end without a compatibility click after a drag.
+   // Handle the real tap here, and consume its click if the browser emits one.
+   // Mouse and keyboard continue through the native button click handler.
+   if(event.pointerType==='touch') {
+    skipClick.current=start.id;
+    swallowTapClick();
+    if(start.source.contains(document.elementFromPoint(event.clientX,event.clientY))) {
+     const object=interaction.objects.find(object=>object.id===start.id);
+     if(object) activateObject(object,false);
+    }
+   }
+   return;
+  }
   skipClick.current=start.id;
   const target=targetAt(event);
   if(target) onAction(step.id,start.id,target);
   // Missed the tray? Keep the piece in hand so a single tap can finish the move.
   setSelected(target ? null : start.id);
+ };
+ // Picking up a piece can scroll the sheet before the browser sends this tap's
+ // click, which would then land on whatever moved under the finger.
+ const swallowTapClick=()=>{
+  const stop=(event:MouseEvent)=>{
+   if(event.detail===0) return;
+   event.preventDefault();
+   event.stopPropagation();
+   skipClick.current=null;
+   done();
+  };
+  const done=()=>{
+   window.clearTimeout(timer);
+   window.removeEventListener('click',stop,true);
+   window.removeEventListener('pointerdown',done,true);
+  };
+  const timer=window.setTimeout(done,400);
+  window.addEventListener('click',stop,true);
+  window.addEventListener('pointerdown',done,true);
  };
  const displayVital=(value:number|null)=>value===null?'ไม่มีข้อมูล':String(Math.round(value));
  return <section ref={benchRef} onKeyDown={cancelSelection} className={`object-workbench workbench-${interaction.kind}`} data-workbench-step={step.id}>
@@ -171,7 +209,11 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
    </span>
   </div>
   {interaction.notice && <p className="workbench-notice">{interaction.notice}</p>}
-  <div className="workbench-object-tray" aria-label="วัตถุสำหรับขั้นปัจจุบัน">{interaction.objects.map(object=>{
+  {scrubbing ? <HandScrub onDone={keyboard=>{
+   focusAfterDrop.current=keyboard;
+   onAction(step.id,scrubbing);
+   setScrubbing(null);
+  }}/> : <><div className="workbench-object-tray" aria-label="วัตถุสำหรับขั้นปัจจุบัน">{interaction.objects.map(object=>{
    const placed=actions[object.id]!==undefined;
    const detail=object.rowLabel?activity.rows?.find(row=>row.label===object.rowLabel)?.value ?? 'ไม่มีข้อมูล':object.detail;
    return <button type="button" key={object.id} data-workbench-object={object.id} data-workbench-movable={Boolean(object.targetId)}
@@ -196,11 +238,11 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
     aria-keyshortcuts="Escape" onClick={event=>returnSelection(event.detail===0)}>
     ยกเลิกการหยิบ
    </button>}
-  </div>}
+  </div>}</>}
   {showMissing && missing.length>0 && <p className="workbench-retry" role="status" id={retryId}>
    ยังเหลือ {missing.length} รายการ · {missing.map(item=>item.label).join(' / ')}
   </p>}
-  <button type="button" className="workbench-confirm" onClick={confirm}>ยืนยันขั้นตอน</button>
+  {!scrubbing && <button type="button" className="workbench-confirm" onClick={confirm}>ยืนยันขั้นตอน</button>}
   {ghost&&<div className="workbench-ghost" aria-hidden="true" style={{left:ghost.x,top:ghost.y}}>{ghost.label}</div>}
  </section>;
 }

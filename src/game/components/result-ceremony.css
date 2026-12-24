@@ -164,7 +164,7 @@
     animation: reward-settle 230ms calc(var(--launch) + 460ms) ease-out backwards;
   }
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .result-hud .results-complete-label { display: none; }
   .result-hud .results-complete { padding: 8px 10px; gap: 4px; }
   .result-route { left: calc(50% - 24px); }

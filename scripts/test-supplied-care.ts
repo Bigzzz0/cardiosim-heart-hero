@@ -39,7 +39,7 @@ try {
       await page.goto(base);
       await page.evaluate(checkpoint => localStorage.setItem(`cardiosim.phaser.checkpoint.${checkpoint.caseId}.v2`, JSON.stringify(checkpoint)), engine.checkpoint());
       await page.goto(`${base}/game.html?case=${config.scenarios.find(scenario => scenario.enabled)!.id}`);
-      await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
+      await page.locator('.saved-round-resume').click();
       await page.locator(`main[data-mission="${mission}"]`).waitFor();
     };
     try {
@@ -67,15 +67,13 @@ try {
         await option.focus();
         await page.keyboard.press('Enter');
         assert.equal(await option.getAttribute('aria-pressed'), 'true');
-        await page.getByRole('button', { name: 'ข้อถัดไป' }).click();
-        await page.getByRole('button', { name: 'ย้อนกลับ' }).click();
-        assert.equal(await option.getAttribute('aria-pressed'), 'true', 'Answers lost when navigating');
+        assert.equal(await quiz.locator('[data-form-item]').count(), 10, 'every question is on the page');
         await capture(stage);
-        for (let i = 0; i < 10; i++) {
-          await option.click();
-          if (i < 9) await page.getByRole('button', { name: 'ข้อถัดไป' }).click();
-        }
+        for (let i = 0; i < 10; i++) await quiz.locator('[data-form-item]').nth(i).locator('.quiz-choice').first().click();
+        assert.equal(await option.getAttribute('aria-pressed'), 'true', 'Answers lost further down the page');
         await quiz.locator('button').filter({ hasText: /ยืนยันและส่ง/ }).click();
+        // The saved pre-test score stays on screen until the player continues.
+        if (stage==='PRETEST') await page.locator('.pre-test-result .primary-course').click();
         await page.locator(stage==='PRETEST'?'[data-course=before]':'[data-course=after]').waitFor();
       }
       await launch(verticalSlice, 'MEDICATION');

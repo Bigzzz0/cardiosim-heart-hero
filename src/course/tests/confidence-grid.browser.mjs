@@ -31,7 +31,7 @@ try {
       sessionStorage.setItem(activeKey, round.id);
     });
     await page.reload();
-    const scale = page.getByRole('toolbar', { name: 'ระดับความมั่นใจ 0 ถึง 10' });
+    const scale = page.getByRole('toolbar', { name: 'ระดับความมั่นใจ 0 ถึง 10' }).first();
     const rating = number => scale.getByRole('button', { name: String(number), exact: true });
     const focused = () => scale.evaluate(node => {
       if (!node.contains(document.activeElement)) return -1;

@@ -42,7 +42,7 @@
   overflow: visible;
   clip: auto;
   color: inherit;
-  font: 750 11px/1.15 system-ui, sans-serif;
+  font: 750 12px/1.15 system-ui, sans-serif;
   letter-spacing: .055em;
 }
 .storybook-game .room-alert {
@@ -75,16 +75,16 @@
 .storybook-game .room-alert .emergency-copy > span { font-size: 14px; line-height: 1.45; }
 .storybook-game .room-alert small { display: block; margin: 4px 0 0; color: #714a4d; font-size: 12px; line-height: 1.45; }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .hud-emergency { min-width: 0; height: 30px; gap: 4px; padding: 2px 7px 2px 3px; }
-  .storybook-game .hud-emergency b { font-size: 9px; letter-spacing: .015em; }
+  .storybook-game .hud-emergency b { font-size: 12px; letter-spacing: .015em; }
   .storybook-game .hud-emergency .supplied-emergency-art { width: 28px; height: 23px; }
   .storybook-game .room-alert { top: 44%; gap: 10px; padding: 11px 12px; }
   .storybook-game .room-alert .supplied-emergency-art { width: 44px; height: 41px; border-radius: 11px; }
   .storybook-game .room-alert strong { font-size: 16px; }
 }
 
-@media (max-width: 760px) and (orientation: landscape) and (max-height: 450px) {
+@media (--phone) and (orientation: landscape) and (max-height: 450px) {
   /* Give the monitor and collapsed mission controls separate columns during
      the automatic transition. Expanded controls keep their normal overlay. */
   .storybook-game main[data-mission="EMERGENCY_TRANSITION"] .monitor:not(.is-extended) {
@@ -114,20 +114,20 @@
   .storybook-game .room-alert .emergency-copy { display: block; }
   .storybook-game .room-alert strong { display: inline; margin-inline-end: .55em; font-size: 14px; }
   .storybook-game .room-alert .emergency-copy > span { font-size: 12px; }
-  .storybook-game .room-alert small { margin: 2px 0 0; font-size: 11px; }
+  .storybook-game .room-alert small { margin: 2px 0 0; font-size: 12px; }
 }
 /* On the shallowest phones the monitor, badge and card share two rows.
    Reserve the badge's column, rather than shrinking the Thai type. */
-@media (max-width: 760px) and (orientation: landscape) and (max-height: 245px) {
+@media (--phone) and (orientation: landscape) and (max-height: 245px) {
   .storybook-game .room-alert {
-    left: 123px;
+    left: 142px;
     right: max(8px, env(safe-area-inset-right));
     width: auto;
     transform: none;
   }
 }
 /* Tablet landscape still has the full left-hand mission rail. */
-@media (min-width: 761px) and (max-width: 1023px) and (max-height: 600px) {
+@media (--roomy) and (max-width: 1023px) and (max-height: 600px) {
   .storybook-game .room-alert {
     left: calc(50% + 100px);
     width: min(400px, calc(100% - 280px));

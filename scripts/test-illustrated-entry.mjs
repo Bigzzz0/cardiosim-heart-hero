@@ -55,14 +55,13 @@ try {
     await page.getByRole('button', { name: 'เข้าสู่บทเรียน', exact: true }).click();
     await page.getByRole('heading', { name: 'แบบทดสอบก่อนเรียน' }).waitFor();
     for (let question = 0; question < 10; question++) {
-      await page.locator('.quiz-choice').first().click();
-      if (question < 9) await page.getByRole('button', { name: 'ข้อถัดไป' }).click();
+      await page.locator(`[data-form-item="${question + 1}"] .quiz-choice`).first().click();
     }
     await page.getByRole('button', {name:'ยืนยันและส่ง'}).click();
     for(let i=0;i<17;i++){
-      await page.locator('.confidence-scale button').first().click();
-      await page.locator('.card-nav .primary-course').click();
+      await page.locator(`[data-form-item="${i + 1}"] .confidence-scale button`).first().click();
     }
+    await page.locator('.form-dock .primary-course').click();
     await page.getByRole('heading', { name: 'ใบความรู้ก่อนเริ่มสถานการณ์' }).waitFor();
     assert.equal(await page.locator('video').count(), 0, 'No video should be simulated without media');
     assert.equal(await page.locator('#knowledge-review-progress').getAttribute('value'), '0');

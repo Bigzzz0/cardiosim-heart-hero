@@ -44,12 +44,14 @@ export const verticalSlice: GameCase = {
     { id: 'arm', label: 'ต้นแขน', x: 455, y: 470, radius: 34 },
     { id: 'wrist', label: 'ข้อมือ / การไหลเวียน', x: 655, y: 553, radius: 30 },
     { id: 'finger', label: 'ปลายนิ้ว', x: 445, y: 584, radius: 30 },
+    { id: 'leg', label: 'หน้าแข้ง', x: 850, y: 610, radius: 32 },
   ]),
   tools: [
     { id: 'interview', name: 'ซักประวัติ', icon: 'interview', allowedTargets: ['head'], duration: 650 },
     { id: 'stethoscope', name: 'Stethoscope', icon: 'stethoscope', sprite: ASSETS.handover.playStethoscope, visual: { heldSize: { x: 68, y: 68 }, heldOffset: { x: 18, y: -20 }, contactSize: { x: 100, y: 100 }, contactOffset: { x: 0, y: 0 }, contactAngle: -12, contactAnchor: {x:.915,y:.4}, contactEffect: 'listen' }, allowedTargets: ['chest'], duration: 850 },
     { id: 'bp', name: 'BP cuff', icon: 'bp', visual: { heldSize: { x: 72, y: 64 }, heldOffset: { x: 16, y: -16 }, contactSize: { x: 64, y: 56 }, contactOffset: { x: 0, y: 0 }, contactAngle: 8, contactEffect: 'pressure' }, allowedTargets: ['arm'], duration: 800 },
     { id: 'spo2', name: 'SpO₂', icon: 'spo2', visual: { heldSize: { x: 58, y: 58 }, heldOffset: { x: 15, y: -18 }, contactSize: { x: 46, y: 46 }, contactOffset: { x: 0, y: 0 }, contactAngle: 0, contactEffect: 'sensor' }, allowedTargets: ['finger'], duration: 750 },
+    { id: 'palpate', name: 'กดบุ๋ม', icon: 'hand', sprite: ASSETS.reflection.edemaPressure, visual: { heldSize: { x: 66, y: 68 }, heldOffset: { x: 16, y: -16 }, contactSize: { x: 104, y: 107 }, contactOffset: { x: 0, y: 0 }, contactAngle: 0, contactAnchor: { x: .5, y: .5 }, contactEffect: 'pressure' }, allowedTargets: ['leg'], duration: 850 },
     { id: 'hand', name: 'ประเมิน ABC', icon: 'hand', sprite: ASSETS.handover.examMagnifier, visual:{heldSize:{x:70,y:70},heldOffset:{x:15,y:-15},contactSize:{x:65,y:65},contactOffset:{x:0,y:0},contactAngle:0,contactAnchor:{x:.5,y:.45},contactEffect:'inspect'}, allowedTargets: ['head', 'chest', 'wrist'], duration: 750 },
   ],
   findings: [
@@ -59,6 +61,7 @@ export const verticalSlice: GameCase = {
     { id:'labs', section:'Laboratory', title:'ผลตรวจทางห้องปฏิบัติการ', text:'K⁺ 3.4 mEq, Na⁺ 132 mEq/L, BUN 35 mg/dL, Creatinine 1.5 mg/dL', source:suppliedCase },
     { id: 'bp', section: 'Vital Signs', title: 'วัดความดันโลหิต', text: 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ', source: suppliedCase, captureVitals: true },
     { id: 'oxygen', section: 'Vital Signs', title: 'วัด SpO₂', text: 'บันทึกสัญญาณชีพ ณ เวลาที่ตรวจ', source: suppliedCase, captureVitals: true },
+    { id: 'edema', section: 'Perfusion Assessment', title: 'ประเมินบวมกดบุ๋ม', text: 'ขาบวม กดบุ๋ม (pitting edema) ระดับ 2+', source: suppliedCase },
     { id: 'airway', section: 'Respiratory Assessment', title: 'A · Airway', text: 'ผู้ป่วยยังรู้สึกตัว พูดเป็นประโยคยาวไม่ได้ ไอมีเสมหะเป็นฟองสีชมพู ต้องประเมินความโล่งของทางเดินหายใจ', source: suppliedCase },
     { id: 'breathing', section: 'Respiratory Assessment', title: 'B · Breathing', text: 'RR 34 ครั้ง/นาที, SpO₂ 82% ขณะ On O₂ Cannula 3 LPM ใช้กล้ามเนื้อช่วยหายใจ และมี fine crackles ทั้งสองข้าง', source: suppliedCase },
     { id: 'circulation', section: 'Perfusion Assessment', title: 'C · Circulation', text: 'HR 125 ครั้ง/นาที และ BP 180/105 mmHg ในช่วงฉุกเฉิน', source: suppliedCase },
@@ -66,7 +69,7 @@ export const verticalSlice: GameCase = {
     { id: 'nursing-care', section: 'Care Plan', title: 'Nursing Care · demo', text: 'บันทึกการจับคู่การพยาบาลครบ 4 ข้อแล้ว', source: storyboard },
     { id: 'medication', section: 'Medication', title: 'Medication worksheet · draft', text: 'ทบทวนคำสั่ง Furosemide ในสถานการณ์และบันทึกการเฝ้าระวังแล้ว', source: storyboard },
     { id: 'io', section: 'Intake / Output', title: 'Fluid-balance decision · example', text: 'รายการ 24 ชม. เข้า 1,100 ออก 3,000 mL · สมดุลลบ ยอดสุทธิในคำอธิบายรอตรวจสอบ', source: storyboard },
-    { id: 'ecg', section: 'ECG', title: 'Chest leads V1–V6', text: 'ติดครบทั้ง 6 ตำแหน่งในผังจำลอง เปิดคลื่นประกอบการเรียนรู้แล้ว', source: storyboard },
+    { id: 'ecg', section: 'ECG', title: 'Chest leads V1–V6 และ limb leads', text: 'ติดครบทั้ง 10 ตำแหน่งในผังจำลอง เปิดคลื่นประกอบการเรียนรู้แล้ว', source: storyboard },
     { id: 'ecg-read', section: 'ECG', title: 'ECG interpretation · draft', text: 'เอกสารเคส 1 หน้า 26 ระบุ Sinus tachycardia คลื่นบน Monitor เป็นภาพประกอบสำหรับสถานการณ์ฝึก', source: suppliedCase },
     { id: 'emergency-treatment', section: 'Care Plan', title: 'การพยาบาลฉุกเฉิน', text: 'คำตอบตามเอกสารเคส 1 หน้า 27–29 ประกอบด้วยจัดท่า High Fowler’s ติดตาม EKG และสัญญาณชีพ เตรียม/เพิ่มระดับออกซิเจนตามอาการ และให้ Furosemide ตามแผนการรักษา', source: suppliedCase },
   ],
@@ -80,10 +83,11 @@ export const verticalSlice: GameCase = {
     { id: 'PATIENT_INFORMATION', kind: 'interaction', phase: '01 · PATIENT INFORMATION', title: 'ฟังอาการจากผู้ป่วย', description: 'เลือกซักประวัติ แล้วแตะบริเวณศีรษะเพื่อรับข้อมูล ข้อมูลที่ค้นพบจะบันทึกลง Patient chart', hint: 'เลือก “ซักประวัติ” แล้วแตะศีรษะผู้ป่วย', button: 'เริ่มประเมิน', objectives: [
       { id: 'history', label: 'รับข้อมูลจากผู้ป่วย', tool: 'interview', target: 'head', finding: 'history', feedback: 'บันทึกประวัติเหนื่อยหอบ นอนราบไม่ได้ และภาวะน้ำเกินแล้ว' },
     ] },
-    { id: 'ASSESSMENT', kind: 'interaction', phase: '02 · PATIENT ASSESSMENT', title: 'ค้นหาข้อมูล\nจากการตรวจ', description: 'ตรวจการหายใจ ความดัน และออกซิเจนด้วยเครื่องมือใน Toolbar เลือกแล้วแตะ หรือลากไปยังผู้ป่วย', hint: 'Stethoscope → ทรวงอก · BP cuff → ต้นแขน · SpO₂ → ปลายนิ้ว', button: 'บันทึกการประเมิน', objectives: [
+    { id: 'ASSESSMENT', kind: 'interaction', phase: '02 · PATIENT ASSESSMENT', title: 'ค้นหาข้อมูล\nจากการตรวจ', description: 'ตรวจการหายใจ ความดัน ออกซิเจน และอาการบวมที่ขาด้วยเครื่องมือใน Toolbar เลือกแล้วแตะ หรือลากไปยังผู้ป่วย', hint: 'Stethoscope → ทรวงอก · BP cuff → ต้นแขน · SpO₂ → ปลายนิ้ว · กดบุ๋ม → หน้าแข้ง', button: 'บันทึกการประเมิน', objectives: [
       { id: 'lungs', label: 'Respiratory assessment', tool: 'stethoscope', target: 'chest', finding: 'lungs', feedback: 'พบ fine crackles · บันทึกผลฟังปอดแล้ว', sound: 'auscultation' },
       { id: 'bp', label: 'Blood pressure', tool: 'bp', target: 'arm', finding: 'bp', feedback: 'บันทึกความดันและสัญญาณชีพแล้ว' },
       { id: 'oxygen', label: 'Oxygen saturation', tool: 'spo2', target: 'finger', finding: 'oxygen', feedback: 'บันทึก SpO₂ แล้ว' },
+      { id: 'edema', label: 'Pitting edema', tool: 'palpate', target: 'leg', finding: 'edema', feedback: 'พบ pitting edema 2+ · บันทึกผลแล้ว' },
     ] },
     ...carePlan(false),
     { id: 'MEDICATION', kind: 'decision', phase: '05 · MEDICATION', title: 'ตรวจคำสั่งยา\nและบันทึกการเตรียม', description: 'อ่าน Doctor Order ใน Case แล้วกรอกยา ขนาด วิธีให้ และสิ่งที่ต้องเฝ้าระวัง ก่อน Confirm', hint: 'ตรวจ order ที่แสดง แล้วเทียบกับข้อมูลยาในแบบฝึก', chartFinding: 'medication', gradable: true, activity: {
@@ -107,12 +111,13 @@ export const verticalSlice: GameCase = {
       careChoices: ["ประเมินอาการและอาการแสดงของภาวะHypotension", "ประเมินอาการและอาการของภาวะHypokalemia เช่น กล้ามเนื้ออ่อนแรง หัวใจเต้นผิดจังหวะ", "จัดท่านอนราบและยกปลายเท้าสูงเพื่อเพิ่มเลือดกลับเข้าสู่หัวใจ", "บันทึกสารน้ำเข้า–ออก (I/O) และติดตามปริมาณปัสสาวะอย่างใกล้ชิด", "ให้ Furosemide 80 mg IV อย่างต่อเนื่อง", "ส่งเสริมให้ผู้ป่วยดื่มน้ำเพิ่มมากกว่า 2,000 mL/day เพื่อกระตุ้นการทำงานของไตและเพิ่มปริมาณปัสสาวะ", "ติดตามค่า Electrolyte ได้แก่ K"], careKey: '1247', presentation: 'io-board', gradable: true, source: 'Stage11IORecord.tsx', eyebrow: 'BEDSIDE I/O BOARD · CASE 01 DEMO', title: 'บันทึกสารน้ำข้างเตียง',
       items: [{ visual:'iv', id: 'iv-intake', label: 'IV · 300 mL', zoneId: 'intake' }, { visual:'drink', id: 'oral-intake', label: 'Oral · 800 mL', zoneId: 'intake' }, { visual:'urine', id: 'urine-output', label: 'Urine · 3,000 mL', zoneId: 'output' }],
       zones: [{ id: 'intake', label: 'INTAKE · สารน้ำเข้า' }, { id: 'output', label: 'OUTPUT · สารน้ำออก' }],
-      notice: 'บันทึก 24 ชั่วโมง · ช่องสุทธิใช้ฝึกคำนวณ ไม่คิดคะแนน',
+      notice: 'บันทึก 24 ชั่วโมง · กรอกขนาดผลต่าง แล้วเลือก Positive หรือ Negative แยกกัน',
+      calculation: { expectedResponses: { 'intake-total': '1100', 'output-total': '3000', 'balance-total': '1900' }, direction: 'negative', explanation: 'เข้า 1,100 − ออก 3,000 = −1,900 mL ดังนั้นขนาดผลต่าง 1,900 mL และ Negative' },
       rows: [{ label: 'IV intake', value: '300 mL' }, { label: 'Oral intake', value: '800 mL' }, { label: 'Urine output', value: '3,000 mL' }],
       fields: [
         { id: 'intake-total', label: 'สารน้ำเข้ารวม · mL', placeholder: 'ระบุผลรวม Intake', type: 'number' },
         { id: 'output-total', label: 'สารน้ำออกรวม · mL', placeholder: 'ระบุผลรวม Output', type: 'number' },
-        { id: 'balance-total', label: 'สมดุลสุทธิ · mL', assessmentMode: 'record-only', placeholder: 'คำนวณ Intake − Output', type: 'number' },
+        { id: 'balance-total', label: 'ขนาดผลต่าง (ไม่ใส่เครื่องหมาย) · mL', placeholder: 'ระบุขนาดผลต่าง', type: 'number' },
       ],
       expectedResponses: { 'intake-total': '1100', 'output-total': '3000' },
       success: 'คำนวณตรงกับข้อมูล I/O เดโม · บันทึกผลแล้ว',
@@ -121,7 +126,7 @@ export const verticalSlice: GameCase = {
       options: [
         { id: 'positive', label: 'POSITIVE', detail: 'สารน้ำเข้ามากกว่าสารน้ำออก', icon: 'assessment' },
         { id: 'negative', label: 'NEGATIVE', detail: 'สารน้ำออกมากกว่าสารน้ำเข้า', icon: 'assessment' },
-      ], expected: ['negative'], ordered: false, explanation: 'ตรวจยอดเข้า ออกและแนวโน้ม จากนั้นทบทวนตัวเลือกการดูแลทั้ง 4 ข้อ', success: 'เข้า 1,100 − ออก 3,000 = −1,900 mL จากรายการ · ช่องสุทธิไม่คิดคะแนน',
+      ], expected: ['negative'], ordered: false, explanation: 'ตรวจยอดเข้า ออกและแนวโน้ม จากนั้นทบทวนตัวเลือกการดูแลทั้ง 4 ข้อ', success: 'เข้า 1,100 − ออก 3,000 = −1,900 mL · ขนาดผลต่าง 1,900 mL และ Negative',
     } },
     { id: 'EMERGENCY_TRANSITION', kind: 'transition', phase: 'EMERGENCY', title: 'อาการผู้ป่วย\nกำลังเปลี่ยนไป', description: 'สังเกตการหายใจและ Monitor เตรียมประเมิน ABC ในห้องผู้ป่วยเดิม', hint: 'ดู BP, HR, RR และ SpO₂ ที่กำลังเปลี่ยนแปลง · ระบบเข้าสู่ ABC อัตโนมัติ', autoAfter: 5000, onEnter: { emergency: true, alarm: true, duration: 5000, vitals: { bpSystolic: 180, bpDiastolic: 105, hr: 125, rr: 34, spo2: 82 }, patient: { condition: 'critical', breathing: 'severe', animation: 'critical' } } },
     { id: 'ABC_ASSESSMENT', kind: 'interaction', ordered: true, phase: '07 · EMERGENCY / ABC', title: 'ประเมิน ABC\nอย่างเป็นลำดับ', description: 'ใช้เครื่องมือ “ประเมิน ABC” ตรวจผู้ป่วยตามลำดับ A → B → C ไม่ต้องเปลี่ยนออกจากห้อง', hint: 'A → ศีรษะ · B → ทรวงอก · C → ข้อมือ เลือกเครื่องมือประเมิน ABC', button: 'เตรียมติด ECG', objectives: [
@@ -129,7 +134,7 @@ export const verticalSlice: GameCase = {
       { id: 'b', label: 'B · Breathing', tool: 'hand', target: 'chest', finding: 'breathing', feedback: 'B ประเมินการหายใจแล้ว' },
       { id: 'c', label: 'C · Circulation', tool: 'hand', target: 'wrist', finding: 'circulation', feedback: 'C ประเมินการไหลเวียนแล้ว' },
     ] },
-    { id: 'ECG_PLACEMENT', kind: 'placement', phase: '08 · ECG / CHEST LEADS', title: 'เชื่อมต่อ\nสัญญาณหัวใจ', description: 'ลาก V1–V6 จากถาดไปวางบนผังทรวงอกให้ครบ หรือเลือก lead แล้วแตะตำแหน่ง กด Confirm เมื่อติดครบ', hint: 'ขวาของผู้ป่วยอยู่ซ้ายของภาพ ใช้ปุ่ม Hint เพื่อแสดงชื่อและตำแหน่งของแต่ละ lead', button: 'Confirm · บันทึก ECG' },
+    { id: 'ECG_PLACEMENT', kind: 'placement', phase: '08 · ECG / 10 ELECTRODES', title: 'เชื่อมต่อ\nสัญญาณหัวใจ', description: 'ลาก V1–V6 และ limb lead (RA, LA, RL, LL) จากถาดไปวางบนผังให้ครบ หรือเลือก lead แล้วแตะตำแหน่ง กด Confirm เมื่อติดครบ', hint: 'ขวาของผู้ป่วยอยู่ซ้ายของภาพ ใช้ปุ่ม Hint เพื่อแสดงชื่อและตำแหน่งของแต่ละ lead', button: 'Confirm · บันทึก ECG' },
     { id: 'ECG_INTERPRETATION', kind: 'decision', phase: '09 · ECG REVIEW', title: 'อ่านผล ECG\nและบันทึกคำตอบ', description: 'ดูคลื่นจากช่วงฉุกเฉิน เลือกจังหวะแล้วตรวจคำตอบ', hint: 'ลองสังเกตความสม่ำเสมอและลักษณะของคลื่น', chartFinding: 'ecg-read', gradable: true, activity: {
       kind: 'text-response', presentation: 'ecg-console', gradable: true, source: suppliedCase, eyebrow: 'ECG REVIEW CONSOLE · CASE 01 DEMO', title: 'ทบทวนจังหวะจาก Monitor',
       notice: 'คลื่นเป็นภาพประกอบเดโม · คำตอบตรวจเทียบกับ Case 1 draft เท่านั้น',

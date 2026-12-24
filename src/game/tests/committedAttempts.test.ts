@@ -125,6 +125,7 @@ test('I/O: drafts are editable, a rejected board is one event with the submitted
 
 test('rejected ECG preserves actual swapped slots through resume even after engine clears both', () => {
   const { game, events } = observe('ECG_PLACEMENT');
+  for (const step of ['cotton', 'alcohol', 'gel'] as const) { game.selectECGPreparation(step); game.completeECGPreparation(); }
   const leads = game.ecg.targets;
   game.placeLead('V1', {x: -1, y: -1});
   for (const [i, lead] of leads.entries()) game.placeLead(lead.id, leads[i < 2 ? 1-i : i]);

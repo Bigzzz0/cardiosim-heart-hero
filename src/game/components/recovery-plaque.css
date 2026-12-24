@@ -107,44 +107,44 @@
   max-height: none !important;
 }
 /* On small tablets the sound controls wrap onto the same row as the plaque. */
-@media (min-width: 761px) and (max-width: 901px) {
+@media (--roomy) and (max-width: 901px) {
   .storybook-game .room-stage .recovery-plaque {
     left: 256px;
     transform: none;
     width: min(386px, calc(100% - 474px));
   }
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .room-stage .recovery-plaque { top: 150px; }
 }
-@media (max-width: 410px), (min-width: 761px) and (max-width: 856px) {
+@media (max-width: 410px), (--roomy) and (max-width: 856px) {
   .storybook-game .recovery-plaque .recovery-plaque__card {
     grid-template-columns: 32px minmax(0, 1fr) 108px;
     gap: 2px;
     min-height: 62px;
     padding: 8px 9px;
   }
-  .recovery-plaque__reading { font-size: 11px; }
+  .recovery-plaque__reading { font-size: 12px; }
   .recovery-plaque__reading strong { font-size: 17px; }
   .recovery-plaque__heart { width: 32px; height: 32px; }
   .recovery-plaque__heart svg { width: 21px; }
   .recovery-plaque__result { font-size: 13px; gap: 2px; }
 }
-@media (max-width: 359px), (min-width: 761px) and (max-width: 820px) {
+@media (max-width: 359px), (--roomy) and (max-width: 820px) {
   .storybook-game .recovery-plaque .recovery-plaque__card { grid-template-columns: minmax(0, 1fr) 105px; }
   .recovery-plaque__heart { display: none; }
 }
-@media (max-width: 375px), (min-width: 761px) and (max-width: 850px) {
+@media (max-width: 375px), (--roomy) and (max-width: 850px) {
   .recovery-plaque__full-label { display: none; }
   .recovery-plaque__short-label { display: inline; }
 }
-@media (max-width: 760px) and (max-height: 700px) {
+@media (--phone) and (max-height: 700px) {
   .storybook-game .recovery-plaque .recovery-plaque__card { min-height: 54px; padding-block: 5px; }
   .recovery-plaque__wait, .recovery-plaque__result { min-height: 35px; }
 }
 /* Recovery has no tool tray. Use its space for the note rather than covering
    the countdown and results button. The feedback already reserves toggle space. */
-@media (max-width: 760px) and (max-height: 480px) {
+@media (--phone) and (max-height: 480px) {
   .storybook-game main[data-mission="PATIENT_STABILIZED"] .mode-field.mission-collapsed {
     bottom: max(10px, var(--game-safe-bottom)) !important;
     width: min(386px, calc(100vw - 20px)) !important;

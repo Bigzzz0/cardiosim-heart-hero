@@ -76,18 +76,26 @@ async function eventually(check, message) {
 
 async function submitQuiz(page, choiceIndex) {
   await page.getByRole('heading', { name: 'แบบทดสอบก่อนเรียน' }).waitFor();
-  for (let i = 0; i < 10; i++) {
-    await page.locator('.quiz-choice').nth(choiceIndex).click();
-    await page.locator('.card-nav .primary-course').click();
+  for (let id = 1; id <= 10; id++) await page.locator(`[data-form-item="${id}"] .quiz-choice`).nth(choiceIndex).click();
+  await page.locator('.form-dock .primary-course').click();
+  // The saved score stays on screen until the player continues.
+  await page.locator('.pre-test-result .primary-course').click();
+  await page.locator('.confidence-scale').first().waitFor();
+}
+
+// Every form shows all its items on one page.
+async function answerGroupedForm(root, total, option, beforeSubmit) {
+  for (let id = 1; id <= total; id++) {
+    const choice = root.locator('[data-form-item="' + id + '"] [role=toolbar] button').nth(option(id));
+    await choice.click();
+    await eventually(async () => await choice.getAttribute('aria-pressed') === 'true', 'Answer not selected: ' + id);
   }
-  await page.locator('.confidence-scale').waitFor();
+  await beforeSubmit?.();
+  await root.locator('.form-dock .primary-course').click();
 }
 
 async function enterCase(page, caseNumber = 1) {
-  for (let i = 0; i < 17; i++) {
-    await page.locator('.confidence-scale button').first().click();
-    await page.locator('.card-nav .primary-course').click();
-  }
+  await answerGroupedForm(page, 17, () => 0);
   for (let i = 1; i <= 6; i++) {
     await page.locator('[data-knowledge-topic="' + i + '"]').click();
     await page.getByRole('button', { name: 'บันทึกว่าอ่านหัวข้อนี้แล้ว', exact: true }).click();
@@ -189,7 +197,7 @@ async function checkGuest(browser, origin) {
   await page.locator('[data-backend-local]').click();
   await submitQuiz(page, 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('.confidence-scale').waitFor();
+  await page.locator('.confidence-scale').first().waitFor();
   await enterCase(page);
   const moves = await performAssessment(page);
   const local = await page.evaluate(() => Object.keys(localStorage)
@@ -228,7 +236,7 @@ async function checkRestore(browser, origin, account) {
   await page.locator('.backend-history li').waitFor();
   assert.equal(await page.locator('.backend-history li').count(), 1, 'Sign-in restores the learner’s own round automatically');
   await page.getByRole('button', { name: 'เปิดรอบนี้' }).click();
-  await page.locator('.confidence-scale').waitFor();
+  await page.locator('.confidence-scale').first().waitFor();
   const saved = await savedRound(page, user.id, 'before');
   assert.equal(saved.roundId, account.round.roundId);
   assert.deepEqual(saved.data.preAnswers, account.round.data.preAnswers);
@@ -239,7 +247,7 @@ async function checkRestore(browser, origin, account) {
 async function checkReturnToFirstDevice(gmail, second, exampleMove) {
   const first = gmail.page, other = second.page;
   const route = '**' + api + '/progress';
-  const rating = (page, n) => page.locator('.confidence-scale').getByRole('button', { name: String(n), exact: true });
+  const rating = (page, n) => page.locator('.confidence-scale').first().getByRole('button', { name: String(n), exact: true });
   const check = async (page, n) => page.waitForFunction(n =>
     document.querySelector('.confidence-scale button[aria-label="' + n + '"]')?.getAttribute('aria-pressed') === 'true', n);
   const home = page => page.getByRole('button', { name: 'กลับหน้าหลัก', exact: true }).click();
@@ -269,7 +277,7 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
     first.waitForResponse(r => new URL(r.url()).pathname === api + '/session' && r.status() === 200),
     retryAccount.click(),
   ]);
-  await first.locator('.confidence-scale').waitFor();
+  await first.locator('.confidence-scale').first().waitFor();
   assert.equal((await savedRound(first, gmail.user.id, 'before')).roundId, gmail.round.roundId);
   console.log('PASS unanswered session times out: same-account retry without leaking or switching to Guest');
 
@@ -339,7 +347,7 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
     assert(!release, 'Progress must reach the server without releasing the receipt');
     const beforeReload = held.length;
     await first.reload({ waitUntil: 'domcontentloaded' });
-    await first.locator('.confidence-scale').waitFor();
+    await first.locator('.confidence-scale').first().waitFor();
     await eventually(() => held.length > beforeReload, 'Browser reload did not recover the gameplay event');
     assert.deepEqual(held.at(-1).event, original);
     const accepted = first.waitForResponse(r => r.url().endsWith('/events') && r.status() === 200 && readStalled(r.request()));
@@ -498,7 +506,8 @@ async function resumeNearCaseFinish(room, caseId, elapsed) {
     const prior = JSON.parse(localStorage.getItem(key));
     if (!prior?.score) throw Error('Missing prior scenario state');
     localStorage.setItem(key, JSON.stringify({ ...cp, chart: prior.chart, attemptId: prior.attemptId,
-      score: { ...cp.score, mistakeCount: prior.score.mistakeCount, hintCount: prior.score.hintCount, attempts: prior.score.attempts },
+      score: { ...cp.score, scorePolicy: prior.score.scorePolicy,
+        breakdown: prior.score.breakdown, mistakeCount: prior.score.mistakeCount, hintCount: prior.score.hintCount, attempts: prior.score.attempts },
     }));
     sessionStorage.setItem(seed, '1');
   }, checkpoint);
@@ -589,15 +598,17 @@ async function checkCaseFinishAndRestore(browser, origin, room, admin, owner) {
   });
   const privateText = 'QA private comment (synthetic)';
   for (const [step, count, selector] of [
-    ['post', 10, '.quiz-choice'], ['after', 17, '.confidence-scale button'], ['survey', 10, '.quiz-choice'],
+    ['post', 10, '.quiz-choice'], ['after', 17], ['survey', 10],
   ]) {
     const deck = endPage.locator('main[data-course=' + step + ']');
     await deck.waitFor();
-    for (let i = 0; i < count; i++) {
-      await deck.locator(selector).nth(step === 'after' ? (i === 0 ? 0 : 10) : 1).click();
-      if (step === 'survey' && i === 9) await deck.locator('textarea').fill(privateText);
-      await deck.locator('.card-nav .primary-course').click();
+    if (!selector) {
+      await answerGroupedForm(deck, count, id => step === 'after' ? (id === 1 ? 0 : 10) : 1,
+        () => step === 'survey' && deck.locator('textarea').fill(privateText));
+      continue;
     }
+    for (let id = 1; id <= count; id++) await deck.locator(`[data-form-item="${id}"] ${selector}`).nth(1).click();
+    await deck.locator('.form-dock .primary-course').click();
   }
   await endPage.locator('main[data-course=results]').waitFor();
   const done = await savedRound(endPage, owner.id, 'results');

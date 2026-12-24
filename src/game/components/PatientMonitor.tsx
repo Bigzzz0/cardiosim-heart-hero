@@ -6,6 +6,7 @@ import { reducedMotion } from '../../course/preferences';
 import './bedside-ux.css';
 import './short-monitor.css';
 import { CanvasEKG } from '../../components/ekg/CanvasEKG';
+import { isPhone, uiScale } from '../screen';
 import type { GameCase, PatientState, VitalSigns } from '../types';
 
 type PatientMonitorProps = {
@@ -23,14 +24,14 @@ function formatVital(value: number | null, unit = '') { return value === null ? 
 function computeExtendTransform(rect: Pick<DOMRect, 'left' | 'top' | 'height' | 'width'>): ExtendTransform {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const mobile = vw <= 760;
-  const targetMaxW = mobile ? vw - 24 : Math.min(600, vw * 0.48);
+  const mobile = isPhone(vw, vh);
+  const targetMaxW = mobile ? vw - 24 : Math.min(600 * uiScale(), vw * 0.48);
   const targetMaxH = mobile ? vh - 140 : vh - 130;
   const scale = Math.max(1, Math.min(2.2, targetMaxW / rect.width, targetMaxH / rect.height));
   // Anchor transform at the left wall mount joint (0%, 76%) so the arm stays attached to the left edge
   const dx = Math.round(-4 - rect.left);
   const naturalTop = rect.top - (scale - 1) * rect.height * 0.76;
-  const minTop = mobile ? 86 : 94;
+  const minTop = mobile ? 86 : 94 * uiScale();
   const maxTop = vh - (mobile ? 18 : 24) - scale * rect.height;
   const targetTop = Math.max(minTop, Math.min(maxTop, naturalTop));
   const dy = Math.round(targetTop - naturalTop);
@@ -161,9 +162,9 @@ export function PatientMonitor({ emergency, gradable, pulse = false, trace, vita
           <div className="wave-label">ECG · ภาพประกอบ</div>
           {clip ? <RhythmVideo compact /> : trace?<CanvasEKG paused={paused} rhythm={trace.rhythm} heartRate={trace.heartRate} height={60} enableAudioBeep={false} className="monitor-trace"/>:<div className="monitor-no-trace">ECG · ดูค่าชีพจรบนจอ</div>}
           <div className="vital-large vital-hr"><span>HR <small>bpm</small></span><b>{formatVital(vitals.hr)}</b></div>
-          <div className="vital-large vital-spo2 oxygen"><span>SpO₂ <small>%</small></span><b>{formatVital(vitals.spo2, '%')}</b></div>
+          <div className="vital-large vital-spo2 oxygen" data-observed={vitals.spo2 !== null}><span>SpO₂ <small>%</small></span><b aria-label={vitals.spo2 === null ? 'SpO₂ ยังไม่วัด' : undefined}>{formatVital(vitals.spo2, '%')}</b></div>
           <div className="vital-small">
-            <div className="vital-nibp"><span>NIBP <small>mmHg</small></span><b>{formatVital(vitals.bpSystolic)}/{formatVital(vitals.bpDiastolic)}</b></div>
+            <div className="vital-nibp" data-observed={vitals.bpSystolic !== null}><span>NIBP <small>mmHg</small></span><b aria-label={vitals.bpSystolic === null ? 'NBP ยังไม่วัด' : undefined}>{vitals.bpSystolic === null ? '—' : `${formatVital(vitals.bpSystolic)}/${formatVital(vitals.bpDiastolic)}`}</b></div>
             <div className="vital-rr"><span>RR <small>/min</small></span><b>{formatVital(vitals.rr)}</b></div>
           </div>
           <div className="monitor-footer">{footerText}</div>

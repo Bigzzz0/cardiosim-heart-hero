@@ -7,7 +7,7 @@ async function interviewPatient(page){
   }
 }
 import {runCase2Flow} from './case2-browser-flow.mjs';
-import {performWorkbenchStep} from './workbench-browser-helpers.mjs';
+import {clearAir,openAmpoule,performWorkbenchStep} from './workbench-browser-helpers.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 
@@ -77,7 +77,8 @@ try {
   if(await page.locator('.comms-eyebrow').isVisible()||await page.locator('.mission-panel.mode-field .mission-step').isVisible())throw new Error('Field prompt must omit duplicate labels and step counters');
   if(await missionPanel.isVisible())throw Error('Do not duplicate the tutorial');
   await page.locator('.tool-tutorial-tip').waitFor();
-  if(!await page.locator('[data-patient-hotspot="head"]').evaluate(element=>element.classList.contains('tutorial-target')))throw new Error('The first real patient hotspot should be highlighted as the in-play drag tutorial');
+  // Team reflection: every point is a same plus icon, so nothing gives the answer away.
+  if(await page.locator('.hotspot-control.tutorial-target').count())throw new Error('Patient points must not highlight the correct answer');
   for(const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1280,720],[1366,768],[1440,900]]){
     const name='screenshots/game-field-'+width+'x'+height+'.png';
     await page.setViewportSize({width,height});await page.waitForFunction(()=>Math.abs(document.querySelector('.app-shell').getBoundingClientRect().height-innerHeight)<1);await page.waitForTimeout(120);
@@ -88,7 +89,7 @@ try {
   }
   await page.setViewportSize({width:1440,height:1100});await page.waitForFunction(()=>Math.abs(document.querySelector('.app-shell').getBoundingClientRect().height-innerHeight)<1);await page.waitForTimeout(120);
   const canvas=page.locator('.phaser-host canvas');
-  const point=async (x,y) => page.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Phaser camera world view unavailable');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x,y});
+  const point=async (x,y) => page.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist','616,645':'leg'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Phaser camera world view unavailable');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x,y});
   const tap=async(x,y)=>{const p=await point(x,y);await page.mouse.click(p.x,p.y);};
   const drag=async(from,to)=>{const start=await from.boundingBox();if(!start)throw Error('Drag start unavailable');const end=await point(to.x,to.y);await page.mouse.move(start.x+start.width/2,start.y+start.height/2);await page.mouse.down();await page.mouse.move(end.x,end.y,{steps:9});await page.mouse.up();};
   const dragCardTo=async(label,slot)=>{
@@ -128,7 +129,7 @@ try {
         targetsInView=configuredTargets.map(target=>{const x=canvasRect.left+(target.x-view.x)*scaleX,y=canvasRect.top+(target.y-view.y)*scaleY,r=23*Math.min(scaleX,scaleY);return{id:target.id,left:x-r,top:y-r,right:x+r,bottom:y+r,width:r*2,height:r*2,inside:x-r>=0&&x+r<=innerWidth&&y-r>=0&&y+r<=innerHeight&&x-r>=canvasRect.left&&x+r<=canvasRect.right&&y-r>=canvasRect.top&&y+r<=canvasRect.bottom,covered:overlays.some(rect=>rect&&x+r>rect.left&&x-r<rect.right&&y+r>rect.top&&y-r<rect.bottom)};});
       }
       const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');
-      const trayPoints=innerWidth<=760?[]:configuredTargets.map((target,index)=>{const scaleX=canvasRect.width/view.width,scaleY=canvasRect.height/view.height;const x=canvasRect.left+(gameLayout.tray.x+index*gameLayout.tray.spacing-view.x)*scaleX,y=canvasRect.top+(gameLayout.tray.y-view.y)*scaleY,r=23*Math.min(scaleX,scaleY);return{id:target.id,left:x-r,top:y-r,right:x+r,bottom:y+r,inside:x-r>=0&&x+r<=innerWidth&&y-r>=0&&y+r<=innerHeight};});
+      const trayPoints=innerWidth<=760?[]:configuredTargets.map((target,index)=>{const scaleX=canvasRect.width/view.width,scaleY=canvasRect.height/view.height;const dock=gameLayout.tray,slot=dock.slots?.[index]??index,columns=dock.columns??configuredTargets.length;const x=canvasRect.left+(dock.x+slot%columns*dock.spacing-view.x)*scaleX,y=canvasRect.top+(dock.y+Math.floor(slot/columns)*(dock.rowHeight??0)-view.y)*scaleY,r=23*Math.min(scaleX,scaleY);return{id:target.id,left:x-r,top:y-r,right:x+r,bottom:y+r,inside:x-r>=0&&x+r<=innerWidth&&y-r>=0&&y+r<=innerHeight};});
       const room=document.querySelector(innerWidth<=760?'.room-stage':'.simulation')?.getBoundingClientRect();const procedure=document.querySelector('.ecg-mobile-procedure')?.getBoundingClientRect();
       return{scrollWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,viewportHeight:innerHeight,canvas:canvasRect.toJSON(),panel:panelRect?.toJSON(),confirm:confirmRect?.toJSON(),targets:targetsInView,trayPoints,room:room?.toJSON(),procedure:procedure?.toJSON(),toolbar:document.querySelector('.toolbar')?.getBoundingClientRect().toJSON()};
     });
@@ -137,7 +138,7 @@ try {
     const failed=layout.targets.find(target=>!target.inside||target.covered);
     if(failed)throw new Error(`ECG target ${failed.id} is hidden or covered at ${width}x${height}: ${JSON.stringify(layout)}`);
     if(width<=760){
-      if(layout.targets.length!==6||layout.targets.some(target=>target.width<44||target.height<44))throw new Error(`Portrait ECG must expose six accessible touch targets: ${JSON.stringify(layout.targets)}`);
+      if(layout.targets.length!==10||layout.targets.some(target=>target.width<44||target.height<44))throw new Error(`Portrait ECG must expose ten accessible touch targets: ${JSON.stringify(layout.targets)}`);
       if(!await page.locator('.ecg-mobile-procedure').isVisible())throw new Error('Portrait ECG screen must expose its touch procedure overlay');
       if(!layout.room||!layout.procedure||layout.procedure.top<270||layout.procedure.bottom>layout.room.bottom+1)throw new Error(`Portrait ECG procedure must preserve a visible upper Patient Room while keeping its controls in view: ${JSON.stringify(layout)}`);
       for(const control of await page.locator('.ecg-mobile-lead,.ecg-mobile-target').all()){
@@ -152,6 +153,7 @@ try {
     }
     await page.screenshot({path:screenshot,fullPage:true});
   };
+  const prepareSkin=async(target,action)=>{for(const step of ['cotton','alcohol','gel']){await target.locator(`[data-ecg-preparation=${step}]`)[action]();for(let press=0;press<5;press+=1)await target.locator('[data-ecg-apply]')[action]();await target.locator(`[data-ecg-preparation=${step}]:enabled`).waitFor({state:'detached'});}};
   const dragDomTo=async(source,target,label)=>{
     await target.scrollIntoViewIfNeeded();await source.scrollIntoViewIfNeeded();
     const from=await source.boundingBox(),to=await target.boundingBox();
@@ -181,10 +183,11 @@ try {
       },`[data-room-surface="${surfaceId}"]`);
       if(layout.scrollWidth>width||!layout.panel||!layout.surface||layout.panel.left<0||layout.panel.right>width||layout.surface.left<0||layout.surface.right>width)throw new Error(`${surfaceId} overflows at ${width}x${height}: ${JSON.stringify(layout)}`);
       if(!layout.primarySize||layout.primarySize.width<44||layout.primarySize.height<44||layout.primarySize.font<14)throw new Error(`${surfaceId} primary control is below the touch/readability baseline at ${width}x${height}: ${JSON.stringify(layout)}`);
-      await page.locator('.mission-panel').evaluate(element=>{element.scrollTop=element.scrollHeight;});
-      const reachable=await page.locator('.mission-panel[data-preparing="true"] .workbench-confirm,.mission-panel[data-preparing="true"] .syringe-confirm,.mission-panel:not([data-preparing="true"]) .full-primary').evaluate(element=>{const rect=element.getBoundingClientRect();return rect.width>=44&&rect.height>=44&&rect.top>=0&&rect.bottom<=innerHeight;});
+      // The worksheet scrolls inside its own surface, not the whole panel.
+      await page.locator('.mission-panel[data-preparing="true"] .workbench-confirm,.mission-panel[data-preparing="true"] .syringe-confirm,.mission-panel:not([data-preparing="true"]) .full-primary').scrollIntoViewIfNeeded();
+      const reachable=await page.locator('.mission-panel[data-preparing="true"] .workbench-confirm,.mission-panel[data-preparing="true"] .syringe-confirm,.mission-panel:not([data-preparing="true"]) .full-primary').evaluate(element=>{const rect=element.getBoundingClientRect();return rect.width>=44&&rect.height>=44&&rect.top>=0&&rect.bottom<=innerHeight&&element.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));});
       if(!reachable)throw new Error(`${surfaceId} Confirm is not reachable at ${width}x${height}`);
-      await page.locator('.mission-panel').evaluate(element=>{element.scrollTop=0;});
+      await page.locator('.in-room-activity-surface').first().evaluate(element=>{element.scrollTop=0;});
       await page.screenshot({path:`screenshots/game-${surfaceId}-${width}x${height}.png`,fullPage:true});
     }
     await page.setViewportSize(original);await page.waitForTimeout(100);
@@ -249,6 +252,7 @@ try {
   await armTarget.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
   if(await page.locator('.objective.done').count()!==2)throw new Error('Keyboard selection and focused hotspot activation should perform the same configured patient interaction');
   await drag(tool('SpO₂'),{x:526,y:575}); await page.waitForTimeout(1000);
+  await drag(tool('กดบุ๋ม'),{x:616,y:645}); await page.waitForTimeout(1000);
   await page.screenshot({path:'screenshots/game-assessment.png',fullPage:true});
   await page.getByRole('button',{name:'ส่งผลตรวจ',exact:true}).click();
   await page.locator('[data-answer-slot=diagnosis-1]').waitFor();
@@ -281,13 +285,14 @@ try {
   const prepSteps=['step_order_check','step_label_check','step_handwash_prep','step_draw_med','step_recheck_label','step_patient_id','step_administer_record'];
   await page.locator('.workbench-confirm').click();await page.locator('.feedback.error').waitFor();
   for(const step of prepSteps.slice(0,3))await performWorkbenchStep(page,step,dragDomTo);
+  await openAmpoule(page);
   await dragDomTo(page.locator('.syringe-tool-token'),page.locator('[data-syringe-ampoule-target="ampoule"]'),'syringe to ampoule');
   await page.locator('[data-syringe-plunger]').waitFor();
   await dragSyringePlungerTo(2);
   await page.locator('.syringe-confirm').click();await page.locator('.feedback.error').waitFor();
   if(await page.locator('[data-activity-step-target="step_draw_med"]').evaluate(element=>element.classList.contains('complete')))throw new Error('An incorrect syringe volume should not complete the medication step');
   await dragSyringePlungerTo(4);
-  await page.locator('.syringe-confirm').click();await page.locator('[data-activity-step-target="step_draw_med"].complete').waitFor({state:'attached'});
+  await page.locator('.syringe-confirm').click();await clearAir(page);await page.locator('[data-activity-step-target="step_draw_med"].complete').waitFor({state:'attached'});
   for(const step of prepSteps.slice(4))await performWorkbenchStep(page,step,dragDomTo);
   const medicationSelects=page.locator('.activity-card select');
   const medicationNumbers=page.locator('.activity-card input[type="number"]');
@@ -312,21 +317,25 @@ try {
   await page.getByRole('button',{name:/POSITIVE/}).click(); await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click();
   await page.locator('.feedback.error').waitFor();
   await dragIoItemToZone('iv-intake','intake');
-  await ioNumbers.nth(2).fill('-1900');
-  await page.getByRole('button',{name:/NEGATIVE/}).click(); await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click();
+  if(!await ioNumbers.nth(2).isDisabled())throw new Error('A checked calculation must stay as submitted');
+  await page.locator('.io-calculation-panel .fluid-check').getByText('1,900',{exact:false}).first().waitFor();
+  await page.getByRole('button',{name:'ยืนยันคำตอบ'}).click();
   await page.locator('.feedback.success').waitFor(); await page.emulateMedia({reducedMotion:'reduce'}); await page.getByRole('button',{name:'ต่อไป'}).click();
   await page.getByRole('heading',{name:'อาการผู้ป่วย กำลังเปลี่ยนไป',level:1}).waitFor();
   const alarmMotion=await page.locator('.emergency-room').evaluate(element=>({reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,duration:parseFloat(getComputedStyle(element,'::after').animationDuration)}));
   if(!alarmMotion.reduced||alarmMotion.duration>0.001)throw new Error('Emergency visual motion should honor prefers-reduced-motion');
   await page.screenshot({path:'screenshots/game-alarm.png'});
+  // Reduced motion also holds the EKG clip, so go back to normal motion here.
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForTimeout(5300);
   await page.getByRole('heading',{name:'ประเมิน ABC อย่างเป็นลำดับ',level:1}).waitFor();
   if(!await page.locator('.game-hud.is-emergency .hud-emergency').isVisible())throw new Error('Emergency should visibly change the game HUD and identify the urgent state');
   const hand=tool('ประเมิน ABC');
-  for(const [x,y] of [[550,280],[550,395],[602,558]]) { await drag(hand,{x,y}); await page.waitForTimeout(950); }
+  for(const [x,y] of [[550,280],[550,395],[602,558]]) { await drag(hand,{x,y}); await page.waitForTimeout(1000); }
   await page.screenshot({path:'screenshots/game-emergency.png',fullPage:true});
   await page.getByRole('button',{name:'เตรียมติด ECG'}).click();
   await page.getByRole('heading',{name:'เชื่อมต่อ สัญญาณหัวใจ',level:1}).waitFor();
+  await prepareSkin(page,'click');
   if(!await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed')))throw new Error('ECG placement should start with a compact mission tracker');
   for(const [width,height,path] of [[1440,900,'screenshots/game-ecg-1440x900.png'],[1280,720,'screenshots/game-ecg-1280x720.png'],[1024,768,'screenshots/game-ecg-1024x768.png'],[390,844,'screenshots/game-ecg-390x844.png']])await checkLeadLayout(width,height,path);
   await page.setViewportSize({width:1440,height:1100}); await page.waitForFunction(()=>Math.abs(document.querySelector('.app-shell').getBoundingClientRect().height-innerHeight)<1);await page.waitForTimeout(120);
@@ -341,30 +350,31 @@ try {
   });
   const ecgLayout=JSON.parse(await page.locator('main').getAttribute('data-ecg-layout')??'{}');
   const configuredLeads=JSON.parse(await page.locator('main').getAttribute('data-ecg-targets')??'[]');
-  const starts=configuredLeads.map((_,index)=>({x:ecgLayout.tray.x+index*ecgLayout.tray.spacing,y:ecgLayout.tray.y}));
+  const dock=ecgLayout.tray,columns=dock.columns??configuredLeads.length;
+  const starts=configuredLeads.map((_,index)=>{const slot=dock.slots?.[index]??index;return{x:dock.x+slot%columns*dock.spacing,y:dock.y+Math.floor(slot/columns)*(dock.rowHeight??0)};});
   const targets=configuredLeads.map(target=>[target.x,target.y]);
   const dragLead=async(index,target)=>{const from=await point(starts[index].x,starts[index].y);const to=await point(target[0],target[1]);await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:8});await page.mouse.up();};
   // A deliberately incorrect chest lead should return to its tray and keep the mission retryable.
-  await dragLead(0,[targets[0][0]-90,targets[0][1]-60]);
+  await dragLead(0,[targets[0][0]-60,targets[0][1]+30]);
   await page.locator('.mission-panel .feedback').getByText(/ยังไม่เกาะตำแหน่ง/).waitFor({timeout:12000}).catch(async()=>{
     await page.screenshot({path:'screenshots/game-ecg-wrong-drop-debug.png',fullPage:true});
     throw new Error(`Incorrect ECG placement did not show retry feedback: ${JSON.stringify({feedback:await page.locator('.mission-panel .feedback').innerText(),placed:await page.locator('.lead-status button.lead-done').count(),canvas:await canvas.boundingBox(),camera:await page.locator('.room-stage').evaluate(element=>({world:element.getAttribute('data-world-view'),stage:element.getBoundingClientRect().toJSON(),host:element.querySelector('.phaser-host')?.getBoundingClientRect().toJSON()})),canvasBuffer:await page.locator('.phaser-host canvas').evaluate(element=>({width:element.width,height:element.height})),pointerTrace:await page.evaluate(()=>window.__cardioPointerTrace.slice(-12))})}`);
   });
   await page.waitForTimeout(350); // Allow the visibly returning lead to reach its tray before retrying it.
-  for(let index=0;index<6;index++){
+  for(let index=0;index<targets.length;index++){
     await dragLead(index,targets[index]);
     await page.waitForFunction(expected=>document.querySelectorAll('.lead-status button.lead-done').length>=expected,index+1,{timeout:3500}).catch(async()=>{
       await page.screenshot({path:'screenshots/game-ecg-placement-failure.png',fullPage:true});
       throw new Error(`ECG lead ${index+1} did not snap; placed=${await page.locator('.lead-status button.lead-done').count()}; feedback=${await page.locator('.feedback').innerText()}`);
     });
   }
-  await page.locator('.mission-compact').getByText(/6\/6 leads/).waitFor();
-  if(await page.locator('.compact-primary').isDisabled())throw new Error('ECG confirm should be enabled at 6/6 leads');
+  await page.locator('.mission-compact').getByText(/10\/10 leads/).waitFor();
+  if(await page.locator('.compact-primary').isDisabled())throw new Error('ECG confirm should be enabled at 10/10 leads');
   await page.screenshot({path:'screenshots/game-ecg.png',fullPage:true});
   await page.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
   await page.getByRole('button',{name:'Confirm · บันทึก ECG'}).click();
   await page.getByRole('dialog',{name:'จอทบทวนคลื่น ECG'}).waitFor();
-  const rhythmSelect=page.locator('.ecg-review-console select');
+  const rhythm=name=>page.locator('.ecg-review-console').getByRole('radio',{name});
   const trace=page.locator('video.rhythm-review');
   await trace.waitFor();
   await page.waitForFunction(()=>document.querySelector('video.rhythm-review')?.currentTime>0);
@@ -374,9 +384,9 @@ try {
   await page.getByRole('button',{name:'กลับไปเล่น'}).click();
   await page.waitForFunction(()=>document.querySelector('video.rhythm-review')?.paused===false);
   await page.screenshot({path:'screenshots/game-rhythm-review.png'});
-  await rhythmSelect.selectOption({label:'Atrial fibrillation'});
+  await rhythm('Atrial fibrillation').check();
   await page.getByRole('button',{name:'บันทึกการอ่าน ECG'}).click(); await page.locator('.feedback.error').waitFor();
-  await rhythmSelect.selectOption({label:'Sinus tachycardia'});
+  await rhythm('Sinus tachycardia').check();
   await page.getByRole('button',{name:'บันทึกการอ่าน ECG'}).click(); await page.locator('.feedback.success').waitFor();
   await page.getByRole('button',{name:'ต่อไป'}).click();
   await page.locator('.surface-instruction b').getByText('เลือกการตอบสนอง แล้วดูผลที่ผู้ป่วย').waitFor();
@@ -438,7 +448,7 @@ try {
     const start=await source.boundingBox();if(!start)throw Error('Touch drag source unavailable');
     const currentCanvas=await mobile.locator('.phaser-host canvas').boundingBox();if(!currentCanvas)throw Error('Touch canvas bounds unavailable');
     const from={x:start.x+start.width/2,y:start.y+start.height/2};
-    const to=target.canvas?await mobile.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Phaser world view unavailable for touch');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x:target.x,y:target.y}):await (async()=>{const box=await mobile.locator(`[data-answer-slot="${target.slot}"]`).boundingBox();if(!box)throw Error('Touch answer slot unavailable');return{x:box.x+box.width/2,y:box.y+box.height/2};})();
+    const to=target.canvas?await mobile.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist','616,645':'leg'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Phaser world view unavailable for touch');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x:target.x,y:target.y}):await (async()=>{const box=await mobile.locator(`[data-answer-slot="${target.slot}"]`).boundingBox();if(!box)throw Error('Touch answer slot unavailable');return{x:box.x+box.width/2,y:box.y+box.height/2};})();
     await touchDragGesture(mobile,from,to,22);
   };
   await mobile.locator('.interview-sheet .primary').tap();
@@ -459,13 +469,13 @@ try {
   await mobile.touchscreen.tap(mobileChestPoint.x,mobileChestPoint.y);
   await mobile.waitForFunction(()=>document.querySelectorAll('.objective.done').length===1);
   let mobileAssessmentCount=1;
-  for(const [name,position] of [['BP cuff',{x:490,y:442}],['SpO₂',{x:526,y:575}]]){
+  for(const [name,position] of [['BP cuff',{x:490,y:442}],['SpO₂',{x:526,y:575}],['กดบุ๋ม',{x:616,y:645}]]){
     await touchDrag(mobile.locator('.toolbar button').filter({hasText:name}),{canvas:true,...position});
     mobileAssessmentCount+=1;
     await mobile.waitForTimeout(1700);
     if(await mobile.locator('.objective.done').count()<mobileAssessmentCount){
       await mobile.screenshot({path:'screenshots/game-mobile-touch-failure.png',fullPage:true});
-      throw new Error(`Mobile touch drag failed: ${name}; feedback=${await mobile.locator('.feedback').innerText()}; tool=${await mobile.locator('.toolbar button').filter({hasText:name}).getAttribute('aria-pressed')}; canvas=${JSON.stringify(await mobile.locator('canvas').boundingBox())}`);
+      throw new Error(`Mobile touch drag failed: ${name}; feedback=${await mobile.locator('.feedback').innerText()}; tool=${await mobile.locator('.toolbar button').filter({hasText:name}).getAttribute('aria-pressed')}; canvas=${JSON.stringify(await mobile.locator('.phaser-host canvas').boundingBox())}`);
     }
   }
   await mobile.getByRole('button',{name:'ส่งผลตรวจ',exact:true}).click();
@@ -488,6 +498,7 @@ try {
     await touchDragGesture(mobileActivity,{x:a.x+a.width/2,y:a.y+a.height/2},{x:b.x+b.width/2,y:b.y+b.height/2},71);
   };
   for(const id of ['step_order_check','step_label_check','step_handwash_prep'])await performWorkbenchStep(mobileActivity,id,mobileWorkbenchDrag);
+  await openAmpoule(mobileActivity);
   await mobileActivity.waitForFunction(()=>{const element=document.querySelector('.syringe-minigame');const rect=element?.getBoundingClientRect();return !!rect&&rect.top>=0&&rect.bottom<=innerHeight;});
   const mobileSyringe=mobileActivity.locator('.syringe-tool-token');const mobileAmpoule=mobileActivity.locator('[data-syringe-ampoule-target="ampoule"]');const mobileSyringeBox=await mobileSyringe.boundingBox(),mobileAmpouleBox=await mobileAmpoule.boundingBox();if(!mobileSyringeBox||!mobileAmpouleBox)throw Error('Touch syringe or ampoule target is not reachable');
   await touchDragGesture(mobileActivity,{x:mobileSyringeBox.x+mobileSyringeBox.width/2,y:mobileSyringeBox.y+mobileSyringeBox.height/2},{x:mobileAmpouleBox.x+mobileAmpouleBox.width/2,y:mobileAmpouleBox.y+mobileAmpouleBox.height/2},61);
@@ -503,7 +514,7 @@ try {
   await mobileECG.addInitScript(checkpoint=>localStorage.setItem('cardiosim.phaser.checkpoint.cardiosim-vertical-slice.v2',JSON.stringify(checkpoint)),mobileECGCheckpoint);
   mobileECG.on('pageerror',error=>errors.push(error.message));
   await mobileECG.goto(`http://127.0.0.1:${port}/game.html`); await mobileECG.locator('.phaser-host canvas').waitFor();
-  await mobileECG.getByRole('button',{name:'เล่นต่อจากจุดบันทึก',exact:true}).tap(); await mobileECG.locator('.ecg-mobile-procedure').waitFor();
+  await mobileECG.getByRole('button',{name:'เล่นต่อจากจุดบันทึก',exact:true}).tap(); await prepareSkin(mobileECG,'tap'); await mobileECG.locator('.ecg-mobile-procedure').waitFor();
   const mobileLeadDrag=async(id)=>{
     const source=mobileECG.locator('.ecg-mobile-lead').filter({hasText:id});const from=await source.boundingBox();
     const end=await mobileECG.evaluate(leadId=>{
@@ -517,7 +528,7 @@ try {
     const start={x:from.x+from.width/2,y:from.y+from.height/2};
     await touchDragGesture(mobileECG,start,end,61);
   };
-  for(const [index,id] of ['V1','V2','V3','V4','V5','V6'].entries()){
+  for(const [index,id] of ['V1','V2','V3','V4','V5','V6','RA','LA','RL','LL'].entries()){
     await mobileLeadDrag(id);await mobileECG.locator(`[data-ecg-attached="${id}"]`).waitFor();
     if(await mobileECG.locator('.ecg-attached-lead').count()!==index+1)throw new Error(`Mobile ECG placement count did not advance for ${id}`);
   }
@@ -528,5 +539,5 @@ try {
   if(errors.length)throw new Error(`Mobile ECG browser errors:\n${errors.join('\n')}`);
 
   await runCase2Flow(browser,`http://127.0.0.1:${port}`,errors);
-  console.log('Browser flow passed: desktop drag/drop and retry, chart privacy, Case 1 demo worksheets and treatment, emergency and ABC, six ECG leads, mobile touch and ECG layouts, and complete Case 2 through return to the course posttest.');
+  console.log('Browser flow passed: desktop drag/drop and retry, chart privacy, Case 1 demo worksheets and treatment, emergency and ABC, ten ECG leads, mobile touch and ECG layouts, and complete Case 2 through return to the course posttest.');
 } finally { await browser.close(); server.kill(); }

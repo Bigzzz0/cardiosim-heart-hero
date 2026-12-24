@@ -700,7 +700,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                         <small className={isFormReady ? 'is-ready-hint' : ''}>
                           {isFormReady
                             ? 'ตรวจชื่อบนเกียรติบัตรก่อนเริ่ม'
-                            : 'เลือกเล่น 1 เคส อีกเคสเป็นแบบฝึกเสริม'}
+                            : 'ผ่านทั้ง 2 เคส เพื่อรับเกียรติบัตร'}
                         </small>
                       </div>
                     </div>

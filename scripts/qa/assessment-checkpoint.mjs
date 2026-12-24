@@ -33,6 +33,7 @@ export const assessmentCheckpointCheck = {
       await slots.getByRole('listitem', { name: 'ฟังปอด: เก็บแล้ว', exact: true }).waitFor();
       await slots.getByRole('listitem', { name: 'SpO₂: เก็บแล้ว', exact: true }).waitFor();
       await slots.getByRole('listitem', { name: 'ความดัน: ยังไม่ตรวจ', exact: true }).waitFor();
+      await slots.getByRole('listitem', { name: 'กดบุ๋ม: ยังไม่ตรวจ', exact: true }).waitFor();
       assert.equal(await submit.count(), 0, 'cannot submit a partially filled folder');
     };
     // Reach assessment through production controls, not a seeded checkpoint.
@@ -73,6 +74,8 @@ export const assessmentCheckpointCheck = {
     if (process.env.CARDIOSIM_ASSESSMENT_CHECKPOINT_SHOT) {
       await page.screenshot({ path: process.env.CARDIOSIM_ASSESSMENT_CHECKPOINT_SHOT, animations: 'disabled' });
     }
+    assert.equal(await submit.count(), 0, 'the pitting-edema check is still required');
+    await take('palpate', 'leg', 4);
     await submit.tap();
     await page.locator('main[data-mission="DIAGNOSIS"][data-mistakes="0"]').waitFor();
   },

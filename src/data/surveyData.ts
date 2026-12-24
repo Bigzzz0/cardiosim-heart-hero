@@ -31,7 +31,7 @@ export const SURVEY_SCALE_OPTIONS: SurveyScaleOption[] = [
   { score: 4, label: 'มีความพึงพอใจมาก', shortLabel: 'มาก' },
   { score: 3, label: 'มีความพึงพอใจปานกลาง', shortLabel: 'ปานกลาง' },
   { score: 2, label: 'มีความพึงพอใจน้อย', shortLabel: 'น้อย' },
-  { score: 1, label: 'มีความไม่พึงพอใจเลย', shortLabel: 'ไม่พึงพอใจเลย' },
+  { score: 1, label: 'มีความพึงพอใจน้อยที่สุด', shortLabel: 'น้อยที่สุด' },
 ];
 
 export const SURVEY_DOMAINS: SurveyDomain[] = [

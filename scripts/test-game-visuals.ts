@@ -43,7 +43,7 @@ try {
       const load = async () => {
         await page.evaluate(raw=>sessionStorage.setItem('qa',raw),JSON.stringify(engine.checkpoint()));
         await page.goto(url+id);
-        if (mission.kind!=='intro') await page.locator('.resume-banner button').first().click();
+        if (mission.kind!=='intro') await page.locator('.saved-round-resume').first().click();
         await page.locator('main[data-mission='+mission.id+']').waitFor();
         await page.locator('.phaser-host canvas').waitFor();
         await page.evaluate(()=>document.fonts.ready);
@@ -58,7 +58,7 @@ try {
         const finds=await page.evaluate(() => {
           const issues:string[]=[];
           const controls = [document.querySelector('button[aria-label="พักเกม"]')!];
-          controls.push(...Array.from(document.querySelectorAll('.resume-banner button')));
+          controls.push(...Array.from(document.querySelectorAll('.saved-round-resume')));
           if(document.documentElement.scrollWidth>innerWidth+1) issues.push('horizontal overflow');
           if (innerWidth<=760 && document.querySelector('.ecg-mobile-map')) {
             if (document.querySelector('.ecg-mobile-map')!.getBoundingClientRect().bottom>document.querySelector('.ecg-mobile-tray')!.getBoundingClientRect().top) issues.push('tray overlaps body');

@@ -67,9 +67,13 @@ try {
     for (const digit of activity.careKey) await board.locator('.io-care button').nth(Number(digit) - 1).click();
     const trend = decision.options.find(option => option.id === decision.expected[0]);
     await board.getByRole('button', { name: new RegExp(trend.label) }).click();
+    // The answer is a magnitude; the direction is its own choice.
+    await fields.nth(2).fill(activity.calculation.expectedResponses['balance-total']);
+    await page.getByRole('button', { name: 'ตรวจผลคำนวณ', exact: true }).click();
+    await board.getByText('คำนวณถูกต้อง', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'ยืนยันคำตอบ', exact: true }).click();
     await page.locator('main[data-decision-confirmed=true]').waitFor();
-    assert.equal(await page.locator('main').getAttribute('data-attempts'), '1');
+    assert.equal(await page.locator('main').getAttribute('data-attempts'), '2');
     assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
     assert.deepEqual(errors, []);
     console.log(`${caseId}: signed/localized clipboard values preserved, invalid paste rejected, attempt scored only on confirm.`);

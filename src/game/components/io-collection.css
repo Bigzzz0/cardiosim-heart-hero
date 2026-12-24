@@ -123,7 +123,7 @@
 
 /* Keep both ends of a sorting gesture in the paper's first screen. A compact
    receipt count leaves room for the next drop; full labels stay on the items. */
-@media (orientation: landscape) and (max-height: 330px) and (max-width: 760px) {
+@media (orientation: landscape) and (max-height: 330px) and (--phone) {
   .storybook-game .in-room-activity-surface.activity-surface-io-board {
     padding: 3px 4px !important;
   }
@@ -147,7 +147,7 @@
 
   .storybook-game .io-balance-board .io-module-title,
   .storybook-game .io-balance-board .io-placement-count {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.2;
   }
 
@@ -162,12 +162,12 @@
     line-height: 1.1;
   }
 
-  .storybook-game .io-balance-board .io-item-token b { font-size: 11px; }
+  .storybook-game .io-balance-board .io-item-token b { font-size: 12px; }
   .storybook-game .io-balance-board .io-item-token.placed > small {
     position: absolute;
     top: 4px;
     right: 3px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .storybook-game .io-balance-board .io-item-token.placed {
@@ -207,11 +207,25 @@
   }
 
   .storybook-game .io-balance-board .io-zone .ward-glass { height: 23px; }
-  .storybook-game .io-balance-board .io-zone-heading { font-size: 11px; }
+  .storybook-game .io-balance-board .io-zone-heading { font-size: 12px; }
   .storybook-game .io-balance-board .io-zone > small,
   .storybook-game .io-balance-board .io-compact-zone-count {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.2;
   }
 }
+
+.storybook-game .io-check-calculation {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 2px solid #2b6f9d;
+  border-radius: 12px;
+  background: linear-gradient(#fff, #d9eefb);
+  color: #17486b;
+  font-size: 14px;
+  font-weight: 700;
+}
+.storybook-game .io-check-calculation:disabled { border-color: #a9c3d4; background: #eef4f8; color: #5f7a8d; cursor: not-allowed; }
+.storybook-game .io-check-calculation:focus-visible { outline: 3px solid #075889; outline-offset: 2px; }

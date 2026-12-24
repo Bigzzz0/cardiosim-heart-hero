@@ -18,10 +18,10 @@
   filter: drop-shadow(0 1.5px 1px #1f426c38);
 }
 [data-mission="DIAGNOSIS"] .answer-slot .care-art .diagnosis-symbol { width: 20px; height: 20px; }
-@media (max-width: 760px) {
+@media (--phone) {
   [data-mission="DIAGNOSIS"] .answer-card .care-art { width: 27px; height: 27px; border-radius: 8px; }
 }
-@media (min-width: 761px) and (max-height: 800px) {
+@media (--roomy) and (max-height: 800px) {
   [data-mission="DIAGNOSIS"] .answer-card .care-art { width: 32px; height: 32px; }
 }
 

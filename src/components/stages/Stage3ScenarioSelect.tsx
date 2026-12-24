@@ -248,7 +248,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                 <span>ขั้นตอนที่ 4 · เลือกเคสผู้ป่วย</span>
               </span>
               <h1 id="scenario-heading" data-course-heading tabIndex={-1}>เลือกเคสผู้ป่วย</h1>
-              <p>จบเคสที่มีคะแนนจำลอง 1 เคสเพื่อทำแบบทดสอบหลังเรียน อีกเคสเล่นเพิ่มได้ ไม่บังคับ</p>
+              <p>เริ่มจากเคสไหนก่อนก็ได้ จบ 1 เคสก็ทำแบบทดสอบหลังเรียนได้เลย ส่วนเกียรติบัตรต้องผ่านทั้งสองเคส เคสละ 70 คะแนนขึ้นไป</p>
             </div>
             <button
               type="button"

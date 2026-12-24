@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Activity, ArrowLeft, ChevronRight, ClipboardList, Download, HeartPulse, History, Layers3, Monitor, RefreshCw, Search, ShieldCheck,
+  Activity, ArrowLeft, ChevronRight, ClipboardList, Download, HeartPulse, History, Layers3, Lightbulb, Monitor, RefreshCw, Search, ShieldCheck,
   CalendarDays, ChartNoAxesColumn, CircleCheck, Stethoscope, TriangleAlert, UserRound, UsersRound,
 } from 'lucide-react';
 import { onBackendSessionChange } from './authSignal';
 import type { GameplayEvent, ProgressRecord } from './sync';
+import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import './admin.css';
 
 type Answers = Record<string, string | number>;
@@ -272,8 +273,8 @@ const stages = new Map(Object.entries({
   EMERGENCY_TREATMENT: 'การพยาบาลฉุกเฉิน',
 }));
 const points = new Map(Object.entries({
-  head: 'ศีรษะ', chest: 'ทรวงอก', arm: 'ต้นแขน', wrist: 'ข้อมือ', finger: 'ปลายนิ้ว',
-  bp: 'เครื่องวัดความดัน', spo2: 'SpO₂', interview: 'ซักประวัติ', stethoscope: 'หูฟังแพทย์', hand: 'ประเมิน ABC',
+  head: 'ศีรษะ', chest: 'ทรวงอก', arm: 'ต้นแขน', wrist: 'ข้อมือ', finger: 'ปลายนิ้ว', leg: 'หน้าแข้ง',
+  bp: 'เครื่องวัดความดัน', spo2: 'SpO₂', interview: 'ซักประวัติ', stethoscope: 'หูฟังแพทย์', hand: 'ประเมิน ABC', palpate: 'กดบุ๋ม',
   'iv-intake': 'สารน้ำ IV', 'oral-intake': 'น้ำดื่ม', 'urine-output': 'ปัสสาวะ', intake: 'สารน้ำเข้า', output: 'สารน้ำออก',
   'intake-total': 'ยอดสารน้ำเข้า', 'output-total': 'ยอดสารน้ำออก', 'balance-total': 'สมดุลสุทธิ',
   care: 'การพยาบาล', selection: 'ตัวเลือก', positive: 'สมดุลบวก', negative: 'สมดุลลบ', decision: 'ผลที่เลือก',
@@ -842,7 +843,9 @@ function ReportView({ reportFault, onBusy, refresh }: {
   if (data && !data.total && !query && !provider && !period.from && !period.to && !offset) {
     return <p className="ca-card ca-message" role="status">ยังไม่มีผู้เล่นที่ส่งข้อมูล</p>;
   }
+  const weakest = !player && data?.frequentMistakes[0];
   return <>
+    <div className="ca-toolbar">
     <div className="ca-filters">
       <label className="ca-input">
         <Search size={19} aria-hidden="true" />
@@ -858,6 +861,7 @@ function ReportView({ reportFault, onBusy, refresh }: {
     <DateFilter period={period} apply={value => {
       setPeriod(value); selectPlayer(''); resetPage(); issueNavigation.clear();
     }} />
+    </div>
     <section className="ca-summary" aria-labelledby="ca-monitor-title" aria-busy={response.status === 'loading'}>
       <div className="ca-monitor">
         <div className="ca-monitor-label" id="ca-monitor-title"><Monitor size={17} aria-hidden="true" /> สรุปผลการเล่น <small>รวมทุกหน้าตามตัวกรอง</small></div>
@@ -868,6 +872,8 @@ function ReportView({ reportFault, onBusy, refresh }: {
         </div>
         <Echo />
       </div>
+      {weakest && <p className="ca-tip"><Lightbulb size={20} aria-hidden="true" />
+        <span>ควรเน้นสอน <b>{stageName(weakest)}</b> พลาด {weakest.count} จาก {data.totals.mistakeCount} ครั้ง</span></p>}
     </section>
     {data?.learning && !player && <LearningOverview learning={data.learning} />}
     {data?.daily && data.total > 0 && data.evaluation && !player && <div className="ca-insights">
@@ -882,10 +888,12 @@ function ReportView({ reportFault, onBusy, refresh }: {
         </div>
         {data && <>
           <p className="ca-note" role="status">{data.total ? `พบ ${data.total} บัญชี` : 'ไม่พบผู้เล่นที่ตรงกับตัวกรอง'}</p>
+          <div className="ca-downloads">
           {data.total > 0 && <ExportExcel request={endpoint('players', { ...filters, format: 'xlsx' })}
             detail={false} reportFault={reportFault} />}
           {!!data.learning?.savedRounds && <ExportExcel request={endpoint('players', { ...filters, format: 'research_xlsx' })}
             detail={false} research reportFault={reportFault} />}
+          </div>
           <div className="ca-list">
             {data.players.map(p => <button type="button" key={p.id} data-testid="admin-player"
               ref={p.id === player?.id ? selectedRow : undefined} aria-pressed={p.id === player?.id} onClick={() => choose(p.id)}>
@@ -1041,6 +1049,7 @@ export default function AdminDashboard() {
         <a className="ca-btn" href="/?backend=1"><ArrowLeft size={17} aria-hidden="true" /> กลับหน้าเกม</a>
       </nav>
       <div className="ca-title">
+        <div className="ca-nurse" aria-hidden="true"><AnimatedNurse2 framing="portrait" pose="consult" /></div>
         <p className="ca-eyebrow"><ShieldCheck size={17} aria-hidden="true" /> สำหรับผู้ดูแล{access.owner === 'demo:admin' && ' · ข้อมูลจำลอง'}</p>
         <h1>ภาพรวมการฝึก</h1>
         <p className="ca-note">รวม KKU Mail และ Gmail ที่ซิงก์แล้ว · ไม่รวม Guest</p>

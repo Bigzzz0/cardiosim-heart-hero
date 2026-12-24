@@ -33,7 +33,7 @@ try {
     await page.goto(`http://127.0.0.1:${address.port}/game.html?case=${id}`);
     await page.locator('.saved-round-resume').press('Enter');
     const main = page.locator('main');
-    const stages = [['stethoscope', 'chest'], ['bp', 'arm'], ['spo2', 'finger']];
+    const stages = [['stethoscope', 'chest'], ['bp', 'arm'], ['spo2', 'finger'], ['palpate', 'leg']];
     for (const [index, [tool, target]] of stages.entries()) {
       await page.locator(`[data-tool-id=${tool}]`).press('Enter');
       await page.locator(`[data-patient-hotspot=${target}]`).press('Enter');

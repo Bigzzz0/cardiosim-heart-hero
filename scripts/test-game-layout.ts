@@ -18,7 +18,7 @@ try{
    if(page.url()==='about:blank')await page.goto(`http://127.0.0.1:${port}/game.html`);
    await page.evaluate(m=>sessionStorage.setItem('targetMission',m),mission);
    await page.reload();
-   await page.locator('.resume-banner button').first().click();await page.waitForTimeout(350);
+   await page.locator('.saved-round-resume').first().click();await page.waitForTimeout(350);
    console.log(width,mission);
    if(mission==='ABC_ASSESSMENT'){
     const target=(await page.locator('[data-patient-hotspot="wrist"]').boundingBox())!;const panel=(await page.locator('.mission-panel').boundingBox())!;

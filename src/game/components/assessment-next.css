@@ -24,7 +24,7 @@
   display: block;
   line-height: 1.27;
 }
-.assessment-next-status { font-size: 11px; letter-spacing: .02em; font-weight: 700; }
+.assessment-next-status { font-size: 12px; letter-spacing: .02em; font-weight: 700; }
 .assessment-next-action { font-size: 14px; font-weight: 900; }
 .assessment-next-check, .assessment-next-arrow {
   display: grid;

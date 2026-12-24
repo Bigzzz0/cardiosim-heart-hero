@@ -1,11 +1,20 @@
+/* Shared candy-frame look, taken from the clipboard, START button and bedside tray. */
+:root {
+  --game-frame: inset 0 0 0 2px #a9d9fa, 0 0 0 2px #88bee9, 0 7px #97c3e5, 0 14px 26px #3273a624;
+  --game-tile: inset 0 0 0 2px #d3ecfd, 0 0 0 2px #88bee9, 0 5px #97c3e5, 0 9px 16px #3273a61f;
+  --game-blue: linear-gradient(#fff, #d8f0ff);
+  --game-blue-edge: 0 4px #79b5e2, 0 0 0 1.5px #86c0e8;
+  --game-pink: linear-gradient(#ff97c9, #ef529c);
+  --game-pink-edge: 0 5px #c63278, 0 0 0 1.5px #f56fab, 0 9px 16px #d3408040;
+}
 .player-view {
-  --player-ink: #15325a;
-  --player-muted: #455f80;
-  --player-line: #cfe2f4;
-  --player-blue: #185fca;
-  --player-mint: #008477;
-  --player-rose: #d82e67;
-  --player-shadow: 0 3px 0 #183c6606, 0 12px 32px #174d8410;
+  --player-ink: #164676;
+  --player-muted: #3f6688;
+  --player-line: #a9d9fa;
+  --player-blue: #1f74bd;
+  --player-mint: #0b7d6d;
+  --player-rose: #d02f78;
+  --player-shadow: var(--game-tile);
   font-variant-numeric: tabular-nums;
 }
 .player-pulse {
@@ -16,28 +25,97 @@
   stroke-linejoin: round;
   pointer-events: none;
 }
+
+/* Sticker lettering: white rim and blue drop edge, like the logo. */
+.backend-entry .game-title {
+  color: #2370b8;
+  -webkit-text-stroke: 9px #fff;
+  paint-order: stroke fill;
+  font-weight: 800;
+  letter-spacing: 0;
+  filter: drop-shadow(0 3px 0 #4a9ad8) drop-shadow(0 7px 7px #1d5a8f2e);
+}
+
+.game-ribbon,
+.end-hero h1.game-ribbon { color: #fff; }
+.game-ribbon {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: calc(100% - 64px);
+  margin: 0 auto;
+  padding: 7px clamp(16px, 3vw, 38px) 9px;
+  border: 3px solid #fff;
+  border-radius: 14px;
+  background: linear-gradient(#f56fab, #d23c86);
+  box-shadow: 0 0 0 2px #c63278, 0 6px #a82565, 0 12px 18px #a8256538;
+  text-shadow: 0 2px 2px #86184f;
+  text-align: center;
+  text-wrap: balance;
+}
+.game-ribbon::before, .game-ribbon::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  width: 26px;
+  height: 100%;
+  background: #a82565;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 46% 50%);
+}
+.game-ribbon::before { right: calc(100% + 4px); }
+.game-ribbon::after { left: calc(100% + 4px); transform: scaleX(-1); }
+
+/* Dial with the same white rim and coloured edge as the course buttons. */
+.reward-score {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  width: clamp(126px, 12vw, 152px);
+  aspect-ratio: 1;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #fff 35%, #d9f0ff);
+  box-shadow: 0 0 0 3px #88bee9, 0 8px #6faad6, 0 16px 22px #2569a033;
+  color: #1c63a5;
+  font-size: clamp(31px, 3vw, 40px);
+  line-height: 1.1;
+  text-align: center;
+}
+.reward-score b { font-weight: 800; }
+.reward-score small { font-size: 14px; font-weight: 700; color: #3f6688; }
+.reward-score svg { position: absolute; inset: 0; width: 100%; transform: rotate(-90deg); fill: none; stroke: #c5e4f8; stroke-width: 11; }
+.reward-score circle + circle { stroke: #ef529c; stroke-linecap: round; animation: result-fill .85s ease-out; }
+@keyframes result-fill { from { stroke-dasharray: 0 100; } }
+
 .course-loading.player-view {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: linear-gradient(#f4fbffe6, #cce6fbc9), url('/assets/ui/login-backdrop.webp') center / cover;
+  background: linear-gradient(#f4fbffa6, #cce6fb8c), url('/assets/ui/login-backdrop.webp') center / cover;
 }
 .player-loading-card {
   width: min(100%, 340px);
-  padding: 34px;
-  background: #ffffffef;
-  border-radius: 30px;
-  box-shadow: var(--player-shadow);
+  padding: 30px;
+  border: 4px solid #fff;
+  border-radius: 28px;
+  background: linear-gradient(#fff, #eaf7ff);
+  box-shadow: var(--game-frame);
   display: grid;
   justify-items: center;
   gap: 18px;
   color: var(--player-ink);
+  font-weight: 600;
 }
 .player-loading-card img { width: 180px; }
 .player-loading-card span { display: flex; align-items: center; gap: 8px; }
 .player-loading-card span svg { color: var(--player-rose); }
-.player-loading-card .player-pulse { width: 100%; color: var(--player-blue); }
+.player-loading-card .player-pulse { width: 100%; color: var(--player-rose); }
 @media (prefers-reduced-motion: no-preference) {
   .player-loading-card .player-pulse { stroke-dasharray: 100 32; animation: player-pulse 1.6s linear infinite; }
   @keyframes player-pulse { to { stroke-dashoffset: -132; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reward-score circle + circle { animation: none; }
 }

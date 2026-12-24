@@ -79,26 +79,21 @@ try {
     await expectStageFocus('post');
 
     await seed('survey');
-    // When the last missing rating is not item ten, the optional feedback must
-    // remain reachable without submitting or opening the collapsed index.
-    const review = page.getByRole('button', { name: 'ทบทวนข้อถัดไป' });
-    assert.equal(await review.count(), 0);
-    await page.locator('.quiz-choice').nth(2).click();
-    await review.click();
-    await expectFocus('.page-turn');
-    const notes = page.getByRole('textbox', { name: 'ข้อเสนอแนะเพิ่มเติม (ถ้ามี)' });
-    await notes.fill('ทดสอบการทบทวน');
-    await page.locator('.card-nav .blue-course').click();
-    await review.click();
-    assert.equal(await notes.inputValue(), 'ทดสอบการทบทวน');
-    assert.equal(await page.locator('.quiz-choice').nth(2).getAttribute('aria-pressed'), 'true');
+    // The optional comment is on the same page, before the only submit button.
+    const submit = page.getByRole('button', { name: 'ยืนยันและส่ง' });
+    assert.equal(await submit.count(), 0, 'an open question cannot be submitted');
+    await page.getByRole('button', { name: 'ไปข้อที่ยังไม่ตอบ' }).press('Enter');
+    await expectFocus('[data-form-item="9"] [data-item-heading]');
+    await page.locator('[data-form-item="9"] .survey-scale button').nth(2).click();
+    await page.getByRole('textbox', { name: 'ข้อเสนอแนะเพิ่มเติม (ถ้ามี)' }).fill('ทดสอบการทบทวน');
     await page.getByRole('button', { name: 'ยืนยันและส่ง' }).press('Enter');
     await expectStageFocus('results');
 
     await seed('pre');
-    const option = page.locator('.quiz-choice').first();
+    const question = page.locator('[data-form-item="7"]');
+    const option = question.locator('.quiz-choice').first();
     await option.press('Enter');
-    const opener = page.getByRole('button', { name: 'ขยายภาพเพื่อเปรียบเทียบ', exact: true });
+    const opener = question.getByRole('button', { name: 'ขยายภาพเพื่อเปรียบเทียบ', exact: true });
     await opener.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'ภาพประกอบคำถาม' });
     const plus = dialog.getByRole('button', { name: 'ขยายภาพ', exact: true });
@@ -112,7 +107,7 @@ try {
     assert.equal(await plus.isDisabled(), true);
     assert.equal(await image.evaluate(node => node === document.activeElement), true);
     await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(() => document.querySelector('.compare-window').scrollLeft > 0);
+    await page.waitForFunction(() => document.querySelector('dialog[open] .compare-window').scrollLeft > 0);
 
     await minus.focus();
     for (let i = 0; i < 4; i++) await page.keyboard.press('Enter');

@@ -3,7 +3,7 @@ import { ChartHudArt } from './ChartHudArt';
 import { EmergencyArt } from './EmergencyArt';
 import { PatientBadge } from './PatientBadge';
 import React from 'react';
-import { Activity, Bug, ClipboardCheck, Expand, Minimize, Flame, Check, Pill, Stethoscope, HeartPulse } from 'lucide-react';
+import { Activity, Bug, ClipboardCheck, Expand, Minimize, Flame, Check, Pill, Star, Stethoscope, HeartPulse } from 'lucide-react';
 import './play-hud.css';
 import './bedside-ux.css';
 import type { MissionDefinition, PatientState } from '../types';
@@ -16,6 +16,7 @@ type GameHudProps = {
   emergency: boolean;
   patientCondition?: PatientState['condition'];
   score?: number;
+  penalty?: { id: number; delta: number } | null;
   gradable?: boolean;
   streak?: number;
   elapsedLabel: string;
@@ -81,6 +82,7 @@ export function GameHud(props: GameHudProps) {
     emergency,
     patientCondition = 'unstable',
     score,
+    penalty,
     gradable = false,
     streak = 0,
     elapsedLabel,
@@ -151,6 +153,11 @@ export function GameHud(props: GameHudProps) {
       <span key={`count-${missionIndex}`} className="hud-step-count step-count-enter">
         {String(missionIndex + 1).padStart(2, '0')} / {String(missions.length).padStart(2, '0')}
       </span>
+      {gradable && typeof score === 'number' && <span className="hud-score-tag" aria-hidden="true">
+        <Star size={11}/><b>{score}</b>
+        {penalty && <span key={penalty.id} className="hud-score-drop">−{-penalty.delta}</span>}
+      </span>}
+      <span className="bedside-sr" role="status">{penalty ? `หัก ${-penalty.delta} คะแนน เหลือ ${score}` : ''}</span>
     </div>
 
     <div className="header-actions">
@@ -175,6 +182,7 @@ export function GameHud(props: GameHudProps) {
           typeof score === 'number' && (
             <span className="hud-score-pill" title="คะแนนปัจจุบัน">
               <ChartHudArt kind="score"/><b>{score}</b><small>คะแนน</small>
+              {penalty && <span key={penalty.id} className="hud-score-drop" aria-hidden="true">−{-penalty.delta}</span>}
             </span>
           )
         ) : (
@@ -183,6 +191,7 @@ export function GameHud(props: GameHudProps) {
         {gradable && streak >= 2 && (
           <span className="hud-streak-pill" title="ทำถูกต่อเนื่อง">
             <Flame size={13}/><b key={streak}>x{streak}</b>
+            <span key={`pop-${streak}`} className="hud-combo-pop" aria-hidden="true">คอมโบ x{streak}!</span>
           </span>
         )}
       </div>

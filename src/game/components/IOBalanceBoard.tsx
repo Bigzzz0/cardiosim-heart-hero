@@ -8,6 +8,10 @@ import { MissingDataCard } from './MissingDataCard';
 import { FluidArt } from './FluidArt';
 import './io-collection.css';
 import {focusPlayGrid} from './playNavigation';
+import type { CaseEngine } from '../core/CaseEngine';
+
+// The worksheet stays reusable; the game supplies its persistent calculation API.
+export const IOCalculationContext = React.createContext<CaseEngine | null>(null);
 
 // A number input may silently discard unfamiliar characters (even the minus
 // sign). Accept one well-formed measurement, not whatever digits remain.
@@ -41,6 +45,13 @@ interface IOBalanceBoardProps {
 }
 
 export function IOBalanceBoard({ activity, decision, decisions, placements, selectedItemId, responses, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartItemDrag, onSelectItem, onPlaceItem }: IOBalanceBoardProps) {
+  const engine = React.useContext(IOCalculationContext);
+  const reflection = engine?.usesReflectionCalculation === true;
+  const attempt = reflection ? engine?.calculationAttempt : undefined;
+  const fieldsActivity: ActivityConfig = reflection ? activity : {
+    ...activity, fields: activity.fields?.map(field => field.id === 'balance-total'
+      ? { ...field, label: 'สมดุลสุทธิ (Intake − Output) · mL', placeholder: 'คำนวณ Intake − Output', ...(activity.calculation?.direction === 'negative' ? { assessmentMode: 'record-only' as const } : {}) } : field),
+  };
   const [pasteIssue, setPasteIssue] = React.useState<string | null>(null);
   const onPasteAmount = (event: React.ClipboardEvent<HTMLDivElement>) => {
     const input = event.target;
@@ -119,7 +130,7 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
   const placedCount = activity.items?.filter(item => placements[item.id] !== undefined).length ?? 0;
   return <section ref={board} className="activity-card io-balance-board">
     <div className="activity-head"><span>{activity.eyebrow}</span><b>{activity.title}</b></div>
-    {activity.notice && <div className="activity-notice">{activity.notice}</div>}
+    {activity.notice && <div className="activity-notice">{engine && !reflection ? 'บันทึกผลแบบเดิม · กรอก Intake − Output พร้อมเครื่องหมาย' : activity.notice}</div>}
     <div className="io-source-tray" aria-label="รายการจากบันทึกเวร" onKeyDown={cancelItem}>
       <b className="io-module-title">รายการที่พบ
         {!!activity.items?.length && <span className="io-placement-count" role="status">วางแล้ว {placedCount}/{activity.items.length}</span>}
@@ -158,16 +169,23 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     </section>}
     <div className="io-calculation-panel" ref={worksheetKeyHints} onKeyDown={nextWorksheetEntry} onPaste={onPasteAmount}>
       <b className="io-module-title">รวมและคำนวณจากข้อมูลใน Case</b>
-      <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={(id, value) => {
+      <ActivityFields activity={fieldsActivity} responses={responses} confirmed={confirmed || !!attempt} onSetResponse={(id, value) => {
         setPasteIssue(null);
         onSetResponse(id, value);
       }}/>
       {pasteIssue && !confirmed && <small className="field-review-note" role="status">
         วางตัวเลขไม่ได้ในช่อง “{pasteIssue}” · ใช้ตัวเลขจำนวนเดียว พร้อมหน่วย mL ได้
       </small>}
-      {decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} aria-pressed={decisions.includes(option.id)} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>
+      {decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} aria-pressed={decisions.includes(option.id)} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed || !!attempt}>
         <Droplets size={16}/><b>{option.label}</b><small>{option.detail}</small>
       </button>)}</div>}
+      {reflection && !attempt && <button type="button" className="io-check-calculation" disabled={!engine?.calculationReady || engine.paused} onClick={() => engine?.submitCalculation()}>ตรวจผลคำนวณ</button>}
+      {attempt && <section className="fluid-check" role="status">
+        <b>{attempt.correct ? 'คำนวณถูกต้อง' : 'ตรวจผลคำนวณแล้ว'}</b>
+        <p>คำตอบที่ส่ง: {Object.values(attempt.responses).join(' / ')} mL · {attempt.direction}</p>
+        {!attempt.correct && <p>{activity.calculation?.explanation}</p>}
+        <small>บันทึกคำตอบเดิมแล้ว · จัดรายการและเลือกการดูแลต่อได้</small>
+      </section>}
       {activity.careChoices && <fieldset ref={careGroup} className="io-care" onKeyDown={event=>focusPlayGrid(event,'button')}>
         <legend role="status">เลือกการดูแล {care.length}/4 · {confirmed ? 'บันทึกแล้ว' : care.length===4 ? 'แตะข้อที่เลือกเพื่อเปลี่ยน' : `เหลือ ${4-care.length} ข้อ`}</legend>
         {activity.careChoices.map((label,index) => {

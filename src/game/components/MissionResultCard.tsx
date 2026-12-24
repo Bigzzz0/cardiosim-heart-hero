@@ -10,6 +10,8 @@ import { ChevronDown, LockKeyholeOpen } from 'lucide-react';
 import { Award, HeartPulse, Radio, RotateCcw } from 'lucide-react';
 import type { ChartEntry, PatientState, VitalSigns } from '../types';
 import { starsFor } from '../systems/ScoreSystem';
+import { stageNames } from '../../course/stages';
+import type { StageResult } from '../../types/game';
 import { VnNurseCoach } from './VnNurseCoach';
 
 type MissionResultCardProps = {
@@ -23,6 +25,7 @@ type MissionResultCardProps = {
   patientCondition: PatientState['condition'];
   score: number;
   timeLabel: string;
+  lastStage?: StageResult | null;
   attempts: number;
   review: string[];
   practiceAnswers: string[];
@@ -184,7 +187,9 @@ export function MissionResultCard(props: MissionResultCardProps) {
     <VnNurseCoach compact excited variant="hero" tone="success" label="พี่พยาบาลสรุปเวร" message={coachMessage} />
 
     <div className="result-metrics">
-      {gradable && <div><span>คะแนนเดโม</span><b><ScoreCounter score={score}/><small>/100</small></b></div>}
+      {gradable && <div><span>คะแนนเดโม</span><b><ScoreCounter score={score}/><small>%</small></b></div>}
+      {gradable && props.lastStage && <div className="result-last-stage"><span>ด่าน {props.lastStage.stage} · {stageNames[props.lastStage.stage - 1]}</span>
+        <b>{props.lastStage.attempts === 0 && props.lastStage.practice.length > 0 ? 'ฝึก' : <>{props.lastStage.score}<small>%</small></>}</b></div>}
       <div><span>เวลาที่ใช้</span><b>{timeLabel}</b></div>
     </div>
 
@@ -207,7 +212,7 @@ export function MissionResultCard(props: MissionResultCardProps) {
       <table className="vital-comparison"><thead><tr><th>สัญญาณชีพ</th><th>แรกรับ</th><th>หลังดูแล</th></tr></thead>
         <tbody>{comparison.map(([name,format]) => <tr key={name}><th>{name}</th><td>{format(props.before)}</td><td>{format(vitals)}</td></tr>)}</tbody>
       </table>
-      <div className="result-case-data"><span><Radio size={14}/> ECG: {findings.some(entry => entry.id === 'ecg') ? 'ติด V1–V6 แล้ว · คลื่นยังไม่รับรอง' : 'ยังไม่มีข้อมูล'}</span><span><HeartPulse size={14}/> สถานะในเดโม: {patientCondition}</span></div>
+      <div className="result-case-data"><span><Radio size={14}/> ECG: {findings.some(entry => entry.id === 'ecg') ? 'ติดครบ 10 จุดแล้ว · คลื่นยังไม่รับรอง' : 'ยังไม่มีข้อมูล'}</span><span><HeartPulse size={14}/> สถานะในเดโม: {patientCondition}</span></div>
       {props.practiceAnswers.length > 0 && <section className="review-list">
         <b>คำตอบที่บันทึกเพื่อฝึก · ไม่คิดคะแนน</b>
         {props.practiceAnswers.map((answer,index) => <p key={index}>{answer}</p>)}

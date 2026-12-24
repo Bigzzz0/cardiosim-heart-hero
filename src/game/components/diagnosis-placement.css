@@ -9,7 +9,7 @@
   max-width: 100%;
   margin-top: 2px;
   color: #22577c;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 750;
   line-height: 1.25;
   font-style: normal;
@@ -56,7 +56,7 @@
   background: #fff0dc;
   border-color: #bc703c;
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .surface-bedside-clipboard .answer-slot.filled:not(.locked) {
     padding-right: 7px !important;
   }
@@ -309,7 +309,7 @@ body.dragging .matching-board .answer-remove,
   }
 }
 
-@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
   .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud {
     padding-inline-end: 146px !important;
   }
@@ -324,7 +324,7 @@ body.dragging .matching-board .answer-remove,
 .care-stack-heading { font-weight: inherit; }
 .care-stack-nav { display: none; }
 
-@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
   .storybook-game main[data-mission="NURSING_INTERVENTION"] .care-stack-heading { display: none; }
   .storybook-game main[data-mission="NURSING_INTERVENTION"] .care-stack-nav {
     display: flex;
@@ -352,7 +352,7 @@ body.dragging .matching-board .answer-remove,
 }
 
 /* Keep a full card row above the footer at the 480×280 bedside size. */
-@media (orientation: landscape) and (max-height: 310px) and (max-width: 760px) {
+@media (orientation: landscape) and (max-height: 310px) and (--phone) {
   .storybook-game main[data-mission="NURSING_INTERVENTION"] .mission-panel.mode-bedside-clipboard {
     padding-block: 3px !important;
     row-gap: 3px !important;
@@ -409,7 +409,7 @@ body.dragging .matching-board .answer-remove,
   font: 700 12px/1.45 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 760px) {
+@media (--phone) {
   /* In a narrow column only the heading shares the remove row.
      Leave the whole next row for long Thai or Latin card names. */
   .storybook-game .surface-monitor-response .answer-slot.filled:not(.locked) {
@@ -439,4 +439,56 @@ body.dragging .matching-board .answer-remove,
   border: 1px solid #8aa8b8;
   border-radius: 50%;
   background: #fff;
+}
+
+/* Category is carried by the stable IDs, including after placement/reordering. */
+.storybook-game main[data-mission="DIAGNOSIS"] .surface-content .matching-board :is(.answer-slot, .answer-card)[data-answer-category="diagnosis"] {
+  border-color: #477caa !important;
+  background: #edf6ff !important;
+  color: #214d74;
+}
+.storybook-game main[data-mission="DIAGNOSIS"] .surface-content .matching-board :is(.answer-slot, .answer-card)[data-answer-category="evidence"] {
+  border-color: #8570ac !important;
+  background: #f3effb !important;
+  color: #564071;
+}
+.storybook-game .matching-board [data-answer-category][aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.storybook-game .matching-board .answer-category {
+  display: block;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+/* Both columns scroll by themselves; the step buttons only help where a phone on its side shows one row. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .storybook-game main[data-mission="DIAGNOSIS"] .matching-board .diagnosis-scroll-nav { display: inline-flex; flex: none; gap: 4px; }
+}
+.storybook-game main[data-mission="DIAGNOSIS"] .matching-board .diagnosis-scroll-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 6px;
+  border: 1px solid #8aafc8;
+  border-radius: 8px;
+  background: #eef8ff;
+  color: #214d74;
+  font: inherit;
+  font-size: 12px;
+  touch-action: manipulation;
+}
+.storybook-game .matching-board :is(.answer-slots, .answer-options) {
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #648caf #edf5fc;
+  /* Local white cover moves with content, revealing the bottom scroll shadow. */
+  background: linear-gradient(#fff 30%, #ffffff00) bottom / 100% 28px local,
+    linear-gradient(#ffffff00, #98b6cc80) bottom / 100% 12px scroll;
+  background-repeat: no-repeat;
 }

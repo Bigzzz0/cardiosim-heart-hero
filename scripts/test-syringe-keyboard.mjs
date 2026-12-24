@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { CaseEngine } from '../src/game/core/CaseEngine.ts';
 import { verticalSlice } from '../src/game/cases/verticalSlice.ts';
+import { openAmpoule } from './workbench-browser-helpers.mjs';
 import { checkpointKey } from '../src/types/courseProgress.ts';
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
@@ -43,6 +44,12 @@ try {
     const minus = page.locator('.syringe-adjust button').first();
     const plus = page.locator('.syringe-adjust button').last();
     const confirm = page.locator('.syringe-confirm');
+    const action = page.locator('[data-ampoule-action]');
+    for (const phase of ['wipe', 'wipe', 'snap']) {
+      await page.locator(`[data-ampoule-phase="${phase}"]`).waitFor();
+      await action.press(key);
+    }
+    await page.locator('.syringe-tool-token:focus').waitFor();
     await page.locator(start).press(key);
     await grip.waitFor();
     assert(await focused(grip), 'keyboard placement hands control to the slider');
@@ -65,11 +72,16 @@ try {
     const tenths = Math.round(steps[index].interaction.targetAmount * 10);
     for (let i = 0; i < tenths; i++) await page.keyboard.press('ArrowRight');
     await confirm.press(key);
+    const barrel = page.locator('[data-syringe-barrel]');
+    await barrel.waitFor();
+    assert(await focused(barrel), 'the bubbles take over from the confirm button');
+    for (let i = 0; i < 3; i++) await barrel.press(key);
     const next = page.locator(`[data-workbench-step="${steps[index + 1].id}"] [data-workbench-object]`).first();
     await next.waitFor();
     assert(await focused(next), 'successful confirmation still focuses the next step');
     assert.equal(await page.locator('main').getAttribute('data-decision-confirmed'), 'false');
     await resume();
+    await openAmpoule(page);
     const tool = page.locator('.syringe-tool-token');
     if (width < 760) await tool.tap();
     else await tool.click();

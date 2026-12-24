@@ -135,30 +135,34 @@ try {
       await inputs.first().and(page.locator(':focus')).waitFor();
       assert(await paperScroll() > 0, 'the worksheet can leave the compact tray and show calculations');
       for (const [index, field] of activity.fields.entries()) {
-        await inputs.nth(index).fill(activity.expectedResponses[field.id] ?? '0');
+        await inputs.nth(index).fill(activity.calculation.expectedResponses[field.id]);
       }
       const trend = decision.options.find(option => decision.expected.includes(option.id));
       await board.locator('.balance-options button').filter({ hasText: trend.label }).tap();
       for (const choice of activity.careKey) await board.locator('.io-care button').nth(Number(choice) - 1).tap();
       assert.equal(await main.getAttribute('data-attempts'), '0');
-      // A real wrong confirmation can take another row of the short panel;
-      // the worksheet must still scroll and expose the field for correction.
+      // The first Confirm checks only the calculation. A wrong one can take
+      // another row of the short panel; the answer must still be reachable.
       const retry = id === 'case-02';
       if (retry) {
         await inputs.first().fill('0');
         await tapAt(page, confirm);
         await main.locator('.feedback.error').waitFor();
         assert.equal(await main.getAttribute('data-mistakes'), '1');
-        await inputs.first().scrollIntoViewIfNeeded();
-        assert(await inputs.first().evaluate(element => {
+        const answer = board.locator('.fluid-check').getByText(activity.calculation.explanation, { exact: true });
+        await answer.scrollIntoViewIfNeeded();
+        assert(await answer.evaluate(element => {
           const rect = element.getBoundingClientRect();
-          return element === document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        }), 'the error row does not prevent returning to a field');
-        await inputs.first().fill(activity.expectedResponses[activity.fields[0].id]);
+          return element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+        }), 'the error row does not cover the revealed calculation');
+        assert(await inputs.first().isDisabled(), 'a checked calculation is kept as submitted');
+      } else {
+        await tapAt(page, confirm);
+        await board.getByText('คำนวณถูกต้อง', { exact: true }).waitFor();
       }
       await tapAt(page, confirm);
       await main.and(page.locator('main[data-decision-confirmed=true]')).waitFor();
-      assert.equal(await main.getAttribute('data-attempts'), retry ? '2' : '1');
+      assert.equal(await main.getAttribute('data-attempts'), '2');
       assert.equal(await main.getAttribute('data-mistakes'), retry ? '1' : '0');
       await tapAt(page, confirm);
       await page.locator('main[data-mission=EMERGENCY_TRANSITION]').waitFor();

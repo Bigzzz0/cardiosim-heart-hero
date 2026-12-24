@@ -1,0 +1,18 @@
+.hand-scrub { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(140px, 1fr); gap: 14px; align-items: center; margin: 6px 0; }
+.scrub-stage { position: relative; justify-self: center; box-sizing: border-box; width: min(100%, 38vh, 330px); min-width: 190px; padding: 6px; aspect-ratio: 200 / 134; border: 2px solid #9cc7e4; border-radius: 18px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle, #fff, #d3edfb); box-shadow: inset 0 0 0 3px #fff; }
+.scrub-stage:active { cursor: grabbing; }
+.storybook-game .scrub-stage > svg { display: block; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.germ { position: absolute; width: 13%; translate: -50% -50%; pointer-events: none; transition: opacity .25s, scale .2s; }
+.germ svg { display: block; width: 100%; height: auto; }
+.germ[data-gone] { opacity: 0; scale: 1.7 !important; }
+.scrub-foam b { position: absolute; width: 19%; aspect-ratio: 1.3; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 30% 35%, #fff 20%, #fff0 22%), radial-gradient(circle at 70% 60%, #fff 26%, #fff0 28%), radial-gradient(circle, #ffffffd9, #c9ecfda6 70%, #fff0 72%); pointer-events: none; }
+.scrub-soap { position: absolute; width: 44px; height: 28px; margin: -14px -22px; border: 2.5px solid #a53167; border-radius: 12px; background: linear-gradient(#ffc7de, #f489b6); box-shadow: inset 0 3px #ffffffb0; pointer-events: none; }
+.scrub-guide { display: grid; gap: 8px; }
+.scrub-guide p { margin: 0; color: #21496a; font-size: 15px; font-weight: 700; line-height: 1.5; }
+.storybook-game .scrub-guide button { min-height: 44px; padding: 6px 16px; border: 2px solid #7fb4d8; border-radius: 999px; background: linear-gradient(#fff, #dcf0fc); color: #1b4a73; font-size: 14px; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .germ svg { animation: germ-wiggle .9s ease-in-out infinite alternate; }
+  html:not(.course-reduced) .germ:nth-of-type(even) svg { animation-delay: -.5s; }
+}
+@keyframes germ-wiggle { from { transform: rotate(-12deg) scale(.95); } to { transform: rotate(12deg) scale(1.06); } }
+@media (--phone) and (orientation: portrait) { .hand-scrub { grid-template-columns: minmax(0, 1fr); gap: 8px; } .scrub-stage { width: min(100%, 300px); } }

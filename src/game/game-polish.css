@@ -61,7 +61,7 @@
 }
 
 .storybook-game .mistake-chip small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #5b7b8d;
 }
@@ -86,7 +86,7 @@
   border: 2px solid #98c3d8;
   background: #f2f9fd;
   color: #2f5b73;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.6px;
   pointer-events: auto;
@@ -121,7 +121,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .header-center {
     min-height: 58px;
     padding: 8px 14px !important;
@@ -275,7 +275,7 @@
   margin-top: 6px;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .mode-briefing {
     top: 126px !important;
     bottom: 128px !important;
@@ -338,7 +338,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: #346885;
   margin-bottom: 1px;
@@ -384,7 +384,7 @@
   transform: translate(calc(-50% + 44px), calc(-50% - 8px)) scale(1.12);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game [data-patient-hotspot="head"] .patient-marker {
     transform: translate(calc(-50% + 34px), calc(-50% - 6px)) scale(0.86);
   }
@@ -433,7 +433,7 @@
   padding: 8px 10px !important;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .mission-panel:is(.mode-medication-station,.mode-io-board,.mode-ecg-console,.mode-bedside-clipboard,.mode-monitor-response) {
     height: min(59vh, 550px) !important;
     max-height: calc(100dvh - 146px) !important;
@@ -613,7 +613,7 @@
 }
 
 .storybook-game .hud-score-pill small {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #4f778e;
 }
@@ -696,7 +696,7 @@
   border-radius: 999px;
   background: #e1f2fb;
   color: #285d7d;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -718,7 +718,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .patient-vn-speech {
     left: 14px;
     right: 14px;
@@ -788,7 +788,7 @@
   border: 1px solid #c6dae6;
   background: #ffffff;
   color: #5b7c8e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -856,7 +856,7 @@
   background: linear-gradient(90deg, #df9c41, #f3c468);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .io-balance-board {
     grid-template-areas: "notice" "source" "zones" "gauge" "calc" !important;
   }

@@ -62,7 +62,6 @@ resumeChecks.push({
     const question = (tab, n) => tab.getByRole('group', { name: 'ข้อที่ ' + n + ' จาก 10', exact: true });
     const choice = (tab, n, i) => question(tab, n).locator('.quiz-choice').nth(i);
     const saved = tab => tab.getByText('✓ บันทึกแล้ว', { exact: true });
-    const next = tab => tab.getByRole('button', { name: 'ข้อถัดไป', exact: true });
     async function start(tab, name) {
       await tab.goto('/');
       await tab.getByRole('button', { name: 'เริ่มเกม START', exact: true }).tap();
@@ -74,8 +73,6 @@ resumeChecks.push({
 
     await start(page, 'ผู้ทดสอบ รอบแรก');
     await choice(page, 1, 1).tap();
-    await next(page).tap();
-    await question(page, 2).waitFor();
     // The lesson is already open. This tests offline edits, not an offline cold launch.
     await context.setOffline(true);
     await page.waitForFunction(() => !navigator.onLine);
@@ -110,11 +107,8 @@ resumeChecks.push({
     const progress = fresh.getByRole('progressbar', { name: 'จำนวนข้อที่ตอบแล้ว' });
     assert.equal(await progress.getAttribute('value'), '2');
     assert.equal(await choice(fresh, 2, 2).getAttribute('aria-pressed'), 'true');
-    await fresh.getByRole('button', { name: 'ย้อนกลับ', exact: true }).tap();
     assert.equal(await choice(fresh, 1, 1).getAttribute('aria-pressed'), 'true');
     assert.equal(await choice(fresh, 1, 3).getAttribute('aria-pressed'), 'false');
-    await next(fresh).tap();
-    await next(fresh).tap();
     await choice(fresh, 3, 0).tap();
     await saved(fresh).waitFor();
     assert.equal(await progress.getAttribute('value'), '3');
@@ -264,11 +258,11 @@ resumeChecks.push({
     const count = n => page.getByRole('progressbar', { name: 'จำนวนข้อที่ตอบแล้ว' })
       .and(page.locator('[value="' + n + '"]')).waitFor();
     const jump = async n => {
-      await page.locator('.question-map').tap();
-      await page.locator('[data-question-tile="' + n + '"]').tap();
+      await page.locator('.grouped-item-map summary').tap();
+      await page.locator('.grouped-item-map').getByRole('button', { name: new RegExp('^ข้อ ' + n + ' ') }).tap();
       await group(n).waitFor();
     };
-    const submit = btn('ยืนยันและส่ง'), next = btn('ข้อถัดไป');
+    const submit = btn('ยืนยันและส่ง'), open = btn('ไปข้อที่ยังไม่ตอบ');
     await page.goto('/');
     await btn('เริ่มเกม START').tap();
     await page.locator('#entry-student-id').fill('QA-PRETEST-GAPS');
@@ -277,25 +271,23 @@ resumeChecks.push({
     for (let n = 1; n <= 10; n++) {
       await group(n).waitFor();
       if (n !== 3 && n !== 7) await choice(n, 0).tap();
-      if (n !== 10) await next.tap();
     }
     await count(8);
     assert.equal(await submit.count(), 0, 'answering the last question is not a submission');
-    await btn('ไปข้อที่ขาด').tap();
-    await group(3).and(page.locator(':focus')).waitFor();
+    await open.tap();
+    await group(3).locator(':focus').waitFor();
     assert.equal(await group(3).locator('[aria-pressed="true"]').count(), 0);
     await choice(3, 1).tap();
     await count(9);
     await jump(10);
     assert.equal(await choice(10, 0).getAttribute('aria-pressed'), 'true');
-    await btn('ไปข้อที่ขาด').tap();
-    await group(7).and(page.locator(':focus')).waitFor();
+    await open.tap();
+    await group(7).locator(':focus').waitFor();
     await page.getByText('✓ บันทึกแล้ว', { exact: true }).waitFor();
     await page.reload();
     await group(7).waitFor();
     await count(9);
     assert.equal(await group(7).locator('[aria-pressed="true"]').count(), 0);
-    assert.ok(await btn('เลือกคำตอบก่อน').isDisabled(), 'the only missing answer cannot be skipped');
     assert.equal(await submit.count(), 0);
 
     await choice(7, 2).tap();
@@ -309,6 +301,7 @@ resumeChecks.push({
     assert.equal(await choice(7, 2).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('[data-course="before"]').count(), 0, 'a complete draft remains editable');
     await submit.tap();
+    await btn('ไปประเมินความมั่นใจก่อนเรียน').tap();
     await page.locator('[data-course="before"]').waitFor();
     await page.getByRole('group', { name: 'ข้อที่ 1 จาก 17', exact: true }).waitFor();
     await count(0);

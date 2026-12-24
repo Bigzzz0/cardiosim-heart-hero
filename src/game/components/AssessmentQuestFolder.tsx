@@ -6,18 +6,20 @@ import type { Objective } from '../types';
 import './assessment-folder.css';
 import { reducedMotion } from '../../course/preferences';
 
-const tagText: Record<string, string> = { stethoscope: 'ฟังปอด', bp: 'ความดัน', spo2: 'SpO₂' };
+const tagText: Record<string, string> = { stethoscope: 'ฟังปอด', bp: 'ความดัน', spo2: 'SpO₂', palpate: 'กดบุ๋ม' };
 
 function ResultToken({ tool }: { tool: string }) {
   return <GameArt className="quest-result-token" viewBox="0 0 52 56">{({ pearl, blue, pink, violet }) => <>
     <path d="M7 10 17 4H42q5 0 5 5v39q0 5-5 5H11q-5 0-5-5Z" fill={pearl}/>
     <path d="M7 12h10V5" fill="none" strokeWidth="2"/>
-    <rect x="13" y="16" width="27" height="20" rx="5" strokeWidth="2" fill={tool === 'bp' ? pink : tool === 'spo2' ? violet : blue}/>
+    <rect x="13" y="16" width="27" height="20" rx="5" strokeWidth="2" fill={tool === 'bp' ? pink : tool === 'spo2' ? violet : tool === 'palpate' ? pearl : blue}/>
     {tool === 'bp' ? <>
       <path d="M19 30a7.5 7.5 0 0 1 15 0M26.5 29l4-4" strokeWidth="2.4"/>
       <circle cx="26.5" cy="29" r="1" fill="#22496b" stroke="none"/>
     </> : tool === 'spo2'
       ? <path d="M26 19c-1 3-6 7-6 10a6 6 0 0 0 12 0c0-3-5-7-6-10Zm-3 10c0 1 1 2 2 2" strokeWidth="2.1"/>
+      : tool === 'palpate'
+      ? <path d="M16 31h6q4.500 5 9 0h6M26.500 19v8m-3-3 3 3 3-3" strokeWidth="2.3"/>
       : <path d="M17 27h5l3-6 4 12 3-6h4" strokeWidth="2.3"/>}
     <path d="M14 41h21m-21 5h14" stroke="#6990b0" strokeWidth="2"/>
     <path d="M34 9h6" stroke="white" strokeWidth="3"/>

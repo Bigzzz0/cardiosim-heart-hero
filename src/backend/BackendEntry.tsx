@@ -1,13 +1,15 @@
 import { useEffect, useId, useState } from 'react';
-import { ArrowRight, Award, BookOpen, ChevronRight, CircleCheck, ClipboardCheck, Clock3, CloudDownload, FolderOpen,
-  GraduationCap, HeartPulse, History, LoaderCircle, LogOut, Mail, Play, Plus, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, Check, ChevronRight, CircleCheck, Clock3, CloudDownload, FolderOpen,
+  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, Monitor, Play, Plus, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
 import { chooseFixture, googleSignInMessage, localFixtureAvailable, startGoogle, takeLoginRestore } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
-import { PulseLine } from '../course/PlayerTheme';
+import { BookArt, PulseLine } from '../course/PlayerTheme';
+import { SkillArt, StarArt, TrophyArt } from '../game/components/MissionRewardIllustrations';
 import { cases, completedCaseKeys } from '../types/courseProgress';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
+import { AnimatedNurse } from '../components/ui/AnimatedNurse';
 import { PracticeTransfer } from './PracticeTransfer';
 import './entry.css';
 
@@ -49,17 +51,23 @@ function score(round: CourseSession | undefined, step: 'pre' | 'post') {
 }
 
 const milestones = [
-  ['pre', 'ก่อนเรียน', ClipboardCheck], ['lessons', 'บทเรียน', BookOpen],
-  ['cases', 'ฝึกเคส', Stethoscope], ['post', 'หลังเรียน', ClipboardCheck], ['results', 'สรุปผล', Award],
+  ['pre', 'ก่อนเรียน', <SkillArt skill="planning" />], ['lessons', 'บทเรียน', <BookArt />],
+  ['cases', 'ฝึกเคส', <SkillArt skill="assessment" />], ['post', 'หลังเรียน', <StarArt earned />], ['results', 'สรุปผล', <TrophyArt />],
 ] as const;
+
+function greeting(round?: CourseSession) {
+  if (!round) return 'สวัสดีค่ะ พร้อมเข้าเวรแรกหรือยังคะ กดเริ่มเล่นได้เลย';
+  return round.step === 'results' ? 'เก่งมากค่ะ จบรอบแล้ว ดูผลหรือเริ่มรอบใหม่ก็ได้นะคะ'
+    : 'กลับมาแล้วเหรอคะ เก็บจุดเดิมไว้ให้แล้ว ไปต่อกันเลยค่ะ';
+}
 
 function PracticePath({ round }: { round?: CourseSession }) {
   const index = round ? path.indexOf(round.step) : -1;
   const active = milestones.filter(([step]) => path.indexOf(step) <= index).length - 1;
   return <ol className="be-route" aria-label="เส้นทางการฝึก">
-    {milestones.map(([step, label, Icon], i) =>
-      <li key={step} data-past={i < active} aria-current={i === active ? 'step' : undefined}>
-        <span>{i < active ? <CircleCheck aria-hidden /> : <Icon aria-hidden />}</span>{label}
+    {milestones.map(([step, label, art], i) =>
+      <li key={step} data-past={i < active} data-locked={i > Math.max(active, 0)} data-next={active < 0 && i === 0} aria-current={i === active ? 'step' : undefined}>
+        <span>{art}{i < active ? <i><Check aria-hidden /></i> : i > Math.max(active, 0) && <i><Lock aria-hidden /></i>}</span>{label}
       </li>)}
   </ol>;
 }
@@ -72,10 +80,10 @@ function RoundSummary({ round, syncLabel }: { round?: CourseSession; syncLabel?:
       <small role="status" className="be-sync">{syncLabel}</small>
     </h2>
     <dl>
-      <div><dt><ClipboardCheck />ก่อนเรียน</dt><dd>{score(round, 'pre')}</dd></div>
-      <div><dt><BookOpen />บทเรียนที่อ่าน</dt><dd>{reviewed}<small> / 6</small></dd></div>
-      <div><dt><Stethoscope />เคสที่จบ</dt><dd>{completed.length}<small> / {cases.length}</small></dd></div>
-      <div><dt><Award />หลังเรียน</dt><dd>{score(round, 'post')}</dd></div>
+      <div><dt><SkillArt skill="planning" />ก่อนเรียน</dt><dd>{score(round, 'pre')}</dd></div>
+      <div><dt><BookArt />บทเรียนที่อ่าน</dt><dd>{reviewed}<small> / 6</small></dd></div>
+      <div><dt><SkillArt skill="assessment" />เคสที่จบ</dt><dd>{completed.length}<small> / {cases.length}</small></dd></div>
+      <div><dt><TrophyArt />หลังเรียน</dt><dd>{score(round, 'post')}</dd></div>
     </dl>
   </section>;
 }
@@ -164,14 +172,14 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       </form>}
       <section className="be-hero">
         <PulseLine /><Guide />
+        <p className="be-talk"><b>พยาบาลพี่เลี้ยง</b>{greeting(latest)}</p>
         <div className="be-intro">
           <p className="be-eyebrow"><HeartPulse /> ห้องฝึกดูแลผู้ป่วยหัวใจ</p>
-          <h1>{!latest ? 'ยินดีต้อนรับ' : latest.step === 'results' ? 'ฝึกจบรอบแล้ว!' : 'ยินดีต้อนรับกลับมา'}</h1>
-          {latest ? <>
+          <h1 className="game-title">{!latest ? 'ยินดีต้อนรับ' : latest.step === 'results' ? 'ฝึกจบรอบแล้ว!' : 'ยินดีต้อนรับกลับมา'}</h1>
+          <div className="be-mission">{latest ? <>
             <p className="be-position">{roundDetail(latest)}</p>
             <p className="be-caption">รอบล่าสุด · ขั้นที่ {path.indexOf(latest.step) + 1} จาก {path.length}</p>
-          </> : <p className="be-position">เริ่มด้วยแบบทดสอบก่อนเรียน แล้วฝึกดูแลผู้ป่วยผ่านสถานการณ์จำลอง 2 เคส</p>}
-          <PracticePath round={latest} />
+          </> : <p className="be-position">เริ่มด้วยแบบทดสอบก่อนเรียน แล้วฝึกดูแลผู้ป่วยผ่านสถานการณ์จำลอง 2 เคส</p>}</div>
           <div className="backend-entry-buttons">
             {latest && <button type="button" className="be-primary" disabled={busy} onClick={() => onResume(latest)}>
               {latest.step === 'results' ? <><Award /> ดูผลรอบล่าสุด</> : <><Play fill="currentColor" /> เล่นต่อ</>}</button>}
@@ -180,15 +188,23 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
             </button>
           </div>
         </div>
+        <PracticePath round={latest} />
       </section>
       {notice}
       {!restoring && syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
       <RoundSummary round={latest} syncLabel={restoring ? 'กำลังโหลด…' : latest?.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel} />
     </> : <div className="be-welcome">
-      <div className="be-scene"><Brand /><PulseLine /><Guide />
-        <div className="be-brief"><span><BookOpen />6 บทเรียน</span><span><Stethoscope />2 เคสจำลอง</span></div>
+      <div className="be-scene">
+        <i className="be-glint" aria-hidden="true" />
+        <Brand /><PulseLine />
+        <div className="be-host" aria-hidden="true"><AnimatedNurse excited={busy} flip /></div>
+        <div className="be-counter">
+          <p><b>พี่พยาบาล</b>สวัสดีค่ะ เลือกบัญชีแล้วเข้าเวรกันเลย วันนี้มีผู้ป่วยรออยู่ 2 คนนะคะ</p>
+          <div className="be-brief"><span><BookOpen />6 บทเรียน</span><span><Stethoscope />2 เคสจำลอง</span><span><Award />เกียรติบัตร</span></div>
+        </div>
       </div>
       <section className="be-access" aria-labelledby="account-access-title">
+        <i className="be-clip" aria-hidden="true" />
         <p className="be-eyebrow"><HeartPulse /> ห้องฝึกดูแลผู้ป่วยหัวใจ</p>
         <h1 id="account-access-title">เลือกวิธีเข้าเล่น</h1>
         <p>ใช้ KKU Mail หรือ Gmail เพื่อบันทึกความคืบหน้าและเล่นต่อได้ทุกเครื่อง</p>
@@ -200,7 +216,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
               onClick={() => void run(async () => {
                 await chooseFixture(account);
                 location.assign(account === 'admin' ? '/?backend-admin=1' : '/?backend=1&signedIn=1');
-              }, 'เข้าสู่ระบบด้วยบัญชีจำลองไม่ได้ ลองอีกครั้ง')}><Icon />{label}<ChevronRight /></button>
+              }, 'เข้าสู่ระบบด้วยบัญชีจำลองไม่ได้ ลองอีกครั้ง')}><span className="be-key-icon"><Icon /></span>{label}<ChevronRight /></button>
           )}
         </div> : <button type="button" className="be-google" disabled={busy} aria-busy={busy} aria-describedby="account-data-scope"
           onClick={() => void run(async () => {
@@ -209,9 +225,11 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
           }, googleSignInMessage('google'))}>{busy ? <><LoaderCircle className="be-spin" />กำลังตรวจสอบระบบบัญชี…</> : <><GoogleIcon />เข้าสู่ระบบด้วย Google</>}</button>}
         {notice}
         <div className="be-divider">หรือ</div>
-        <button type="button" data-backend-local data-backend-start disabled={busy} aria-describedby="guest-data-scope" onClick={onStart}><UserRound /> เล่นแบบ Guest</button>
-        <p id="guest-data-scope">Guest เก็บผลไว้ในเบราว์เซอร์นี้เท่านั้น เมื่อเข้าสู่ระบบภายหลัง ผลเดิมจะไม่ย้ายเข้าบัญชี</p>
+        <button type="button" data-backend-local data-backend-start disabled={busy} aria-describedby="guest-data-scope" onClick={onStart}><span className="be-key-icon"><UserRound /></span><span>เล่นแบบ Guest<small aria-hidden="true">เริ่มได้ทันที ไม่ต้องใช้บัญชี</small></span><ChevronRight /></button>
+        <div className="be-scopes">
+        <p id="guest-data-scope"><Monitor aria-hidden />Guest เก็บผลไว้ในเบราว์เซอร์นี้เท่านั้น เมื่อเข้าสู่ระบบภายหลัง ผลเดิมจะไม่ย้ายเข้าบัญชี</p>
         <p id="account-data-scope"><ShieldCheck aria-hidden />เมื่อล็อกอิน ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
+        </div>
         <details className="backend-data-notice">
           <summary>ข้อมูลใดส่งขึ้นระบบ ข้อมูลใดอยู่ที่เครื่อง</summary>
           <dl>
@@ -279,6 +297,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
               {r.cloud?.copyLabel && <strong>{r.cloud.copyLabel}</strong>}
               <b className="backend-history-position">{roundDetail(r)}</b>
               <span>{formatDate(r.updated)} · {done ? 'ฝึกเสร็จแล้ว' : 'ยังฝึกไม่จบ'}</span>
+              <progress value={path.indexOf(r.step) + 1} max={path.length} aria-hidden="true" />
               <span className="be-round-score">ก่อนเรียน {score(r, 'pre')} · หลังเรียน {score(r, 'post')}</span>
             </div>
             {user && !cloudChoices.some(choice => choice.local.id === r.id) && <PracticeTransfer round={r} disabled={busy} />}

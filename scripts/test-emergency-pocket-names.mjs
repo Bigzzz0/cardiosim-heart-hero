@@ -35,7 +35,8 @@ try {
     const pockets = main.locator('[data-answer-slot]');
     const cards = main.locator('[data-answer-option]');
     const first = pockets.first();
-    const name = value => `ช่อง 01 ${decision.slots[0].label}: ${value}`;
+    // Team reflection: the order shows numbers only, never what belongs there.
+    const name = value => `ลำดับที่ 1: ${value}`;
     async function checkPocket(value) {
       assert.equal(await first.getAttribute('aria-label'),name(value),'pocket must name its current draft value');
       await main.getByRole('button',{name:name(value),exact:true}).waitFor();

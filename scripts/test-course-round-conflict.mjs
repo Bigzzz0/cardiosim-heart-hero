@@ -70,8 +70,7 @@ try {
   assert.deepEqual(await read(b, id), original, 'reload and history-open do not rewrite the record or stamp a new version');
 
   await b.locator('.quiz-choice').first().click();
-  await b.getByRole('button', { name: 'ข้อถัดไป', exact: true }).click();
-  await b.locator('.quiz-choice').first().click();
+  await b.locator('[data-form-item="2"] .quiz-choice').first().click();
   await saved(b).waitFor();
   const current = await read(b, id);
   assert.deepEqual(current.telemetry.preTestAnswers, { 1: 'ก', 2: 'ก' });
@@ -87,12 +86,11 @@ try {
   // Also open a fresh pair and let B advance before A’s first, explicit save.
   await a.reload();
   await saved(a).waitFor();
-  await b.getByRole('button', { name: 'ข้อถัดไป', exact: true }).click();
-  await b.locator('.quiz-choice').first().click();
+  await b.locator('[data-form-item="3"] .quiz-choice').first().click();
   await saved(b).waitFor();
   const latest = await read(b, id);
   assert.deepEqual(latest.telemetry.preTestAnswers, { 1: 'ก', 2: 'ก', 3: 'ก' });
-  await a.locator('.quiz-choice').nth(1).click();
+  await a.locator('[data-form-item="2"] .quiz-choice').nth(1).click();
   await conflict(a).waitFor();
   assert.deepEqual(await read(a, id), latest, 'an explicit stale edit cannot erase committed answers');
   assert.deepEqual((await getDraft(a, 'สำรองข้อมูลแท็บนี้')).telemetry.preTestAnswers, { 1: 'ก', 2: 'ข' });

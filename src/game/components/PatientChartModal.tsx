@@ -25,7 +25,6 @@ interface PatientChartModalProps {
   missions: readonly MissionDefinition[];
   entries: readonly ChartEntry[];
   bookmark: React.MutableRefObject<ChartViewBookmark | null>;
-  sources: readonly string[];
   formatVitals: (vitals: VitalSigns) => string;
   onClose: () => void;
 }
@@ -35,7 +34,6 @@ export function PatientChartModal({
   missions,
   entries,
   bookmark,
-  sources,
   formatVitals,
   onClose,
 }: PatientChartModalProps) {
@@ -286,8 +284,7 @@ export function PatientChartModal({
                   <FindingCard key={entry.id} entry={entry} missionTitle={titles.get(entry.mission)} latest={entry.id === latest?.id} formatVitals={formatVitals} />
                 ))}
                 <div className="chart-source">
-                  <strong>ค่าทั้งหมดเป็นตัวอย่างสำหรับสาธิต</strong>
-                  <div>แหล่งข้อมูล: {sources.join(' · ')}</div>
+                  ค่าทั้งหมดเป็นข้อมูลจำลองเพื่อการศึกษา
                 </div>
               </div>
             </div>

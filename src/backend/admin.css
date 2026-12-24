@@ -388,3 +388,134 @@
 .ca-admin .ca-export { margin-block: 10px 14px; }
 .ca-admin .ca-export .ca-btn { margin: 0; min-height: 44px; max-width: 100%; }
 .ca-admin .ca-export .ca-note { margin-block: 5px 0; }
+
+/* The staff room shares the player's frames, pills and nurse. Numbers stay on plain white. */
+.ca-admin {
+  --ca-ink: #164676; --ca-muted: #3f6688; --ca-blue: #1f74bd; --ca-line: #bfe0f6; --ca-faint: #dcedf8;
+  --ca-paper: #fff; --ca-ice: #ecf7ff;
+  --ca-shadow: inset 0 0 0 2px #cfe9fb, 0 0 0 1.5px #97c9ec, 0 5px #a5cfec, 0 12px 22px #3273a61c;
+  background: linear-gradient(#e9f6fff0, #f3f9fff5 420px), url('/assets/ui/login-backdrop.webp') top center / cover fixed #edf7ff;
+}
+.ca-admin .ca-wrap { padding-top: 14px; }
+.ca-admin .ca-nav {
+  min-height: 62px; padding: 2px 10px 2px 18px; border: 3px solid #fff; border-radius: 34px;
+  background: linear-gradient(#fff, #eef8ff); box-shadow: var(--ca-shadow);
+}
+.ca-admin .ca-brand { width: 132px; height: 56px; }
+.ca-admin :is(.ca-btn, .ca-chips button) {
+  border: 2px solid #fff; border-radius: 22px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 3px #8fc3e8, 0 0 0 1.5px #8fc3e8;
+  color: #1d5a90; font-weight: 650; transition: transform .14s, box-shadow .14s;
+}
+.ca-admin .ca-btn { padding-inline: 18px; }
+.ca-admin :is(.ca-btn, .ca-chips button):not(:disabled):hover { border-color: #fff; background: linear-gradient(#fff, #c6e8ff); transform: translateY(-1px); }
+.ca-admin :is(.ca-btn, .ca-chips button):not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px #8fc3e8, 0 0 0 1.5px #8fc3e8; }
+.ca-admin .ca-btn:disabled { background: #eef5fa; box-shadow: 0 0 0 1.5px #c3d9e8; color: #57738b; }
+.ca-admin .ca-chips button[aria-pressed=true] {
+  border-color: #fff; background: linear-gradient(#cf3a80, #b92d6d); box-shadow: 0 3px #8f1f52, 0 0 0 1.5px #ea5b9d; color: #fff; text-shadow: 0 1px 2px #9a2865;
+}
+.ca-admin .ca-chips { gap: 9px; }
+.ca-admin .ca-chips b { color: #1d5a90; text-shadow: none; }
+
+.ca-admin .ca-title {
+  position: relative; isolation: isolate; overflow: hidden; margin: 22px 3px 20px; padding: 24px 370px 24px clamp(18px, 3vw, 36px);
+  border: 4px solid #fff; border-radius: 30px;
+  background: linear-gradient(100deg, #1a63a6, #2f86ca);
+  box-shadow: 0 0 0 2px #6fb3e4, 0 7px #5a9fd3, 0 14px 26px #3273a62e; color: #fff;
+}
+/* The light side of the banner sits behind the nurse only, clear of the white lettering. */
+.ca-admin .ca-title::before {
+  content: ''; position: absolute; z-index: -2; inset: 0 0 0 auto; width: 340px;
+  background: radial-gradient(circle at 68% 45%, #ffffffe0, transparent 150px), linear-gradient(90deg, transparent, #9ad6f9 45%, #ffc1dd);
+}
+.ca-admin .ca-title h1 { margin: 6px 0 2px; font-size: clamp(1.9rem, 3.4vw, 2.75rem); font-weight: 800; letter-spacing: 0; text-shadow: 0 2px 0 #2a78b8, 0 4px 12px #1a5c944d; }
+.ca-admin .ca-title .ca-note { width: fit-content; padding: 3px 13px; border-radius: 16px; background: #ffffffe0; color: #1f527e; font-size: .92rem; }
+.ca-admin .ca-title .ca-eyebrow { border: 2px solid #fff; background: #1f74bd; color: #fff; box-shadow: 0 2px #165a96; }
+.ca-admin .ca-title .ca-btn { position: absolute; right: 224px; bottom: 24px; z-index: 2; grid-area: auto; white-space: nowrap; }
+.ca-nurse { position: absolute; z-index: -1; right: 26px; bottom: -4px; width: 162px; pointer-events: none; filter: drop-shadow(0 6px 8px #18447440); }
+.ca-nurse svg { display: block; width: 100%; height: auto; }
+
+.ca-admin .ca-toolbar { margin: 0 3px 22px; padding: 14px 16px; border: 3px solid #fff; border-radius: 26px; background: #ffffffe8; box-shadow: var(--ca-shadow); }
+.ca-admin .ca-filters { margin-bottom: 12px; align-items: center; }
+.ca-admin :is(.ca-input, select, .ca-period input) { border: 2px solid #b5dbf5; border-radius: 18px; background: #f7fcff; }
+.ca-admin .ca-input { padding-inline: 16px; }
+.ca-admin .ca-period { margin: 0; padding: 12px 0 0; border: 0; border-top: 2px dashed #cfe6f6; border-radius: 0; background: none; }
+
+.ca-admin .ca-card { border: 3px solid #fff; border-radius: 24px; background: var(--ca-paper); box-shadow: var(--ca-shadow); }
+.ca-admin .ca-summary {
+  margin: 0 3px 26px; padding: 8px; border: 3px solid #fff; border-radius: 28px;
+  background: linear-gradient(#f4fbff, #c9e4f7); box-shadow: 0 0 0 2px #6fb3e4, 0 7px #5a9fd3, 0 16px 26px #3273a633;
+}
+.ca-admin .ca-monitor { border-radius: 19px; }
+.ca-admin .ca-summary-stats { gap: 10px; }
+.ca-admin .ca-summary-stats div { padding: 10px 14px; border-radius: 14px; }
+.ca-admin .ca-summary-stats b { font-size: clamp(1.6rem, 3.6vw, 2.9rem); font-weight: 800; }
+.ca-admin .ca-tip { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 14px 5px; color: #164676; font-size: 1rem; font-weight: 550; }
+.ca-admin .ca-tip svg { width: 34px; height: 34px; padding: 6px; border: 2px solid #fff; border-radius: 50%; background: linear-gradient(#ffe28f, #f7b53c); box-shadow: 0 2px #c98313; color: #7a4a00; }
+.ca-admin .ca-tip b { color: #b82c6d; font-weight: 750; }
+
+.ca-admin :is(.ca-learning, .ca-insights) { gap: 22px; margin: 0 3px 24px; }
+.ca-admin .ca-columns { gap: 24px; margin-inline: 3px; }
+.ca-admin h2 { font-weight: 750; }
+.ca-admin :is(.ca-learning, .ca-insights) h2 svg {
+  width: 36px; height: 36px; padding: 8px; border: 2px solid #fff; border-radius: 13px; color: #fff;
+  background: linear-gradient(#6cc1f5, #3089cd); box-shadow: 0 2px #1f6ba8;
+}
+.ca-admin .ca-learning article:nth-child(2) h2 svg { background: linear-gradient(#5fd3b6, #189a7f); box-shadow: 0 2px #0c7560; }
+.ca-admin .ca-learning article:nth-child(3) h2 svg, .ca-admin .ca-evaluation h2 svg { background: linear-gradient(#b79bf2, #7d5bcb); box-shadow: 0 2px #5a3da0; }
+.ca-admin .ca-score > div:last-child { height: 13px; background: #e3eff8; box-shadow: inset 0 1px 2px #3273a62e; }
+.ca-admin .ca-score span { box-shadow: inset 0 3px #ffffff4d; }
+.ca-admin .ca-score strong { font-size: 1.25rem; font-weight: 750; }
+.ca-admin .ca-ring { width: min(44%, 116px); font-weight: 750; font-size: 1.45rem; }
+.ca-admin .ca-ring svg { stroke-width: 5.5; }
+
+.ca-admin .ca-icon { border: 2px solid #fff; border-radius: 13px; background: linear-gradient(#6cc1f5, #3089cd); box-shadow: 0 2px #1f6ba8; color: #fff; }
+.ca-admin .ca-icon-warm { background: linear-gradient(#ffc56b, #ef8a2c); box-shadow: 0 2px #b75c0e; }
+.ca-admin .ca-downloads { display: grid; gap: 10px; margin: 10px 0 14px; padding: 12px; border-radius: 18px; background: #ebf8f3; }
+.ca-admin .ca-downloads .ca-export { margin: 0; }
+.ca-admin .ca-downloads .ca-btn { width: 100%; background: linear-gradient(#fff, #cdf3e4); box-shadow: 0 3px #7cc9b0, 0 0 0 1.5px #7cc9b0; color: #0c6452; }
+.ca-admin .ca-downloads .ca-note { font-size: .8rem; }
+.ca-admin .ca-list { gap: 9px; padding: 4px 8px 8px 5px; }
+.ca-admin .ca-list button { padding: 9px 11px; border: 2px solid #fff; border-radius: 17px; background: linear-gradient(#fbfdff, #ebf6fe); box-shadow: 0 0 0 1.5px #c3e0f4, 0 2px #c3e0f4; }
+.ca-admin .ca-list button:hover { border-color: #fff; background: #e2f3ff; }
+.ca-admin .ca-list button[aria-pressed=true] { border-color: #fff; background: linear-gradient(#fff5fa, #ffe1ee); box-shadow: 0 0 0 2px #ef6fab, 0 3px #d94f90; }
+.ca-admin .ca-avatar { width: 38px; height: 38px; border: 2px solid #fff; border-radius: 50%; background: linear-gradient(#8fd0f7, #3d95d6); box-shadow: 0 0 0 1.5px #6fb3e4; color: #fff; }
+.ca-admin .ca-avatar-gmail { background: linear-gradient(#ffb0ab, #e0675e); box-shadow: 0 0 0 1.5px #e79a94; }
+.ca-admin .ca-gmail { background: #ffe6e3; color: #97352c; }
+.ca-admin .ca-badge { border-radius: 9px; }
+.ca-admin .ca-focus { gap: 20px; }
+.ca-admin .ca-focus > h2 { border-left: 6px solid #ef6fab; border-radius: 3px; padding-left: 12px; }
+.ca-admin .ca-issue-list { gap: 11px; }
+.ca-admin .ca-issue-list li { padding: 11px 15px; border: 2px solid #fff; border-radius: 18px; background: linear-gradient(#fff, #f0f8ff); box-shadow: 0 0 0 1.5px #c3e0f4, 0 2px #c3e0f4; }
+.ca-admin .ca-index { width: 32px; height: 32px; margin: 0; align-self: center; border: 2px solid #fff; background: #dcecf8; box-shadow: 0 0 0 1.5px #a9cde6; font-size: .8rem; font-weight: 750; }
+.ca-admin .ca-issue-list[start="1"] li:nth-child(1) .ca-index { background: linear-gradient(#ffe28f, #f7b53c); box-shadow: 0 0 0 1.5px #d39a2c; color: #6b4200; }
+.ca-admin .ca-issue-list[start="1"] li:nth-child(2) .ca-index { background: linear-gradient(#f4f8fc, #bccfdf); box-shadow: 0 0 0 1.5px #93adc2; }
+.ca-admin .ca-issue-list[start="1"] li:nth-child(3) .ca-index { background: linear-gradient(#fbd3ae, #dd9259); box-shadow: 0 0 0 1.5px #b87240; color: #5c2b08; }
+.ca-admin .ca-track { height: 9px; border-radius: 6px; background: #e3eff8; }
+.ca-admin .ca-track span { background: linear-gradient(90deg, #ffbf6e, #ec7d2d); box-shadow: inset 0 2px #ffffff59; }
+.ca-admin .ca-issue-list .ca-kind { font-size: .78rem; }
+.ca-admin .ca-badge.ca-warm { padding: 3px 11px; border-radius: 14px; }
+.ca-admin .ca-days span { border-radius: 9px 9px 2px 2px; box-shadow: inset 0 4px #ffffff4d; }
+
+@media (max-width: 970px) {
+  .ca-admin .ca-title { padding-right: 320px; }
+  .ca-admin .ca-title .ca-btn { right: 176px; }
+  .ca-nurse { right: 10px; }
+}
+@media (max-width: 760px) {
+  .ca-admin .ca-title { margin-block: 18px; padding: 16px 128px 70px 16px; border-radius: 24px; }
+  .ca-admin .ca-title .ca-btn { right: auto; bottom: 14px; left: 16px; }
+  .ca-admin .ca-title .ca-note { font-size: .82rem; border-radius: 13px; overflow-wrap: normal; text-wrap: balance; }
+  .ca-admin .ca-title::before { width: 150px; }
+  .ca-nurse { right: -4px; width: 138px; }
+  .ca-admin .ca-title .ca-eyebrow { font-size: .75rem; }
+  .ca-admin .ca-title h1 { font-size: clamp(1.45rem, 7.4vw, 2rem); white-space: nowrap; }
+  .ca-admin :is(.ca-learning, .ca-insights, .ca-columns) { gap: 19px; }
+  .ca-admin :is(.ca-toolbar, .ca-card) { border-radius: 22px; }
+  .ca-admin .ca-tip { justify-content: flex-start; font-size: .92rem; line-height: 1.45; }
+}
+@media (max-width: 550px) {
+  .ca-admin .ca-nav { padding-left: 12px; }
+  .ca-admin .ca-brand { width: 108px; }
+  .ca-admin .ca-summary-stats { gap: 6px; }
+  .ca-admin .ca-summary-stats div { padding: 8px; }
+}

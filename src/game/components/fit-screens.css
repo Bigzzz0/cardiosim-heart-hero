@@ -1,0 +1,192 @@
+/* Last word on fit: rules that only matter when a screen is unusually short or narrow. */
+
+/* The mission name wraps instead of ending in "...". */
+@media (max-width: 1119px) {
+  .storybook-game .hud-objective {
+    display: -webkit-box; overflow: hidden; white-space: normal !important; line-height: 1.22 !important;
+    -webkit-box-orient: vertical; -webkit-line-clamp: 2; letter-spacing: 0;
+  }
+  .storybook-game .hud-objective > svg { display: none; }
+}
+@media (--roomy) and (max-width: 1119px) {
+  .storybook-game .hud-objective { font-size: 14px !important; }
+}
+@media (--phone) {
+  .storybook-game .header-center { grid-template-rows: auto auto !important; row-gap: 3px; padding-block: 6px !important; }
+  .storybook-game .hud-avatar-badge { grid-row: 1 / 3; }
+  .storybook-game .medication-procedure.is-steps-complete .equipment-ready b { white-space: nowrap; }
+  .storybook-game .hud-steps { grid-column: 2 / 3 !important; align-self: center; min-width: 0; }
+  .storybook-game .hud-step-count { grid-column: 3 / 4 !important; margin-left: 8px; }
+}
+
+/* A phone on its side. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .storybook-game .mode-field.mission-collapsed { top: 74px !important; bottom: auto !important; }
+  .storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed[data-toast-active="false"][data-initial-feedback="false"] > .feedback.info { display: none !important; }
+  /* The emergency badge sits between the mission name and the clock. */
+  .storybook-game:has(main:is(.presentation-ecg-console, [data-mission="ECG_PLACEMENT"])) .is-emergency .header-center { max-width: calc(100% - 362px); }
+  .storybook-game .medication-station-card.has-active-workbench { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .storybook-game .has-active-workbench > .med-quest-rail { grid-column: auto; }
+  .storybook-game .has-active-workbench > .medication-order-card[open] { grid-column: 1 / -1; }
+  .storybook-game .activity-card.medication-station-card { padding: 4px 6px !important; }
+}
+
+/* Work panels on an upright phone: the four readings become one small box beside the
+   buttons, so no part of the monitor slides under the panel. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .storybook-game main:not(.presentation-field, [data-mission="ECG_PLACEMENT"]) .monitor:not(.is-extended) {
+    --box-top: 84px;
+    top: var(--box-top) !important; left: 8px !important; width: 164px !important; height: 80px !important;
+    transform: none !important; transition: none; border: 2px solid #5d626b; border-radius: 17px;
+    background: linear-gradient(white, #dce7ef);
+    box-shadow: inset 0 0 0 3px #d7d9df, inset 0 0 0 5px #eff6fc, 2px 4px 0 #41546336;
+  }
+  .storybook-game:has(.hud-emergency) main:not(.presentation-field, [data-mission="ECG_PLACEMENT"]) .monitor:not(.is-extended) { --box-top: 122px; }
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) > :is(svg, .monitor-housing),
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) .monitor-screen > :not(.vital-large, .vital-small),
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) :is(.monitor-zoom-btn span, .monitor-screen small) { display: none !important; }
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) .monitor-screen {
+    position: absolute !important; inset: 6px 46px 6px 6px !important; width: auto !important; height: auto !important;
+    display: grid !important; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 0 2px;
+    padding: 2px !important; border-radius: 9px; background: #071a23; transform: none !important;
+  }
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) .vital-small { display: contents !important; }
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) {
+    position: static !important; display: flex !important; flex-direction: column !important; align-items: center !important;
+    justify-content: center; gap: 2px !important; width: auto !important; height: auto !important;
+  }
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) span { font: 700 10px/1 Arial !important; }
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) b { font: 700 15px/1 Arial !important; }
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) .monitor-zoom-btn {
+    inset: 0 !important; width: 100% !important; height: 100% !important; padding: 0 6px !important;
+    justify-content: flex-end !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  }
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) .monitor-zoom-btn svg {
+    width: 34px !important; height: 34px !important; padding: 7px; border: 1px solid #5898c5; border-radius: 50%;
+    background: linear-gradient(white, #e3f5ff); box-shadow: 0 2px #889eab;
+  }
+  .storybook-game .game-hud .hud-score-tag { bottom: -14px; }
+  /* The resumed-game note gives its place to the patient's face. */
+  .storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed[data-toast-active="false"] > .feedback.info { display: none !important; }
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-bedside-clipboard, .mode-monitor-response) { top: 172px !important; }
+  .storybook-game:has(.hud-emergency) .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response, .mode-ecg-console) { top: 212px !important; }
+}
+
+/* Where a panel would cut the drawn monitor in half, the panel carries the numbers or the drawing. */
+@media (--phone) {
+  .storybook-game main:is([data-mission="ECG_PLACEMENT"], [data-mission="CASE_SUMMARY"]) .monitor:not(.is-extended),
+  .storybook-game main:has(.interview-sheet) .monitor:not(.is-extended) { visibility: hidden; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .storybook-game main[data-mission="CASE_INTRO"] .monitor:not(.is-extended) { visibility: hidden; }
+  /* Messages and hints take the notes' corner, clear of the patient. */
+  .storybook-game main:has(.tray-hint-toggle[aria-expanded="true"]) .mode-field.mission-collapsed { visibility: hidden; translate: 0 0; }
+  body .tray-hint-note.tray-hint-note { inset: 78px 10px auto auto !important; width: min(270px, 34vw) !important; }
+  body .tray-hint-note.tray-hint-note::after { display: none; }
+  .storybook-game .room-stage .interaction-toast.interaction-toast { inset: 80px 10px auto auto; max-width: min(270px, 34vw); transform: none; }
+  .storybook-game .recovery-plaque__heart { display: none; }
+  .storybook-game .recovery-plaque .recovery-plaque__card { grid-template-columns: minmax(0, 1fr) 100px; }
+  .storybook-game .recovery-plaque__reading { white-space: normal; line-height: 1.25; }
+  .storybook-game .room-stage .recovery-plaque { top: 84px; right: 10px; left: auto; width: min(320px, 38vw); transform: none; }
+}
+
+/* On its side a hint or a correction sits between the buttons, not on a row of its own. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) > .feedback {
+    grid-area: 3 / 1 !important; align-self: center; z-index: 1; min-height: 0; max-height: 48px; overflow-y: auto;
+    margin: 0 10px 0 166px !important; padding: 4px 10px !important; font-size: 12px !important; line-height: 1.35 !important;
+  }
+}
+
+/* Hint, chart and confirm share one line down to 320 px. */
+@media (max-width: 380px) {
+  .storybook-game .mission-panel.mission-panel.mission-panel > .mission-actions .chart-button { min-width: 44px; font-size: 0 !important; gap: 4px; }
+  .storybook-game .mission-panel.mission-panel.mission-panel > .mission-actions .chart-button span { font-size: 12px; margin: 0; }
+}
+
+/* Tablets: the tray keeps every tool inside its frame, and boards get more of the height. */
+@media (--roomy) and (max-width: 860px) {
+  .storybook-game .toolbar.supplied-toolbar { padding-inline: 14px !important; }
+  .storybook-game .toolbar.supplied-toolbar button { width: 84px !important; min-width: 0 !important; flex: 0 0 84px !important; }
+}
+@media (--roomy) and (max-width: 1119px) and (max-height: 900px) {
+  .storybook-game main:not(.presentation-field) .monitor:not(.is-extended) { top: 88px !important; width: 158px !important; }
+  .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-bedside-clipboard) {
+    height: calc(100dvh - 240px) !important; max-height: none !important;
+  }
+}
+
+/* The smallest upright phones: the notes and the chest map give way to the exam points and the confirm button. */
+@media (max-width: 760px) and (max-height: 620px) and (orientation: portrait) {
+  .storybook-game .medication-procedure.is-steps-complete .equipment-ready small { display: none; }
+  .storybook-game .ecg-mobile-map { max-width: 172px !important; }
+}
+
+/* Short upright phones keep the folder's count and drop its pictures, so the face fits too. */
+@media (max-width: 760px) and (max-height: 740px) and (orientation: portrait) {
+  .storybook-game .mode-field.mission-collapsed[data-toast-active="false"] > .feedback.info { display: none !important; }
+  .storybook-game .mode-field.mission-collapsed .quest-result-slots { display: none; }
+}
+/* The badge hangs at the right, over the wall, not over the patient's face. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .storybook-game:has(main.presentation-field) .game-hud.is-emergency .hud-emergency.hud-emergency { right: 0 !important; left: auto !important; }
+  .storybook-game .room-stage .room-alert { top: 66%; }
+}
+/* While a hint is open it has the space of the notes. */
+@media (--phone) {
+  .storybook-game main:has(.tray-hint-toggle[aria-expanded="true"]) .mode-field.mission-collapsed { visibility: hidden; }
+}
+@media (orientation: landscape) and (max-width: 700px) and (--phone) {
+  body .tray-hint-note.tray-hint-note { grid-template-columns: minmax(0, 1fr) 44px; width: 40vw !important; }
+  .tray-hint-note .tray-hint-light { display: none; }
+  .tray-hint-note .tray-hint-copy p { font-size: 13px; line-height: 1.4; }
+}
+
+/* Split screen: a phone on its side with half its height. */
+@media (max-height: 310px) and (orientation: landscape) and (--phone) {
+  .storybook-game .surface-content .matching-board .answer-slot { padding-block: 4px !important; }
+  .storybook-game .surface-content .matching-board .answer-slot > span { font-size: 11px !important; letter-spacing: 0; line-height: 1.15; }
+  .storybook-game .surface-content .matching-board :is(.answer-slot, .answer-card) { line-height: 1.25; }
+  .storybook-game .surface-content .matching-board .answer-slot > :not(span) { font-size: 13px; line-height: 1.25; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .mission-panel.mode-bedside-clipboard { top: 74px !important; bottom: 4px !important; }
+}
+@media (max-height: 330px) and (orientation: landscape) and (--phone) {
+  /* The missing list still reaches screen readers through aria-describedby. */
+  .storybook-game .mission-panel.mode-io-board > .mission-actions > .io-readiness { min-height: 48px; }
+  .storybook-game .mission-panel.mode-io-board > .mission-actions > .io-readiness > span { display: none; }
+}
+/* The smallest phones on their side keep only the count, so the notes stay off the tray. */
+@media (orientation: landscape) and (max-height: 345px) and (--phone) {
+  .storybook-game .mode-field.mission-collapsed .quest-result-slots { display: none; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .storybook-game .presentation-field[data-mission="EMERGENCY_TRANSITION"] .monitor.monitor:not(.is-extended) { width: min(156px, 34vw) !important; height: 76px !important; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 700px) and (--phone) {
+  /* The chart button shows its count alone, and the correction takes the freed width. */
+  .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) > .mission-actions .chart-button { gap: 4px; min-width: 52px; font-size: 0 !important; }
+  .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) > .mission-actions .chart-button span { margin: 0; font-size: 12px; }
+  .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) > .feedback { max-height: 56px; margin: 0 6px 0 140px !important; padding: 3px 8px !important; line-height: 1.3 !important; }
+  /* These two screens carry their own timer, so the name gets the clock's place. */
+  .storybook-game:has(main:is(.presentation-ecg-console, [data-mission="ECG_PLACEMENT"])) .game-hud.is-emergency .hud-clock { display: none; }
+  .storybook-game:has(main:is(.presentation-ecg-console, [data-mission="ECG_PLACEMENT"])) .game-hud.is-emergency .hud-emergency.hud-emergency { right: 156px !important; left: auto !important; }
+  .storybook-game:has(main:is(.presentation-ecg-console, [data-mission="ECG_PLACEMENT"])) .is-emergency .header-center { flex: none !important; width: calc(100% - 152px) !important; max-width: none !important; margin-inline-end: 0 !important; }
+  .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) > .feedback > .feedback-symbol { display: none; }
+}
+
+/* On the shortest phones the saved point shares one row with its buttons, so the
+   way back into the round is never below the fold. */
+@media (orientation: landscape) and (max-height: 345px) and (--phone) {
+  .storybook-game .case-brief-panel:not(.mission-collapsed) > .saved-round-actions { display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 7px !important; align-items: stretch; }
+  .storybook-game .case-brief-panel > .saved-round-actions > .saved-round-marker { margin: 0; padding: 4px 9px; }
+  .storybook-game .case-brief-panel > .saved-round-actions > :not(.saved-round-marker, .saved-round-buttons, dialog) { grid-column: 1 / -1; }
+}
+/* The shortest phones: a lower tray and a small count leave the bed enough room
+   for every exam point to stand apart. */
+@media (orientation: landscape) and (max-height: 345px) and (--phone) {
+  .storybook-game:has(.presentation-field) { --game-tray-height: 78px; --game-tray-bottom: 6px; --game-field-reserve: 100px; }
+  .storybook-game .presentation-field .toolbar.toolbar { padding-block: 3px !important; }
+  .storybook-game .presentation-field .toolbar.toolbar :is(.tray-utilities, button) { height: 68px; min-height: 0; padding-block: 0; }
+  .storybook-game .presentation-field[data-mission="ASSESSMENT"] .mission-panel.mode-field.mission-collapsed { width: 168px !important; min-width: 0; }
+  .storybook-game .presentation-field[data-mission="ASSESSMENT"] .mission-panel.mode-field.mission-collapsed .mission-compact { display: none; }
+}

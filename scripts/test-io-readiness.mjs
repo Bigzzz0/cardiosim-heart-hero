@@ -66,7 +66,7 @@ try {
       const rect = guide.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       return { sheetHeight: box.height, footerClear: rect.top >= box.bottom && rect.bottom <= innerHeight &&
-        rect.right <= action.left && rect.height >= 44 && guide.contains(hit) };
+        (rect.right <= action.left || rect.bottom <= action.top) && rect.height >= 44 && guide.contains(hit) };
     });
     assert(layout.footerClear && layout.sheetHeight >= 124, `the guide fits beside Confirm: ${JSON.stringify(layout)}`);
 
@@ -79,7 +79,7 @@ try {
     const fields = form.locator('.activity-fields-grid input');
     await focusGap(fields.first());
     for (const [i, field] of activity.fields.entries()) {
-      if (field.assessmentMode !== 'record-only') await fields.nth(i).fill(activity.expectedResponses[field.id]);
+      if (field.assessmentMode !== 'record-only') await fields.nth(i).fill(activity.calculation.expectedResponses[field.id]);
     }
     const practice = activity.fields.findIndex(field => field.assessmentMode === 'record-only');
     if (practice >= 0) {
@@ -119,9 +119,13 @@ try {
     assert.equal(await confirm.getAttribute('aria-describedby'), null);
     assert(await confirm.isEnabled());
     assert.equal(await main.getAttribute('data-attempts'), '0');
+    // The first Confirm checks only the calculation; the second saves the sheet.
+    await activate(confirm);
+    await form.getByText('คำนวณถูกต้อง', { exact: true }).waitFor();
+    assert.equal(await main.getAttribute('data-decision-confirmed'), 'false');
     await activate(confirm);
     await main.and(page.locator('main[data-decision-confirmed="true"]')).waitFor();
-    assert.equal(await main.getAttribute('data-attempts'), '1');
+    assert.equal(await main.getAttribute('data-attempts'), '2');
     assert.equal(await main.getAttribute('data-mistakes'), '0');
     assert.deepEqual(errors, []);
     console.log(`${caseId} ${width}×${height}: all readiness steps and Confirm passed (${touch ? 'touch' : 'keyboard/mouse'}).`);

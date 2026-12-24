@@ -29,7 +29,8 @@ try {
     });
     await page.reload();
     const activate = button => touch ? button.tap() : button.press('Enter');
-    const opener = page.getByRole('button', { name: 'ขยายภาพเพื่อเปรียบเทียบ', exact: true });
+    const question = page.locator('[data-form-item="7"]');
+    const opener = question.getByRole('button', { name: 'ขยายภาพเพื่อเปรียบเทียบ', exact: true });
     await activate(opener);
     const dialog = page.getByRole('dialog', { name: 'ภาพประกอบคำถาม' });
     const plus = dialog.getByRole('button', { name: 'ขยายภาพ', exact: true });

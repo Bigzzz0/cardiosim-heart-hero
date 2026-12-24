@@ -121,7 +121,7 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
       {current && `ผู้ป่วยตอบ: ${current.text}`}
     </span>
     <Reply key={current?.id ?? 'welcome'} second={engine.config.id.includes('case-02')}
-      question={questions.findIndex(q => q.id === current?.id) + 1} text={current?.text} relevant={current?.interview === 'relevant'}/>
+      question={questions.findIndex(q => q.id === current?.id) + 1} text={current?.text} relevant={current?.interview === 'relevant'} cost={engine.config.gradable ? engine.config.scoring.mistakePenalty : 0}/>
     <div className="interview-choices" ref={list} onScroll={syncCue} onKeyDown={moveQuestion} role="region" aria-label="รายการคำถาม" aria-describedby={moreBelow ? cue : undefined}>{questions.map((q, index) => {
       const answered = asked.some(entry => entry.id === q.id);
       const Marker = q.interview === 'other' ? RotateCcw : Check;
@@ -141,7 +141,7 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   </section>;
 }
 
-function Reply({second,text,relevant,question}:{second:boolean;text?:string;relevant:boolean;question:number}) {
+function Reply({second,text,relevant,question,cost}:{second:boolean;text?:string;relevant:boolean;question:number;cost:number}) {
   const {paused} = React.useContext(Playback);
   const [count,setCount]=useState(0);
   const speakerId=React.useId();
@@ -171,9 +171,10 @@ function Reply({second,text,relevant,question}:{second:boolean;text?:string;rele
         </span>
       </button>
     </div>
-    {text && <small>
+    {!text && cost > 0 && <small><NotebookPen size={15} aria-hidden="true"/><span>คำถามที่ไม่ตรงกับอาการหลัก หักข้อละ {cost} คะแนน</span></small>}
+    {text && <small data-penalty={!relevant && cost > 0 || undefined}>
       <NotebookPen size={15} aria-hidden="true"/>
-      <span>{relevant?'บันทึกลงแฟ้มแล้ว':'ยังไม่ตรงกับอาการหลัก ลองถามเรื่องอื่น'}</span>
+      <span>{relevant?'บันทึกลงแฟ้มแล้ว':`ยังไม่ตรงกับอาการหลัก${cost ? ` · −${cost} คะแนน` : ' ลองถามเรื่องอื่น'}`}</span>
       {typing && <span className="interview-skip">แตะเพื่ออ่านทันที</span>}
     </small>}
   </div>;

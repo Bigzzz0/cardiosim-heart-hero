@@ -58,21 +58,21 @@ try {
     }, game.checkpoint());
     try {
       await page.goto(`${base}/game.html?case=case-02`);
-      await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
+      await page.locator('.saved-round-resume').click();
       await page.waitForFunction(() => document.querySelector('main')?.getAttribute('data-mission') === 'ASSESSMENT');
       await page.locator('.room-stage[data-world-view]').waitFor();
       await page.locator('[data-tool-id="stethoscope"]').focus();
       await page.keyboard.press('Enter');
       await page.screenshot({ path: `screenshots/supplied-patient/${width}-assessment.png` });
-      for (const [index, [tool, target]] of [['stethoscope', 'chest'], ['bp', 'arm'], ['spo2', 'finger']].entries()) {
+      for (const [index, [tool, target]] of [['stethoscope', 'chest'], ['bp', 'arm'], ['spo2', 'finger'], ['palpate', 'leg']].entries()) {
         await dragToPatient(page, tool, target, width < 760);
         await page.waitForFunction(count => document.querySelectorAll('.objective.done').length === count, index + 1);
       }
       assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
       assert.deepEqual(await page.locator('.monitor .vital-large b, .monitor .vital-small b').allTextContents(), ['144','90%','148/88','26']);
       await page.reload();
-      await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
-      await page.waitForFunction(() => document.querySelectorAll('.objective.done').length === 3);
+      await page.locator('.saved-round-resume').click();
+      await page.waitForFunction(() => document.querySelectorAll('.objective.done').length === 4);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Horizontal overflow');
       await page.screenshot({ path: `screenshots/supplied-patient/${width}-resumed.png` });
       for (const mission of ['PATIENT_INFORMATION', 'ABC_ASSESSMENT'] as const) {
@@ -81,9 +81,10 @@ try {
         await page.goto(base);
         await page.evaluate(checkpoint => localStorage.setItem(`cardiosim.phaser.checkpoint.${checkpoint.caseId}.v2`, JSON.stringify(checkpoint)), phase.checkpoint());
         await page.goto(base+'/game.html?case=case-02');
-        await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
+        await page.locator('.saved-round-resume').click();
         await page.waitForFunction(id => document.querySelector('main')?.getAttribute('data-mission') === id, mission);
         const objectives = phase.mission.current.objectives!;
+        assert(await page.locator('.toolbar').evaluate(tray => { const right = tray.getBoundingClientRect().right; return [...tray.querySelectorAll('button')].every(button => button.getBoundingClientRect().right <= right); }), `${mission}: every tool stays inside the tray`);
         await page.locator(`[data-tool-id="${objectives[0].tool}"]`).focus();
         await page.keyboard.press('Enter');
         await page.screenshot({ path: `screenshots/supplied-patient/${width}-${mission}.png` });
@@ -98,10 +99,25 @@ try {
       for (const config of [case02, verticalSlice]) {
         const monitorCase = new CaseEngine(config);
         monitorCase.mission.jumpTo('ASSESSMENT');
+        const heartRate = config === case02 ? '144' : '108', respiration = config === case02 ? '26' : '24';
+        const hidden = new CaseEngine(config);
+        hidden.mission.jumpTo('ASSESSMENT');
+        await page.goto(base);
+        await page.evaluate(checkpoint => localStorage.setItem(`cardiosim.phaser.checkpoint.${checkpoint.caseId}.v2`, JSON.stringify(checkpoint)), hidden.checkpoint());
+        await page.goto(`${base}/game.html?case=${config.scenarios.find(scenario => scenario.enabled)!.id}`);
+        await page.locator('.saved-round-resume').click();
+        await page.locator('.monitor-housing').waitFor({state:'attached'});
+        assert.deepEqual(await page.locator('.monitor .vital-large b, .monitor .vital-small b').allTextContents(),
+          [heartRate, '—', '—', respiration], 'SpO2 and NIBP stay blank until the learner measures them');
+        for (const objective of monitorCase.mission.current.objectives!.filter(item => ['bp', 'spo2'].includes(item.tool))) {
+          monitorCase.selectTool(objective.tool);
+          monitorCase.interact(objective.target);
+          monitorCase.update(2000);
+        }
         await page.goto(base);
         await page.evaluate(checkpoint => localStorage.setItem(`cardiosim.phaser.checkpoint.${checkpoint.caseId}.v2`, JSON.stringify(checkpoint)), monitorCase.checkpoint());
         await page.goto(`${base}/game.html?case=${config.scenarios.find(scenario => scenario.enabled)!.id}`);
-        await page.getByRole('button', { name: 'เล่นต่อ', exact: true }).click();
+        await page.locator('.saved-round-resume').click();
         await page.locator('.monitor-housing').waitFor({state:'attached'});
         assert(await page.locator('.monitor-housing').evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0));
         const readings = await page.locator('.monitor .vital-large b, .monitor .vital-small b').allTextContents();
@@ -115,7 +131,7 @@ try {
           });
         }), 'Monitor readings clipped by artwork');
         if(width>760)assert(await page.locator('.monitor-screen').evaluate(screen => {
-          const lower = screen.querySelector('.vital-small')!.getBoundingClientRect();
+          const lower = screen.querySelector('.vital-small > div')!.getBoundingClientRect();
           return [...screen.querySelectorAll('.vital-large b')].every(reading => reading.getBoundingClientRect().bottom <= lower.top + 1);
         }), 'HR/SpO2 overlap blood pressure readings');
         if (width > 760) assert(await page.locator('.monitor-screen').evaluate(screen => {

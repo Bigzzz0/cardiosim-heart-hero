@@ -44,7 +44,7 @@
   border-radius:9px;
   line-height:1.1;
 }
-.case-brief-vitals > span > small {color:#426583;font-size:11px;font-weight:700}
+.case-brief-vitals > span > small {color:#426583;font-size:12px;font-weight:700}
 .case-brief-vitals > span > b {margin-top:3px;font-size:clamp(13px,1.2vw,18px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .storybook-game .mission-panel.case-brief-panel > button.full-primary:enabled {
   align-self:stretch;
@@ -66,7 +66,7 @@
 
 
 /* Let the brief and its actions flow together, never on top of each other. */
-@media (max-width: 760px) and (max-height: 680px) {
+@media (--phone) and (max-height: 680px) {
   .app-shell.storybook-game main[data-mission="CASE_INTRO"].presentation-briefing .case-brief-panel:not(.mission-collapsed) {
     max-height: min(75dvh, calc(100dvh - 150px)) !important;
   }
@@ -155,7 +155,7 @@
   }
 }
 
-@media (max-width: 760px) and (max-height: 780px), (min-width: 480px) and (max-height: 430px) {
+@media (--phone) and (max-height: 780px), (min-width: 480px) and (max-height: 430px) {
   .app-shell.storybook-game main[data-mission="CASE_INTRO"].presentation-briefing .case-brief-panel:not(.mission-collapsed) > :is(.full-primary, .saved-round-actions) {
     position: static !important;
   }

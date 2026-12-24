@@ -72,7 +72,7 @@
 .tray-hint-close:focus-visible { outline: 3px solid #1e67c2; outline-offset: 1px; }
 .tray-hint-note .tray-hint-close:hover { background: #fbe7af; }
 /* On phones the quest folder also docks above the tray. Move it with the note. */
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game main:has(.tray-hint-toggle[aria-expanded="true"]) .mode-field.mission-collapsed {
     translate: 0 calc(-1 * var(--tray-hint-offset, 0px));
   }

@@ -1,4 +1,5 @@
 import { MISSION_STATES, type GameCase } from '../types';
+import { CHEST_LEADS, LIMB_LEADS } from '../systems/ECGSystem';
 export function validateCase(config: GameCase) {
   const require = (condition: boolean, message: string) => { if (!condition) throw new Error(`Invalid case "${config.id}": ${message}`); };
   const unique = (ids: string[], label: string) => require(new Set(ids).size === ids.length, `Duplicate ${label}`);
@@ -45,8 +46,8 @@ export function validateCase(config: GameCase) {
   }
   unique(config.missions.flatMap(m => (m.objectives ?? []).map(o => o.id)), 'objective');
   unique(config.ecg.targets.map(t => t.id), 'ECG lead');
-  for (const id of ['V1','V2','V3','V4','V5','V6']) require(config.ecg.targets.some(t => t.id === id), `Missing ECG lead ${id}`);
-  require(config.ecg.targets.length === 6, 'Unexpected ECG lead configuration');
+  for (const id of [...CHEST_LEADS, ...LIMB_LEADS]) require(config.ecg.targets.some(t => t.id === id), `Missing ECG lead ${id}`);
+  require(config.ecg.targets.length === CHEST_LEADS.length + LIMB_LEADS.length, 'Unexpected ECG lead configuration');
   for (const value of [...Object.values(config.ecg.layout.board), ...Object.values(config.ecg.layout.image)]) require(Number.isFinite(value), 'Invalid ECG diagram layout');
   require(config.ecg.layout.board.width > 0 && config.ecg.layout.board.height > 0 && config.ecg.layout.image.width > 0 && config.ecg.layout.image.height > 0, 'Invalid ECG diagram dimensions');
   for (const target of config.ecg.targets) require(Number.isFinite(target.x) && Number.isFinite(target.y) && target.snapRadius > 0, 'Invalid ECG target');

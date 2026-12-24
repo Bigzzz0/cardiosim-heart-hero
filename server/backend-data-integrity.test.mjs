@@ -55,11 +55,27 @@ function makeCompleteRound({
   };
 }
 
-test('Phase 5B: server final-1 answer keys match client preTestData.ts and postTestData.ts exactly', () => {
+test('Phase 5B: server answer keys match every question edition the client can play', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const current = /knowledge: '([^']+)'/.exec(read('../src/data/confidence.ts'))[1];
   const clientPre = extractClientAnswerKey('../src/data/preTestData.ts');
   const clientPost = extractClientAnswerKey('../src/data/postTestData.ts');
-  assert.deepEqual(KNOWLEDGE_ANSWER_KEYS['final-1'].pre, clientPre);
-  assert.deepEqual(KNOWLEDGE_ANSWER_KEYS['final-1'].post, clientPost);
+  assert.deepEqual(KNOWLEDGE_ANSWER_KEYS[current], { pre: clientPre, post: clientPost });
+  // The original edition differs from the current one only in question 2.
+  const [legacyPre, legacyPost] = [...read('../src/data/knowledgeVersions.ts').matchAll(/"correctAnswer": "([กขคง])"/g)].map(m => m[1]);
+  assert.deepEqual(KNOWLEDGE_ANSWER_KEYS['final-1'], { pre: { ...clientPre, 2: legacyPre }, post: { ...clientPost, 2: legacyPost } });
+  assert.deepEqual(Object.keys(KNOWLEDGE_ANSWER_KEYS).sort(), ['final-1', current].sort());
+});
+
+test('Phase 5B: the edition students play now is graded with its own key', () => {
+  const version = 'reflection-2026-12-20';
+  const instrumentVersions = { knowledge: version, confidence: 'rev-2', satisfaction: '1' };
+  const right = verifyRoundDataQuality(makeCompleteRound({ version, instrumentVersions, preAnswers: { ...KNOWLEDGE_ANSWER_KEYS[version].pre } }));
+  assert.equal(right.serverVerifiable.pre.serverScore, 10);
+  assert.deepEqual(right.issues, []);
+  const oldAnswer = verifyRoundDataQuality(makeCompleteRound({ version, instrumentVersions }));
+  assert.equal(oldAnswer.serverVerifiable.pre.serverScore, 9);
+  assert.ok(oldAnswer.issues.includes('pre_score_mismatch'));
 });
 
 test('Phase 5B: server-side score recomputation detects client tampering, incomplete submissions, and editions', () => {

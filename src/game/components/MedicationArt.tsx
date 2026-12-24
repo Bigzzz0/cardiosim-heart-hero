@@ -1,11 +1,11 @@
 import { GameArt } from './GameArt';
 
-export function Ampoule({ className = 'workbench-prop-art' }: { className?: string }) {
+export function Ampoule({ className = 'workbench-prop-art', open = false }: { className?: string; open?: boolean }) {
   return <GameArt className={className} viewBox="0 0 64 96">{({ pearl, blue, pink }) => <>
-    <path d="M24 6Q32 3 40 6L37 25C37 31 51 32 51 45V82Q51 91 42 91H22Q13 91 13 82V45C13 32 27 31 27 25Z" fill={pearl}/>
+    <path d={`${open ? 'M27 25H37' : 'M24 6Q32 3 40 6L37 25'}C37 31 51 32 51 45V82Q51 91 42 91H22Q13 91 13 82V45C13 32 27 31 27 25Z`} fill={pearl}/>
     <path d="M16 48Q25 43 33 47T48 46V82Q48 88 42 88H22Q16 88 16 82Z" fill={blue} stroke="none"/>
-    <path d="M25 24H39" stroke="#3d89da" strokeWidth="5"/>
-    <path d="M30 10V18M21 42V77" stroke="white" strokeWidth="5"/>
+    {open ? <ellipse cx="32" cy="25" rx="6.5" ry="2.2" fill="#dff4ff"/> : <><path d="M25 24H39" stroke="#3d89da" strokeWidth="5"/><path d="M30 10V18" stroke="white" strokeWidth="5"/></>}
+    <path d="M21 42V77" stroke="white" strokeWidth="5"/>
     <rect x="14" y="54" width="36" height="24" rx="3" fill="white" stroke="#639acd" strokeWidth="2"/>
     <path d="M29 57H35V63H41V69H35V75H29V69H23V63H29Z" fill={pink} stroke="none"/>
     <path d="M31 33L26 37M40 83H34" stroke="white"/>

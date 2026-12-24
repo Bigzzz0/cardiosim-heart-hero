@@ -8,12 +8,13 @@ test('all ECG docking wells sit inside the board, below the torso, centered on e
   const { board, tray, image } = verticalSlice.ecg.layout;
   const slots = verticalSlice.ecg.targets.map((_, index) => leadDock(tray, index));
   slots.forEach((slot, index) => {
-    assert.equal(slot.x, tray.x + index * tray.spacing);
-    assert.equal(slot.y, tray.y);
+    assert.equal(slot.x, tray.x + tray.slots[index] % tray.columns * tray.spacing);
+    assert.equal(slot.y, tray.y + Math.floor(tray.slots[index] / tray.columns) * tray.rowHeight);
     assert(slot.x - slot.width / 2 > board.x && slot.x + slot.width / 2 < board.x + board.width);
     assert(slot.y - slot.height / 2 > image.y + image.height);
     assert(slot.y + slot.height / 2 < board.y + board.height);
-    if (index) assert(slot.x - slot.width / 2 > slots[index - 1].x + slots[index - 1].width / 2);
+    for (const other of slots.slice(0, index)) assert(
+      Math.abs(slot.x - other.x) >= slot.width || Math.abs(slot.y - other.y) >= slot.height, 'wells never overlap');
   });
 });
 
@@ -31,6 +32,7 @@ test('identification tags stay apart even when leads are swapped', () => {
 test('choosing different leads never reveals the answer on the torso', () => {
   const { targets, layout } = verticalSlice.ecg;
   const ecg = new ECGSystem(targets);
+  for (const step of ['cotton', 'alcohol', 'gel'] as const) { ecg.selectPreparation(step); ecg.completePreparation(); }
   const render = (selected: string) => {
     ecg.selected = selected;
     const sites: number[][] = [];

@@ -121,7 +121,7 @@ try {
     assert.match(await practice.innerText(), /4 รายการ.*ไม่คิดคะแนน/);
     assert.doesNotMatch(await practice.innerText(), /%|ผ่าน/);
     assert.equal(parseFloat(await page.locator('.reward-score').innerText()), 100);
-    assert.equal(await page.getByRole('button', { name: /ลองเล่นเคส 1/ }).isEnabled(), true);
+    assert.equal(await page.getByRole('button', { name: /^เริ่มเคส 1/ }).isEnabled(), true);
     await page.evaluate(async () => {
       const { activeKey, loadRound, saveRound } = await import('/src/course/session.ts');
       const round = await loadRound(sessionStorage.getItem(activeKey));

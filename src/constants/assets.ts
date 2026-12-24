@@ -6,8 +6,13 @@
  */
 
 import suppliedECGArt from '../game/suppliedECGArt.json';
+import reflectionArt from '../game/reflectionArt.json';
 
 export const ASSETS = {
+  reflection: {
+    labFlask: reflectionArt.assets.find(asset => asset.id === 'lab')!.file,
+    edemaPressure: reflectionArt.assets.find(asset => asset.id === 'pressure')!.file,
+  },
   /**
    * Room and environment backgrounds
    */
@@ -35,6 +40,7 @@ export const ASSETS = {
     playToolbar: '/assets/clinical-handover/play/equipment-tray.webp',
     sceneOverview: '/assets/clinical-handover/handover-scene-full.webp',
     examMagnifier: '/assets/clinical-handover/exam-magnifier.webp',
+    examPoint: '/assets/clinical-handover/hotspot-exam-magnifier.webp',
     progressTrack: '/assets/clinical-handover/progress-track.webp',
     progressFill: '/assets/clinical-handover/progress-fill.webp',
     actionToolbar: '/assets/clinical-handover/action-toolbar.webp',
@@ -55,6 +61,7 @@ export const ASSETS = {
   ecg: {
     playTorso: '/assets/ecg/play/torso-with-ribs.webp',
     chestLeads: suppliedECGArt.leads,
+    limbLeads: suppliedECGArt.limbLeads,
     minigameBoard: '/assets/ecg/ecg-minigame-board.webp',
     leadCables6: '/assets/ecg/ecg-leads-6cables.webp',
     torsoRibcage: '/assets/ecg/torso-ribcage.webp',

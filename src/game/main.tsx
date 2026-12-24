@@ -1,10 +1,16 @@
 import { electrodeArt } from './electrodeArt';
 import '../course/feedback';
 import {observeSharedMute,preferences,setPreference} from '../course/preferences';
+import '../ui-scale.css';
+import { isPhone } from './screen';
 import '../course/motion.css';
 import {retryStart,replaceStage} from '../course/stages';
 import {loadRound,RoundConflict,saveCaseReturn,runKey} from '../course/session';
-import {stageResults} from '../course/stages';
+import {finishedStage, stageResults} from '../course/stages';
+import { StageScoreNotice } from './components/StageScoreNotice';
+import { EmergencySweep, NurseEmote, StageClearStamp } from './components/PlayMoments';
+import { usePlayMotion } from './usePlayMotion';
+import { cardGesture, holdAnswer, type HeldAnswer } from './components/cardGesture';
 import {storageOwner} from '../types/cardioGameBridge';
 import { skillMedals } from './rewards';
 import { hasCompletedCase, keepPreferredCase, readResults, saveResults, type Results } from '../types/courseProgress';
@@ -17,6 +23,8 @@ import Phaser from 'phaser';
 import { Bug, Check, ClipboardList, HeartPulse, X } from 'lucide-react';
 import { initGameAnalytics } from '../backend/session';
 import { observeCommittedAttempts } from './core/committedAttempts';
+import { decisionFeedback, playerText, withPenalty } from './playerText';
+import { hintCost } from './hintCost';
 import { PlayableCaseEngine } from './core/PlayableCaseEngine';
 import { openCheckpoint, readCheckpoint, type CheckpointWrite, type StoredCheckpoint } from './core/checkpoint';
 import { getGameCase } from './cases';
@@ -24,19 +32,21 @@ import { readGameReturn, writeGameReturn, type PendingCaseResult } from '../type
 import { AudioSystem } from './systems/AudioSystem';
 import { PatientRoomScene } from './scenes/PatientRoomScene';
 import type { ChartSection, MedicalTool, VitalSigns } from './types';
-import type { GameResult } from '../types/game';
+import type { GameResult, StageResult } from '../types/game';
 import { ECGMobileProcedure } from './components/ECGMobileProcedure';
 import { GameHud } from './components/GameHud';
 import { PauseDialog } from './components/PauseDialog';
 import { FluidDragArt } from './components/FluidArt';
 import { MissionPanel } from './components/MissionPanel';
+import { IOCalculationContext } from './components/IOBalanceBoard';
 import { RecoveryPlaque } from './components/RecoveryPlaque';
 import { presentationFor, primaryActionFor } from './presentation';
 import { MedicalToolTray, NurseToolNote } from './components/MedicalToolTray';
 import { ToolCustomArt } from './components/ToolCustomArt';
 import { PatientChartModal, type ChartViewBookmark } from './components/PatientChartModal';
-import { PatientHotspotLayer } from './components/PatientHotspotLayer';
+import { ComfortTouch, PatientHotspotLayer } from './components/PatientHotspotLayer';
 import { PatientMonitor } from './components/PatientMonitor';
+import { observedPatientChart, observedPatientVitals } from './presentationAssets';
 import { toolIcons } from './components/gameIcons';
 import './styles.css';
 import './layout.css';
@@ -57,10 +67,21 @@ import './cinematic.css';
 import './assessment-placement.css';
 import './components/emergency-notice.css';
 import './components/interview-recovery.css';
+import './clarity.css';
+import './components/medication-bench.css';
+import './components/fit-screens.css';
 import { Playback, type Clip } from './components/RhythmVideo';
 import { Interview } from './components/Interview';
 
 const activeCase = getGameCase(new URLSearchParams(location.search).get('case'));
+/** Lowest edge of the bars above the patient, plus room for a two-line message. */
+const toastFloor = (room: HTMLElement) => {
+  const top = room.getBoundingClientRect().top;
+  const upright = window.innerHeight > window.innerWidth;
+  const bars = ['.game-hud .header-center', ...(upright ? ['.monitor:not(.is-extended)', '.hud-emergency'] : [])]
+    .map(selector => document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0);
+  return Math.max(...bars) - top + 68;
+};
 const launchedFromWeb = new URLSearchParams(location.search).get('from') === 'web';
 const app = new PlayableCaseEngine(activeCase);
 const checkpointSession = openCheckpoint(activeCase);
@@ -114,6 +135,35 @@ function fmtVital(value: number | null, unit = '') { return value === null ? '�
 function fmtVitals(value: VitalSigns) { return `BP ${fmtVital(value.bpSystolic)}/${fmtVital(value.bpDiastolic)} · HR ${fmtVital(value.hr)} · RR ${fmtVital(value.rr)} · SpO₂ ${fmtVital(value.spo2, '%')}`; }
 function useGame() { useSyncExternalStore(app.subscribe, app.snapshot, app.snapshot); }
 
+function LabResultsModal({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = React.useId();
+  const finding = activeCase.findings.find(entry => entry.id === 'labs');
+  // "K⁺ 3.4 mEq, Na⁺ 132 mEq/L" reads as one tile a value; any other wording stays a sentence.
+  const parts = finding?.text.split(', ').map(part => part.match(/^(\S+) ([\d.]+) (\S+)$/)?.slice(1)) ?? [];
+  const values = parts.every(part => part) ? parts as string[][] : [];
+  React.useLayoutEffect(() => {
+    const node = dialog.current!;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    node.showModal();
+    node.querySelector<HTMLButtonElement>('button')?.focus();
+    return () => {
+      node.close();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+  return <dialog ref={dialog} className="lab-results-modal" aria-labelledby={heading}
+    onKeyDown={event => event.stopPropagation()} onCancel={event => { event.preventDefault(); onClose(); }}>
+    <header><img src={ASSETS.reflection.labFlask} alt=""/><h2 id={heading}>ผลแล็บ · {currentKey === 'case-02' ? 'เคส 2' : 'เคส 1'}</h2>
+      <button type="button" onClick={onClose} aria-label="ปิดผลแล็บ">ปิด <X size={18}/></button></header>
+    <h3>{finding?.title ?? 'ผลตรวจทางห้องปฏิบัติการ'}</h3>
+    {values.length > 0 && <ul className="lab-values" aria-hidden="true">{values.map(([name, value, unit]) =>
+      <li key={name}><span>{name}</span><b>{value}</b><small>{unit}</small></li>)}</ul>}
+    <p data-lab-result className={values.length ? 'bedside-sr' : undefined}>{finding?.text ?? 'ไม่มีผลตรวจในข้อมูลเคสนี้'}</p>
+    {finding && <small>ข้อมูลจำลองเพื่อการศึกษา</small>}
+  </dialog>;
+}
+
 function capturePointer(event: React.PointerEvent<HTMLElement>) {
   try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Synthetic browser-test pointers are not active DOM pointers. */ }
 }
@@ -128,7 +178,7 @@ function App() {
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<Phaser.Game | null>(null);
   const drag = useRef<{ id: string; x: number; y: number; pointerId: number } | null>(null);
-  const answerDrag = useRef<{ id: string; x: number; y: number; pointerId: number } | null>(null);
+  const answerDrag = useRef<HeldAnswer | null>(null);
   const leadDrag = useRef<{ id: string; x: number; y: number; pointerId: number } | null>(null);
   const stationDrag = useRef<{ kind: 'medication-step' | 'io-item' | 'syringe-tool'; id: string; x: number; y: number; pointerId: number } | null>(null);
   const skipAnswerClick = useRef(false);
@@ -173,6 +223,7 @@ function App() {
     setTimeout(()=>URL.revokeObjectURL(href),1000);
   }
   const [chartOpen, setChartOpen] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
   const chartBookmark = useRef<ChartViewBookmark | null>(null);
   const [paused, setPaused] = useState(false);
   const pauseOpener = useRef<HTMLButtonElement | null>(null);
@@ -215,8 +266,10 @@ function App() {
   const [missionPanelPreference, setMissionPanelPreference] = useState<{ missionId: string; open: boolean } | null>(null);
   const [interactionToast, setInteractionToast] = useState<{ id: number; success: boolean; text: string } | null>(null);
   const [streak, setStreak] = useState(0);
+  const [stageScore, setStageScore] = useState<StageResult | null>(null);
   const [monitorPing, setMonitorPing] = useState(false);
   const [patientSpeech, setPatientSpeech] = useState<string | null>(null);
+  const [penalty, setPenalty] = useState<{ id: number; delta: number; text: string } | null>(null);
 
   const releaseCapture = () => {
     const held = capturedTarget.current;
@@ -251,6 +304,8 @@ function App() {
     let monitorPingTimer: number | undefined;
     let speechTimer: number | undefined;
     let interactionToastSequence = 0;
+    let knownScore = app.score.total;
+    let penaltySequence = 0;
     const captureDragDown = (event: PointerEvent) => {
       const cancelled = cancelledLeadPointer.current;
       if (cancelled?.id === event.pointerId) cancelledLeadPointer.current = null;
@@ -295,7 +350,10 @@ function App() {
       }
       const heldAnswer = answerDrag.current;
       if (heldAnswer && heldAnswer.pointerId === event.pointerId) {
-        if (Math.hypot(event.clientX - heldAnswer.x, event.clientY - heldAnswer.y) > 8) {
+        const dx = event.clientX - heldAnswer.x, dy = event.clientY - heldAnswer.y;
+        heldAnswer.gesture = cardGesture(heldAnswer.gesture, dx, dy, !!heldAnswer.list);
+        if (heldAnswer.gesture === 'scroll') { heldAnswer.list!.element.scrollTop = heldAnswer.list!.top - dy; return; }
+        if (heldAnswer.gesture === 'drag') {
           if (answerGhostRef.current) {
             answerGhostRef.current.style.left = `${event.clientX}px`;
             answerGhostRef.current.style.top = `${event.clientY}px`;
@@ -362,18 +420,22 @@ function App() {
               y: layout.y + (event.clientY - imageBounds.top) / imageBounds.height * layout.height,
             });
           } else { app.ecg.selected = null; app.refresh(); }
+        } else {
+          // The press already picked up this lead. Picking up can reflow the
+          // board, so the tap's own click may hit a different lead or letter.
+          cancelledLeadPointer.current = { id: event.pointerId, suppressIdlessClick: true };
         }
         return;
       }
       const heldAnswer = answerDrag.current;
       if (heldAnswer && heldAnswer.pointerId === event.pointerId) {
-        const didDrag = Math.hypot(event.clientX - heldAnswer.x, event.clientY - heldAnswer.y) > 8;
+        const { gesture } = heldAnswer;
         answerDrag.current = null; setAnswerGhost(null); document.body.classList.remove('dragging');
-        if (didDrag) {
+        if (gesture !== 'pending') {
           skipAnswerClick.current = true;
           window.setTimeout(() => { skipAnswerClick.current = false; }, 120);
-          const slot = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-answer-slot]');
-          if (slot?.dataset.answerSlot) app.chooseForSlot(slot.dataset.answerSlot, heldAnswer.id);
+          const slot = gesture === 'drag' && document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-answer-slot]');
+          if (slot && slot.dataset.answerSlot) app.chooseForSlot(slot.dataset.answerSlot, heldAnswer.id);
         }
         return;
       }
@@ -421,7 +483,7 @@ function App() {
       leadDrag.current = null; setLeadGhost(null);
       if (drag.current) { drag.current = null; setToolGhost(null); scene().setToolDragPoint(null); app.cancelToolDrag(); }
       skipAnswerClick.current = false;
-      answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+      answerDrag.current = holdAnswer(id, event, option);
     };
     const onCancel = () => {
       if (leadDrag.current) cancelLeadSelection();
@@ -434,12 +496,18 @@ function App() {
     dragDownHandler = onDown; dragMoveHandler = onMove; dragUpHandler = onUp;
     window.addEventListener('pointercancel', onCancel); window.addEventListener('lostpointercapture', onLostCapture, true); window.addEventListener('blur', onCancel);
     const unsubscribe = app.bus.subscribe(event => {
-      if (['QUESTION_ASKED','DECISION_RECORDED_UNSCORED','MISSION_CHANGED', 'ASSESSMENT_RECORDED', 'ECG_LEAD_PLACED', 'ECG_CONFIRMED', 'ECG_LEAD_REMOVED', 'DECISION_SELECTED', 'DECISION_REMOVED', 'DECISION_CORRECT', 'WRONG_ACTION', 'HINT_REVEALED', 'ACTIVITY_OBJECT_CHANGED', 'ACTIVITY_STEP_TOOL_PLACED', 'ACTIVITY_STEP_COMPLETED', 'ACTIVITY_ITEM_PLACED', 'ACTIVITY_CONFIRMED', 'ACTIVITY_DRAFT_SAVED'].includes(event.type)) { saveCheckpoint(app.checkpoint()); setResumeAvailable(true); }
+      const delta = app.score.total - knownScore;
+      knownScore = app.score.total;
+      setPenalty(activeCase.gradable && delta < 0 && event.type !== 'CHECKPOINT_RESTORED'
+        ? { id: ++penaltySequence, delta, text: app.feedback.text } : null);
+      if (['ECG_PREPARATION_COMPLETED','CALCULATION_CONFIRMED','QUESTION_ASKED','DECISION_RECORDED_UNSCORED','MISSION_CHANGED', 'ASSESSMENT_RECORDED', 'ECG_LEAD_PLACED', 'ECG_CONFIRMED', 'ECG_LEAD_REMOVED', 'DECISION_SELECTED', 'DECISION_REMOVED', 'DECISION_CORRECT', 'WRONG_ACTION', 'HINT_REVEALED', 'ACTIVITY_OBJECT_CHANGED', 'ACTIVITY_STEP_TOOL_PLACED', 'ACTIVITY_STEP_COMPLETED', 'ACTIVITY_ITEM_PLACED', 'ACTIVITY_CONFIRMED', 'ACTIVITY_DRAFT_SAVED'].includes(event.type)) { saveCheckpoint(app.checkpoint()); setResumeAvailable(true); }
       if (event.type === 'MISSION_CHANGED') {
         if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer);
         setInteractionToast(null);
         setPatientSpeech(null);
         setSelectedActivityItemId(null);
+        const finished = activeCase.gradable ? finishedStage(app.checkpoint()) : null;
+        if (finished) setStageScore(finished);
         if (event.detail === 'CASE_SUMMARY') sound.cue('reward');
         if (event.detail === 'PATIENT_STABILIZED') {
           setMonitorPing(true);
@@ -452,15 +520,16 @@ function App() {
         if (navigator.vibrate) navigator.vibrate(success ? 18 : [14, 34, 14]);
         const id = ++interactionToastSequence;
         const rawText = success ? event.interaction.message ?? 'บันทึกผลการประเมินแล้ว' : event.interaction.reason ?? 'ตรวจตำแหน่งนี้ไม่ได้ ลองใหม่ได้';
-        const text = rawText.replace(/^[✓✕×↺]\s*/, '');
+        const text = playerText(rawText.replace(/^[✓✕×↺]\s*/, ''));
         const room = host.current?.parentElement;
         const bounds = room?.getBoundingClientRect();
         const screenPoint = event.interaction.point ? scene().worldToClient(event.interaction.point) : null;
         const anchor = bounds && screenPoint ? {
-          left: Phaser.Math.Clamp(screenPoint.x - bounds.left, window.innerWidth <= 760
+          left: Phaser.Math.Clamp(screenPoint.x - bounds.left, isPhone()
             ? Math.min(124, bounds.width * .4)
-            : 190, bounds.width - (window.innerWidth <= 760 ? 124 : 190)),
-          top: Phaser.Math.Clamp(screenPoint.y - bounds.top - 18, 72, bounds.height - 146),
+            : 190, bounds.width - (isPhone() ? 124 : 190)),
+          // The message grows upwards from this line, so on a phone it starts below the top bar and the vitals.
+          top: Phaser.Math.Clamp(screenPoint.y - bounds.top - 74, isPhone() ? toastFloor(room!) : 72, bounds.height - 146),
         } : undefined;
         if (room && anchor) {
           room.style.setProperty('--interaction-toast-left', `${anchor.left}px`);
@@ -496,6 +565,7 @@ function App() {
       if (event.type === 'WRONG_ACTION') { sound.cue('error'); setStreak(0); }
       if (event.type === 'DECISION_SELECTED' || event.type === 'ACTIVITY_OBJECT_CHANGED') sound.cue('tool-contact');
       if (event.type === 'ECG_LEAD_PLACED') sound.cue('tool-contact');
+      if (event.type === 'ECG_PREPARATION_COMPLETED') sound.cue('success');
       if (event.type === 'ECG_CONFIRMED' || event.type === 'DECISION_CORRECT') { sound.cue('success'); setStreak(value => value + 1); }
       if (event.type === 'MISSION_CHANGED' && event.detail === 'EMERGENCY_TRANSITION') {
         scene().playEmergencyImpact();
@@ -504,7 +574,7 @@ function App() {
     });
     const ticker = window.setInterval(() => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);
     const onKeys = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || document.querySelector('.pause-overlay[open]')) return;
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || document.querySelector('.pause-overlay[open], .lab-results-modal[open]')) return;
       if (event.key === 'Escape') { onCancel(); app.selectTool(null); setChartOpen(false); }
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input,textarea,select'))) return;
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -537,7 +607,7 @@ function App() {
     window.addEventListener('keydown', onKeys);
     return () => { unsubscribe(); window.clearInterval(ticker); if (activityProgressSaveTimer.current !== null) window.clearTimeout(activityProgressSaveTimer.current); if (interactionToastTimer !== undefined) window.clearTimeout(interactionToastTimer); if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer); if (speechTimer !== undefined) window.clearTimeout(speechTimer); window.removeEventListener('keydown', onKeys); dragDownHandler = null; dragMoveHandler = null; dragUpHandler = null; window.removeEventListener('click', ignoreCancelledLeadClick, true); window.removeEventListener('pointerdown', captureDragDown, true); window.removeEventListener('pointermove', captureDragMove, true); window.removeEventListener('pointerup', captureDragUp, true); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('lostpointercapture', onLostCapture, true); window.removeEventListener('blur', onCancel); instance.destroy(true); sound.dispose(); };
   }, []);
-  useEffect(() => { app.paused = chartOpen || paused || hidden; app.refresh(); }, [chartOpen, paused, hidden]);
+  useEffect(() => { app.paused = chartOpen || labOpen || paused || hidden; app.refresh(); }, [chartOpen, labOpen, paused, hidden]);
   useEffect(() => {
     if (!chartOpen) return;
     const dialog = document.querySelector<HTMLElement>('.chart-modal');
@@ -561,6 +631,8 @@ function App() {
     };
   }, [chartOpen]);
 
+  const displayedVitals = observedPatientVitals(app.vitals.current, app.chart);
+  const displayedChart = React.useMemo(() => observedPatientChart(app.chart), [app.chart, app.chart.length]);
   const mission = app.mission.current;
   const presentation = presentationFor(mission);
   const defaultPanelOpen = presentation !== 'field' && presentation !== 'procedure';
@@ -569,6 +641,15 @@ function App() {
   const nextTool = nextObjective ? activeCase.tools.find(tool => tool.id === nextObjective.tool) : undefined;
   const nextHotspot = nextObjective ? activeCase.hotspots.find(hotspot => hotspot.id === nextObjective.target) : undefined;
   const emergency = app.emergency.alarm;
+  usePlayMotion(app, mission.id, point => {
+    const room = game.current?.scene.getScene('PatientRoomScene') as unknown as PatientRoomScene | undefined;
+    return room?.worldToClient(point) ?? null;
+  });
+  // The result card shows the last stage itself, so nothing floats over the rank.
+  const lastStage = React.useMemo(() => mission.kind === 'summary' && activeCase.gradable
+    ? finishedStage(app.checkpoint()) : null, [mission]);
+  const feedbackText = withPenalty(decisionFeedback(playerText(app.feedback.text), mission.decision),
+    penalty?.text === app.feedback.text ? penalty.delta : 0);
   useEffect(() => {
     const sync = () => sound.scene(emergency, paused || chartOpen || document.hidden || !audio);
     sync();
@@ -622,7 +703,7 @@ function App() {
   const primaryLabel = primaryAction.label;
   const startAnswerDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
-    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipAnswerClick.current = false; answerDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipAnswerClick.current = false; answerDrag.current = holdAnswer(id, event, event.currentTarget);
   };
   const startActivityStepDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || mission.kind !== 'decision' || app.mission.decisionConfirmed) return;
@@ -666,11 +747,13 @@ function App() {
     return app.chooseAnswer(optionId, slotId);
   };
   const startLeadDrag = (id: string, event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!app.ecg.preparationReady) return;
     if (event.button !== 0 || mission.kind !== 'placement' || app.ecg.validated.has(id)) return;
     event.preventDefault(); capturePointer(event); capturedTarget.current = { element: event.currentTarget, pointerId: event.pointerId }; skipLeadClick.current = false; app.ecg.selected = id; app.refresh();
     leadDrag.current = { id, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   };
   const clickLead = (id: string) => {
+    if (!app.ecg.preparationReady) return;
     if (skipLeadClick.current) { skipLeadClick.current = false; return; }
     if (app.ecg.validated.has(id)) return;
     app.ecg.selected = id; app.refresh();
@@ -766,6 +849,8 @@ function App() {
       attempts: app.score.data.attempts,
       mistakes: app.score.data.mistakeCount,
       hints: app.score.data.hintCount,
+      scorePolicy: app.score.data.scorePolicy ?? 'legacy-v1',
+      ...(app.score.data.breakdown ? { breakdown: structuredClone(app.score.data.breakdown) } : {}),
       findings: app.chart.map(entry => entry.id), practiceAnswers: [...app.practiceAnswers],
       clinicalStatus: activeCase.clinicalStatus,
       demoScore: activeCase.gradable ? app.score.total : null,
@@ -849,8 +934,13 @@ function App() {
     '--skin-cert-frame': `url("${ASSETS.ui.certificateFrame}")`,
   } as React.CSSProperties;
 
+  const comfortPatient = () => {
+    (game.current?.scene.getScene('PatientRoomScene') as PatientRoomScene | undefined)?.comfort();
+    sound.cue('success');
+    setPatientSpeech(activeCase.scenarios[0].id === 'case-02' ? '“ขอบคุณครับ รู้สึกดีขึ้นมากเลย”' : '“ขอบคุณค่ะ รู้สึกดีขึ้นมากเลย”');
+  };
   const showNurse2Host = (mission.kind === 'intro' || mission.kind === 'interaction' || mission.id === 'PATIENT_STABILIZED') && !debug;
-  const nurse2Mood = emergency || interactionToast?.success === false
+  const nurse2Mood = interactionToast?.success === false || (emergency && !interactionToast)
     ? 'alert'
     : interactionToast?.success || app.patient.state.animation === 'recovering'
       ? 'celebrate'
@@ -865,7 +955,7 @@ function App() {
         : app.tools.dragging || Boolean(app.interaction.pending)
           ? 'consult'
           : 'careplan';
-  const activeToolId = app.interaction.pending?.objective.tool ?? app.tools.selected ?? nextTool?.id;
+  const activeToolId = app.interaction.pending?.objective.tool ?? app.tools.selected ?? (onboardingActive ? nextTool?.id : undefined);
   const nurseTool = availableTools.find(tool => tool.id === activeToolId);
   const nurse2Speaking = Boolean(
     interactionToast ||
@@ -890,7 +980,7 @@ function App() {
     ? activeCase.missions.find(item => item.id === savedCheckpoint.mission)?.title.replace(/\n/g, ' ') ?? 'จุดบันทึกล่าสุด'
     : '';
 
-  return <Playback.Provider value={{clip,paused:paused || chartOpen || hidden}}><div className="app-shell storybook-game" style={skinStyle}>
+  return <Playback.Provider value={{clip,paused:paused || chartOpen || labOpen || hidden}}><div className="app-shell storybook-game" style={skinStyle}>
     {checkpointStatus==='conflict'&&!saveFailed&&<div className="resume-banner" role="alert">
       <span>จุดบันทึกเปลี่ยนในแท็บอื่น แท็บนี้จะไม่บันทึกทับ</span>
       <button onClick={() => { if (confirm('โหลดข้อมูลล่าสุดแทนรอบในแท็บนี้ไหม? ความคืบหน้าที่ยังไม่ได้บันทึกจะหายไป')) window.location.reload(); }}>โหลดข้อมูลล่าสุด</button>
@@ -912,33 +1002,38 @@ function App() {
       {handoffPending&&<button onClick={()=>window.location.assign('/?stage=SCENARIO_SELECT')}>กลับรอบเรียน</button>}
     </div>}
     {restartFailed && !savedCheckpoint && <div className="resume-banner" role="alert">ลบจุดบันทึกไม่ได้ ตรวจสิทธิ์จัดเก็บข้อมูลแล้วลองเล่นซ้ำอีกครั้ง</div>}
-    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} recallVolume={recallVolume} onVolumeCommit={commitVolume} onToggleAudio={action => void toggleAudio(true, action)} onVolumeChange={changeVolume}
+    <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} penalty={penalty} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} recallVolume={recallVolume} onVolumeCommit={commitVolume} onToggleAudio={action => void toggleAudio(true, action)} onVolumeChange={changeVolume}
       onTogglePause={trigger => { pauseOpener.current = trigger; setPaused(true); }} />
+    <StageScoreNotice result={mission.kind === 'summary' ? null : stageScore} onDone={() => setStageScore(null)} />
+    <StageClearStamp result={mission.kind === 'summary' || stageScore?.stage === 5 ? null : stageScore} />
     <div className="case-bar"><div><span className="eyebrow">PATIENT CARE / {activeCase.scenarios[0]?.id.toUpperCase()}</span><h1>{activeCase.title}</h1></div><div className="case-progress"><span>CASE PROGRESS <b>{app.progress}%</b></span><div className="progress-track"><i style={{ width: `${Math.max(4, app.progress)}%` }} /></div></div><span className="demo-tag">{activeCase.clinicalStatus}</span></div>
-    <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer completedSpot={interactionToast?.success ? mission.objectives?.find(o=>o.id===Array.from(app.mission.completed).pop())?.target : undefined} visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} pendingProgress={app.interaction.pending ? { targetId: app.interaction.pending.objective.target, progress: app.interaction.pending.total > 0 ? Math.min(1, Math.max(0, 1 - app.interaction.pending.remaining / app.interaction.pending.total)) : 1 } : null} onActivate={point => app.useAt(point)} />{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{mission.id === 'PATIENT_STABILIZED' && (
+    <main className={`presentation-${presentation}`} data-action-owner={primaryAction.owner} data-mistakes={app.score.data.mistakeCount} data-attempts={app.score.data.attempts} data-ecg-placed={app.ecg.placed.size} data-ecg-confirmed={app.ecg.confirmed} data-patient-targets={JSON.stringify(activeCase.hotspots)} data-mission={mission.id} data-game-paused={app.paused} data-interaction-pending={Boolean(app.interaction.pending)} data-decision-confirmed={app.mission.decisionConfirmed} data-decision-count={app.mission.decisions.length} data-ecg-layout={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.layout) : undefined} data-ecg-targets={mission.kind === 'placement' ? JSON.stringify(activeCase.ecg.targets) : undefined}><section className={`simulation ${mission.kind === 'placement' ? 'ecg-placement' : ''}`}><div className="room-topline"><span><span className="live-dot" /> PATIENT ROOM <b>01</b></span><span>OBSERVE · ASSESS · RESPOND</span></div><div className={`room-stage ${emergency ? 'emergency-room' : ''} ${app.patient.state.animation === 'recovering' ? 'recovery-room' : ''} ${mission.kind === 'placement' ? 'ecg-room' : ''}`}><div className="phaser-host" ref={host} />{emergency && <div className="crisis-vignette" aria-hidden="true" />}<PatientHotspotLayer completedSpot={interactionToast?.success ? mission.objectives?.find(o=>o.id===Array.from(app.mission.completed).pop())?.target : undefined} visibleTargetIds={mission.objectives?.filter(o => !app.mission.completed.has(o.id)).map(o => o.target) ?? []} validTargetIds={activeCase.hotspots.filter(target => app.tools.selected && app.previewAt(target).outcome === 'valid').map(target => target.id)} hotspots={activeCase.hotspots} active={mission.kind === 'interaction'} dragging={app.tools.dragging} debug={debug} tutorialTargetId={onboardingActive ? onboardingTarget?.id : undefined} selectedTool={app.tools.selected ? app.tools.get(app.tools.selected) : undefined} pendingProgress={app.interaction.pending ? { targetId: app.interaction.pending.objective.target, progress: app.interaction.pending.total > 0 ? Math.min(1, Math.max(0, 1 - app.interaction.pending.remaining / app.interaction.pending.total)) : 1 } : null} onActivate={point => app.useAt(point)} />{mission.id === 'PATIENT_STABILIZED' && !app.paused && <ComfortTouch hotspots={activeCase.hotspots} onComfort={comfortPatient}/>}{interactionToast && <div key={interactionToast.id} className={`interaction-toast ${interactionToast.success ? 'success' : 'error'}`} role="status" aria-live="polite">{interactionToast.success ? <Check size={18} /> : <X size={18} />}<span>{interactionToast.text}</span></div>}{patientSpeech && <div className="patient-vn-speech" role="status" aria-live="polite"><span className="speech-speaker">ผู้ป่วย</span><p>{patientSpeech}</p></div>}{mission.id === 'PATIENT_STABILIZED' && (
       <RecoveryPlaque
         measure={second ? 'ชีพจร' : 'ออกซิเจนในเลือด'}
-        comparison={second ? `${fmtVital(activeCase.initialVitals.hr)} → ${fmtVital(app.vitals.current.hr)} bpm` : `${fmtVital(activeCase.initialVitals.spo2, '%')} → ${fmtVital(app.vitals.current.spo2, '%')}`}
+        comparison={second ? `${fmtVital(activeCase.initialVitals.hr)} → ${fmtVital(app.vitals.current.hr)} bpm` : `${fmtVital(activeCase.initialVitals.spo2, '%')} → ${fmtVital(displayedVitals.spo2, '%')}`}
         duration={mission.minDuration ?? 0}
         elapsed={app.mission.phaseElapsed}
         ready={app.canContinue}
         label={primaryLabel}
         onContinue={mainAction}
       />
-    )}<PatientMonitor emergency={emergency} gradable={activeCase.gradable} pulse={monitorPing} trace={monitorTrace} vitals={app.vitals.current} />{mission.kind === 'intro' && <div className="room-caption"><span className="caption-icon"><HeartPulse size={18} /></span><div><b>{app.patient.state.condition === 'critical' ? 'ผู้ป่วยมีอาการทรุดลง' : app.patient.state.condition === 'stable' ? 'ผู้ป่วยตอบสนองต่อการดูแล' : 'ผู้ป่วยพร้อมรับการประเมิน'}</b><span>ดูข้อมูลภารกิจเพื่อเริ่มดูแล</span></div></div>}<span className="room-watermark">CARDIOSIM / ORIGINAL SIMULATION ART</span>{mission.kind === 'transition' && app.patient.state.animation !== 'recovering' && <div className="room-alert" role="status"><EmergencyArt /><span className="emergency-copy"><strong>ฉุกเฉิน · ผู้ป่วยทรุดลง</strong>
+    )}<PatientMonitor emergency={emergency} gradable={activeCase.gradable} pulse={monitorPing} trace={monitorTrace} vitals={displayedVitals} />{mission.kind === 'intro' && <div className="room-caption"><span className="caption-icon"><HeartPulse size={18} /></span><div><b>{app.patient.state.condition === 'critical' ? 'ผู้ป่วยมีอาการทรุดลง' : app.patient.state.condition === 'stable' ? 'ผู้ป่วยตอบสนองต่อการดูแล' : 'ผู้ป่วยพร้อมรับการประเมิน'}</b><span>ดูข้อมูลภารกิจเพื่อเริ่มดูแล</span></div></div>}<span className="room-watermark">CARDIOSIM / ORIGINAL SIMULATION ART</span>{mission.kind === 'transition' && app.patient.state.animation !== 'recovering' && <EmergencySweep />}{mission.kind === 'transition' && app.patient.state.animation !== 'recovering' && <div className="room-alert" role="status"><EmergencyArt /><span className="emergency-copy"><strong>ฉุกเฉิน · ผู้ป่วยทรุดลง</strong>
         <span>{second?'ชีพจรเร็วขึ้น ความดันกำลังลดลง':'ผู้ป่วยหอบมากขึ้น สังเกตค่าออกซิเจน'}</span>
-        <small>พี่พยาบาล · ดูสัญญาณชีพแล้วเตรียมประเมิน ABC กันค่ะ</small></span></div>}{debug && <div className="debug-panel"><b><Bug size={12} /> LIVE DEBUG</b><span>MISSION · {mission.id}</span><span>PATIENT · {app.patient.state.condition} / {app.patient.state.breathing}</span><span>TOOL · {app.tools.selected ?? 'none'}</span><span>VITAL · HR {fmtVital(app.vitals.current.hr)} · SpO₂ {fmtVital(app.vitals.current.spo2, '%')}</span>{app.bus.logs.slice(0, 4).map((event, index) => <small key={`${event.at}-${index}`}>{event.type} · {event.detail}</small>)}</div>}</div>
-      {mission.kind === 'interaction' && <MedicalToolTray onOpenChart={() => setChartOpen(true)} engine={app} findingsCount={app.chart.length} tools={availableTools} selectedId={app.tools.selected} dragging={app.tools.dragging} interactive={true} tutorial={tutorial} onPointerDown={startDrag} onClick={(tool, event) => { if (event.detail === 0) app.selectTool(tool.id); }} />}
+        <small>พี่พยาบาล · ดูสัญญาณชีพแล้วเตรียมประเมิน ABC กันค่ะ</small></span></div>}{debug && <div className="debug-panel"><b><Bug size={12} /> LIVE DEBUG</b><span>MISSION · {mission.id}</span><span>PATIENT · {app.patient.state.condition} / {app.patient.state.breathing}</span><span>TOOL · {app.tools.selected ?? 'none'}</span><span>VITAL · HR {fmtVital(app.vitals.current.hr)} · SpO₂ {fmtVital(displayedVitals.spo2, '%')}</span>{app.bus.logs.slice(0, 4).map((event, index) => <small key={`${event.at}-${index}`}>{event.type} · {event.detail}</small>)}</div>}</div>
+      {mission.kind === 'interaction' && <MedicalToolTray onOpenLab={() => setLabOpen(true)} onOpenChart={() => setChartOpen(true)} engine={app} findingsCount={app.chart.length} tools={availableTools} selectedId={app.tools.selected} dragging={app.tools.dragging} interactive={true} tutorial={tutorial} onPointerDown={startDrag} onClick={(tool, event) => { if (event.detail === 0) app.selectTool(tool.id); }} />}
       {showNurse2Host && <div className={`nurse2-stage-host ${mission.kind === 'intro' ? 'is-intro' : 'is-room'}`} aria-hidden="true">
         {nurseTool && <NurseToolNote key={nurseTool.id} tool={nurseTool} />}
         {nurse2HintText && <div className="nurse2-vn-bubble"><span>พยาบาลผู้ช่วย</span><p>{nurse2HintText}</p></div>}
-        <AnimatedNurse2 mood={nurse2Mood} pose={nurse2Pose} speaking={Boolean(nurse2HintText) || nurse2Speaking} line={nurse2HintText ?? interactionToast?.text ?? app.feedback.text} />
+        <NurseEmote mood={mission.kind === 'intro' ? 'calm' : nurse2Mood} />
+        <AnimatedNurse2 mood={nurse2Mood} pose={nurse2Pose} speaking={Boolean(nurse2HintText) || nurse2Speaking} line={nurse2HintText ?? interactionToast?.text ?? feedbackText} />
       </div>}</section>
-      {mission.kind === 'placement' && <ECGMobileProcedure hintsVisible={app.hints.visible} targets={activeCase.ecg.targets} image={activeCase.ecg.layout.image} imageSrc={activeCase.assets.ecgChest} placements={app.ecg.placements} validated={app.ecg.validated} confirmed={app.ecg.confirmed} onRemove={id => app.removeLead(id)} placed={app.ecg.placed} selected={app.ecg.selected} feedback={app.feedback} canContinue={app.canContinue} onDragStart={startLeadDrag} onSelect={clickLead} onCancelSelection={cancelLeadSelection} onTarget={clickLeadTarget} onHint={() => app.hint()} onChart={() => setChartOpen(true)} onConfirm={mainAction} />}
+      {mission.kind === 'placement' && <ECGMobileProcedure preparation={app.ecg.preparation} preparationSelection={app.ecg.preparationSelection} onSelectPreparation={id => app.selectECGPreparation(id)} onCompletePreparation={() => app.completeECGPreparation()} hintsVisible={app.hints.visible} targets={activeCase.ecg.targets} layout={activeCase.ecg.layout} onPreparationTouch={() => sound.cue('tool-contact')} imageSrc={activeCase.assets.ecgChest} placements={app.ecg.placements} validated={app.ecg.validated} confirmed={app.ecg.confirmed} onRemove={id => app.removeLead(id)} placed={app.ecg.placed} selected={app.ecg.selected} feedback={{ ...app.feedback, text: !app.ecg.preparationReady && app.feedback.text === mission.description ? '' : feedbackText }} hintPenalty={hintCost(app)} canContinue={app.canContinue} onDragStart={startLeadDrag} onSelect={clickLead} onCancelSelection={cancelLeadSelection} onTarget={clickLeadTarget} onHint={() => app.hint()} onChart={() => setChartOpen(true)} onConfirm={mainAction} />}
       {mission.id === 'PATIENT_INFORMATION' && app.mission.completed.has('history') &&
         <Interview engine={app} onFinish={mainAction} />}
-      <MissionPanel
+      <IOCalculationContext.Provider value={app}><MissionPanel
         engine={app}
+        feedbackText={feedbackText}
+        lastStage={lastStage}
         presentation={presentation}
         isOpen={missionPanelOpen}
         interactionToastActive={Boolean(interactionToast)}
@@ -989,7 +1084,7 @@ function App() {
         onStartActivityItemDrag={startActivityItemDrag}
         onSelectActivityItem={selectActivityItem}
         onPlaceActivityItem={placeActivityItem}
-      />{paused && !chartOpen && <PauseDialog opener={pauseOpener.current} volume={volume}
+      /></IOCalculationContext.Provider>{paused && !chartOpen && <PauseDialog opener={pauseOpener.current} volume={volume}
         caseLabel={currentKey.toUpperCase()} step={app.mission.index + 1} total={activeCase.missions.length}
         elapsedLabel={fmtTime(app.elapsed)}
         onVolumeChange={changeVolume} onVolumeCommit={commitVolume} onResume={() => setPaused(false)} />}</main>
@@ -999,13 +1094,13 @@ function App() {
       <path ref={cable} d={leadCurve(leadDrag.current, leadGhost.x, leadGhost.y)} />
     </svg>}
     {leadGhost && <div ref={leadGhostRef} className="lead-ghost" style={{ left: leadGhost.x, top: leadGhost.y }}>{leadGhost.art && <img src={leadGhost.art} alt="" />}{leadGhost.label}</div>}{answerGhost && <div ref={answerGhostRef} className="answer-ghost" style={{ left: answerGhost.x, top: answerGhost.y }}>{answerGhost.label}</div>}{stationGhost && <div ref={stationGhostRef} className="answer-ghost station-ghost" style={{ left: stationGhost.x, top: stationGhost.y }}><FluidDragArt item={stationDrag.current?.kind === 'io-item' ? app.mission.current.activity?.items?.find(item => item.id === stationDrag.current?.id) : undefined}/>{stationGhost.label}</div>}
+    {labOpen && <LabResultsModal onClose={() => setLabOpen(false)} />}
     {chartOpen && (
       <PatientChartModal
         caseId={currentKey}
         missions={activeCase.missions}
-        entries={app.chart}
+        entries={displayedChart}
         bookmark={chartBookmark}
-        sources={activeCase.sources}
         formatVitals={fmtVitals}
         onClose={() => setChartOpen(false)}
       />
