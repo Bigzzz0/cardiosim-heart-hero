@@ -7,7 +7,10 @@ export async function measurePressure(page, expected) {
     if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await action.tap();
     else await action.press('Enter');
   };
-  for (let step = 0; step < 9; step++) await useButton();
+  await useButton();
+  for (let tap = 0; tap < 22 && !await page.locator('.bp-reading').count(); tap++) await useButton();
+  await page.locator('.bp-reading').waitFor();
+  assert.equal(await page.locator('.bp-result .bp-stars svg').count(), 3);
   assert.equal(await page.locator('.vital-nibp b').textContent(), '—');
   assert.equal((await page.locator('.bp-reading').textContent()).trim(), expected + ' mmHg');
   await useButton();

@@ -983,7 +983,7 @@ function App() {
     : '';
 
   return <Playback.Provider value={{clip,paused:paused || chartOpen || labOpen || hidden}}><div className="app-shell storybook-game" style={skinStyle}>
-    {app.cuffPoint && <PressureGame reading={`${app.vitals.current.bpSystolic}/${app.vitals.current.bpDiastolic}`} onClose={record => app.closeCuff(record)} />}
+    {app.cuffPoint && <PressureGame onCue={cue => sound.cue(cue)} reading={`${app.vitals.current.bpSystolic}/${app.vitals.current.bpDiastolic}`} onClose={record => app.closeCuff(record)} />}
     {checkpointStatus==='conflict'&&!saveFailed&&<div className="resume-banner" role="alert">
       <span>จุดบันทึกเปลี่ยนในแท็บอื่น แท็บนี้จะไม่บันทึกทับ</span>
       <button onClick={() => { if (confirm('โหลดข้อมูลล่าสุดแทนรอบในแท็บนี้ไหม? ความคืบหน้าที่ยังไม่ได้บันทึกจะหายไป')) window.location.reload(); }}>โหลดข้อมูลล่าสุด</button>
