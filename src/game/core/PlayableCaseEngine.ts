@@ -1,5 +1,5 @@
 import { CaseEngine } from './CaseEngine';
-import type { Checkpoint } from '../types';
+import type { Checkpoint, Point } from '../types';
 
 // The existing diagnosis deck uses these category prefixes for slots and cards.
 // Routing by category is independent of rank, answer key, and grading.
@@ -14,6 +14,30 @@ function matchesDiagnosisCategory(slotId: string, cardId: string) {
 }
 
 export class PlayableCaseEngine extends CaseEngine {
+  cuffPoint?: Point;
+
+  override interact(target: string, point?: Point) {
+    if (this.cuffPoint) return;
+    if (point && !this.paused && !this.interaction.pending && this.tools.selected === 'bp' &&
+        this.mission.current.id === 'ASSESSMENT' && this.previewAt(point).outcome === 'valid') {
+      this.cuffPoint = { x: point.x, y: point.y };
+      this.refresh();
+      return;
+    }
+    super.interact(target, point);
+  }
+
+  closeCuff(record: boolean) {
+    const point = this.cuffPoint;
+    if (!point) return;
+    this.cuffPoint = undefined;
+    if (record) {
+      // Releasing a dragged tool clears selection before the player finishes pumping.
+      if (this.tools.selected !== 'bp') this.tools.select('bp');
+      super.interact('arm', point);
+    } else this.selectTool(null);
+    this.refresh();
+  }
   private placementFeedback(text: string) {
     // Visible on the compact matching board; no WRONG_ACTION or scoring event.
     this.feedback = { kind: 'error', text };
