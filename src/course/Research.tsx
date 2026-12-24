@@ -7,9 +7,11 @@ const idleMs = 5 * 60_000;
 const warningMs = 60_000;
 
 export function ExportButtons({ data, research }: { data: CourseSession[]; research?: ResearchExportOptions }) {
+  // Raw JSON is a research export, not a player-facing course report.
+  const formats: ReadonlyArray<'csv' | 'json'> = research ? ['csv', 'json'] : ['csv'];
   return (
     <div className="end-actions">
-      {(['csv', 'json'] as const).map((ext) => (
+      {formats.map((ext) => (
         <button key={ext} className="blue-course" disabled={!data.length} onClick={() => download(data, ext, research)}>
           ดาวน์โหลด {ext.toUpperCase()}
         </button>
