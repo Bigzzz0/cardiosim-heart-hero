@@ -1,0 +1,24 @@
+# Template ONLY — copy to wrangler.toml locally (ignored/never commit real database_id or secrets).
+# Cloudflare Pages + Pages Functions + D1 Free Plan (0 THB/month, no billing required).
+name = "cardiosim-heart-hero-staging"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "tmp/cf-pages-dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cardiosim-staging-db"
+database_id = "<REPLACE_WITH_WRANGLER_D1_CREATE_UUID>"
+
+[vars]
+# Keep 0 until Google OAuth credentials, secrets, and schema migration are verified.
+CARDIOSIM_ENABLE_REAL_ACCOUNTS = "0"
+CARDIOSIM_ORIGIN = "https://cardiosim-heart-hero-staging.pages.dev"
+CARDIOSIM_KKU_DOMAINS = "kkumail.com"
+# Comma-separated verified Google `sub` IDs (NOT emails). Set via Cloudflare Dashboard / wrangler secrets.
+CARDIOSIM_ADMIN_SUBJECTS = ""
+
+# Set sensitive values ONLY via `npx wrangler pages secret put <NAME>` (NEVER put in wrangler.toml):
+#   CARDIOSIM_GOOGLE_CLIENT_ID
+#   CARDIOSIM_GOOGLE_CLIENT_SECRET
+#   CARDIOSIM_AUDIT_KEY        (64-char hex: openssl rand -hex 32)
+#   CARDIOSIM_COOKIE_SECRET    (64-char hex: openssl rand -hex 32)

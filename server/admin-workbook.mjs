@@ -15,7 +15,7 @@ const column = index => {
   return result;
 };
 
-function workbook(sheets) {
+function workbook(sheets, { level = 3 } = {}) {
   const entries = {};
   const add = (name, body) => { entries[name] = strToU8(xml(body)); };
   const each = fn => sheets.map((sheet, i) => fn(sheet, i + 1)).join('');
@@ -36,7 +36,7 @@ function workbook(sheets) {
     const range = 'A1:' + column(rows[0].length - 1) + rows.length;
     add(`xl/worksheets/sheet${i + 1}.xml`, `<worksheet xmlns="${spreadsheet}"><dimension ref="${range}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${columns}</cols><sheetData>${data}</sheetData><autoFilter ref="${range}"/></worksheet>`);
   });
-  return zipSync(entries, { level: 3 });
+  return zipSync(entries, { level });
 }
 
 const group = type => type === 'kku' ? 'KKU Mail' : 'Gmail';
@@ -49,7 +49,7 @@ const answerGroups = [
 ];
 
 // One row per saved round. Only numeric fields enter Data, with missing cells left blank.
-export function buildResearchWorkbook(rows) {
+export function buildResearchWorkbook(rows, options) {
   const fields = [
     ['participant', 'รหัสผู้เล่นภายในไฟล์นี้เท่านั้น ห้ามใช้จับคู่ข้ามไฟล์'],
     ['sequence_no', 'ลำดับรอบที่มีข้อมูลบันทึกภายในช่วงที่เลือก เรียงตามการซิงก์ครั้งแรก'],
@@ -88,14 +88,14 @@ export function buildResearchWorkbook(rows) {
   return workbook([
     { name: 'Data', rows: [fields.map(([key]) => key), ...data] },
     { name: 'Codebook', rows: [['ตัวแปร', 'คำอธิบาย · ช่องว่างหมายถึงไม่มีข้อมูลหรือยังไม่ส่ง'], ...fields] },
-  ]);
+  ], options);
 }
 
-export function buildAdminWorkbook(report, detail) {
+export function buildAdminWorkbook(report, detail, options) {
   if (!detail) return workbook([{ name: 'ผู้เล่น', rows: [
     ['อีเมล', 'ประเภทบัญชี', 'รอบการเล่น', 'เหตุการณ์', 'ครั้งที่พลาด', 'อัปเดตล่าสุด (UTC)'],
     ...report.players.map(p => [p.email, group(p.accountType), p.roundCount, p.eventCount, p.mistakeCount, p.updatedAt]),
-  ] }]);
+  ] }], options);
   const { email, accountType, rounds, caseVisits } = report.player;
   const visits = new Map(caseVisits.map(v => [JSON.stringify([v.roundId, v.caseId]), v]));
   const cases = ['case-01', 'case-02'];
@@ -134,5 +134,5 @@ export function buildAdminWorkbook(report, detail) {
         Object.entries(r.data?.[key] ?? {}).map(([item, answer]) => [email, r.roundNumber, label, Number(item.replace(/^q/, '')), answer,
           r.data.sent.includes(step) ? 'ส่งแล้ว' : 'ยังไม่มีบันทึกการส่ง']))),
     ] },
-  ]);
+  ], options);
 }
