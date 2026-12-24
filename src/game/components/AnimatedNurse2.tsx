@@ -34,6 +34,19 @@ export function AnimatedNurse2({
   const lookRef = useRef({ x: 0, y: 0 });
   const [blinking, setBlinking] = useState(false);
   const [mouthStep, setMouthStep] = useState(0);
+  // While game.html keeps #root inert during room boot, skip loading the 30 SVG
+  // layers so they do not compete with critical room scripts and textures.
+  const [artReady, setArtReady] = useState(
+    () => typeof document === 'undefined' || !document.getElementById('root')?.hasAttribute('inert'),
+  );
+
+  useEffect(() => {
+    if (artReady) return;
+    const ready = () => setArtReady(true);
+    window.addEventListener('cardiosim:room-ready', ready, { once: true });
+    if (!document.getElementById('root')?.hasAttribute('inert')) setArtReady(true);
+    return () => window.removeEventListener('cardiosim:room-ready', ready);
+  }, [artReady]);
 
   // Match the CSS immediately when either motion preference changes mid-scene.
   useEffect(() => {
@@ -173,7 +186,7 @@ export function AnimatedNurse2({
         preserveAspectRatio="xMidYMax meet"
         role="presentation"
       >
-        <g className="nurse2-breathe">
+        {artReady && <g className="nurse2-breathe">
           {/* E. Back Right Arm */}
           <g transform="translate(148, 465)">
             <g className="nurse2-arm-r">
@@ -332,7 +345,7 @@ export function AnimatedNurse2({
               </g>
             </g>
           </g>
-        </g>
+        </g>}
       </svg>
     </div>
   );

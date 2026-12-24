@@ -207,12 +207,13 @@ async function provider(t, {
       return tokenResponse(id_token);
     },
   });
-  const begin = async (patch = {}, key = signer.privateKey) => {
+  const begin = async (patch = {}, key = signer.privateKey, account) => {
     claims = patch;
     signingKey = key;
-    const challenge = await call('/auth/google');
+    const challenge = await call('/auth/google' + (account ? '?account=' + account : ''));
     const url = new URL(challenge.location);
     start = url.searchParams;
+    assert.equal(start.get('hd'), account === 'kku' ? 'kkumail.com' : null);
     assert.equal(url.origin, 'https://accounts.google.com');
     assert.equal(start.get('scope'), 'openid email');
     assert.equal(start.get('code_challenge_method'), 'S256');
@@ -222,6 +223,20 @@ async function provider(t, {
   };
   return { call, begin, advance: ms => { time += ms; }, exchanges: () => exchanges, pkce: () => challengeMatches };
 }
+
+test('Google choice must match the verified account before login', async t => {
+  const { call, begin } = await provider(t);
+  const kku = { email: 'test@kkumail.com', hd: 'kkumail.com' };
+  for (const [choice, claims, outcome] of [
+    ['kku', kku, 'signedIn=1'], ['gmail', {}, 'signedIn=1'],
+    ['kku', {}, 'authError=kku_required'], ['gmail', kku, 'authError=gmail_required'],
+  ]) {
+    const flow = await begin(claims, undefined, choice);
+    const result = await call(flow.path, flow);
+    assert.equal(result.location, '/?backend=1&' + outcome);
+    if (outcome.startsWith('authError')) assert.ok(!result.cookies.some(c => c.startsWith('__Host-cardiosim=')));
+  }
+});
 
 test('mocked Google code + PKCE through real JWT verification: both domains, admin only by subject', async t => {
   const { call, begin, pkce } = await provider(t);

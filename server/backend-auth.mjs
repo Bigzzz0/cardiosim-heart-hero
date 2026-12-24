@@ -2,7 +2,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { isIP } from 'node:net';
 import { performance } from 'node:perf_hooks';
 import { createRemoteJWKSet, customFetch, jwtVerify } from 'jose';
-import { defaultKkuDomains, googleCallbackForOrigin, googleCallbackPath as callback, googleWorkspaceDomains } from './backend-auth-config.mjs';
+import { defaultKkuDomains, googleCallbackForOrigin, googleCallbackPath as callback, googleWorkspaceDomains,
+  googleLoginChoice, googleAccountMismatch } from './backend-auth-config.mjs';
 
 const prefix = '/api/cardiosim/v1';
 const methods = new Map([
@@ -389,14 +390,16 @@ export function createBackendAuth({
         if (req.headers['sec-fetch-mode'] === 'navigate') return error('busy');
         return json(429, { error: 'rate_limited' });
       }
+      const choice = googleLoginChoice(url.searchParams, randomId(), google.kkuDomains);
+      if (!choice) return json(400, { error: 'invalid_account_type' });
       flows.delete(existingFlow);
       if (!capacity(flows, 512)) return json(503, { error: 'busy' });
-      const key = randomId(), state = randomId(), nonce = randomId(), verifier = randomId();
-      flows.set(key, { state, nonce, verifier, deadline: elapsedNow() + flowTTL * 1000 });
+      const key = randomId(), nonce = randomId(), verifier = randomId();
+      flows.set(key, { state: choice.state, nonce, verifier, deadline: elapsedNow() + flowTTL * 1000 });
       cookie(res, flowName, key, flowTTL);
       const params = new URLSearchParams({
         client_id: google.clientId, redirect_uri: redirectUri, response_type: 'code',
-        scope: 'openid email', prompt: 'select_account', state, nonce,
+        scope: 'openid email', prompt: 'select_account', ...choice, nonce,
         code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url'),
       });
       return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + params);
@@ -413,6 +416,8 @@ export function createBackendAuth({
       if (!code || code.length > 4096 || params.getAll('code').length !== 1) return error();
       const user = await verify({ code, redirectUri, verifier: flow.verifier, nonce: flow.nonce });
       if (!user) return error('blocked');
+      const mismatch = googleAccountMismatch(flow.state, user.accountType);
+      if (mismatch) return error(mismatch);
       if (!fresh(flows, key) || !login(req, res, user)) return error();
       return redirect('/?backend=1&signedIn=1');
     } catch {

@@ -15,7 +15,7 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
 import { Bug, Check, ClipboardList, HeartPulse, X } from 'lucide-react';
-import { initGameAnalytics } from '../backend/session';
+import { courseStageUrl, initGameAnalytics } from '../backend/session';
 import { observeCommittedAttempts } from './core/committedAttempts';
 import { PlayableCaseEngine } from './core/PlayableCaseEngine';
 import { openCheckpoint, readCheckpoint, type CheckpointWrite, type StoredCheckpoint } from './core/checkpoint';
@@ -809,7 +809,7 @@ function App() {
         if(matchesGameLaunch(readGameReturn())){
           if(retry){restarting.current=true;checkpointSession.clear()}
           writeGameReturn(returned);
-          if(retry)window.location.replace('/?stage=RESULTS_DASHBOARD');
+          if(retry)window.location.replace(courseStageUrl('RESULTS_DASHBOARD'));
         }
       };
       savingNow.current=true;
@@ -835,7 +835,7 @@ function App() {
   const returnToPostTest = async () => {
     if(!await saving.current)return;
     const stage = hasCompletedCase(results) ? 'POSTTEST' : 'SCENARIO_SELECT';
-    window.location.assign('/?stage=' + stage);
+    window.location.assign(courseStageUrl(stage));
   };
 
   const skinStyle = {
@@ -909,7 +909,7 @@ function App() {
     {saveFailed==='conflict'&&<div className="resume-banner" role="alert">
       <span>รอบเรียนมีข้อมูลใหม่จากอีกแท็บ ผลเคสนี้ยังไม่ได้บันทึก</span>
       <button onClick={downloadDraft}>สำรองข้อมูล</button>
-      {handoffPending&&<button onClick={()=>window.location.assign('/?stage=SCENARIO_SELECT')}>กลับรอบเรียน</button>}
+      {handoffPending&&<button onClick={()=>window.location.assign(courseStageUrl('SCENARIO_SELECT'))}>กลับรอบเรียน</button>}
     </div>}
     {restartFailed && !savedCheckpoint && <div className="resume-banner" role="alert">ลบจุดบันทึกไม่ได้ ตรวจสิทธิ์จัดเก็บข้อมูลแล้วลองเล่นซ้ำอีกครั้ง</div>}
     <GameHud caseId={activeCase.scenarios[0]?.id.toUpperCase() ?? activeCase.id.toUpperCase()} missions={activeCase.missions} missionIndex={app.mission.index} missionPhase={mission.phase} emergency={emergency} patientCondition={app.patient.state.condition} score={app.score.total} gradable={activeCase.gradable} streak={streak} elapsedLabel={fmtTime(app.elapsed)} mistakeCount={app.score.data.mistakeCount} audioEnabled={audio} paused={paused} debug={debug} volume={volume} recallVolume={recallVolume} onVolumeCommit={commitVolume} onToggleAudio={action => void toggleAudio(true, action)} onVolumeChange={changeVolume}
@@ -964,7 +964,7 @@ function App() {
             ? 'มีผลของเคสนี้อยู่ในรอบเรียนแล้ว การบันทึกจุดเดิมอาจนับเวลาเดิมซ้ำ'
             : 'จุดบันทึกเก่านี้ไม่มีข้อมูลยืนยันว่าเคยบันทึกผลเข้ารอบเรียนแล้วหรือยัง'}</p>
           <div className="result-actions">
-            <button type="button" onClick={()=>window.location.assign('/?stage=SCENARIO_SELECT')}>กลับรอบเรียนโดยไม่บันทึก</button>
+            <button type="button" onClick={()=>window.location.assign(courseStageUrl('SCENARIO_SELECT'))}>กลับรอบเรียนโดยไม่บันทึก</button>
             <button type="button" onClick={recordLegacyResult}>บันทึกผลจากจุดเล่นต่อนี้</button>
           </div>
           {legacyIssue && <p role="alert">{legacyIssue==='conflict'

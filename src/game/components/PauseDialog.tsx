@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { BedsideVolumeRange } from './BedsideVolumeRange';
 import { ArrowLeft, Clock3, Pause, Play } from 'lucide-react';
+import { courseStageUrl } from '../../backend/session';
 
 interface PauseDialogProps {
   opener: HTMLButtonElement | null;
@@ -73,7 +74,7 @@ export function PauseDialog({
           <button ref={resume} type="button" className="primary" onClick={onResume}>
             <Play size={16} aria-hidden="true" /> กลับไปเล่น
           </button>
-          <a className="pause-change-case" href="/?stage=SCENARIO_SELECT">
+          <a className="pause-change-case" href={courseStageUrl('SCENARIO_SELECT')}>
             <ArrowLeft size={15} aria-hidden="true" /> เปลี่ยนเคส
           </a>
         </div>

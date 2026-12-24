@@ -2,7 +2,8 @@
 // Runtime-agnostic Web APIs (Request/Response/crypto.subtle) + separated D1 storage adapter.
 // Preserves all security, grading, revocation, rate-limiting, audit, and SPSS export guarantees.
 import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from '../server/admin-workbook.mjs';
-import { googleCallbackForOrigin, googleCallbackPath, kkuDomainsFromList } from '../server/backend-auth-config.mjs';
+import { googleCallbackForOrigin, googleCallbackPath, kkuDomainsFromList,
+  googleLoginChoice, googleAccountMismatch } from '../server/backend-auth-config.mjs';
 import { D1WriteConflict } from './d1-store.mjs';
 import {
   authoritativeProgressData, decodeProgressCursor, encodeProgressCursor,
@@ -285,11 +286,13 @@ export function createCloudflareApp({
         }
         return jsonResponse(429, { error: 'rate_limited' }, { 'Retry-After': String(retryAfter) });
       }
-      const key = randomToken(), state = randomToken(), nonce = randomToken(), verifier = randomToken();
+      const choice = googleLoginChoice(reqUrl.searchParams, randomToken(), kkuDomains);
+      if (!choice) return jsonResponse(400, { error: 'invalid_account_type' });
+      const key = randomToken(), nonce = randomToken(), verifier = randomToken();
       const prevHash = existingFlow ? await sha256Hex(existingFlow) : null;
       await store.createOAuthFlow(
         await sha256Hex(key),
-        { state, nonce, verifier, expiresAtMs: now() + flowTTLSec * 1000 },
+        { state: choice.state, nonce, verifier, expiresAtMs: now() + flowTTLSec * 1000 },
         prevHash,
       );
       const challenge = await sha256Base64Url(verifier);
@@ -299,7 +302,7 @@ export function createCloudflareApp({
         response_type: 'code',
         scope: 'openid email',
         prompt: 'select_account',
-        state,
+        ...choice,
         nonce,
         code_challenge_method: 'S256',
         code_challenge: challenge,
@@ -323,6 +326,8 @@ export function createCloudflareApp({
         if (codes.length !== 1 || !codes[0] || codes[0].length > 4096) return errRedirect();
         const user = await verifyGoogle({ code: codes[0], redirectUri, verifier: flow.verifier, nonce: flow.nonce });
         if (!user) return errRedirect('blocked');
+        const mismatch = googleAccountMismatch(flow.state, user.accountType);
+        if (mismatch) return errRedirect(mismatch);
         const ttlSec = user.role === 'admin' ? adminSessionTTLSec : playerSessionTTLSec;
         const prevSessKey = await verifySignedCookie(request, cookieName);
         const prevSessHash = prevSessKey ? await sha256Hex(prevSessKey) : null;
@@ -515,5 +520,5 @@ export function createCloudflareApp({
     }
   }
 
-  return { handle };
+  return { handle, authenticate };
 }
