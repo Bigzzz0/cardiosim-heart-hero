@@ -5,6 +5,82 @@ import { isDeepStrictEqual } from 'node:util';
 
 export class WriteConflict extends Error {}
 
+// Authoritative server-side answer keys for knowledge test editions.
+// Kept in sync with src/data/preTestData.ts and src/data/postTestData.ts (verified by unit tests).
+export const KNOWLEDGE_ANSWER_KEYS = Object.freeze({
+  'final-1': Object.freeze({
+    pre: Object.freeze({ 1: 'ง', 2: 'ค', 3: 'ค', 4: 'ข', 5: 'ค', 6: 'ข', 7: 'ก', 8: 'ก', 9: 'ข', 10: 'ก' }),
+    post: Object.freeze({ 1: 'ก', 2: 'ข', 3: 'ข', 4: 'ง', 5: 'ค', 6: 'ง', 7: 'ข', 8: 'ค', 9: 'ก', 10: 'ง' }),
+  }),
+});
+
+// Classify and recompute what can be verified on the server vs what is client-reported.
+// Never mutates the stored snapshot; flags discrepancies, incomplete submissions, and editions.
+export function verifyRoundDataQuality(data) {
+  const sent = new Set(Array.isArray(data?.sent) ? data.sent : []);
+  const knowledgeVersion = typeof data?.version === 'string' ? data.version : null;
+  const keySet = knowledgeVersion ? KNOWLEDGE_ANSWER_KEYS[knowledgeVersion] : undefined;
+  const issues = [];
+
+  function checkQuiz(step, answerKey, scoreKey) {
+    const submitted = sent.has(step);
+    const answers = data?.[answerKey] ?? {};
+    const keys = Array.from({ length: 10 }, (_, i) => String(i + 1));
+    const answeredCount = keys.filter(k => ['ก', 'ข', 'ค', 'ง'].includes(answers[k])).length;
+    const complete = answeredCount === 10;
+    const clientScore = Number.isSafeInteger(data?.[scoreKey]) ? data[scoreKey] : null;
+    const serverScore = keySet && complete
+      ? keys.reduce((sum, k) => sum + (answers[k] === keySet[step][k] ? 1 : 0), 0)
+      : null;
+    const matchesClient = serverScore !== null && clientScore !== null ? serverScore === clientScore : null;
+    if (submitted && !complete) issues.push(`${step}_incomplete_submission`);
+    if (submitted && complete && !keySet) issues.push('unknown_knowledge_version');
+    if (submitted && matchesClient === false) issues.push(`${step}_score_mismatch`);
+    return { submitted, answeredCount, expectedCount: 10, complete, clientScore, serverScore, matchesClient };
+  }
+
+  function checkScale(step, field, count, min, max, prefix = '') {
+    const submitted = sent.has(step);
+    const values = data?.[field] ?? {};
+    const valid = [];
+    for (let i = 1; i <= count; i++) {
+      const v = values[prefix + i];
+      if (Number.isSafeInteger(v) && v >= min && v <= max) valid.push(v);
+    }
+    const complete = valid.length === count;
+    const serverMean = complete ? valid.reduce((a, b) => a + b, 0) / count : null;
+    if (submitted && !complete) issues.push(`${step}_incomplete_submission`);
+    return { submitted, answeredCount: valid.length, expectedCount: count, complete, serverMean };
+  }
+
+  const versions = {
+    knowledge: knowledgeVersion,
+    confidence: data?.instrumentVersions?.confidence ?? null,
+    satisfaction: data?.instrumentVersions?.satisfaction ?? null,
+  };
+  if (!data?.instrumentVersions) issues.push('missing_instrument_versions');
+
+  return {
+    versions,
+    serverVerifiable: {
+      pre: checkQuiz('pre', 'preAnswers', 'preScore'),
+      post: checkQuiz('post', 'postAnswers', 'postScore'),
+      confidenceBefore: checkScale('before', 'confidenceBefore', 17, 0, 10),
+      confidenceAfter: checkScale('after', 'confidenceAfter', 17, 0, 10),
+      satisfaction: checkScale('survey', 'surveyScores', 10, 1, 5, 'q'),
+    },
+    clientReportedOnly: (Array.isArray(data?.cases) ? data.cases : []).map(c => ({
+      caseId: c.caseId,
+      score: c.score,
+      attempts: c.attempts,
+      mistakes: c.mistakes,
+      hints: c.hints,
+      durationMs: c.durationMs,
+    })),
+    issues: [...new Set(issues)],
+  };
+}
+
 function liveDirectoryOwner(file) {
   if (typeof process.geteuid !== 'function' || !isAbsolute(file) || normalize(file) !== file) {
     throw new Error('Live SQLite requires a normalized absolute path on POSIX');
@@ -65,7 +141,7 @@ function openScoped(file, scope) {
   }
   const db = new DatabaseSync(file);
   try {
-    db.exec('PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
+    db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
     const id = db.prepare('PRAGMA application_id').get().application_id;
     if (id !== marker) {
       if (id !== 0 || !empty || db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get()) {
@@ -117,6 +193,10 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
       first_seen_at TEXT NOT NULL,
       PRIMARY KEY (player_id,round_id)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS revoked_admins (
+      subject TEXT PRIMARY KEY,
+      revoked_at TEXT NOT NULL
+    ) STRICT;
     CREATE INDEX IF NOT EXISTS events_round_idx ON play_events(player_id,json_extract(payload, '$.roundId'));
     CREATE INDEX IF NOT EXISTS events_timeline_idx ON play_events(player_id,json_extract(payload, '$.atMs'));
     CREATE VIEW IF NOT EXISTS report_events AS
@@ -144,7 +224,7 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
         PRAGMA user_version=1;
       `);
     }
-    db.exec('COMMIT; PRAGMA journal_mode=WAL');
+    db.exec('COMMIT; PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY');
     if (scope === 'live' && file !== ':memory:') checkLiveFiles(file, process.geteuid());
   } catch (error) {
     db.close();
@@ -171,6 +251,16 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
   const addRoundOrder = db.prepare('INSERT OR IGNORE INTO round_order(player_id,round_id,first_seen_at) VALUES(?,?,?)');
   const findEvent = db.prepare('SELECT payload FROM play_events WHERE player_id=? AND event_id=?');
   const saveEvent = db.prepare('INSERT INTO play_events(player_id,event_id,payload,received_at) VALUES(?,?,?,?)');
+  const findRevokedAdmin = db.prepare('SELECT subject,revoked_at AS revokedAt FROM revoked_admins WHERE subject=?');
+  const insertRevokedAdmin = db.prepare('INSERT OR IGNORE INTO revoked_admins(subject,revoked_at) VALUES(?,?)');
+  const deleteRevokedAdmin = db.prepare('DELETE FROM revoked_admins WHERE subject=?');
+  const selectRevokedAdmins = db.prepare('SELECT subject,revoked_at AS revokedAt FROM revoked_admins ORDER BY revoked_at DESC,subject');
+  function normalizeSubject(subjectOrUserId) {
+    if (typeof subjectOrUserId !== 'string') return null;
+    const trimmed = subjectOrUserId.trim();
+    const subject = trimmed.startsWith('google:') ? trimmed.slice('google:'.length) : trimmed;
+    return /^[A-Za-z0-9._-]{1,255}$/.test(subject) ? subject : null;
+  }
   const unpack = ({ payload, ...fields }) => ({ ...fields, data: JSON.parse(payload) });
   const rounds = (id) => listRounds.all(id).map(unpack);
   function roundPage(id, after = null, limit = 50) {
@@ -422,6 +512,45 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
 
   return {
     close: () => db.close(),
+    isAdminRevoked(subjectOrUserId) {
+      const subject = normalizeSubject(subjectOrUserId);
+      return subject ? Boolean(findRevokedAdmin.get(subject)) : false;
+    },
+    listRevokedAdmins() {
+      return selectRevokedAdmins.all();
+    },
+    revokeAdminSubject(subjectOrUserId) {
+      const subject = normalizeSubject(subjectOrUserId);
+      if (!subject) throw new TypeError('Invalid admin subject');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const existing = findRevokedAdmin.get(subject);
+        if (existing) {
+          db.exec('COMMIT');
+          return { ...existing, alreadyRevoked: true };
+        }
+        const revokedAt = now().toISOString();
+        insertRevokedAdmin.run(subject, revokedAt);
+        db.exec('COMMIT');
+        return { subject, revokedAt, alreadyRevoked: false };
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+    restoreAdminSubject(subjectOrUserId) {
+      const subject = normalizeSubject(subjectOrUserId);
+      if (!subject) throw new TypeError('Invalid admin subject');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = deleteRevokedAdmin.run(subject);
+        db.exec('COMMIT');
+        return { subject, restored: result.changes > 0 };
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
     rounds,
     roundPage,
     putRound(user, { roundId, revision, data }) {
@@ -505,6 +634,52 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
         return { player: { id, email, accountType, rounds, events, caseVisits: caseVisits(id, rounds) }, totals: { roundCount, eventCount, mistakeCount },
           ...(!roundId && { scores: personalScores.get(...scopeParams) }),
           eventLimit, eventOffset, roundLimit, roundOffset, ...reportIssues(single, scopeParams, options) };
+      });
+    },
+    auditDataQuality() {
+      return read(() => {
+        const playersCount = db.prepare('SELECT COUNT(*) AS n FROM players').get().n;
+        const roundOrderCount = db.prepare('SELECT COUNT(*) AS n FROM round_order').get().n;
+        const eventsCount = db.prepare('SELECT COUNT(*) AS n FROM play_events').get().n;
+        const rows = db.prepare('SELECT payload FROM rounds').all();
+        const editions = { knowledge: {}, confidence: {}, satisfaction: {} };
+        const issueCounts = {};
+        let preVerified = 0, preMismatches = 0, postVerified = 0, postMismatches = 0;
+        let pairedVerified = 0, clientCaseSummaries = 0;
+        for (const row of rows) {
+          const check = verifyRoundDataQuality(JSON.parse(row.payload));
+          for (const key of ['knowledge', 'confidence', 'satisfaction']) {
+            const label = check.versions[key] ?? '(unrecorded)';
+            editions[key][label] = (editions[key][label] ?? 0) + 1;
+          }
+          for (const code of check.issues) issueCounts[code] = (issueCounts[code] ?? 0) + 1;
+          if (check.serverVerifiable.pre.submitted && check.serverVerifiable.pre.serverScore !== null) {
+            preVerified++;
+            if (check.serverVerifiable.pre.matchesClient === false) preMismatches++;
+          }
+          if (check.serverVerifiable.post.submitted && check.serverVerifiable.post.serverScore !== null) {
+            postVerified++;
+            if (check.serverVerifiable.post.matchesClient === false) postMismatches++;
+          }
+          if (check.serverVerifiable.pre.submitted && check.serverVerifiable.pre.serverScore !== null &&
+              check.serverVerifiable.post.submitted && check.serverVerifiable.post.serverScore !== null) {
+            pairedVerified++;
+          }
+          clientCaseSummaries += check.clientReportedOnly.length;
+        }
+        return {
+          counts: {
+            players: playersCount,
+            totalRounds: roundOrderCount,
+            savedRounds: rows.length,
+            eventOnlyRounds: Math.max(0, roundOrderCount - rows.length),
+            events: eventsCount,
+            clientCaseSummaries,
+          },
+          scoreVerification: { preVerified, preMismatches, postVerified, postMismatches, pairedVerified },
+          editions,
+          issueCounts,
+        };
       });
     },
   };

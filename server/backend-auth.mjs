@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import { performance } from 'node:perf_hooks';
 import { createRemoteJWKSet, customFetch, jwtVerify } from 'jose';
 import { defaultKkuDomains, googleCallbackForOrigin, googleCallbackPath as callback, googleWorkspaceDomains } from './backend-auth-config.mjs';
@@ -60,13 +61,11 @@ async function readTokenResponse(response) {
 
 // Only request an identity and email. No Google mail, profile, or offline access.
 // https://developers.google.com/identity/openid-connect/openid-connect
-function googleVerifier(config, request, now) {
-  const { clientId, clientSecret, adminSubjects = [], kkuDomains = defaultKkuDomains } = config;
-  if (![clientId, clientSecret].every(s => typeof s === 'string' && s.trim()) ||
-      !Array.isArray(adminSubjects) || !adminSubjects.every(validSubject)) {
+function googleVerifier(config, request, now, admins, isAdminRevoked) {
+  const { clientId, clientSecret, kkuDomains = defaultKkuDomains } = config;
+  if (![clientId, clientSecret].every(s => typeof s === 'string' && s.trim())) {
     throw new Error('Invalid Google sign-in configuration');
   }
-  const admins = new Set(adminSubjects);
   const domains = new Set(googleWorkspaceDomains(kkuDomains));
   const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'), {
     // Keep JOSE's cancellation, redirect policy, key validation and caching.
@@ -78,9 +77,6 @@ function googleVerifier(config, request, now) {
       });
     },
   });
-  function validSubject(s) {
-    return typeof s === 'string' && /^[A-Za-z0-9._-]{1,255}$/.test(s);
-  }
   return async ({ code, redirectUri, verifier, nonce }) => {
     const exchange = await request('https://oauth2.googleapis.com/token', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000),
@@ -109,7 +105,7 @@ function googleVerifier(config, request, now) {
     if (!isGmail && !isKku) return null;
     return {
       id: `google:${claims.sub}`, email, accountType: isKku ? 'kku' : 'gmail',
-      role: admins.has(claims.sub) ? 'admin' : 'player',
+      role: admins.has(claims.sub) && !isAdminRevoked?.(claims.sub) ? 'admin' : 'player',
     };
   };
 }
@@ -126,6 +122,102 @@ async function readDemoAccount(req) {
   return data && Object.keys(data).length === 1 ? accounts.get(data.account) : undefined;
 }
 
+function validSubject(s) {
+  return typeof s === 'string' && /^[A-Za-z0-9._-]{1,255}$/.test(s);
+}
+
+const allowedIpHeaders = new Set(['none', 'x-forwarded-for', 'x-real-ip', 'cf-connecting-ip']);
+
+function normalizeIp(value) {
+  if (typeof value !== 'string') return null;
+  let ip = value.trim();
+  if (!ip || ip.length > 64) return null;
+  if (ip.toLowerCase().startsWith('::ffff:')) {
+    const mapped = ip.slice(7);
+    if (isIP(mapped) === 4) ip = mapped;
+  }
+  return isIP(ip) ? ip : null;
+}
+
+// Extract the client IP written by the immediate trusted reverse proxy.
+// For x-forwarded-for, uses the rightmost valid hop (proxy-appended) rather than
+// the client-spoofable leftmost value. Returns null when header is absent or 'none'.
+export function createClientIpResolver(headerName = 'x-forwarded-for') {
+  const mode = typeof headerName === 'string' ? headerName.trim().toLowerCase() : '';
+  if (!allowedIpHeaders.has(mode)) {
+    throw new Error('Invalid CARDIOSIM_TRUSTED_IP_HEADER: use x-forwarded-for, x-real-ip, cf-connecting-ip, or none');
+  }
+  if (mode === 'none') return () => null;
+  return req => {
+    const raw = req.headers?.[mode];
+    const text = Array.isArray(raw) ? raw.at(-1) : raw;
+    if (typeof text !== 'string' || !text.trim() || text.length > 2048) return null;
+    if (mode === 'x-forwarded-for') {
+      const parts = text.split(',');
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const ip = normalizeIp(parts[i]);
+        if (ip) return ip;
+      }
+      return null;
+    }
+    return normalizeIp(text);
+  };
+}
+
+// Shared-Wi-Fi-safe rate limiter for sign-in initiation.
+// Avoids relying solely on IP so 100+ students behind one university NAT gateway
+// can sign in concurrently while single-browser loops or global floods are bounded.
+export function createAuthStartLimiter({
+  browserLimit = 20, ipLimit = 300, globalLimit = 400, windowMs = 60_000, maxKeys = 2_048,
+  now = () => performance.now(),
+} = {}) {
+  if (![browserLimit, ipLimit, globalLimit, windowMs, maxKeys].every(n => Number.isSafeInteger(n) && n > 0)) {
+    throw new TypeError('Invalid auth start limits');
+  }
+  const browsers = new Map();
+  const ips = new Map();
+  let global = { used: 0, until: -Infinity };
+  function inspect(map, key, limit, time) {
+    if (!key) return { entry: undefined, availableAt: time };
+    let entry = map.get(key);
+    if (entry && entry.until <= time) {
+      map.delete(key);
+      entry = undefined;
+    }
+    let availableAt = entry && entry.used >= limit ? entry.until : time;
+    if (!entry && map.size >= maxKeys) {
+      let next = Infinity;
+      for (const [id, state] of map) {
+        if (state.until <= time) map.delete(id);
+        else next = Math.min(next, state.until);
+      }
+      if (map.size >= maxKeys) availableAt = Math.max(availableAt, next);
+    }
+    return { entry, availableAt };
+  }
+  return ({ browserKey = null, clientIp = null } = {}) => {
+    const time = now();
+    if (global.until <= time) global = { used: 0, until: time + windowMs };
+    let availableAt = global.used >= globalLimit ? global.until : time;
+    const browserState = inspect(browsers, browserKey, browserLimit, time);
+    const ipState = inspect(ips, clientIp, ipLimit, time);
+    availableAt = Math.max(availableAt, browserState.availableAt, ipState.availableAt);
+    if (availableAt > time) return Math.ceil((availableAt - time) / 1000);
+    global.used++;
+    if (browserKey) {
+      const entry = browserState.entry ?? { used: 0, until: time + windowMs };
+      entry.used++;
+      browsers.set(browserKey, entry);
+    }
+    if (clientIp) {
+      const entry = ipState.entry ?? { used: 0, until: time + windowMs };
+      entry.used++;
+      ips.set(clientIp, entry);
+    }
+    return 0;
+  };
+}
+
 /**
  * Single-process prototype. Only opaque, signed, HttpOnly cookies go to browsers.
  * Restart revokes all sessions and pending login requests. Never enable demo on
@@ -134,7 +226,7 @@ async function readDemoAccount(req) {
  */
 export function createBackendAuth({
   origin, demo = false, google, now = Date.now, elapsedNow = () => performance.now(),
-  request = fetch, sessionLimit = 10_000,
+  request = fetch, sessionLimit = 10_000, limitAuthStart, getClientIp, isAdminRevoked,
 }) {
   const site = new URL(origin);
   const secure = site.protocol === 'https:';
@@ -149,7 +241,12 @@ export function createBackendAuth({
   if (!Number.isSafeInteger(sessionLimit) || sessionLimit < 1 || sessionLimit > 10_000) {
     throw new Error('Invalid session limit');
   }
-  const verify = google && googleVerifier(google, request, now);
+  if (google && (google.adminSubjects !== undefined &&
+      (!Array.isArray(google.adminSubjects) || !google.adminSubjects.every(validSubject)))) {
+    throw new Error('Invalid Google sign-in configuration');
+  }
+  const adminSubjects = new Set(google?.adminSubjects ?? []);
+  const verify = google && googleVerifier(google, request, now, adminSubjects, isAdminRevoked);
   const cookieName = secure ? '__Host-cardiosim' : `cardiosim-local-${site.port || '80'}`;
   const flowName = cookieName + '-flow';
   const signingKey = randomBytes(32);
@@ -191,7 +288,18 @@ export function createBackendAuth({
   }
   function session(req, elapsed) {
     if (!trustedHost(req)) return null;
-    return fresh(sessions, signedKey(req, cookieName), elapsed) ?? null;
+    const key = signedKey(req, cookieName);
+    const entry = fresh(sessions, key, elapsed);
+    if (!entry) return null;
+    if (entry.user.role === 'admin' && typeof isAdminRevoked === 'function') {
+      const subject = entry.user.id.startsWith('google:') ? entry.user.id.slice('google:'.length) : entry.user.id;
+      if (isAdminRevoked(subject)) {
+        const demoted = { ...entry, user: Object.freeze({ ...entry.user, role: 'player' }) };
+        sessions.set(key, demoted);
+        return demoted;
+      }
+    }
+    return entry;
   }
   function authenticate(req) {
     return session(req)?.user ?? null;
@@ -269,7 +377,17 @@ export function createBackendAuth({
     if (url.pathname === prefix + '/auth/google') {
       const source = req.headers['sec-fetch-site'];
       if (source && source !== 'same-origin' && source !== 'none') return json(403, { error: 'origin' });
-      flows.delete(signedKey(req, flowName));
+      const existingFlow = signedKey(req, flowName);
+      const existingSession = signedKey(req, cookieName);
+      const browserKey = existingFlow ? 'flow:' + existingFlow : existingSession ? 'session:' + existingSession : null;
+      const clientIp = typeof getClientIp === 'function' ? getClientIp(req) : null;
+      const retryAfter = limitAuthStart?.({ browserKey, clientIp });
+      if (retryAfter > 0) {
+        res.setHeader('Retry-After', String(retryAfter));
+        if (req.headers['sec-fetch-mode'] === 'navigate') return error('busy');
+        return json(429, { error: 'rate_limited' });
+      }
+      flows.delete(existingFlow);
       if (!capacity(flows, 512)) return json(503, { error: 'busy' });
       const key = randomId(), state = randomId(), nonce = randomId(), verifier = randomId();
       flows.set(key, { state, nonce, verifier, deadline: elapsedNow() + flowTTL * 1000 });
@@ -302,5 +420,40 @@ export function createBackendAuth({
       flows.delete(key);
     }
   }
-  return { authenticate, handleAuthRequest };
+  function revokeUser(userId) {
+    if (typeof userId !== 'string' || !userId) return 0;
+    let revoked = 0;
+    for (const [key, entry] of sessions) {
+      if (entry.user.id === userId) {
+        sessions.delete(key);
+        revoked++;
+      }
+    }
+    return revoked;
+  }
+  function revokeAdmin(userId) {
+    if (typeof userId !== 'string' || !userId) return 0;
+    const subject = userId.startsWith('google:') ? userId.slice('google:'.length) : userId;
+    adminSubjects.delete(subject);
+    let demoted = 0;
+    for (const [key, entry] of sessions) {
+      if ((entry.user.id === userId || entry.user.id === 'google:' + subject) && entry.user.role === 'admin') {
+        sessions.set(key, { ...entry, user: Object.freeze({ ...entry.user, role: 'player' }) });
+        demoted++;
+      }
+    }
+    return demoted;
+  }
+  function revokeAll() {
+    const count = sessions.size;
+    sessions.clear();
+    flows.clear();
+    return count;
+  }
+  function activeSessionCount() {
+    const elapsed = elapsedNow();
+    for (const key of sessions.keys()) fresh(sessions, key, elapsed);
+    return sessions.size;
+  }
+  return { authenticate, handleAuthRequest, revokeUser, revokeAdmin, revokeAll, activeSessionCount };
 }

@@ -1,5 +1,5 @@
 import { performance } from 'node:perf_hooks';
-import { WriteConflict } from './backend-store.mjs';
+import { KNOWLEDGE_ANSWER_KEYS, WriteConflict } from './backend-store.mjs';
 import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from './admin-workbook.mjs';
 
 const base = '/api/cardiosim/v1';
@@ -8,6 +8,7 @@ const routes = new Map([
   [base + '/events', ['POST']],
   [base + '/admin/players', ['POST']],
   [base + '/admin/player', ['POST']],
+  [base + '/admin/revoke', ['POST']],
 ]);
 const steps = ['pre', 'before', 'lessons', 'cases', 'report', 'post', 'after', 'survey', 'results'];
 const cases = ['case-01', 'case-02'];
@@ -62,6 +63,28 @@ function validProgress(body) {
       Object.values(d.instrumentVersions).every(version) && d.instrumentVersions.knowledge === d.version)) &&
     Array.isArray(d.cases) && d.cases.length <= cases.length && d.cases.every(caseSummary) &&
     new Set(d.cases.map(c => c.caseId)).size === d.cases.length;
+}
+
+// Recompute knowledge test scores authoritatively on the server for known editions
+// so client-tampered preScore/postScore values can never be stored.
+function authoritativeProgressData(d) {
+  const keySet = KNOWLEDGE_ANSWER_KEYS[d.version];
+  if (!keySet) return d;
+  const next = { ...d };
+  for (const [step, answerField, scoreField] of [['pre', 'preAnswers', 'preScore'], ['post', 'postAnswers', 'postScore']]) {
+    const submitted = d.sent.includes(step);
+    const hasScore = d[scoreField] !== undefined;
+    if (!submitted && !hasScore) continue;
+    const map = d[answerField];
+    let score = 0;
+    for (let i = 1; i <= 10; i++) {
+      const answer = map[String(i)];
+      if (!['ก', 'ข', 'ค', 'ง'].includes(answer)) return null;
+      if (answer === keySet[step][String(i)]) score++;
+    }
+    next[scoreField] = score;
+  }
+  return next;
 }
 
 function validEvent(e) {
@@ -159,6 +182,19 @@ export function createAdminReportLimiter({
   };
 }
 
+// Verified-account rate limiter for learner save/load endpoints (/progress, /events).
+// Keyed by verified account ID (never IP) so 100+ students sharing one classroom
+// Wi-Fi NAT IP receive independent quotas while single-account loops remain bounded.
+export function createLearnerApiLimiter({
+  limit = 120, globalLimit = 6_000, windowMs = 60_000, maxActors = 2_000,
+  now = () => performance.now(),
+} = {}) {
+  if (![limit, globalLimit, windowMs, maxActors].every(n => Number.isSafeInteger(n) && n > 0)) {
+    throw new TypeError('Invalid learner API limits');
+  }
+  return createAdminReportLimiter({ limit, globalLimit, windowMs, maxActors, now });
+}
+
 async function waitForAudit(write, timeoutMs) {
   let timer;
   try {
@@ -200,7 +236,7 @@ async function readJson(req, limit = maxBytes) {
 // The owner header is an additional guard against account changes between tabs.
 export async function handleBackendRequest(req, res, {
   store, authenticate, origin, auditAdminAccess, auditActorId,
-  auditTimeoutMs = defaultAuditTimeoutMs, limitAdminReport,
+  auditTimeoutMs = defaultAuditTimeoutMs, limitAdminReport, limitLearnerApi, onRevokeAdmin,
 }) {
   const split = req.url.indexOf('?');
   const path = split < 0 ? req.url : req.url.slice(0, split);
@@ -208,6 +244,7 @@ export async function handleBackendRequest(req, res, {
   if (!methods) return false;
   const admin = path.startsWith(base + '/admin/');
   const detail = path === base + '/admin/player';
+  const revoke = path === base + '/admin/revoke';
   const expected = req.headers['x-cardiosim-owner'];
   let auditUser = null;
   let exportWorkbook = false;
@@ -218,7 +255,7 @@ export async function handleBackendRequest(req, res, {
     if (auditUser && (typeof actor !== 'string' || !/^[0-9a-f]{64}$/.test(actor))) {
       throw new Error('Missing audit pseudonym');
     }
-    const report = research ? 'research_xlsx' : exportWorkbook ? (detail ? 'player_xlsx' : 'players_xlsx') : (detail ? 'player' : 'players');
+    const report = revoke ? 'admin_revoke' : research ? 'research_xlsx' : exportWorkbook ? (detail ? 'player_xlsx' : 'players_xlsx') : (detail ? 'player' : 'players');
     await auditAdminAccess({ actor, report, status, at: new Date().toISOString() });
   }
   function respond(status, body, audit = true) {
@@ -267,6 +304,13 @@ export async function handleBackendRequest(req, res, {
       return respond(403, { error: 'owner_mismatch' });
     }
     if (admin && user.role !== 'admin') return respond(403, { error: 'admin_required' });
+    if (!admin && limitLearnerApi) {
+      const retryAfter = limitLearnerApi(user.id);
+      if (retryAfter > 0) {
+        res.setHeader('Retry-After', String(retryAfter));
+        return respond(429, { error: 'rate_limited' });
+      }
+    }
     if (req.method === 'GET') {
       // Cursors are only ordering hints; ownership comes from the signed session.
       // Keep the cursor outside the URL and use the stable, immutable round ID.
@@ -285,6 +329,32 @@ export async function handleBackendRequest(req, res, {
     if (current.id !== user.id) return respond(403, { error: 'owner_mismatch' });
     if (admin) {
       if (current.role !== 'admin') return respond(403, { error: 'admin_required' });
+      if (revoke) {
+        if (expected !== current.id) return respond(403, { error: 'owner_mismatch' });
+        if (!shape(body, ['subject']) || typeof body.subject !== 'string' ||
+            !/^(?:google:)?[A-Za-z0-9._-]{1,255}$/.test(body.subject.trim())) {
+          return respond(400, { error: 'invalid_revoke_request' });
+        }
+        const retryAfter = limitAdminReport?.(current.id);
+        if (retryAfter > 0) {
+          res.setHeader('Retry-After', String(retryAfter));
+          return respond(429, { error: 'report_rate_limited' });
+        }
+        if (auditAdminAccess) {
+          try {
+            await waitForAudit(writeAudit(200), auditTimeoutMs);
+          } catch {
+            return respond(503, { error: 'audit_unavailable' }, false);
+          }
+          const final = await sessionUser();
+          if (!final) return respond(401, { error: 'authentication_required' });
+          if (final.id !== current.id) return respond(403, { error: 'owner_mismatch' });
+          if (final.role !== 'admin') return respond(403, { error: 'admin_required' });
+        }
+        const result = store.revokeAdminSubject(body.subject);
+        onRevokeAdmin?.(result.subject);
+        return respond(200, { revoked: true, ...result }, false);
+      }
       research = !detail && record(body) && body.format === 'research_xlsx';
       exportWorkbook = research || (record(body) && body.format === 'xlsx');
       if (exportWorkbook && (!shape(body, detail ? ['format', 'playerId'] : ['format'],
@@ -342,7 +412,9 @@ export async function handleBackendRequest(req, res, {
     }
     if (req.method === 'PUT') {
       if (!validProgress(body)) return respond(400, { error: 'invalid_progress' });
-      return respond(200, store.putRound(current, body));
+      const data = authoritativeProgressData(body.data);
+      if (!data) return respond(400, { error: 'invalid_progress' });
+      return respond(200, store.putRound(current, { ...body, data }));
     }
     if (!shape(body, ['events']) || !Array.isArray(body.events) ||
         !integer(body.events.length, 200, 1) || !body.events.every(validEvent)) {

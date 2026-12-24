@@ -1,0 +1,14 @@
+# Systemd timer template: runs online SQLite WAL backup every hour
+# (retains 48 hourly verified snapshots = 2 days locally; sync /var/backups/cardiosim
+# to separate encrypted offsite storage per retention policy).
+[Unit]
+Description=Hourly CardioSim SQLite WAL Backup Timer
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=120
+Persistent=true
+Unit=cardiosim-backup.service
+
+[Install]
+WantedBy=timers.target

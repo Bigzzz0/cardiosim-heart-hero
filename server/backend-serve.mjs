@@ -6,10 +6,10 @@ import { realpath, stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { basename, dirname, extname, isAbsolute, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createBackendAuth } from './backend-auth.mjs';
+import { createAuthStartLimiter, createBackendAuth, createClientIpResolver } from './backend-auth.mjs';
 import { kkuDomainsFromList } from './backend-auth-config.mjs';
 import { createBackendStore } from './backend-store.mjs';
-import { createAdminReportLimiter, handleBackendRequest } from './backend-api.mjs';
+import { createAdminReportLimiter, createLearnerApiLimiter, handleBackendRequest } from './backend-api.mjs';
 import { createAdminAuditWriter } from './backend-audit-writer.mjs';
 
 const {
@@ -17,6 +17,7 @@ const {
   CARDIOSIM_GOOGLE_CLIENT_ID: clientId, CARDIOSIM_GOOGLE_CLIENT_SECRET: clientSecret,
   CARDIOSIM_KKU_DOMAINS: domainList, CARDIOSIM_ADMIN_SUBJECTS: adminList = '',
   CARDIOSIM_AUDIT_KEY: auditKey, CARDIOSIM_PORT = '4180',
+  CARDIOSIM_TRUSTED_IP_HEADER = 'x-forwarded-for',
 } = process.env;
 if (enabled !== '1' || !origin?.startsWith('https://') || !dbPath || !isAbsolute(dbPath) ||
     !clientId || !clientSecret || !/^[0-9a-f]{64}$/i.test(auditKey ?? '')) {
@@ -34,15 +35,21 @@ const fullDbPath = await realpath(dbPath).catch(async error => {
 });
 if (fullDbPath === dist || fullDbPath.startsWith(dist + sep)) throw new Error('The database cannot be inside public assets');
 process.umask(0o077);
+const getClientIp = createClientIpResolver(CARDIOSIM_TRUSTED_IP_HEADER);
+// Keep the lexical path for the store's live permissions/symlink checks.
+const store = createBackendStore(dbPath, { scope: 'live' });
+const limitAuthStart = createAuthStartLimiter();
 const auth = createBackendAuth({
   origin, google: { clientId, clientSecret, kkuDomains: kkuDomainsFromList(domainList),
     adminSubjects: adminList.split(',').map(s => s.trim()).filter(Boolean) },
+  limitAuthStart,
+  getClientIp,
+  isAdminRevoked: subject => store.isAdminRevoked(subject),
 });
-// Keep the lexical path for the store's live permissions/symlink checks.
-const store = createBackendStore(dbPath, { scope: 'live' });
 const auditActorId = id => createHmac('sha256', Buffer.from(auditKey, 'hex')).update('cardiosim:admin:' + id).digest('hex');
 const auditAdminAccess = createAdminAuditWriter((line, done) => write(2, line, done));
 const limitAdminReport = createAdminReportLimiter();
+const limitLearnerApi = createLearnerApiLimiter();
 const host = new URL(origin).host;
 const mimes = {
   '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -64,7 +71,7 @@ const server = createServer({ requestTimeout: 30000 }, async (req, res) => {
   try {
     if (req.url.startsWith('/api/cardiosim/v1/')) {
       if (await auth.handleAuthRequest(req, res)) return;
-      if (await handleBackendRequest(req, res, { store, origin, authenticate: auth.authenticate, auditActorId, auditAdminAccess, limitAdminReport })) return;
+      if (await handleBackendRequest(req, res, { store, origin, authenticate: auth.authenticate, auditActorId, auditAdminAccess, limitAdminReport, limitLearnerApi, onRevokeAdmin: auth.revokeAdmin })) return;
       res.writeHead(404).end(); return;
     }
     if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }
@@ -95,6 +102,11 @@ const server = createServer({ requestTimeout: 30000 }, async (req, res) => {
         res.writeHead(416, { 'Content-Range': 'bytes */' + file.size }).end(); return;
       }
       res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + file.size);
+    }
+    const relPath = parts.join('/');
+    if (relPath.startsWith('assets/')) {
+      const immutableAsset = /-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2|png|jpe?g|webp|avif|svg)$/.test(relPath);
+      res.setHeader('Cache-Control', immutableAsset ? 'public, max-age=31536000, immutable' : 'public, max-age=3600');
     }
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Content-Type', mimes[extname(filename)]);

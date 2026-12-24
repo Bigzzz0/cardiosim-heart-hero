@@ -92,7 +92,11 @@ const engines = { node: '24.x' };
 add('package.json', json({ name, version, private: true, type: 'module', engines, scripts: { start: 'node server/backend-serve.mjs' }, dependencies }));
 add('package-lock.json', json({ name, version, lockfileVersion: 3, requires: true, packages: { '': { name, version, engines, dependencies }, ...leafEntries } }));
 for (const path of ['scripts/test-backend-startup.mjs', 'scripts/test-backend-restore.mjs', 'scripts/verify-backend-staging.mjs',
-  'docs/backend-staging.md', 'docs/backend-operations.md', 'docs/backend-prototype.md', 'config/backend-staging.env.example']) addSource(path);
+  'scripts/backup-sqlite.mjs', 'scripts/audit-research-data.mjs', 'scripts/manage-admins.mjs',
+  'docs/backend-staging.md', 'docs/backend-operations.md', 'docs/backend-prototype.md',
+  'docs/backend-security-runbook.md', 'docs/phase5-readiness-report.md',
+  'config/backend-staging.env.example', 'config/cardiosim-backup.service',
+  'config/cardiosim-backup.timer', 'config/cardiosim-backup.cron']) addSource(path);
 // When the release uses shared Google config validation, ship the matching offline operator tool.
 if (pending.has('server/backend-auth-config.mjs')) {
   addSource('scripts/check-google-registration.mjs');

@@ -27,7 +27,7 @@ const withoutNumbers = ({ roundNumber, attemptNumber, ...other }) => other;
 const round = {
   roundId: 'round-one', revision: 0,
   data: {
-    step: 'post', selectedLesson: 1, cursor: 2, reviewed: [1, 2], version: 'final-1',
+    step: 'post', selectedLesson: 1, cursor: 2, reviewed: [1, 2], version: 'fixture-v1',
     sent: ['pre', 'before', 'lessons'], preAnswers: { 1: 'ก', 3: 'ข' }, preScore: 2,
     postAnswers: { 1: 'ค', 2: 'ง' }, confidenceBefore: { 1: 0, 17: 10 },
     confidenceAfter: {}, surveyScores: { q1: 1, q10: 5 },
@@ -365,7 +365,7 @@ test('Optional metadata retains exact round-trip timestamps and version ids (cli
     ...round.data, createdAt, completedAt,
     sentAt: { before: '2026-12-17T06:13:00.000Z', pre: '2026-12-17T06:08:00.000Z' },
     totalTimeSeconds: 195.5,
-    instrumentVersions: { knowledge: 'final-1', confidence: 'rev-2', satisfaction: '1' },
+    instrumentVersions: { knowledge: round.data.version, confidence: 'rev-2', satisfaction: '1' },
     cases: [{ ...round.data.cases[0], completedAt }],
   };
   const saved = await send('gmail', progress, { ...round, data });
@@ -597,7 +597,8 @@ test('Excel export is filtered, scoped to the selected round, numeric, and audit
 test('Excel round summaries identify the recorded instrument editions without filling missing editions', async t => {
   const { send } = await fixture(t);
   const versions = { knowledge: 'final-1', confidence: '02', satisfaction: 'rev-3' };
-  assert.equal((await send('kku', progress, { ...round, data: { ...round.data, instrumentVersions: versions } })).status, 200);
+  const fullPre = { 1: 'ง', 2: 'ค', 3: 'ค', 4: 'ข', 5: 'ค', 6: 'ข', 7: 'ก', 8: 'ก', 9: 'ข', 10: 'ก' };
+  assert.equal((await send('kku', progress, { ...round, data: { ...round.data, version: 'final-1', preAnswers: fullPre, preScore: 10, instrumentVersions: versions } })).status, 200);
   const legacy = { ...round, roundId: 'legacy', data: { ...round.data, version: 'legacy-knowledge' } };
   assert.equal((await send('kku', progress, legacy)).status, 200);
   assert.equal((await send('kku', events, { events: [{ ...move, roundId: 'event-only' }] })).status, 200);
