@@ -161,7 +161,16 @@ async function performAssessment(page) {
 
 async function login(page, account) {
   await page.locator('[data-backend-fixture="' + account + '"]').click();
-  await page.locator(account === 'admin' ? '[data-testid=admin-dashboard]' : '[data-backend-restore]').waitFor();
+  if (account === 'admin') {
+    await page.locator('[data-testid=admin-dashboard]').waitFor();
+  } else {
+    await page.locator('[data-testid=first-login-name-setup], [data-backend-restore]').first().waitFor();
+    if (await page.locator('[data-testid=first-login-name-setup]').isVisible()) {
+      await page.getByLabel('ชื่อ-นามสกุล (สำหรับโปรไฟล์และเกียรติบัตร)').fill('ผู้ฝึก ' + account);
+      await page.locator('[data-backend-save-name]').click();
+    }
+    await page.locator('[data-backend-restore]').waitFor();
+  }
   const { body: { user, demo, google } } = await call(page, '/session');
   assert.equal(demo, true);
   assert.equal(google, false);
@@ -243,6 +252,8 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
   const check = async (page, n) => page.waitForFunction(n =>
     document.querySelector('.confidence-scale button[aria-label="' + n + '"]')?.getAttribute('aria-pressed') === 'true', n);
   const home = page => page.getByRole('button', { name: 'กลับหน้าหลัก', exact: true }).click();
+  // Mid-stage edits stay local (deferSync) until stage submit, Home, or pagehide/visibilitychange.
+  const flushDraft = page => page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   const restore = page => page.locator('[data-backend-restore]').click();
   const cloud = n => eventually(async () => {
     const { body } = await call(other, '/progress', gmail.user.id);
@@ -275,6 +286,8 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
 
   await home(first);
   await rating(other, 2).click();
+  await check(other, 2);
+  await flushDraft(other);
   const v2 = await cloud(2);
   await restore(first);
   await first.getByText(/โหลดเซฟใหม่จากเซิร์ฟเวอร์ 1 รอบ/).waitFor();
@@ -291,6 +304,8 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
   await check(first, 3);
   await home(first);
   await rating(other, 4).click();
+  await check(other, 4);
+  await flushDraft(other);
   const v4 = await cloud(4);
   assert(v4.revision > v2.revision);
   await restore(first);
@@ -335,6 +350,8 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
     await eventually(() => held.length > 0, 'Expected IndexedDB fallback event to start sending');
     const original = held[0].event;
     await rating(first, 5).click();
+    await check(first, 5);
+    await flushDraft(first);
     await cloud(5);
     assert(!release, 'Progress must reach the server without releasing the receipt');
     const beforeReload = held.length;
@@ -365,6 +382,8 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
   })), { source: exampleMove, roundId: gmail.round.roundId });
   await rejected;
   await rating(first, 6).click();
+  await check(first, 6);
+  await flushDraft(first);
   await cloud(6);
   await first.getByText(/ส่งบางรายการไม่ได้/).waitFor();
   console.log('PASS a rejected telemetry batch remains visibly unsent without blocking the course');
@@ -384,8 +403,10 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
     await eventually(() => heldBatch, 'Expected first live backlog batch before rating update');
     const progressAck = first.waitForResponse(r => new URL(r.url()).pathname === api + '/progress'
       && r.request().method() === 'PUT'
-      && r.request().postDataJSON()?.data?.confidenceBefore?.[1] === 7 && r.ok(), { timeout: 5500 });
+      && r.request().postDataJSON()?.data?.confidenceBefore?.[1] === 7 && r.ok(), { timeout: 10_000 });
     await rating(first, 7).click();
+    await check(first, 7);
+    await flushDraft(first);
     await progressAck;
     await cloud(7);
     // This successful course write was observed before the event batch had any response.
@@ -944,16 +965,18 @@ async function runSuite(browser, origin) {
 
   await enterCase(kku.page);
   // Drop one real event request without changing the game's code or its data.
-  let interrupted = false;
+  let interruptedCount = 0;
   await kku.page.route('**' + api + '/events', route => {
-    if (!interrupted && route.request().postDataJSON().events.some(e => e.kind === 'wrong_target')) {
-      interrupted = true;
+    if (interruptedCount === 0 && route.request().postDataJSON().events.some(e => e.kind === 'wrong_target')) {
+      interruptedCount++;
       return route.abort('internetdisconnected');
     }
     return route.continue();
   });
   const moves = await performAssessment(kku.page);
-  assert(interrupted, 'Expected one simulated network interruption while recording the errors');
+  // Wait for the real coalesced telemetry batch (eventDelayMs = 10_000) to trigger the single simulated drop.
+  await eventually(() => interruptedCount === 1, 'Expected one simulated network interruption while recording the errors');
+  assert.equal(interruptedCount, 1, 'Expected exactly one simulated network interruption');
   assert(moves.every(m => m.roundId === kku.round.roundId), 'Room linked to wrong round');
   const saved = await savedRound(kku.page, kku.user.id, 'cases');
   assert.equal(Object.keys(saved.data.confidenceBefore).length, 17);

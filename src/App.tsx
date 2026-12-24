@@ -1,16 +1,18 @@
 import './course/feedback';
 import './course/motion.css';
-import { Research } from './course/Research';
-import { CertificateModal } from './components/common/CertificateModal';
-import { Stage15Results } from './components/stages/Stage15Results';
-import { Stage16Survey } from './components/stages/Stage16Survey';
-import { StageReport } from './course/StageReport';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
 import { Stage0Landing } from './components/stages/Stage0Landing';
-import { Stage2LearningHub } from './components/stages/Stage2LearningHub';
 import { Stage3ScenarioSelect } from './components/stages/Stage3ScenarioSelect';
 import { Stage1PreTest } from './components/stages/Stage1PreTest';
 import { Stage14PostTest } from './components/stages/Stage14PostTest';
+
+const AdminDashboard = lazy(() => import('./backend/AdminDashboard'));
+const Research = lazy(() => import('./course/Research').then(m => ({ default: m.Research })));
+const CertificateModal = lazy(() => import('./components/common/CertificateModal').then(m => ({ default: m.CertificateModal })));
+const Stage15Results = lazy(() => import('./components/stages/Stage15Results').then(m => ({ default: m.Stage15Results })));
+const Stage16Survey = lazy(() => import('./components/stages/Stage16Survey').then(m => ({ default: m.Stage16Survey })));
+const StageReport = lazy(() => import('./course/StageReport').then(m => ({ default: m.StageReport })));
+const Stage2LearningHub = lazy(() => import('./components/stages/Stage2LearningHub').then(m => ({ default: m.Stage2LearningHub })));
 import {
   advance,
   backup,
@@ -28,6 +30,7 @@ import {
   runKey,
   saveCaseReturn,
   saveRound,
+  skipCases,
   start,
   update,
   type CourseSession,
@@ -40,9 +43,9 @@ import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGam
 import { hasCompletedCase, readResults } from './types/courseProgress';
 import './course/course.css';
 import { BackendEntry } from './backend/BackendEntry';
+import { DEFAULT_PLAYER_NAME, readPlayerFullName } from './backend/playerProfile';
 import { PlayerLoading } from './course/PlayerTheme';
-import AdminDashboard from './backend/AdminDashboard';
-import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
+import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, queueCourseProgress, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
 import { onBackendSessionChange } from './backend/authSignal';
 import { restoredRound, retainLocalDetails } from './backend/restore';
 import type { BackendUser, ProgressRecord } from './backend/sync';
@@ -50,8 +53,12 @@ import type { BackendUser, ProgressRecord } from './backend/sync';
 export function App() {
   if (pendingBackendLogout()) return <Course prototype />;
   const params = new URLSearchParams(location.search);
-  if (params.get('backend-admin') === '1') return <AdminDashboard />;
-  if (params.get('research') === '1') return <Research />;
+  if (params.get('backend-admin') === '1') {
+    return <Suspense fallback={<PlayerLoading />}><AdminDashboard /></Suspense>;
+  }
+  if (params.get('research') === '1') {
+    return <Suspense fallback={<PlayerLoading />}><Research /></Suspense>;
+  }
   return <Course prototype={backendRoute()} />;
 }
 type PendingHandoff = CardioGameReturn & { pendingResult: NonNullable<CardioGameReturn['pendingResult']> };
@@ -205,7 +212,10 @@ function Course({ prototype }: { prototype: boolean }) {
   useEffect(() => {
     const visibility = () => {
       if (document.hidden) {
-        if (!away.current && !writer.current?.returnDraft && live.current && live.current.step !== 'results') void commit(live.current);
+        if (!away.current && !writer.current?.returnDraft && live.current && live.current.step !== 'results') {
+          // Persist elapsed time locally; only push to the cloud when an unsaved draft exists.
+          void commit(live.current, { deferSync: !live.current.cloud?.dirty });
+        }
       } else clock.current = Date.now();
     };
     document.addEventListener('visibilitychange', visibility);
@@ -333,7 +343,23 @@ function Course({ prototype }: { prototype: boolean }) {
       savingPending.current = false;
     }
   }
-  function commit(next: CourseSession) {
+  function flushDeferredDraft() {
+    const current = live.current;
+    if (!current || !account || !current.cloud?.dirty || current.cloud.forceLocal) return;
+    try { queueCourseProgress(current, true); } catch { /* retried on next sign-in */ }
+  }
+  useEffect(() => {
+    if (!prototype || !account) return;
+    const onHide = () => { if (document.hidden) flushDeferredDraft(); };
+    const onLeave = () => flushDeferredDraft();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onLeave);
+    };
+  }, [prototype, account]);
+  function commit(next: CourseSession, options?: { deferSync?: boolean }) {
     const token = ++revision.current;
     const active = writer.current;
     if (live.current?.id === next.id && live.current.step !== 'results') {
@@ -349,11 +375,18 @@ function Course({ prototype }: { prototype: boolean }) {
     if (!active?.stale) setStatus('saving');
     const write = queued.current.then(async () => {
       if (!active || active.id !== next.id || active.stale) throw new RoundConflict();
-      const saved = await saveRound(next, active.expected);
+      const saved = await saveRound(next, active.expected, { deferSync: options?.deferSync });
       active.expected = roundVersion(saved);
       if (revision.current === token) {
+        live.current = saved;
         remember(saved.id);
-        if (account && !saved.cloud?.forceLocal) setSyncLabel(navigator.onLine ? 'กำลังซิงก์…' : 'ออฟไลน์');
+        if (account && !saved.cloud?.forceLocal) {
+          setSyncLabel(
+            !navigator.onLine ? 'ออฟไลน์'
+              : options?.deferSync ? 'บันทึกในเครื่องแล้ว · รอส่งจบชุด'
+                : 'กำลังซิงก์…',
+          );
+        }
         setStatus('saved');
       }
       return saved;
@@ -391,13 +424,19 @@ function Course({ prototype }: { prototype: boolean }) {
   }
   function patch(changes: SessionPatch) {
     if (writer.current?.returnDraft) return;
-    if (live.current?.step === round?.step && live.current) void commit(update(live.current, changes));
+    // Save every answer locally in IndexedDB; upload once as a batch on stage submit or page hide.
+    if (live.current?.step === round?.step && live.current) void commit(update(live.current, changes), { deferSync: true });
   }
   function finish(changes: SessionPatch['telemetry'] = {}) {
     if (writer.current?.returnDraft) return;
     if (live.current && live.current.step === round?.step) void commit(advance(live.current, changes));
   }
+  function skipCasesStep() {
+    if (writer.current?.returnDraft) return;
+    if (live.current && live.current.step === 'cases') void commit(skipCases(live.current));
+  }
   function home() {
+    flushDeferredDraft();
     ++revision.current;
     const forgotten = forgetActiveRound();
     const handoff = readGameReturn();
@@ -435,6 +474,7 @@ function Course({ prototype }: { prototype: boolean }) {
   }
   async function requestLogout() {
     if (!account || logoutFlight.current || bootOwner.current !== ownerOf(account.id)) return;
+    flushDeferredDraft();
     const handoff = readGameReturn();
     if (handoff?.pendingResult && handoff.student.studentId === ownerOf(account.id)) {
       setLogoutDraft({ ...handoff, pendingResult: handoff.pendingResult });
@@ -570,9 +610,12 @@ function Course({ prototype }: { prototype: boolean }) {
           bootOwner.current = guestOwner;
           setAccountIssue(undefined); setBackendNote('');
         }
-        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: account ? 'ผู้เล่น' : 'Guest' });
+        const next = start({
+          studentId: account ? ownerOf(account.id) : guestOwner,
+          name: account ? (readPlayerFullName(account.id) || DEFAULT_PLAYER_NAME) : 'Guest',
+        });
         openRound(next, false);
-        void commit(next);
+        void commit(next, { deferSync: true });
       }}
       onResume={saved => void resumeLatest(saved)}
       onRestore={restore}
@@ -626,7 +669,7 @@ function Course({ prototype }: { prototype: boolean }) {
     setLaunchBlocked(false);
     if (readGameReturn()?.pendingResult) { setLaunchBlocked(true); return false; }
     try {
-      const saved = await commit(current);
+      const saved = await commit(current, { deferSync: !current.cloud?.dirty });
       if (!stillSelected() || context.stale) return false;
       // Another unfinished case may have returned while this round was saving.
       const handoff = prepareFreshGameReturn({ student: saved.telemetry.student, telemetry: saved.telemetry,
@@ -701,6 +744,7 @@ function Course({ prototype }: { prototype: boolean }) {
         courseContent.current = node;
         if (node) node.inert = Boolean(writer.current?.returnDraft);
       }}>
+        <Suspense fallback={<PlayerLoading />}>
         {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} />}
         {step === 'post' && <Stage14PostTest round={round} patch={patch} finish={finish} />}
         {step === 'lessons' && (
@@ -716,6 +760,7 @@ function Course({ prototype }: { prototype: boolean }) {
             results={t.caseResults}
             studentId={runKey(round.gameStorageId ?? round.id)}
             onSelectScenario={launch}
+            onSkip={skipCasesStep}
           />
         )}
         {(step === 'before' || step === 'after') && (
@@ -733,7 +778,7 @@ function Course({ prototype }: { prototype: boolean }) {
         {step === 'results' && (
           <Stage15Results round={round} retry={launch} playOptional={launch}>
             <div className="end-actions">
-              {!prototype && <CertificateModal
+              <CertificateModal
                 round={round}
                 saved={status === 'saved'}
                 issue={(date) =>
@@ -741,10 +786,11 @@ function Course({ prototype }: { prototype: boolean }) {
                     update(round, { telemetry: { certificateDates: [...(t.certificateDates ?? []), date] } }),
                   ).then(() => {})
                 }
-              />}
+              />
             </div>
           </Stage15Results>
         )}
+        </Suspense>
       </main>
     </div>
   );

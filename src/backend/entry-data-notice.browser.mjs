@@ -6,13 +6,22 @@ await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
   name: 'Anonymous backend entry explains Guest/account and Excel before sign-in at ' + width + '×' + height,
   options: { viewport: { width,height }, reducedMotion: 'reduce' },
   async run(page) {
+    // A fresh tab probes /session for an existing HttpOnly cookie; fulfill as anonymous.
+    await page.route('**/api/cardiosim/v1/session', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ user: null, expiresAt: null, demo: false, google: true }),
+    }));
     await page.goto('/?backend=1');
     const guest = page.getByRole('button', { name: 'เล่นแบบ Guest', exact: true });
-    const google = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google', exact: true });
-    await google.waitFor();
+    const kku = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย KKU Mail', exact: true });
+    const gmail = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Gmail ส่วนตัว', exact: true });
+    await kku.waitFor();
     const described = el => document.getElementById(el.getAttribute('aria-describedby'))?.textContent;
     assert.match(await guest.evaluate(described), /ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชี/);
-    assert.match(await google.evaluate(described), /ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel/);
+    for (const button of [kku, gmail]) {
+      assert.match(await button.evaluate(described), /ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel/);
+    }
     const details = page.locator('.backend-data-notice');
     const summary = details.locator('summary');
     assert.equal(await details.evaluate(el => el.open), false);

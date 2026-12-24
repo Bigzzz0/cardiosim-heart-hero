@@ -102,12 +102,15 @@
 .be-access h1 { margin: 12px 0 6px; font-size: 2.15rem; }
 .be-access p:not(.be-eyebrow, .backend-entry-notice) { font-size: .94rem; color: var(--muted); }
 .be-access button { width: 100%; min-height: 49px; font-size: 1rem; }
-.be-access .be-google {
-  border-color: #1b62d0; color: white; margin-top: 20px; min-height: 56px;
+.be-sign-in { display: grid; gap: 10px; margin-top: 18px; }
+.be-sign-in button { min-height: 54px; padding-inline: 10px; font-weight: 600; }
+.be-sign-in [data-login=kku] {
+  border-color: #1b62d0; color: white;
   background: linear-gradient(115deg, #116ee1, #2155c4); box-shadow: 0 5px 13px #1863cb38;
 }
-.be-access .be-google:hover:not(:disabled) { background: #154eae; border-color: #154eae; }
-.be-google svg:not(.lucide) { width: 32px; height: 32px; background: white; padding: 5px; border-radius: 50%; }
+.be-sign-in [data-login=kku]:hover:not(:disabled) { background: #154eae; border-color: #154eae; }
+.be-sign-in [data-login=gmail] { color: #203959; border-color: #afc6e3; }
+.be-sign-in [data-login] svg { width: 23px; height: 23px; flex: none; }
 .backend-fixtures { margin-top: 18px; display: grid; gap: 8px; }
 .backend-fixtures strong { color: #596f8c; font-size: .82rem; font-weight: 500; }
 .backend-fixtures button { justify-content: flex-start; background: #f2f7ff; }
@@ -137,9 +140,64 @@
 .be-profile small { display: block; color: var(--muted); font-size: .78rem; }
 .be-bar button.be-profile { padding: 4px; text-align: left; width: auto; flex: 0 1 auto; border-color: transparent; }
 .be-profile b { color: var(--ink); }
-.be-edit-profile { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 14px; }
-.be-edit-profile input { display: block; width: 100%; border: 1px solid #a3bcd4; border-radius: 10px; padding: 9px; }
-.be-edit-profile small { width: 100%; color: var(--muted); }
+.be-onboarding { display: grid; place-items: center; padding-block: clamp(16px, 5vh, 48px); }
+.be-onboarding-card {
+  width: min(100%, 560px);
+  background: linear-gradient(155deg, #ffffff 55%, #f2f8ff);
+  border: 1px solid #c9e2fa;
+  border-radius: 26px;
+  padding: clamp(22px, 4vw, 36px);
+  box-shadow: 0 18px 50px #15457a1c, 0 4px 14px #15457a0a;
+}
+.be-onboarding-card h1 { margin: 12px 0 8px; font-size: clamp(1.55rem, 3vw, 2.05rem); }
+.be-onboarding-desc { color: #3c5d7e; font-size: .95rem; margin-bottom: 20px !important; }
+.be-settings-panel {
+  background: white;
+  border: 1px solid #bdd9f5;
+  border-radius: 20px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  box-shadow: var(--panel);
+}
+.be-settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.be-settings-head h2 svg { color: var(--blue); }
+.be-settings-head small { color: var(--muted); font-size: .84rem; }
+.be-name-form { display: grid; gap: 12px; }
+.be-name-form label { display: grid; gap: 6px; font-size: .92rem; font-weight: 600; color: #19446e; }
+.be-name-form input {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid #9fc0de;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font: 500 1rem/1.4 inherit;
+  color: var(--ink);
+  background: #ffffff;
+}
+.be-name-form input:focus-visible { outline: 3px solid #2550c3; outline-offset: 2px; border-color: #2550c3; }
+.be-name-error { color: #a11f44; background: #fff0f4; border: 1px solid #ffc2d4; border-radius: 10px; padding: 8px 12px; font-size: .88rem; }
+.be-name-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #eef6ff;
+  border: 1px solid #cde2fa;
+  color: #1c4c7d;
+  font-size: .9rem;
+}
+.be-name-preview svg { color: #c78b2a; flex: none; }
+.be-name-note { color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.be-bar .be-settings-btn { background: #f2f8ff; color: #1858ae; border-color: #c7daf3; }
+.be-bar .be-settings-btn[aria-expanded="true"] { background: #e1f0ff; border-color: #6da5e2; }
 .be-summary h2 { flex-wrap: wrap; }
 .be-sync { margin-left: auto; color: #235585; font-size: .8rem; font-weight: 500; background: #e2efff; padding: 4px 10px; border-radius: 20px; }
 .be-sync:empty { display: none; }
@@ -261,7 +319,8 @@
   .be-profile b { font-size: .8rem; }
   .be-profile small { font-size: .73rem; }
   .be-avatar { width: 35px; height: 35px; font-size: 1rem; }
-  .be-bar [data-backend-logout] { font-size: 0; width: 44px; gap: 0; padding: 0; }
+  .be-bar [data-backend-logout], .be-bar .be-settings-btn { font-size: 0; width: 44px; gap: 0; padding: 0; }
+  .be-settings-panel { padding: 16px; }
   .be-hero .be-guide { width: 248px; right: -4%; top: 24px; }
   .be-intro { padding-left: 22px; width: 63%; }
   .be-history-head { flex-wrap: wrap; }
