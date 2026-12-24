@@ -184,15 +184,20 @@ try {
     page.on('dialog', (dialog) => dialog.accept());
     const event = page.waitForEvent('download');
     await click('.personal-record summary');
-    await page.getByText('ดาวน์โหลด JSON').click();
+    assert.equal(await page.getByRole('button', { name: 'ดาวน์โหลด JSON', exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'ดาวน์โหลด CSV', exact: true }).click();
     const file = await event;
-    const [record] = JSON.parse((await import('node:fs')).readFileSync(await file.path(), 'utf8'));
-    assert.equal(record.telemetry.caseResults['case-01'].retries?.length ?? 0, first === 1 ? 1 : 0);
-    assert.equal(record.telemetry.caseResults['case-02'].demoScore, first === 2 ? 64 : 100);
-    assert.equal(record.summary.change.overall, 10);
-    assert.equal(record.telemetry.feedbackText, 'ภาษาไทย, "ยอดเยี่ยม"');
-    assert.equal(record.telemetry.certificateDates.length, 1);
-    assert.equal(record.telemetry.preTestAnswers[7], 'ก');
+    const [header, row] = (await import('node:fs')).readFileSync(await file.path(), 'utf8').trimStart().split('\r\n');
+    // The synthetic survey includes quotes and a comma; preserve CSV quoting.
+    const cells = [...row.matchAll(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)].map(([, value]) =>
+      value.startsWith('"') ? value.slice(1, -1).replace(/""/g, '"') : value);
+    const record = Object.fromEntries(header.split(',').map((key, index) => [key, cells[index]]));
+    assert.equal(Number(record.case1_retry_count), first === 1 ? 1 : 0);
+    assert.equal(Number(record.case2_score), first === 2 ? 64 : 100);
+    assert.equal(Number(record.change_mean), 10);
+    assert.equal(record.feedback, 'ภาษาไทย, "ยอดเยี่ยม"');
+    assert.equal(record.issued.split('|').length, 1);
+    assert.equal(record.pre_7, 'ก');
     await click('.trail-bar>button');
     await click('.resume-cover');
     await page.fill('#resume-id', 'QA-00' + first);
