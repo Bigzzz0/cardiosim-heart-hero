@@ -1,4 +1,3 @@
-import { measurePressure } from './pressure-browser.mjs';
 export async function runCase2Flow(browser,baseURL,errors=[]) {
   const case2Page=await browser.newPage({viewport:{width:1440,height:900}});
   case2Page.setDefaultTimeout(45000);
@@ -27,7 +26,6 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.locator('.interview-sheet .primary').click();
   for(const [index,[name,target]] of [['Stethoscope',{x:550,y:395}],['BP cuff',{x:490,y:442}],['SpO₂',{x:526,y:575}],['กดบุ๋ม',{x:616,y:645}]].entries()){
     await case2Drag(case2Page.locator('.toolbar button').filter({hasText:name}),target);
-    if (name === 'BP cuff') await measurePressure(case2Page, '148/88');
     await case2Page.waitForFunction(count=>document.querySelectorAll('.objective.done').length>=count,index+1);
   }
   await case2Page.waitForFunction(()=>document.querySelectorAll('.objective.done').length===4);

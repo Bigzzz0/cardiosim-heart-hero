@@ -1,4 +1,3 @@
-import { measurePressure } from './pressure-browser.mjs';
 async function interviewPatient(page){
   const touch = await page.evaluate(()=>navigator.maxTouchPoints>0);
   for(const n of [1,3,5,6,7]){
@@ -250,7 +249,7 @@ try {
   await page.screenshot({path:'screenshots/game-interaction-desktop.png',fullPage:true});
   await page.keyboard.press('1');
   const armTarget=page.locator('[data-patient-hotspot="arm"]');
-  await armTarget.focus(); await page.keyboard.press('Enter'); await measurePressure(page, '165/95');
+  await armTarget.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
   if(await page.locator('.objective.done').count()!==2)throw new Error('Keyboard selection and focused hotspot activation should perform the same configured patient interaction');
   await drag(tool('SpO₂'),{x:526,y:575}); await page.waitForTimeout(1000);
   await drag(tool('กดบุ๋ม'),{x:616,y:645}); await page.waitForTimeout(1000);
@@ -472,7 +471,6 @@ try {
   let mobileAssessmentCount=1;
   for(const [name,position] of [['BP cuff',{x:490,y:442}],['SpO₂',{x:526,y:575}],['กดบุ๋ม',{x:616,y:645}]]){
     await touchDrag(mobile.locator('.toolbar button').filter({hasText:name}),{canvas:true,...position});
-    if (name === 'BP cuff') await measurePressure(mobile, '165/95');
     mobileAssessmentCount+=1;
     await mobile.waitForTimeout(1700);
     if(await mobile.locator('.objective.done').count()<mobileAssessmentCount){

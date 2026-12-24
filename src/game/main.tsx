@@ -1,4 +1,3 @@
-import { PressureGame } from './components/PressureGame';
 import { electrodeArt } from './electrodeArt';
 import '../course/feedback';
 import {observeSharedMute,preferences,setPreference} from '../course/preferences';
@@ -575,7 +574,6 @@ function App() {
     });
     const ticker = window.setInterval(() => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);
     const onKeys = (event: KeyboardEvent) => {
-      if (app.cuffPoint) return;
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || document.querySelector('.pause-overlay[open], .lab-results-modal[open]')) return;
       if (event.key === 'Escape') { onCancel(); app.selectTool(null); setChartOpen(false); }
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input,textarea,select'))) return;
@@ -983,7 +981,6 @@ function App() {
     : '';
 
   return <Playback.Provider value={{clip,paused:paused || chartOpen || labOpen || hidden}}><div className="app-shell storybook-game" style={skinStyle}>
-    {app.cuffPoint && <PressureGame onCue={cue => sound.cue(cue)} reading={`${app.vitals.current.bpSystolic}/${app.vitals.current.bpDiastolic}`} onClose={record => app.closeCuff(record)} />}
     {checkpointStatus==='conflict'&&!saveFailed&&<div className="resume-banner" role="alert">
       <span>จุดบันทึกเปลี่ยนในแท็บอื่น แท็บนี้จะไม่บันทึกทับ</span>
       <button onClick={() => { if (confirm('โหลดข้อมูลล่าสุดแทนรอบในแท็บนี้ไหม? ความคืบหน้าที่ยังไม่ได้บันทึกจะหายไป')) window.location.reload(); }}>โหลดข้อมูลล่าสุด</button>
