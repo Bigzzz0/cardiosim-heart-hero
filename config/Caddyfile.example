@@ -1,0 +1,44 @@
+# Caddy v2 reverse proxy template for CardioSim Heart Hero (Oracle Cloud Always Free).
+# Replace `cardiosim-staging.duckdns.org` with your actual DuckDNS or university domain,
+# then copy to /etc/caddy/Caddyfile and run `sudo systemctl reload caddy`.
+#
+# Why Caddy:
+# - Free automatic Let's Encrypt HTTPS certificates (HTTP 80 -> HTTPS 443)
+# - Automatic zstd + gzip compression (~78% smaller JS/CSS for 100 classroom phones)
+# - Single-origin reverse proxy to Node loopback (127.0.0.1:4180)
+# - No tight IP rate limit that would block 100 students sharing one campus Wi-Fi IP
+#   (Node enforces classroom-safe auth & per-account rate limits internally)
+
+cardiosim-staging.duckdns.org {
+	# Compress text/JS/CSS/SVG responses; already-compressed MP3/MP4/WebP are skipped automatically
+	encode zstd gzip
+
+	# Privacy-safe access log: redact OAuth query strings, cookies, and auth headers
+	log {
+		output file /var/log/caddy/cardiosim-access.log {
+			roll_size 10mb
+			roll_keep 5
+			roll_keep_for 336h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri_query replace "[REDACTED]"
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+
+	# Proxy everything (dist + /api/cardiosim/v1/*) to the single local Node process.
+	# Preserve the exact Host header required by server/backend-serve.mjs.
+	# Caddy automatically sets X-Forwarded-For with the client IP (rightmost hop).
+	reverse_proxy 127.0.0.1:4180 {
+		header_up Host {http.request.host}
+		transport http {
+			read_timeout 30s
+			write_timeout 30s
+		}
+	}
+}

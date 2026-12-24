@@ -93,9 +93,11 @@ add('package.json', json({ name, version, private: true, type: 'module', engines
 add('package-lock.json', json({ name, version, lockfileVersion: 3, requires: true, packages: { '': { name, version, engines, dependencies }, ...leafEntries } }));
 for (const path of ['scripts/test-backend-startup.mjs', 'scripts/test-backend-restore.mjs', 'scripts/verify-backend-staging.mjs',
   'scripts/backup-sqlite.mjs', 'scripts/audit-research-data.mjs', 'scripts/manage-admins.mjs',
+  'scripts/setup-staging-linux.sh', 'scripts/verify-staging-live.mjs',
   'docs/backend-staging.md', 'docs/backend-operations.md', 'docs/backend-prototype.md',
-  'docs/backend-security-runbook.md', 'docs/phase5-readiness-report.md',
-  'config/backend-staging.env.example', 'config/cardiosim-backup.service',
+  'docs/backend-security-runbook.md', 'docs/phase5-readiness-report.md', 'docs/phase5d-oracle-free-staging-guide.md',
+  'config/backend-staging.env.example', 'config/cardiosim.service', 'config/Caddyfile.example',
+  'config/cardiosim-logrotate.conf', 'config/cardiosim-backup.service',
   'config/cardiosim-backup.timer', 'config/cardiosim-backup.cron']) addSource(path);
 // When the release uses shared Google config validation, ship the matching offline operator tool.
 if (pending.has('server/backend-auth-config.mjs')) {

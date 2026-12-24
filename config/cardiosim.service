@@ -1,0 +1,42 @@
+# Systemd service template for CardioSim Heart Hero Staging / Production (Linux).
+# Copy to /etc/systemd/system/cardiosim.service on the Oracle Cloud Ubuntu VM.
+# Run under a dedicated non-root user (`cardiosim`) with private 0700/0600 paths.
+[Unit]
+Description=CardioSim Heart Hero Backend (Node 24 + SQLite WAL)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cardiosim
+Group=cardiosim
+UMask=0077
+WorkingDirectory=/opt/cardiosim
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/cardiosim/staging.env
+ExecStart=/usr/bin/node /opt/cardiosim/server/backend-serve.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+# Durable append-only admin audit log (fd 2 / stderr).
+# server/backend-serve.mjs writes JSON audit lines to stderr and fails closed (503)
+# if writing fails. Ensure /var/log/cardiosim is mode 0700 owned by cardiosim:cardiosim.
+StandardOutput=journal
+StandardError=append:/var/log/cardiosim/audit.jsonl
+
+# Process hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/cardiosim /var/log/cardiosim
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

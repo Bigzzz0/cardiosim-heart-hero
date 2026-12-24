@@ -40,6 +40,7 @@
     "backend:backup": "node scripts/backup-sqlite.mjs",
     "backend:audit": "node scripts/audit-research-data.mjs",
     "backend:admins": "node scripts/manage-admins.mjs",
+    "backend:verify-staging": "node scripts/verify-staging-live.mjs",
     "test:backend": "node --test server/*.test.mjs",
     "test:backend:load": "node scripts/load-test-100.mjs",
     "test:backend:browser": "node scripts/test-backend-prototype.mjs",
