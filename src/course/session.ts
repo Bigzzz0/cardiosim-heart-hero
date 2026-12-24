@@ -83,7 +83,9 @@ export function update(s: CourseSession, patch: SessionPatch): CourseSession {
 export function nextStep(s: CourseSession): Step {
   return (
     path.find((step) =>
-      step === 'cases' ? !hasCompletedCase(s.telemetry.caseResults ?? {}) : s.sent[step] === undefined,
+      step === 'cases'
+        ? !hasCompletedCase(s.telemetry.caseResults ?? {}) && s.sent.cases === undefined
+        : s.sent[step] === undefined,
     ) ?? 'results'
   );
 }
@@ -92,6 +94,15 @@ export function advance(s: CourseSession, changes: Partial<GameTelemetry> = {}):
     sent: { ...s.sent, [s.step]: new Date().toISOString() },
     cursor: 0,
     telemetry: changes,
+  });
+  next.step = nextStep(next);
+  return next;
+}
+export function skipCases(s: CourseSession): CourseSession {
+  const now = new Date().toISOString();
+  const next = update(s, {
+    sent: { ...s.sent, cases: now, report: now },
+    cursor: 0,
   });
   next.step = nextStep(next);
   return next;
@@ -165,7 +176,11 @@ export class RoundConflict extends Error {
 // Unversioned rounds already on disk are revision zero; null is a new round.
 export const roundVersion = (s?: CourseSession): number | null => s ? s.writeRevision ?? 0 : null;
 
-export async function saveRound(s: CourseSession, expected: number | null = s.writeRevision ?? null, options?: { skipBackend?: boolean }) {
+export async function saveRound(
+  s: CourseSession,
+  expected: number | null = s.writeRevision ?? null,
+  options?: { skipBackend?: boolean; deferSync?: boolean },
+) {
   const db = await database();
   const saved = { ...s, writeRevision: (expected ?? 0) + 1 };
   return new Promise<CourseSession>((resolve, reject) => {
@@ -189,7 +204,8 @@ export async function saveRound(s: CourseSession, expected: number | null = s.wr
     tx.oncomplete = () => {
       if (stale) { reject(new RoundConflict()); return; }
       // A sync/storage failure cannot turn a committed local transaction into a failed transaction.
-      if (!options?.skipBackend && saved.cloud?.dirty && !saved.cloud.forceLocal)
+      // Mid-stage drafts stay in local IndexedDB (deferSync) and upload once per completed stage.
+      if (!options?.skipBackend && !options?.deferSync && saved.cloud?.dirty && !saved.cloud.forceLocal)
         try { queueCourseProgress(saved); } catch { /* committed dirty round is retried after verified sign-in */ }
       resolve(saved);
     };

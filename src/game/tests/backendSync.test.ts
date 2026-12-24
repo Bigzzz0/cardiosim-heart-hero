@@ -681,3 +681,164 @@ test('structured event reason and canonical restore dates survive projection', a
   assert.deepEqual(JSON.parse(JSON.stringify(restored)), { ...row, revision: 1 });
   assert.equal(await sync.queueProgress({ ...row, revision: 1, data: { ...row.data, createdAt: '2026-02-30T00:00:00.000Z' } }), false);
 });
+
+test('progressDelayMs coalesces rapid pre-flight progress saves into one PUT and flushes immediately on flush()', async () => {
+  const storage = new MemoryStorage();
+  const puts: number[] = [];
+  const sync = createBackendSync(kku, {
+    storage,
+    progressDelayMs: 5_000,
+    fetch: async (_, init) => {
+      assert.equal(init?.method, 'PUT');
+      const body = requestData(init) as ProgressRecord;
+      puts.push(body.data.cursor);
+      return ok({ roundId: body.roundId, revision: body.revision + 1 });
+    },
+  });
+  sync.listen();
+  await sync.queueProgress(progress(0, 1), 1);
+  await sync.queueProgress(progress(0, 2), 2);
+  await sync.queueProgress(progress(0, 5), 3);
+  assert.deepEqual(puts, [], 'rapid edits stay coalesced during progressDelayMs');
+  assert.equal((await sync.flush()).durability, 'confirmed');
+  assert.deepEqual(puts, [5], 'only the latest coalesced snapshot is uploaded');
+  assert.equal(sync.revision('round-1'), 1);
+  sync.dispose();
+});
+
+test('Phase 6B: legacy queue entry without requestSent is treated as potentially sent and replayed before newer edit B', async () => {
+  const storage = new MemoryStorage();
+  const key = 'cardiosim.backend.v1:user:' + encodeURIComponent(kku.id) + ':round:round-1';
+  const snapA = progress(0, 2);
+  // Simulate legacy outbox row persisted before `requestSent` existed (server already committed A, ACK was lost)
+  storage.setItem(key, JSON.stringify({ revision: 0, request: snapA.data, requestLocal: 1 }));
+
+  let serverRevision = 1;
+  let serverData = snapA.data;
+  const sentPuts: Array<{ revision: number; cursor: number }> = [];
+  const sync = createBackendSync(kku, {
+    storage,
+    fetch: async (_, init) => {
+      const body = requestData(init) as ProgressRecord;
+      sentPuts.push({ revision: body.revision, cursor: body.data.cursor });
+      // Server idempotent retry check for already-committed revision 0 -> 1
+      if (body.revision === 0 && JSON.stringify(body.data) === JSON.stringify(serverData)) {
+        return ok({ roundId: body.roundId, revision: 1 });
+      }
+      if (body.revision !== serverRevision) return failure(409);
+      serverRevision++;
+      serverData = body.data;
+      return ok({ roundId: body.roundId, revision: serverRevision });
+    },
+  });
+
+  // Newer edit B arrives before flush; must NOT overwrite legacy A
+  await sync.queueProgress(progress(0, 7), 2);
+  const st = await sync.flush();
+  assert.equal(st.state, 'synced');
+  assert.equal(sync.revision('round-1'), 2);
+  assert.deepEqual(sentPuts, [
+    { revision: 0, cursor: 2 },
+    { revision: 1, cursor: 7 },
+  ], 'must replay legacy A at rev 0 before sending B at rev 1');
+  assert.equal(serverData.cursor, 7);
+});
+
+test('Phase 6B: quota failure while marking requestSent before PUT aborts PUT without sending and recovers when space returns', async () => {
+  class QuotaStorage extends MemoryStorage {
+    failWrites = false;
+    override setItem(k: string, v: string) {
+      if (this.failWrites) throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+      super.setItem(k, v);
+    }
+  }
+  const storage = new QuotaStorage();
+  const sentPuts: number[] = [];
+  const sync = createBackendSync(kku, {
+    storage,
+    progressDelayMs: 5_000,
+    fetch: async (_, init) => {
+      const body = requestData(init) as ProgressRecord;
+      sentPuts.push(body.data.cursor);
+      return ok({ roundId: body.roundId, revision: body.revision + 1 });
+    },
+  });
+  await sync.queueProgress(progress(0, 3), 1);
+
+  // Storage becomes full before flush can persist `requestSent: true`
+  storage.failWrites = true;
+  const blocked = await sync.flush();
+  assert.deepEqual(sentPuts, [], 'must NEVER dispatch PUT if requestSent marker failed to persist');
+  assert.equal(blocked.state, 'storage');
+  assert.equal(blocked.durability, 'blocked');
+  assert.equal(sync.inspectRound('round-1').pending, true);
+
+  // Storage recovers; edit B arrives and coalesces cleanly since A was never sent
+  storage.failWrites = false;
+  await sync.queueProgress(progress(0, 6), 2);
+  const done = await sync.flush();
+  assert.equal(done.state, 'synced');
+  assert.equal(done.durability, 'confirmed');
+  assert.deepEqual(sentPuts, [6], 'unsent A coalesces with B once storage recovers');
+  assert.equal(sync.revision('round-1'), 1);
+  sync.dispose();
+});
+
+test('Phase 6B: two tabs sharing storage preserve in-flight PUT A when ACK is lost and tab 2 edits B', async () => {
+  const storage = new MemoryStorage();
+  let serverRevision = 0;
+  let serverData: ProgressRecord['data'] | undefined;
+  let dropFirstAck = true;
+  let releaseFirst!: () => void;
+  let startedFirst!: () => void;
+  const firstInFlight = new Promise<void>(r => { startedFirst = r; });
+  const holdFirst = new Promise<void>(r => { releaseFirst = r; });
+  const puts: Array<{ revision: number; cursor: number }> = [];
+
+  const serverFetch: typeof fetch = async (_, init) => {
+    const body = requestData(init) as ProgressRecord;
+    puts.push({ revision: body.revision, cursor: body.data.cursor });
+    if (dropFirstAck) {
+      dropFirstAck = false;
+      startedFirst();
+      await holdFirst;
+      // Server commits A at rev 1, but network drops response before tab 1 gets it
+      serverRevision = 1;
+      serverData = body.data;
+      throw new Error('network dropped after server commit');
+    }
+    if (body.revision + 1 === serverRevision && JSON.stringify(body.data) === JSON.stringify(serverData)) {
+      return ok({ roundId: body.roundId, revision: serverRevision });
+    }
+    if (body.revision !== serverRevision) return failure(409);
+    serverRevision++;
+    serverData = body.data;
+    return ok({ roundId: body.roundId, revision: serverRevision });
+  };
+
+  const tab1 = createBackendSync(kku, { storage, fetch: serverFetch });
+  const tab2 = createBackendSync(kku, { storage, fetch: serverFetch });
+
+  await tab1.queueProgress(progress(0, 2), 1);
+  const tab1Flush = tab1.flush();
+  await firstInFlight;
+
+  // Tab 2 commits edit B while tab 1's PUT A is in flight
+  await tab2.queueProgress(progress(0, 9), 2);
+  releaseFirst();
+  assert.equal((await tab1Flush).state, 'offline');
+
+  // Reopen / retry on tab 2: MUST replay A at rev 0 (idempotent) then upload B at rev 1 -> rev 2
+  const recovered = await tab2.flush();
+  assert.equal(recovered.state, 'synced');
+  assert.equal(tab2.revision('round-1'), 2);
+  assert.equal(serverRevision, 2);
+  assert.equal(serverData?.cursor, 9);
+  assert.deepEqual(puts, [
+    { revision: 0, cursor: 2 },
+    { revision: 0, cursor: 2 },
+    { revision: 1, cursor: 9 },
+  ]);
+  tab1.dispose();
+  tab2.dispose();
+});
