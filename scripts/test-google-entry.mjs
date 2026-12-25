@@ -236,7 +236,11 @@ async function checkBrowserRestart(origin, player) {
     await reopened.locator('[data-backend-logout-state="different-account"]').waitFor();
     const latest = await openTab(true);
     await latest.getByText('second@example.invalid', { exact: false }).waitFor();
-    await latest.locator('[data-backend-logout]').click();
+    // The old lobby stays mounted until logout replaces the document.
+    await Promise.all([
+      latest.waitForEvent('framenavigated', frame => frame === latest.mainFrame()),
+      latest.locator('[data-backend-logout]').click(),
+    ]);
     await enterLobby(latest);
     await latest.locator('[data-login=gmail]').waitFor();
     assert.equal(valid, false);

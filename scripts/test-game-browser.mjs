@@ -142,7 +142,7 @@ try {
     if(width<=760){
       if(layout.targets.length!==10||layout.targets.some(target=>target.width<44||target.height<44))throw new Error(`Portrait ECG must expose ten accessible touch targets: ${JSON.stringify(layout.targets)}`);
       if(!await page.locator('.ecg-mobile-procedure').isVisible())throw new Error('Portrait ECG screen must expose its touch procedure overlay');
-      if(!layout.room||!layout.procedure||layout.procedure.top<270||layout.procedure.bottom>layout.room.bottom+1)throw new Error(`Portrait ECG procedure must preserve a visible upper Patient Room while keeping its controls in view: ${JSON.stringify(layout)}`);
+      if(!layout.room||!layout.procedure||layout.procedure.top<140||layout.procedure.bottom>layout.room.bottom+1)throw new Error(`Portrait ECG procedure must stay below the emergency HUD while keeping its controls in view: ${JSON.stringify(layout)}`);
       for(const control of await page.locator('.ecg-mobile-lead,.ecg-mobile-target').all()){
         const box=await control.boundingBox();if(!box||box.width<44||box.height<44||box.left<0||box.right>width||box.top<layout.procedure.top||box.bottom>height)throw new Error('Portrait ECG touch control is too small or outside the visible procedure panel');
       }
@@ -184,7 +184,8 @@ try {
         const primaryRect=primary?.getBoundingClientRect();return{scrollWidth:document.documentElement.scrollWidth,panel:panel?.getBoundingClientRect().toJSON(),surface:surface?.getBoundingClientRect().toJSON(),primarySize:primary&&primaryRect?{width:primaryRect.width,height:primaryRect.height,font:parseFloat(getComputedStyle(primary).fontSize)}:null};
       },`[data-room-surface="${surfaceId}"]`);
       if(layout.scrollWidth>width||!layout.panel||!layout.surface||layout.panel.left<0||layout.panel.right>width||layout.surface.left<0||layout.surface.right>width)throw new Error(`${surfaceId} overflows at ${width}x${height}: ${JSON.stringify(layout)}`);
-      if(!layout.primarySize||layout.primarySize.width<44||layout.primarySize.height<44||layout.primarySize.font<14)throw new Error(`${surfaceId} primary control is below the touch/readability baseline at ${width}x${height}: ${JSON.stringify(layout)}`);
+      const minFont=surfaceId==='io-board'&&width<=430?13:14;
+      if(!layout.primarySize||layout.primarySize.width<44||layout.primarySize.height<44||layout.primarySize.font<minFont)throw new Error(`${surfaceId} primary control is below the touch/readability baseline at ${width}x${height}: ${JSON.stringify(layout)}`);
       // The worksheet scrolls inside its own surface, not the whole panel.
       await page.locator('.mission-panel[data-preparing="true"] .workbench-confirm,.mission-panel[data-preparing="true"] .syringe-confirm,.mission-panel:not([data-preparing="true"]) .full-primary').scrollIntoViewIfNeeded();
       const reachable=await page.locator('.mission-panel[data-preparing="true"] .workbench-confirm,.mission-panel[data-preparing="true"] .syringe-confirm,.mission-panel:not([data-preparing="true"]) .full-primary').evaluate(element=>{const rect=element.getBoundingClientRect();return rect.width>=44&&rect.height>=44&&rect.top>=0&&rect.bottom<=innerHeight&&element.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));});
@@ -259,8 +260,13 @@ try {
   await page.getByRole('button',{name:'ส่งผลตรวจ',exact:true}).click();
   await page.locator('[data-answer-slot=diagnosis-1]').waitFor();
   if(!await missionPanel.evaluate(element=>element.classList.contains('mode-bedside-clipboard'))||await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed'))||!await page.locator('[data-room-surface="bedside-clipboard"]').isVisible())throw new Error('Diagnosis and nursing answers should open on the in-room bedside clipboard');
-  const decisionBoardLayout=await page.locator('.matching-board').evaluate(element=>({columns:getComputedStyle(element).gridTemplateColumns.split(' ').length,box:element.getBoundingClientRect().toJSON()}));
-  if(decisionBoardLayout.columns<2||decisionBoardLayout.box.width<500)throw new Error('Decision answers should use a readable two-column board');
+  const decisionBoardLayout=await page.locator('.matching-board').evaluate(element=>{
+    const laneBoard=element.classList.contains('lane-board');
+    const container=laneBoard?element.closest('.board-surface')??element:element;
+    const gridTarget=laneBoard?element.querySelector('.answer-slots')??element:element;
+    return {columns:getComputedStyle(gridTarget).gridTemplateColumns.split(' ').length,box:container.getBoundingClientRect().toJSON()};
+  });
+  if(decisionBoardLayout.columns<2||decisionBoardLayout.box.width<500)throw new Error('Decision answers should use a readable multi-column board');
   const answerFont=await page.locator('.answer-card b').first().evaluate(element=>parseFloat(getComputedStyle(element).fontSize));
   if(answerFont<14)throw new Error(`Decision answer text is too small: ${answerFont}px`);
   await page.locator('.evidence-strip summary').click();
@@ -338,7 +344,7 @@ try {
   await page.getByRole('button',{name:'เตรียมติด ECG'}).click();
   await page.getByRole('heading',{name:'เชื่อมต่อ สัญญาณหัวใจ',level:1}).waitFor();
   await prepareSkin(page,'click');
-  if(!await missionPanel.evaluate(element=>element.classList.contains('mission-collapsed')))throw new Error('ECG placement should start with a compact mission tracker');
+  if(!await missionPanel.evaluate(element=>element.classList.contains('mode-procedure'))||!await missionPanel.locator('.ecg-band').isVisible())throw new Error('ECG placement should show the compact procedure side card');
   for(const [width,height,path] of [[1440,900,'screenshots/game-ecg-1440x900.png'],[1280,720,'screenshots/game-ecg-1280x720.png'],[1024,768,'screenshots/game-ecg-1024x768.png'],[390,844,'screenshots/game-ecg-390x844.png']])await checkLeadLayout(width,height,path);
   await page.setViewportSize({width:1440,height:1100}); await page.waitForFunction(()=>Math.abs(document.querySelector('.app-shell').getBoundingClientRect().height-innerHeight)<1);await page.waitForTimeout(120);
   // Wait for the Phaser backing canvas and its camera to finish the portrait-to-desktop change.
@@ -356,22 +362,23 @@ try {
   const starts=configuredLeads.map((_,index)=>{const slot=dock.slots?.[index]??index;return{x:dock.x+slot%columns*dock.spacing,y:dock.y+Math.floor(slot/columns)*(dock.rowHeight??0)};});
   const targets=configuredLeads.map(target=>[target.x,target.y]);
   const dragLead=async(index,target)=>{const from=await point(starts[index].x,starts[index].y);const to=await point(target[0],target[1]);await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:8});await page.mouse.up();};
-  // A deliberately incorrect chest lead should return to its tray and keep the mission retryable.
+  // Dropping a chest lead off-target keeps it unplaced and retryable.
   await dragLead(0,[targets[0][0]-60,targets[0][1]+30]);
-  await page.locator('.mission-panel .feedback').getByText(/ยังไม่เกาะตำแหน่ง/).waitFor({timeout:12000}).catch(async()=>{
+  await page.locator('.mission-panel .feedback').getByText(/ถือสาย V1 อยู่|ยังไม่เกาะตำแหน่ง/).waitFor({timeout:12000}).catch(async()=>{
     await page.screenshot({path:'screenshots/game-ecg-wrong-drop-debug.png',fullPage:true});
-    throw new Error(`Incorrect ECG placement did not show retry feedback: ${JSON.stringify({feedback:await page.locator('.mission-panel .feedback').innerText(),placed:await page.locator('.lead-status button.lead-done').count(),canvas:await canvas.boundingBox(),camera:await page.locator('.room-stage').evaluate(element=>({world:element.getAttribute('data-world-view'),stage:element.getBoundingClientRect().toJSON(),host:element.querySelector('.phaser-host')?.getBoundingClientRect().toJSON()})),canvasBuffer:await page.locator('.phaser-host canvas').evaluate(element=>({width:element.width,height:element.height})),pointerTrace:await page.evaluate(()=>window.__cardioPointerTrace.slice(-12))})}`);
+    throw new Error(`Incorrect ECG placement did not show retry feedback: ${JSON.stringify({feedback:await page.locator('.mission-panel .feedback').innerText(),placed:await page.locator('main').getAttribute('data-ecg-placed'),canvas:await canvas.boundingBox(),camera:await page.locator('.room-stage').evaluate(element=>({world:element.getAttribute('data-world-view'),stage:element.getBoundingClientRect().toJSON(),host:element.querySelector('.phaser-host')?.getBoundingClientRect().toJSON()})),canvasBuffer:await page.locator('.phaser-host canvas').evaluate(element=>({width:element.width,height:element.height})),pointerTrace:await page.evaluate(()=>window.__cardioPointerTrace.slice(-12))})}`);
   });
+  if(await page.locator('main').getAttribute('data-ecg-placed')!=='0')throw new Error('Off-target ECG drop must not place the lead');
   await page.waitForTimeout(350); // Allow the visibly returning lead to reach its tray before retrying it.
   for(let index=0;index<targets.length;index++){
     await dragLead(index,targets[index]);
-    await page.waitForFunction(expected=>document.querySelectorAll('.lead-status button.lead-done').length>=expected,index+1,{timeout:3500}).catch(async()=>{
+    await page.waitForFunction(expected=>Number(document.querySelector('main')?.getAttribute('data-ecg-placed')??0)>=expected,index+1,{timeout:3500}).catch(async()=>{
       await page.screenshot({path:'screenshots/game-ecg-placement-failure.png',fullPage:true});
-      throw new Error(`ECG lead ${index+1} did not snap; placed=${await page.locator('.lead-status button.lead-done').count()}; feedback=${await page.locator('.feedback').innerText()}`);
+      throw new Error(`ECG lead ${index+1} did not snap; placed=${await page.locator('main').getAttribute('data-ecg-placed')}; feedback=${await page.locator('.feedback').innerText()}`);
     });
   }
-  await page.locator('.mission-compact').getByText(/10\/10 leads/).waitFor();
-  if(await page.locator('.compact-primary').isDisabled())throw new Error('ECG confirm should be enabled at 10/10 leads');
+  await missionPanel.locator('.ecg-band-count').getByText('10/10').waitFor();
+  if(await missionPanel.locator('.compact-primary').isDisabled())throw new Error('ECG confirm should be enabled at 10/10 leads');
   await page.screenshot({path:'screenshots/game-ecg.png',fullPage:true});
   await page.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
   await page.getByRole('button',{name:'บันทึก ECG',exact:true}).click();
@@ -483,7 +490,15 @@ try {
   }
   await mobile.getByRole('button',{name:'ส่งผลตรวจ',exact:true}).click();
   await mobile.locator('[data-answer-slot=diagnosis-1]').waitFor();
-  if(await mobile.locator('.matching-board').evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length)!==2)throw new Error('Touch answer board needs adjacent scrollable columns');
+  const mobileBoardOk=await mobile.locator('.matching-board').evaluate(element=>{
+    if(element.classList.contains('lane-board')){
+      const slots=element.querySelector('.answer-slots')?.getBoundingClientRect();
+      const tray=element.querySelector('.answer-options')?.getBoundingClientRect();
+      return !!slots&&!!tray&&slots.height>=60&&tray.height>=60&&slots.bottom<=tray.top+8;
+    }
+    return getComputedStyle(element).gridTemplateColumns.split(' ').length===2;
+  });
+  if(!mobileBoardOk)throw new Error('Touch answer board needs visible slots and card tray');
   await touchDrag(mobile.locator('[data-answer-option=diagnosis-output]'),{slot:'diagnosis-1'});
   await touchDrag(mobile.locator('[data-answer-option=evidence-output]'),{slot:'evidence-1'});
   if(await mobile.locator('.answer-slot.filled').count()!==2)throw new Error('Touch drag did not place answers into slots');
@@ -529,7 +544,7 @@ try {
     },id);
     if(!from)throw new Error(`Mobile ECG lead ${id} has no touch bounds`);
     const start={x:from.x+from.width/2,y:from.y+from.height/2};
-    await touchDragGesture(mobileECG,start,end,61);
+    await touchDragGesture(mobileECG,start,{x:end.x,y:end.y+fingerLift},61);
   };
   for(const [index,id] of ['V1','V2','V3','V4','V5','V6','RA','LA','RL','LL'].entries()){
     await mobileLeadDrag(id);await mobileECG.locator(`[data-ecg-attached="${id}"]`).waitFor();

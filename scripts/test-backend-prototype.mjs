@@ -760,6 +760,14 @@ async function checkCaseTwoRoundIsolation(browser, origin, firstCourse) {
   }
 }
 
+async function waitForSignedOutEntry(page) {
+  const start = page.locator('.illustrated-cover-start button');
+  const guest = page.locator('[data-backend-local]');
+  await start.or(guest).first().waitFor();
+  if (await start.isVisible()) await start.click();
+  await guest.waitFor();
+}
+
 async function checkLogoutWithPendingCase(browser, origin) {
   const actorInfo = await actor(browser, origin, mobile);
   const { page, context, writes } = actorInfo;
@@ -802,7 +810,7 @@ async function checkLogoutWithPendingCase(browser, origin) {
   assert.equal(writes.filter(path => path.endsWith('/auth/logout')).length, 0);
   page.once('dialog', d => d.accept());
   await explicit.click();
-  await page.locator('[data-backend-local]').waitFor();
+  await waitForSignedOutEntry(page);
   const { body: { user: ended } } = await call(page, '/session');
   assert.equal(ended, null);
   assert.equal(await savedReceipt(), undefined);
@@ -827,7 +835,7 @@ async function checkLogoutDeadline(page) {
     await capture(page, '12-log-out-timeout-retry');
   } finally { await held?.abort().catch(() => {}); }
   await retry.click();
-  await page.locator('[data-backend-local]').waitFor();
+  await waitForSignedOutEntry(page);
   assert.equal((await call(page, '/admin/players', null, {})).status, 401);
   console.log('PASS unanswered logout times out, hides local details and safely retries before session revocation');
 }
@@ -861,7 +869,7 @@ async function checkLogoutAcrossAccounts(browser, origin) {
   assert.equal(await page.locator('.backend-history, [data-backend-restore]').count(), 0);
   const callsBeforeLocalExit = writes.filter(path => path.endsWith('/auth/logout')).length;
   await page.locator('[data-backend-guest-after-mismatch]').click();
-  await page.locator('[data-backend-local]').waitFor();
+  await waitForSignedOutEntry(page);
   assert.equal(writes.filter(path => path.endsWith('/auth/logout')).length, callsBeforeLocalExit);
   assert.equal((await call(sibling.page, '/session')).body.user.id, newUser.id);
   assert.equal(await page.getByText(newUser.email, { exact: false }).count(), 0,

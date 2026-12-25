@@ -950,11 +950,19 @@ export class PatientRoomScene extends Phaser.Scene {
       }
     }
     // A tablet board covers the lower room, so the patient's face moves up above it.
-    const board = !portrait && window.innerWidth < 1120 && kind === 'decision' && root?.querySelector('.mission-panel')?.getBoundingClientRect();
-    if (board && board.height && frame.contextFocus) {
+    const board = !portrait && window.innerWidth < 1120 && kind === 'decision' && root?.querySelector<HTMLElement>('.mission-panel');
+    if (board && board.offsetHeight && frame.contextFocus) {
       const { point, radius } = frame.contextFocus;
       const canvas = this.game.canvas.getBoundingClientRect();
-      const safeBottom = (board.top - canvas.top) * height / Math.max(1, canvas.height) - 10;
+      // Use the settled position. The entrance animation translates and scales the board
+      // without triggering a resize when it finishes.
+      const parent = board.offsetParent;
+      const bounds = parent?.getBoundingClientRect();
+      const boardTop = parent instanceof HTMLElement && bounds && parent.offsetHeight
+        ? bounds.top + (parent.clientTop + board.offsetTop) * bounds.height / parent.offsetHeight
+        : board.getBoundingClientRect().top;
+      // The artwork extends below the head hotspot. Leave room for the chin as zoom changes.
+      const safeBottom = (boardTop - canvas.top) * height / Math.max(1, canvas.height) - 10 - radius * appliedZoom;
       centerY += Math.max(0, (point.y + radius - centerY) * appliedZoom + height / 2 - safeBottom) / appliedZoom;
     }
     if (portrait && (kind === 'decision' || kind === 'placement') && frame.contextFocus) {
