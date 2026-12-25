@@ -203,6 +203,8 @@ function Course({ prototype }: { prototype: boolean }) {
   const clock = useRef(Date.now());
   const away = useRef(false);
   const savingPending = useRef(false);
+  const deferredWrites = useRef(0);
+  const pendingFlushRound = useRef<string | null>(null);
   useEffect(() => {
     const visibility = () => {
       if (document.hidden) {
@@ -340,8 +342,11 @@ function Course({ prototype }: { prototype: boolean }) {
   }
   function flushDeferredDraft() {
     const current = live.current;
-    if (!current || !account || !current.cloud?.dirty || current.cloud.forceLocal) return;
-    try { queueCourseProgress(current, true); } catch { /* retried on next sign-in */ }
+    if (!current || !account || current.cloud?.forceLocal) return;
+    if (deferredWrites.current > 0) pendingFlushRound.current = current.id;
+    if (current.cloud?.dirty) {
+      try { queueCourseProgress(current, true); } catch { /* retried on next sign-in */ }
+    }
   }
   useEffect(() => {
     if (!prototype || !account) return;
@@ -357,6 +362,8 @@ function Course({ prototype }: { prototype: boolean }) {
   function commit(next: CourseSession, options?: { deferSync?: boolean }) {
     const token = ++revision.current;
     const active = writer.current;
+    if (options?.deferSync) deferredWrites.current += 1;
+    else if (pendingFlushRound.current === next.id) pendingFlushRound.current = null;
     if (live.current?.id === next.id && live.current.step !== 'results') {
       next = update(next, {
         telemetry: {
@@ -375,16 +382,28 @@ function Course({ prototype }: { prototype: boolean }) {
       if (revision.current === token) {
         live.current = saved;
         remember(saved.id);
+        const flushAfterSave = Boolean(
+          options?.deferSync && pendingFlushRound.current === saved.id && account && saved.cloud?.dirty && !saved.cloud.forceLocal,
+        );
+        if (flushAfterSave) {
+          pendingFlushRound.current = null;
+          try { queueCourseProgress(saved, true); } catch { /* committed dirty round is retried after verified sign-in */ }
+        }
         if (account && !saved.cloud?.forceLocal) {
           setSyncLabel(
             !navigator.onLine ? 'ออฟไลน์'
-              : options?.deferSync ? 'บันทึกในเครื่องแล้ว · รอส่งจบชุด'
+              : options?.deferSync && !flushAfterSave ? 'บันทึกในเครื่องแล้ว · รอส่งจบชุด'
                 : 'กำลังซิงก์…',
           );
         }
         setStatus('saved');
       }
       return saved;
+    }).finally(() => {
+      if (options?.deferSync) {
+        deferredWrites.current = Math.max(0, deferredWrites.current - 1);
+        if (deferredWrites.current === 0 && pendingFlushRound.current === next.id) pendingFlushRound.current = null;
+      }
     });
     queued.current = write.then(() => {}, (error) => {
       if (error instanceof RoundConflict && active) active.stale = true;

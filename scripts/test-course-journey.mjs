@@ -128,7 +128,7 @@ try {
     const savedRound = async () => page.evaluate(async id => (await import('/src/course/session.ts')).loadRound(id), id);
     const single = await savedRound();
     assert.deepEqual(Object.keys(single.telemetry.caseResults), ['case-0' + first]);
-    assert.ok(single.telemetry.caseResults['case-0' + first].demoScore < 70);
+    assert.equal(single.telemetry.caseResults['case-0' + first].demoScore, 64);
     assert.equal(await page.locator('.receive-cert').count(), 0, 'one case below 70 earns no certificate');
     const second = 3 - first;
     const forCertificate = (verb, number) => page.getByRole('button', { name: `${verb}เคส ${number} เพื่อผ่านเกณฑ์เกียรติบัตร` }).click();
@@ -200,7 +200,9 @@ try {
       value.startsWith('"') ? value.slice(1, -1).replace(/""/g, '"') : value);
     const record = Object.fromEntries(header.split(',').map((key, index) => [key, cells[index]]));
     assert.equal(Number(record.case1_retry_count), first === 1 ? 1 : 0);
-    assert.equal(Number(record.case2_score), first === 2 ? 64 : 100);
+    // Case 2 has a clean finish in both orders, including the required full retry.
+    assert.equal((await savedRound()).telemetry.caseResults['case-02'].demoScore, 100);
+    assert.equal(Number(record.case2_score), 100);
     assert.equal(Number(record.change_mean), 10);
     assert.equal(record.feedback, 'ภาษาไทย, "ยอดเยี่ยม"');
     assert.equal(record.issued.split('|').length, 1);

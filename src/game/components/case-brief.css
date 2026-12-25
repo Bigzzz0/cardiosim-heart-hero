@@ -32,6 +32,8 @@
   pointer-events: none;
   filter: drop-shadow(0 4px 2px #1f3f7d4a);
 }
+/* The heading and its expand button now live inside the sheet. */
+.case-brief-panel.mission-collapsed > .brief-sheet { display: contents !important; }
 .case-brief-panel.mission-collapsed > .brief-clip,
 .case-brief-panel.mission-collapsed > .brief-sheet > :not(.mission-heading) { display: none; }
 

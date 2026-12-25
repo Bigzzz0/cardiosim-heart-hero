@@ -122,7 +122,7 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   const case2Targets=JSON.parse(await case2Page.locator('main').getAttribute('data-ecg-targets')??'[]');
   const case2Layout=JSON.parse(await case2Page.locator('main').getAttribute('data-ecg-layout')??'{}');
   const case2LeadDrag=async(index)=>{const dock=case2Layout.tray,slot=dock.slots?.[index]??index,columns=dock.columns??case2Targets.length;const tray=await case2Point(dock.x+slot%columns*dock.spacing,dock.y+Math.floor(slot/columns)*(dock.rowHeight??0));const target=case2Targets[index];const end=await case2Point(target.x,target.y);await case2Page.mouse.move(tray.x,tray.y);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:8});await case2Page.mouse.up();};
-  for(let index=0;index<10;index++){await case2LeadDrag(index);await case2Page.waitForFunction(count=>document.querySelectorAll('.lead-status button.lead-done').length>=count,index+1);}
+  for(let index=0;index<10;index++){await case2LeadDrag(index);await case2Page.waitForFunction(count=>Number(document.querySelector('main')?.getAttribute('data-ecg-placed')??0)>=count,index+1);}
   await case2Page.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
   await case2Page.getByRole('button',{name:'บันทึก ECG',exact:true}).click();
   await case2Page.locator('img.rhythm-review').waitFor();
