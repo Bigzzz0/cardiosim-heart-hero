@@ -657,7 +657,6 @@ function Course({ prototype }: { prototype: boolean }) {
           </p>
         )}
         <Stage0Landing
-          onResume={saved => void resumeLatest(saved)}
           onStartGame={(profile) => {
             const next = start(profile);
             openRound(next, false);
@@ -747,7 +746,7 @@ function Course({ prototype }: { prototype: boolean }) {
       )}
       {status === 'saved' && !autoResume && (
         <p className="course-alert" role="status">
-          บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้ เลือก “เล่นต่อ · ประวัติ” จากหน้าหลัก แล้วกรอกรหัสเดิม
+          บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้ อย่าปิดแท็บนี้จนกว่าจะจบรอบ
         </p>
       )}
       <main key={step} data-course={step} ref={node => {

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { verticalSlice } from '../cases/verticalSlice';
 import { CaseEngine } from '../core/CaseEngine';
 import { parseCheckpoint } from '../core/checkpoint';
+import { letterWire, tightLabels } from '../suppliedECGLayout';
+import { distanceToPath, pathsCross } from './paths';
 import { CHEST_LEADS, LIMB_LEADS } from '../systems/ECGSystem';
 
 const placements = (ids: string[]) => Object.fromEntries(ids.map(id => [id, id]));
@@ -37,15 +39,23 @@ test('an unconfirmed six-lead draft keeps its leads and still asks for the limb 
   assert.equal(game.confirmECG(), true);
 });
 
-test('letter buttons connect to their landmarks without crossing wires', () => {
+test('letter buttons connect to their landmarks without crossing wires or running over another electrode', () => {
   const { targets, layout: { image } } = verticalSlice.ecg;
-  for (const key of ['mobileLabel', 'shortLabel'] as const) {
-  const wires = targets.map(t => ({ id: t.id, a: { x: (t.x - image.x) / image.width, y: (t.y - image.y) / image.height }, b: t[key] }));
-  type P = { x: number; y: number };
-  const side = (p: P, q: P, r: P) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
-  for (const [i, one] of wires.entries()) for (const two of wires.slice(i + 1)) {
-    assert(!(side(one.a, one.b, two.a) !== side(one.a, one.b, two.b) && side(two.a, two.b, one.a) !== side(two.a, two.b, one.b)),
-      `${key}: ${one.id} crosses ${two.id}`);
-  }
+  for (const [name, labels] of Object.entries({
+    mobile: (id: string) => targets.find(t => t.id === id)!.mobileLabel, short: (id: string) => targets.find(t => t.id === id)!.shortLabel,
+    tight: (id: string) => tightLabels[id],
+  })) {
+    const wires = targets.map(site => {
+      const [a, c, b] = letterWire(site, labels(site.id));
+      return { id: site.id, path: Array.from({ length: 25 }, (_, i) => {
+        const t = i / 24, u = 1 - t;
+        return { x: (u * u * a.x + 2 * u * t * c.x + t * t * b.x) * image.width, y: (u * u * a.y + 2 * u * t * c.y + t * t * b.y) * image.height };
+      }) };
+    });
+    for (const [i, one] of wires.entries()) for (const two of wires.slice(i + 1))
+      assert(!pathsCross(one.path, two.path), `${name}: ${one.id} crosses ${two.id}`);
+    // V1, the arms and the legs have room around them; V2 to V6 touch each other on a small chest.
+    for (const wire of wires) for (const site of targets.filter(t => ['V1', 'RA', 'LA', 'RL', 'LL'].includes(t.id) && t.id !== wire.id))
+      assert(distanceToPath({ x: site.x - image.x, y: site.y - image.y }, wire.path) > 17, `${name}: ${wire.id} runs over ${site.id}`);
   }
 });

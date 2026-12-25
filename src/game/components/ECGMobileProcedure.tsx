@@ -5,7 +5,7 @@ import type { ECGBoardLayout, ECGPreparation, ECGPreparationStep, ECGTarget, Fee
 import { ECGSkinPrep } from './ECGSkinPrep';
 import { NurseSays } from './NurseSays';
 import { leadTagOffsets } from '../ecgVisuals';
-import { tightLabels } from '../suppliedECGLayout';
+import { letterWire, tightLabels } from '../suppliedECGLayout';
 import { leadNote } from '../leadNote';
 import { nearestSite } from '../chestTap';
 import { CHEST_LEADS } from '../systems/ECGSystem';
@@ -167,6 +167,10 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
   const boardRef = useRef<HTMLDivElement>(null);
   const short = useMedia(shortBoard) && !keyboard, tight = useMedia(tightBoard) && !keyboard;
   const labelOf = (target: ECGTarget) => tight ? tightLabels[target.id] ?? target.shortLabel : short ? target.shortLabel : target.mobileLabel;
+  const wireOf = (target: ECGTarget) => {
+    const [from, sag, to] = letterWire(target, labelOf(target)).map(point => `${point.x * 1000} ${point.y * 1000}`);
+    return `M${from} Q${sag} ${to}`;
+  };
   // Letters follow the buttons row by row, so they never repeat the tray order.
   const sites = [...targets].sort((a, b) => a.mobileLabel.y - b.mobileLabel.y || a.mobileLabel.x - b.mobileLabel.x);
   const afterUpdate = (focus: (board: HTMLElement) => void) => {
@@ -242,11 +246,7 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
     <div className="ecg-mobile-map" onClick={tapChest} style={{ aspectRatio: `${image.width} / ${image.height}` }}>
       <img src={imageSrc} alt="ผังแสดงตำแหน่ง ECG V1 ถึง V6 และ limb lead สำหรับสาธิต" draggable="false"/>
       <svg className="ecg-mobile-leaders" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-        {targets.map(target=>{
-          const x=((target.x-image.x)/image.width)*1000;
-          const y=((target.y-image.y)/image.height)*1000;
-          return <line key={target.id} x1={x} y1={y} x2={labelOf(target).x*1000} y2={labelOf(target).y*1000} className={validated.has(target.id)?'complete':''}/>;
-        })}
+        {targets.map(target=><path key={target.id} d={wireOf(target)} className={validated.has(target.id)?'complete':''}/>)}
       </svg>
       <svg className="ecg-connection-wires" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
         {/* Each wire runs to its own letter button; the buttons are arranged so wires never cross. */}
@@ -254,7 +254,7 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
           const at=targets.find(t=>t.id===targetId);
           const color=targets.find(t=>t.id===id)?.art?.color ?? '#587d96';
           if(!at)return null;
-          const wire=`M${(at.x-image.x)/image.width*1000} ${(at.y-image.y)/image.height*1000} L${labelOf(at).x*1000} ${labelOf(at).y*1000}`;
+          const wire=wireOf(at);
           return <g key={id+targetId} data-wire-lead={id} data-wire-target={targetId} className={selected===id?'selected':selected?'muted':''}>
             <path pathLength={1} d={wire} stroke="#24486a" style={{strokeWidth: 12}}/>
             <path pathLength={1} d={wire} stroke={color}/>

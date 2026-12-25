@@ -279,7 +279,7 @@ export function DecisionBoard({ decision, selections, confirmed, wrongSlot, atte
                 data-drop-preview={slot.id===hoverPocket && !confirmed ? option ? 'replace' : 'place' : undefined}>
                 {!kind && <span className="lane-problem">{slot.label}</span>}
                 {option ? <b className="placed-slip" key={option.id}><CareArt id={option.id}/>{option.label}</b>
-                  : <small className="slot-empty"><Plus size={16} strokeWidth={3.4} aria-hidden="true"/><span>{kind ? kindNames[kind] : 'วางการ์ดที่นี่'}</span></small>}
+                  : <small className="slot-empty"><Plus size={16} strokeWidth={3.4} aria-hidden="true"/><span>{kind ? <>{kindNames[kind]}<wbr/><em className="slot-order">ลำดับที่ {lane.number}</em></> : 'วางการ์ดที่นี่'}</span></small>}
                 {wrong && <em className="slot-retry">ลองแก้ช่องนี้</em>}
               </button>
               {option && !confirmed && <button type="button" className="answer-remove" onClick={event=>removeFromPocket(event,slot.id)} aria-label={`นำบัตรออกจาก ${slot.label}`}><X size={16} strokeWidth={3}/></button>}

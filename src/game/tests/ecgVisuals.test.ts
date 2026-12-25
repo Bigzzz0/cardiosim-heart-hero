@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verticalSlice } from '../cases/verticalSlice';
 import { ECGSystem } from '../systems/ECGSystem';
-import { cablePath, leadDock, leadTagOffsets, paintLeadGuides } from '../ecgVisuals';
+import { boardTagOffsets, cablePath, leadDock, leadTagOffsets, paintLeadGuides, railPort, siteCable } from '../ecgVisuals';
+import { distanceToPath, pathsCross } from './paths';
 
 test('all ECG docking wells sit inside the board, below the torso, centered on existing drag points', () => {
   const { board, tray, image } = verticalSlice.ecg.layout;
@@ -19,13 +20,10 @@ test('all ECG docking wells sit inside the board, below the torso, centered on e
 });
 
 test('identification tags stay apart even when leads are swapped', () => {
-  const tags = verticalSlice.ecg.targets.map(t => ({
-    x: t.x + leadTagOffsets[t.id][0], y: t.y + leadTagOffsets[t.id][1],
-  }));
-  for (const a of tags) {
-    for (const b of tags) {
+  for (const offsets of [leadTagOffsets, boardTagOffsets]) {
+    const tags = verticalSlice.ecg.targets.map(t => ({ x: t.x + offsets[t.id][0], y: t.y + offsets[t.id][1] }));
+    for (const a of tags) for (const b of tags)
       if (a !== b) assert(Math.abs(a.x - b.x) >= 24 || Math.abs(a.y - b.y) >= 18);
-    }
   }
 });
 
@@ -59,5 +57,22 @@ test('lead cable bends remain attached at rest and in every drag direction', () 
     assert.deepEqual(path[0], { x: start.x, y: start.y });
     assert.deepEqual(path[path.length - 1], socket);
     assert(path.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)));
+  }
+});
+
+test('no cable crosses another or runs over a well, whichever lead is on whichever site', () => {
+  // The run is a property of the site alone, so these ten paths cover every arrangement of the leads.
+  const { targets, layout: { tray } } = verticalSlice.ecg;
+  const cables = targets.map(site => ({ site, path: siteCable(site, tray) }));
+  const wellTop = Math.min(...targets.map((_, index) => leadDock(tray, index)).map(well => well.y - well.height / 2));
+  for (const [i, { site, path }] of cables.entries()) {
+    assert.deepEqual(path[path.length - 1], railPort(site, tray));
+    assert(path.every(point => point.y < wellTop), `${site.id} stays above the wells`);
+    for (const other of cables.slice(i + 1)) {
+      assert(!pathsCross(path, other.path), `${site.id} crosses ${other.site.id}`);
+      assert(Math.abs(railPort(site, tray).x - railPort(other.site, tray).x) >= 17, 'plugs stand apart');
+    }
+    for (const other of targets) if (other !== site)
+      assert(distanceToPath(other, path) > 11, `${site.id} runs over ${other.id}`);
   }
 });

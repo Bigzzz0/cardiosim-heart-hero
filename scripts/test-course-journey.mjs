@@ -6,6 +6,7 @@ import { CaseEngine } from '../src/game/core/CaseEngine.ts';
 import { getGameCase } from '../src/game/cases/index.ts';
 import { checkpointKey } from '../src/types/courseProgress.ts';
 import { stageStarts } from '../src/course/stages.ts';
+import { adoptAsGuest, guestHistory, markGuestTab } from './qa/guest-lobby.mjs';
 
 const port = 4207,
   base = 'http://127.0.0.1:' + port;
@@ -206,10 +207,14 @@ try {
     assert.equal(record.issued.split('|').length, 1);
     assert.equal(record.pre_7, 'ก');
     await click('.trail-bar>button');
-    await click('.resume-cover');
-    await page.fill('#resume-id', 'QA-00' + first);
-    await click('.resume-find');
-    await click('.round-link');
+    // A finished round reopens from the lobby's Guest history.
+    await page.locator('.illustrated-cover-start').waitFor();
+    assert.equal(await adoptAsGuest(page, 'QA-00' + first), 1);
+    await markGuestTab(page);
+    await page.goto(base + '/?backend=1');
+    const rows = await guestHistory(page);
+    assert.equal(await rows.count(), 1);
+    await rows.getByRole('button', { name: 'เปิดรอบนี้' }).click();
     await page.locator('[data-course="results"]').waitFor();
     await page.close();
     console.log('PASS certificate only after both cases pass, starting with Case', first);

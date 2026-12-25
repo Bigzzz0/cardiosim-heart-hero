@@ -68,9 +68,6 @@
 .login-duty-top .login-roster-title {min-width:0;flex-shrink:1}
 .login-roster-title span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .login-level-pill {flex:none}
-.round-ticket {display:grid;gap:3px;text-align:left;overflow-wrap:anywhere;min-width:0;flex:1;font-size:13px}
-.round-ticket strong {font-size:16px}
-.round-ticket progress {height:8px;width:100%;accent-color:#479feb}
 @media(prefers-reduced-motion:no-preference){
 html:not(.course-reduced) .login-duty-card:has(.is-ready) .login-level-pill,
 html:not(.course-reduced) .login-duty-stamp.is-ready {animation:badge-in .38s ease-out both}
@@ -85,7 +82,3 @@ html:not(.course-reduced) .login-duty-stamp.is-ready {animation:badge-in .38s ea
  .illustrated-login-form input {font-size:16px}
 }
 
-.round-ticket progress {appearance:none;border-radius:8px;overflow:hidden;background:#e0f2ff}
-.round-ticket progress::-webkit-progress-bar {background:#e0f2ff}
-.round-ticket progress::-webkit-progress-value {background:linear-gradient(#74cdff,#348ccd);border-radius:8px}
-.round-ticket progress::-moz-progress-bar {background:#348ccd}

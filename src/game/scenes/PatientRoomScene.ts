@@ -9,7 +9,7 @@ import { PatientFx } from '../patientFx';
 import Phaser from 'phaser';
 import { examCenterY, fitTargetsX, fitTargetsIn, liftAboveTray, stationFrame } from '../roomFraming';
 import { instrumentPose, returnArc } from '../toolVisuals';
-import { createCables, createECGStation, leadDock, leadTagOffsets, paintLeadGuides } from '../ecgVisuals';
+import { boardTagOffsets, createCables, createECGStation, leadDock, paintLeadGuides } from '../ecgVisuals';
 import { paintDwell, paintHint } from '../hintVisuals';
 import { createDaylight, createRoomMatte, groundBed, needsRoomMatte } from '../roomVisuals';
 import { ASSETS } from '../../constants/assets';
@@ -1199,7 +1199,7 @@ export class PatientRoomScene extends Phaser.Scene {
     this.engine.ecg.targets.forEach((target, index) => {
       const placed = this.engine.ecg.placed.has(target.id);
       const well = leadDock(this.engine.config.ecg.layout.tray, index);
-      const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18);
+      const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18).setAlpha(.5);
       const socketId = this.add.text(0, 10, target.label, {
         fontFamily: getComputedStyle(document.body).fontFamily, fontSize: '13px', fontStyle: 'bold', color: '#164676', resolution: 2,
       }).setOrigin(.5);
@@ -1242,7 +1242,7 @@ export class PatientRoomScene extends Phaser.Scene {
         disc.setY(-7).setDisplaySize(30, 34);
       } else {
         disc.setY(0).setDisplaySize(24, 27);
-        const [lx, ly] = leadTagOffsets[target.id] ?? [0, -21];
+        const [lx, ly] = boardTagOffsets[target.id] ?? [0, -21];
         label.setPosition(lx, ly);
       }
       if (port && port.visible !== !!target) {

@@ -24,15 +24,12 @@ import { ASSETS, wardBackdropSet } from '../../constants/assets';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import '../../illustrated-entry.css';
 
-import {Resume} from '../../course/Resume';
-import type {CourseSession} from '../../course/session';
 import { cleanName, nameLimit, readName, saveName } from '../../course/playerName';
-import '../../course/entry.css';
 import '../../course/entry-fit.css';
 import '../../course/entry-cover.css';
 type Stage0LandingProps =
-  | { onPlay: () => void; onResume?: never; onStartGame?: never }
-  | { onPlay?: never; onResume?: (s: CourseSession) => void; onStartGame: (profile: StudentProfile) => void };
+  | { onPlay: () => void; onStartGame?: never }
+  | { onPlay?: never; onStartGame: (profile: StudentProfile) => void };
 
 // Things floating beside the nurse on the cover. Tapping them is only for fun; nothing is scored.
 const coverProps = [
@@ -42,7 +39,7 @@ const coverProps = [
 ] as const;
 type CoverProp = (typeof coverProps)[number]['id'];
 
-export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onResume, onPlay }) => {
+export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onPlay }) => {
   const [showLogin, setShowLogin] = useState(false);
   const [startExcited, setStartExcited] = useState(false);
   const [packed, setPacked] = useState<CoverProp[]>([]);
@@ -238,12 +235,12 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
       : isFormReady
         ? 'บัตรพร้อมแล้วค่ะ กด Login เพื่อเข้าสู่บทเรียนได้เลย ♡'
         : focusedField === 'id'
-          ? 'ครั้งหน้าเลือก “เล่นต่อ · ประวัติ” ที่หน้าปก แล้วใส่รหัสเดิมในเบราว์เซอร์นี้ค่ะ'
+          ? 'กรอกรหัสนักศึกษาของคุณเองนะคะ'
           : focusedField === 'name'
             ? 'ระบุชื่อ–นามสกุลสำหรับพิมพ์บนบัตรประจำตัวและใบรับรองค่ะ!'
             : focusedField === 'institution'
               ? 'เพิ่มชื่อสถาบันหรือชั้นปีไว้บนบัตรพยาบาลได้เลย (ไม่บังคับค่ะ)'
-              : 'เริ่มรอบใหม่ที่นี่ค่ะ ถ้าเคยเล่นแล้ว ให้กลับหน้าปกแล้วเลือก “เล่นต่อ · ประวัติ”';
+              : 'ใส่รหัสนักศึกษาและชื่อ เพื่อเริ่มบทเรียนค่ะ';
 
   const vnTone: 'normal' | 'happy' | 'alert' = validationError
     ? 'alert'
@@ -418,7 +415,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
             >
               <i className="spark-pair" aria-hidden="true"/>
               <IllustratedButton artwork="start" onClick={openLogin}>เริ่มเกม START</IllustratedButton>
-              {!onPlay && <Resume resume={onResume}/>}
             </div>
 
             {/* The nurse, her greeting and the props share one box, so they keep together at every size. */}
