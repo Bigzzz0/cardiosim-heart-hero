@@ -571,6 +571,30 @@
   .io-compact-zone-count { display: block; grid-area: list; padding: 0; font-size: 12px; font-weight: 700; line-height: 1.3; }
 }
 
+/* A short desktop window: cards, jugs and the buttons under them in one look. */
+@media (min-width: 1000px) and (min-height: 451px) and (max-height: 690px) {
+  .app-shell.storybook-game .activity-surface-io-board .io-balance-board,
+  .app-shell.storybook-game .io-calculation-panel { gap: 8px; }
+  .app-shell.storybook-game .io-balance-board > .iob-band { padding-block: 3px 6px !important; }
+  .app-shell.storybook-game .activity-surface-io-board { scroll-padding-top: 52px; }
+  .iob-stage-head { min-height: 30px; }
+  .iob-cards { padding-block: 6px; }
+  .app-shell.storybook-game .io-balance-board .iob-cards > .io-item-token { min-height: 82px; padding-block: 3px 5px !important; }
+  .app-shell.storybook-game .io-balance-board .iob-cards .io-token-art { width: 36px !important; height: 36px !important; }
+  .iob-jugs { padding-block: 4px; }
+  .app-shell.storybook-game .io-balance-board .iob-jugs > .io-zone { min-height: 0; padding-block: 3px 5px !important; }
+  .iob-glass { max-width: 112px; }
+}
+
+/* Short phones: the nurse's answer to the sums stays a few lines, so the sheet above keeps its room. */
+@media (max-height: 640px) and (--phone) {
+  .app-shell.storybook-game .mission-panel.mode-io-board > .feedback { margin-top: 3px !important; padding: 3px 9px 4px !important; font-size: 12px !important; line-height: 1.35; }
+  .app-shell.storybook-game .mode-io-board > .feedback .nurse-says-face { display: none; }
+  .app-shell.storybook-game .mode-io-board > .feedback .nurse-says.is-short .nurse-says-words { padding: 3px 9px 4px; border-width: 1px; border-radius: 13px; font-size: 12px; line-height: 1.35; }
+  .app-shell.storybook-game .mode-io-board > .feedback .nurse-says-words:is(*, *)::before,
+  .app-shell.storybook-game .mode-io-board > .feedback .nurse-says-words:is(*, *)::after { display: none; }
+}
+
 /* Water moves only for players who want motion. */
 @keyframes io-wave { to { transform: translateX(48px); } }
 @keyframes io-stream { 0% { transform: scaleY(0); } 28%, 62% { transform: scaleY(1); opacity: 1; } 100% { transform: translateY(70px); opacity: 0; } }
