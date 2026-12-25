@@ -65,3 +65,10 @@ html.course-reduced [data-ampoule-phase="open"] .ampoule-top { animation: none; 
   .ampoule-guide .hands-on-steps { display: flex; justify-content: center; }
   .ampoule-guide .hands-on-steps > li { gap: 0; padding: 3px; font-size: 0; }
 }
+/* The smallest upright phones: the result and both buttons stand above the footer. */
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .ampoule-stage { min-height: 160px; }
+  .storybook-game .ampoule-opening .ampoule-guide { gap: 4px; }
+  .storybook-game .ampoule-opening .ampoule-guide > :not(ol, button, [role="progressbar"]) { margin-block: 0; font-size: 11.5px; line-height: 1.35; }
+  .storybook-game .ampoule-opening .ampoule-guide > button { min-height: 44px; margin-block: 0; padding-block: 3px; }
+}

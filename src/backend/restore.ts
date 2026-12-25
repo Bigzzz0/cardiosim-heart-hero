@@ -85,3 +85,16 @@ export function retainLocalDetails(remote: CourseSession, local: CourseSession) 
   }, parentRoundId: local.parentRoundId, certificatePolicy: local.certificatePolicy, casePasses: evidence.casePasses,
     caseAttemptHistory: evidence.caseAttemptHistory }), preserve };
 }
+
+/**
+ * Rounds still waiting on this device upload while the server list is being read, so an
+ * empty list may only mean "not there yet". Finish the upload and read once more.
+ */
+export async function pullAfterUploads(sync: {
+  pull(): Promise<ProgressRecord[]>; flush(): Promise<unknown>; status(): { durability: string };
+}) {
+  const saved = await sync.pull();
+  if (saved.length || sync.status().durability === 'confirmed') return saved;
+  await sync.flush();
+  return sync.pull();
+}

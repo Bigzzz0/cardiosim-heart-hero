@@ -52,6 +52,10 @@
 }
 .result-jump button:hover { transform: translateY(-2px); }
 .result-jump button:active { transform: translateY(3px); box-shadow: 0 1px #79b5e2, 0 0 0 1.5px #86c0e8; }
+/* The title is one line on a desktop window; it wraps only on a narrow phone. */
+@media (min-width: 561px) {
+  .end-stage .end-hero .game-ribbon { white-space: nowrap; max-width: none; }
+}
 .end-panel h2[tabindex] { scroll-margin-top: 90px; }
 .end-panel h2[tabindex]:focus-visible { outline: 2px solid var(--player-blue); outline-offset: 3px; }
 

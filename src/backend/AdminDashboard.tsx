@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Activity, ArrowLeft, ChartNoAxesColumn, ChevronLeft, ChevronRight, ClipboardList, Download, FileDown, History, Layers3, Printer, RefreshCw, Search, SearchX, ShieldCheck,
   TrendingUp, TriangleAlert, UsersRound, X,
@@ -732,6 +732,13 @@ function PersonCard({ learner, children }: { learner: Learner; children: React.R
   </section>;
 }
 
+/** An upright phone: there the section links stick under the top edge and take their own room (see admin.css). */
+const phoneQuery = '(max-width: 760px) and (min-height: 481px)';
+const watchPhone = (changed: () => void) => {
+  const media = window.matchMedia(phoneQuery);
+  media.addEventListener('change', changed);
+  return () => media.removeEventListener('change', changed);
+};
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function goTo(id: string) {
   const target = document.getElementById(id);
@@ -748,6 +755,7 @@ const markDetail = (on: boolean) => ({ ...(window.history.state as object | null
 function ReportView({ reportFault, onBusy, onLoaded, refresh }: {
   reportFault: (state: Fault) => void; onBusy: (busy: boolean) => void; onLoaded: (at: number) => void; refresh: number;
 }) {
+  const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(phoneQuery).matches);
   // What is typed is an address of a person, so it stays out of the URL. Every other filter lives there.
   const [query, setQuery] = useState('');
   const [view, setView] = useState<View>(() => readView(window.location.hash));
@@ -844,6 +852,8 @@ function ReportView({ reportFault, onBusy, onLoaded, refresh }: {
   }
   const mistake = overview?.frequentMistakes[0];
   const searching = !!word, home = !selected && !searching;
+  const jump = home && <nav className="ca-jump" aria-label="ไปยังส่วนของหน้า">{sections.map(([id, label, Icon]) =>
+    <button type="button" key={id} onClick={() => goTo(id)}><Icon size={19} aria-hidden="true" />{label}</button>)}</nav>;
   return <>
     <div className="ca-toolbar">
       <label className="ca-input">
@@ -856,9 +866,9 @@ function ReportView({ reportFault, onBusy, onLoaded, refresh }: {
         {providers.map(({ id, label }) => <button key={id} type="button" aria-pressed={type === id} onClick={() => change({ type: id })}>{label}</button>)}
       </div>
       <PeriodFilter period={period} apply={change} />
-      {home && <nav className="ca-jump" aria-label="ไปยังส่วนของหน้า">{sections.map(([id, label, Icon]) =>
-        <button type="button" key={id} onClick={() => goTo(id)}><Icon size={19} aria-hidden="true" />{label}</button>)}</nav>}
+      {!phone && jump}
     </div>
+    {phone && jump}
     {!selected && <h2 ref={inspect} tabIndex={-1} id="ca-inspect">{searching || type ? 'ภาพรวมผลค้นหา' : 'ภาพรวมทุกบัญชี'}</h2>}
     {home && !overview && response.status === 'loading' && <div className="ca-skeleton ca-overview" aria-hidden="true"><i /><i /></div>}
     {home && overview && <>

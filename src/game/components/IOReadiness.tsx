@@ -56,7 +56,9 @@ export function IOReadiness({ gaps, descriptionId }: { gaps: Gap[]; descriptionI
     const target = targets?.[first.index ?? 0];
     if (!target) return;
     // Show the total's label and any practice-only note, not just the input.
-    (target.closest('.activity-field') ?? target).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // The care choices open from their heading, so as many as fit are in view.
+    const care = target.closest('[data-io-stage="care"]');
+    (care ?? target.closest('.activity-field') ?? target).scrollIntoView({ block: care ? 'start' : 'nearest', inline: 'nearest' });
     target.focus({ preventScroll: true });
   };
   return <>

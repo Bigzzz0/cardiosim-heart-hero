@@ -44,37 +44,45 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // `height` is the waveform's own scale. The bitmap matches the box on screen,
+    // so a stretched or enlarged monitor keeps the line width and the sweep.
+    const sharp = Math.max(2, window.devicePixelRatio || 1);
+    let width = 0;
+    let boxHeight = height;
+
     const drawGridRegion = (startX: number, spanWidth: number) => {
       ctx.fillStyle = '#0a0f1d';
-      ctx.fillRect(startX, 0, spanWidth, height);
+      ctx.fillRect(startX, 0, spanWidth, boxHeight);
       ctx.strokeStyle = 'rgba(34, 197, 94, 0.1)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let gx = Math.floor(startX / 20) * 20; gx < startX + spanWidth; gx += 20) {
+      // Only lines inside the cleared strip: redrawn ones pile up into bright bars.
+      for (let gx = Math.ceil(startX / 20) * 20; gx < startX + spanWidth; gx += 20) {
         ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, height);
+        ctx.lineTo(gx, boxHeight);
       }
-      for (let gy = 0; gy < height; gy += 20) {
+      for (let gy = 0; gy < boxHeight; gy += 20) {
         ctx.moveTo(startX, gy);
         ctx.lineTo(startX + spanWidth, gy);
       }
       ctx.stroke();
     };
 
-    let width = (canvas.width = canvas.parentElement?.clientWidth || 400);
-    canvas.height = height;
-    drawGridRegion(0, width);
-
-    const handleResize = () => {
-      const nextWidth = canvas.parentElement?.clientWidth;
-      if (!pausedRef.current && nextWidth && nextWidth !== width) {
-        width = canvas.width = nextWidth;
-        canvas.height = height;
-        drawGridRegion(0, width);
-      }
+    canvas.style.height = `${height}px`;
+    const fit = () => {
+      const nextWidth = canvas.clientWidth || canvas.parentElement?.clientWidth || 400;
+      const nextHeight = canvas.clientHeight || height;
+      if (width && (pausedRef.current || (nextWidth === width && nextHeight === boxHeight))) return;
+      width = nextWidth;
+      boxHeight = nextHeight;
+      canvas.width = Math.round(width * sharp);
+      canvas.height = Math.round(boxHeight * sharp);
+      ctx.setTransform(sharp, 0, 0, sharp, 0, 0);
+      drawGridRegion(0, width);
     };
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', handleResize);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(canvas);
 
     let x = 0;
     const speed = 2.4;
@@ -134,14 +142,15 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
       y += (Math.random() - 0.5) * 1.5;
 
       ctx.strokeStyle = rhythm === 'VT' || rhythm === 'SVT' ? '#f43f5e' : '#10b981';
-      ctx.lineWidth = 2.4;
+      const scale = boxHeight / height;
+      ctx.lineWidth = Math.min(2.4, Math.max(1.3, boxHeight / 20));
       ctx.shadowColor = rhythm === 'VT' || rhythm === 'SVT' ? '#f43f5e' : '#10b981';
       ctx.shadowBlur = 6;
       ctx.lineCap = 'round';
 
       ctx.beginPath();
-      ctx.moveTo(x === 0 ? 0 : x - speed, lastY);
-      ctx.lineTo(x, y);
+      ctx.moveTo(x === 0 ? 0 : x - speed, lastY * scale);
+      ctx.lineTo(x, y * scale);
       ctx.stroke();
       ctx.shadowBlur = 0;
 
@@ -159,15 +168,14 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
 
     resumeSweep.current = () => {
       if (pausedRef.current || animFrameIdRef.current !== null) return;
-      handleResize();
+      fit();
       render();
     };
     resumeSweep.current();
 
     return () => {
       resumeSweep.current = undefined;
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleResize);
+      observer.disconnect();
       if (animFrameIdRef.current !== null) cancelAnimationFrame(animFrameIdRef.current);
       animFrameIdRef.current = null;
     };

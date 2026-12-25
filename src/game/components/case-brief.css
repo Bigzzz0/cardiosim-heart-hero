@@ -51,6 +51,8 @@
     linear-gradient(#fff, #eef7ff);
   box-shadow: 0 0 0 2px #2b56a6, 0 4px 0 2px #2b56a640;
 }
+/* A short sheet scrolls; its notes are never squeezed. */
+.case-brief-panel:not(.mission-collapsed) > .brief-sheet > * { flex-shrink: 0; }
 .brief-sheet:focus-visible { outline: 3px solid #194e72; outline-offset: -5px; }
 
 /* Only the way to put the sheet aside stays from the generic heading. */
@@ -274,6 +276,12 @@
   .case-brief-vitals > span > b { font-size: clamp(15px, 4.6vw, 19px); }
   .app-shell.storybook-game .mission-panel.case-brief-panel:not(.mission-collapsed) > button.full-primary { min-height: 52px !important; font-size: 17px !important; }
 }
+/* A saved round adds its note: the coach and the gaps make room for it. */
+@media (--phone) and (orientation: portrait) {
+  .case-brief-panel:not(.mission-collapsed) > .brief-sheet:has(> .feedback) { gap: 7px; }
+  .case-brief-panel:not(.mission-collapsed) > .brief-sheet:has(> .feedback) > .vn-coach { margin: 0; padding-block: 3px; }
+  .case-brief-panel:not(.mission-collapsed) > .brief-sheet > .feedback { min-height: 0; margin: 0; padding-block: 5px; }
+}
 @media (--phone) and (max-height: 680px) {
   .app-shell.storybook-game main .case-brief-panel.case-brief-panel:not(.mission-collapsed) { max-height: calc(100dvh - 148px) !important; }
   .case-brief-panel:not(.mission-collapsed) .vn-coach { display: none; }
@@ -293,12 +301,13 @@
     inset: 78px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
     width: auto !important;
     max-width: 760px;
-    max-height: none !important;
+    /* Never past the top bar: the sheet scrolls instead. */
+    max-height: calc(100dvh - 78px - max(8px, env(safe-area-inset-bottom))) !important;
     margin: auto auto 0;
     padding: 12px 10px 11px !important;
     gap: 8px !important;
   }
-  .app-shell.storybook-game:has(.resume-banner) main .case-brief-panel.case-brief-panel:not(.mission-collapsed) { top: 146px !important; bottom: 8px !important; }
+  .app-shell.storybook-game:has(.resume-banner) main .case-brief-panel.case-brief-panel:not(.mission-collapsed) { top: 146px !important; bottom: 8px !important; max-height: calc(100dvh - 154px) !important; }
   .brief-clip { top: -14px; width: 76px; }
   .case-brief-panel:not(.mission-collapsed) > .brief-sheet {
     display: grid;
@@ -322,6 +331,20 @@
   .case-brief-panel:not(.mission-collapsed) > .saved-round-actions { display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; }
   .case-brief-panel > .saved-round-actions > :not(.saved-round-marker, .saved-round-buttons, dialog) { grid-column: 1 / -1; }
   .app-shell.storybook-game .case-brief-panel .saved-round-buttons button { min-height: 44px; font-size: 14px; }
+}
+
+/* A shallow phone on its side: patient, story and vitals must fit above the start button. */
+@media (min-width: 480px) and (max-height: 340px) {
+  .app-shell.storybook-game main .case-brief-panel.case-brief-panel:not(.mission-collapsed) { padding: 7px 8px 8px !important; gap: 6px !important; }
+  .brief-clip { display: none; }
+  .case-brief-panel:not(.mission-collapsed) > .brief-sheet { gap: 3px 12px; padding: 5px 10px; }
+  .case-brief-summary > p { padding-block: 2px 3px; line-height: 1.4; }
+  .case-brief-summary > .case-brief-vitals { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 1fr); gap: 5px; padding: 10px 50px 0 0; }
+  .case-brief-vitals > span { min-height: 50px; padding-top: 15px; }
+  /* The simulation notice and the save note share the last row. */
+  .case-brief-summary > .case-brief-disclaimer { grid-column: 1; line-height: 1.2; }
+  .case-brief-panel:not(.mission-collapsed) > .brief-sheet > .feedback { grid-area: 3 / 2; min-height: 0; margin: 0; padding-block: 3px; }
+  .case-brief-panel:not(.mission-collapsed) > .brief-sheet:not(:has(> .feedback)) .case-brief-disclaimer { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

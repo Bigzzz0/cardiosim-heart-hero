@@ -217,18 +217,28 @@ export class CaseEngine {
     else this.mission.decisions = [...this.mission.decisions, id];
     this.feedback = { kind: 'info', text: 'เลือกแล้ว · กด Confirm เพื่อตรวจคำตอบ' }; this.emit('DECISION_SELECTED', id);
   }
+  /** What the draft on a board still needs before the confirm button answers. */
+  private get draftNote() {
+    const { decision, activity } = this.mission.current;
+    const empty = (decision?.slots ?? []).filter(slot => !this.mission.decisions.some(value => value.startsWith(`${slot.id}::`))).length;
+    if (empty) return `วางคำตอบแล้ว · เหลืออีก ${empty} ช่อง`;
+    const field = activity?.fields?.find(item => !this.responses[item.id]?.trim());
+    return field ? `วางคำตอบครบแล้ว · ${field.label} ก่อนยืนยัน` : 'วางคำตอบแล้ว · กด Confirm เพื่อตรวจคำตอบ';
+  }
   chooseForSlot(slotId: string, optionId: string) {
     if (this.paused || this.mission.current.kind !== 'decision' || this.mission.decisionConfirmed) return;
     const definition = this.mission.current.decision;
     if (!definition?.slots?.some(slot => slot.id === slotId) || !definition.options.some(option => option.id === optionId)) return;
     this.mission.decisions = [...this.mission.decisions.filter(value => !value.startsWith(`${slotId}::`)), `${slotId}::${optionId}`];
-    this.feedback = { kind: 'info', text: 'วางคำตอบแล้ว · กด Confirm เพื่อตรวจคำตอบ' }; this.emit('DECISION_SELECTED', `${slotId}:${optionId}`);
+    this.feedback = { kind: 'info', text: this.draftNote }; this.emit('DECISION_SELECTED', `${slotId}:${optionId}`);
   }
   removeDecisionSlot(slotId: string) {
     if (this.paused || this.mission.current.kind !== 'decision' || this.mission.decisionConfirmed || !this.mission.current.decision?.slots?.some(slot => slot.id === slotId)) return false;
     const remaining = this.mission.decisions.filter(value => !value.startsWith(`${slotId}::`));
     if (remaining.length === this.mission.decisions.length) return false;
+    const note = this.draftNote;
     this.mission.decisions = remaining;
+    if (this.feedback.text === note) this.feedback = { kind: 'info', text: this.draftNote };
     this.emit('DECISION_REMOVED', slotId);
     return true;
   }
@@ -239,7 +249,10 @@ export class CaseEngine {
     if (id === 'care') {
       if (!activity?.careChoices || !/^[1-7]{0,4}$/.test(value) || new Set(value).size !== value.length) return;
     } else if (!activity?.fields?.some(field => field.id === id)) return;
-    this.responses = { ...this.responses, [id]: value }; this.refresh();
+    const note = this.draftNote;
+    this.responses = { ...this.responses, [id]: value };
+    if (this.feedback.text === note) this.feedback = { kind: 'info', text: this.draftNote };
+    this.refresh();
   }
   performActivityStepAction(stepId: string, objectId: string, targetId?: string) {
     const step = this.mission.current.activity?.steps?.[this.activitySteps.length];

@@ -229,3 +229,23 @@
   }
   .interview-sheet > header .interview-stars { display: none; }
 }
+
+/* A shallow phone on its side: the questions get the room. Continue shares the title's row,
+   and the reply drops its portrait so each line can be longer. */
+@media (min-width: 480px) and (min-height: 251px) and (max-height: 340px) {
+  .app-shell.storybook-game main .interview-sheet.interview-sheet { top: calc(90px + env(safe-area-inset-top)); bottom: max(4px, var(--game-safe-bottom)); gap: 4px 12px; padding: 0 10px 6px; }
+  .app-shell.storybook-game .interview-sheet > header { margin-inline: -10px; }
+  .app-shell.storybook-game main .interview-sheet.interview-sheet:has(> .primary) { grid-template-areas: "heading continue" "reply questions" "reply cue"; }
+  .app-shell.storybook-game main .interview-sheet:has(> .primary) > header { margin-right: 0; padding-inline: 12px !important; border-radius: 23px 0 14px 0; align-self: stretch; }
+  .app-shell.storybook-game main .interview-sheet:has(> .primary) > header .interview-stars { display: none; }
+  .app-shell.storybook-game .interview-sheet > .primary { align-self: center; margin: 4px 4px 2px; }
+  .app-shell.storybook-game .interview-sheet .vn-patient { grid-template-columns: minmax(0, 1fr); }
+  .app-shell.storybook-game .vn-patient .interview-portrait, .app-shell.storybook-game .vn-patient .interview-speech::before { display: none; }
+  .app-shell.storybook-game .interview-sheet .interview-choices { gap: 8px; padding-block: 4px 6px; }
+  .app-shell.storybook-game .interview-sheet .interview-choices button { min-height: 44px; padding-block: 4px 5px; font-size: 13px; line-height: 1.4; }
+}
+/* An upright tablet has room for all seven questions; the bed above can give up a little more. */
+@media (min-width: 600px) and (max-width: 999px) and (min-height: 900px) and (orientation: portrait) {
+  .app-shell.storybook-game main .interview-sheet { max-height: 66dvh; }
+  .app-shell.storybook-game main .interview-sheet .interview-choices { gap: 8px; }
+}
