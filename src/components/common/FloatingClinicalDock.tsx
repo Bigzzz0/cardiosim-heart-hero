@@ -215,7 +215,6 @@ export const FloatingClinicalDock: React.FC<FloatingClinicalDockProps> = ({ curr
                     rhythm={isCrisis ? 'SVT' : 'NORMAL'}
                     heartRate={isCrisis ? 148 : 78}
                     height={120}
-                    enableAudioBeep={false}
                   />
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 text-xs text-slate-600 flex justify-between items-center">

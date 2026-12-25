@@ -5,14 +5,17 @@ import { ecgPreparationArt } from '../suppliedECGLayout';
 import { preparationShelf } from '../ecgVisuals';
 import { worldToClient } from '../presentationCoordinates';
 import { dab, doneCount, isDone, rub, RUB_LENGTH, type SiteProgress } from '../skinPrep';
+import { playCue } from '../systems/sfx';
+import { burst } from '../../course/effects';
+import { EcgBand } from './EcgKit';
 import './ecg-skin-prep.css';
 
 const steps = ecgPreparationArt.filter((item): item is typeof item & { id: ECGPreparationStep } => item.id !== 'kit');
 const inlineChest = '(max-width: 760px), (orientation: landscape) and (max-height: 450px) and (max-width: 1119px)';
 const guide = {
-  cotton: { verb: 'ถู', title: 'ถูผิวด้วยสำลี', text: 'กดค้างแล้วถูบนหน้าอก จนเหงื่อหายครบทุกจุด' },
-  alcohol: { verb: 'เช็ด', title: 'เช็ดด้วยแอลกอฮอล์', text: 'กดค้างแล้วเช็ดให้ครบทุกจุด จากนั้นรอให้แห้ง' },
-  gel: { verb: 'แต้ม', title: 'แต้มเจล', text: 'แตะทีละจุดเพื่อแต้มเจลให้ครบทุกจุด' },
+  cotton: { verb: 'ถู', text: 'กดค้างแล้วถูบนหน้าอก จนเหงื่อหายครบทุกจุด', cheer: 'ผิวแห้งสนิท!' },
+  alcohol: { verb: 'เช็ด', text: 'กดค้างแล้วเช็ดให้ครบทุกจุด จากนั้นรอให้แห้ง', cheer: 'ผิวสะอาดแล้ว!' },
+  gel: { verb: 'แต้ม', text: 'แตะทีละจุดเพื่อแต้มเจลให้ครบทุกจุด', cheer: 'พร้อมติดสาย!' },
 } as const;
 // Beads of sweat around a site, in thousandths of the chest width.
 const beads = [[-30, -16, 13], [18, -28, 10], [30, 10, 14], [-12, 27, 11], [2, -2, 8]] as const;
@@ -27,11 +30,10 @@ type Props = {
   feedback: string;
   onSelect: (id: ECGPreparationStep) => boolean;
   onComplete: () => boolean;
-  onTouch: () => void;
   onReady: () => void;
 };
 
-export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc, feedback, onSelect, onComplete, onTouch, onReady }: Props) {
+export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc, feedback, onSelect, onComplete, onReady }: Props) {
   const panel = useRef<HTMLElement>(null);
   const chest = useRef<HTMLDivElement>(null);
   const held = useRef<HTMLDivElement>(null);
@@ -42,6 +44,9 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
   const [progress, setProgress] = useState<SiteProgress>({});
   const [strokes, setStrokes] = useState<{ id: number; from: Point; to: Point }[]>([]);
   const [touched, setTouched] = useState(false);
+  const [cheer, setCheer] = useState<string>();
+  /** The way the hand last moved, so that each change of direction is one brush sound. */
+  const sweep = useRef({ way: 0, at: 0 });
   const { image } = layout;
   const ratio = image.height / image.width;
   const sites = useMemo(() => targets.map(target => ({
@@ -50,11 +55,21 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
   const done = doneCount(progress, sites);
   const full = !!selection && done === sites.length;
   const next = steps[preparation.completed.length];
+  const [skipped, setSkipped] = useState(false);
+  const refused = skipped && feedback.startsWith('ยังข้าม');
 
   const record = (value: SiteProgress) => {
     if (value === progressNow.current) return;
-    if (doneCount(value, sites) > doneCount(progressNow.current, sites)) onTouch();
+    const count = doneCount(value, sites);
+    if (count > doneCount(progressNow.current, sites)) {
+      playCue(selection === 'gel' ? 'bubble' : 'tick', { step: count });
+      const box = chest.current?.getBoundingClientRect();
+      if (box) for (const site of sites) if (isDone(value, site.id) && !isDone(progressNow.current, site.id))
+        burst({ x: box.left + site.x * box.width, y: box.top + site.y * box.width }, 'spark', { count: 4, spread: 30, lift: 14 });
+      if (navigator.vibrate) navigator.vibrate(9);
+    }
     progressNow.current = value;
+    setSkipped(false);
     setProgress(value);
   };
 
@@ -74,12 +89,19 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
     let timer: number;
     const finish = () => {
       if (!latest.current.onComplete()) { timer = window.setTimeout(finish, 400); return; }
+      setCheer(guide[selection].cheer);
       if (selection === 'gel') latest.current.onReady();
       else requestAnimationFrame(() => panel.current?.querySelector<HTMLButtonElement>('[data-preparation-current="true"]')?.focus({ preventScroll: true }));
     };
     timer = window.setTimeout(finish, selection === 'alcohol' ? 1300 : 450);
     return () => window.clearTimeout(timer);
   }, [full, selection]);
+
+  useEffect(() => {
+    if (!cheer) return;
+    const timer = window.setTimeout(() => setCheer(undefined), 1500);
+    return () => window.clearTimeout(timer);
+  }, [cheer]);
 
   const toChest = (event: PointerEvent): Point | null => {
     const box = chest.current?.getBoundingClientRect();
@@ -95,6 +117,11 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
       return;
     }
     if (!from) return;
+    const way = Math.abs(to.x - from.x) > .004 ? Math.sign(to.x - from.x) : 0, now = performance.now();
+    if (way && (way !== sweep.current.way || now - sweep.current.at > 420) && now - sweep.current.at > 70) {
+      sweep.current = { way, at: now };
+      playCue(selection === 'alcohol' ? 'water' : 'scrub', { step: way > 0 ? 1 : 0 });
+    }
     record(rub(progressNow.current, sites, from, to, RUB_LENGTH[selection]));
     setStrokes(list => [...list.slice(-23), { id: (list[list.length - 1]?.id ?? 0) + 1, from, to }]);
   };
@@ -157,7 +184,9 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
   };
 
   const pick = (id: ECGPreparationStep, keyboard: boolean) => {
-    if (onSelect(id) && keyboard) requestAnimationFrame(() => panel.current?.querySelector<HTMLButtonElement>('[data-ecg-apply]')?.focus());
+    const taken = onSelect(id);
+    setSkipped(!taken);
+    if (taken && keyboard) requestAnimationFrame(() => panel.current?.querySelector<HTMLButtonElement>('[data-ecg-apply]')?.focus());
   };
   const start = sites.find(site => !isDone(progress, site.id)) ?? sites[0];
   const spot = (point: Point) => ({ left: `${point.x * 100}%`, top: `${point.y / ratio * 100}%` });
@@ -166,6 +195,8 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
     {inline && <img src={imageSrc} alt="" draggable="false"/>}
     <svg viewBox={`0 0 1000 ${1000 * ratio}`} aria-hidden="true">
       {strokes.map(line => <line key={line.id} className="skin-prep-stroke" x1={line.from.x * 1000} y1={line.from.y * 1000} x2={line.to.x * 1000} y2={line.to.y * 1000}/>)}
+      {strokes.filter(line => line.id % 2 === 0).map(line => <circle key={line.id} className="skin-prep-fly" cx={line.to.x * 1000} cy={line.to.y * 1000} r={6 + line.id * 7 % 9}
+        style={{ '--fly-x': `${line.id * 53 % 150 - 75}px`, '--fly-y': `${-40 - line.id * 29 % 70}px` } as React.CSSProperties}/>)}
       {sites.map(site => {
         const amount = progress[site.id] ?? 0;
         const complete = isDone(progress, site.id);
@@ -183,9 +214,11 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
       })}
     </svg>
     {selection && !full && <div ref={held} className={`skin-prep-held ${selection}${touched ? '' : ' demo'}`} style={spot(start)} aria-hidden="true">
-      {selection === 'gel' ? <img src={steps[2].sprite} alt="" draggable="false"/> : selection === 'cotton' ? <svg viewBox="0 0 60 52"><path d="M12 40C2 38 1 25 10 22 8 11 20 5 28 10c7-8 21-4 21 7 10 2 12 16 3 21-3 9-15 12-21 6-7 6-18 4-19-4Z"/><path className="tuft" d="M18 26c3-5 9-5 11-1M33 18c4-2 8 0 8 4M28 37c4 2 9 1 11-3"/></svg> : <i/>}
+      {selection === 'gel' ? <img src={steps[2].sprite} alt="" draggable="false"/> : selection === 'cotton' ? <svg viewBox="0 0 60 52"><path d="M12 40C2 38 1 25 10 22 8 11 20 5 28 10c7-8 21-4 21 7 10 2 12 16 3 21-3 9-15 12-21 6-7 6-18 4-19-4Z"/><path className="tuft" d="M18 26c3-5 9-5 11-1M33 18c4-2 8 0 8 4M28 37c4 2 9 1 11-3"/></svg>
+        : <svg viewBox="0 0 60 52"><path className="pad" d="M9 14 40 5q5-1 7 3l7 23q1 5-4 7L20 48q-6 1-8-4L4 21q-1-5 5-7Z"/><path className="wet" d="m9 33 43-13 2 11q1 5-4 7L20 48q-6 1-8-4Z"/><path className="tuft" d="m13 21 29-9M20 41l25-8"/></svg>}
     </div>}
     {selection === 'alcohol' && full && <span className="skin-prep-drying">รอให้แห้ง…</span>}
+    {cheer && !selection && <span className="skin-prep-cheer">{cheer}</span>}
   </div>;
 
   return <>
@@ -198,10 +231,14 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
         onClick={() => pick(item.id, false)}>{preparation.completed.includes(item.id) && <Check size={16}/>}</button>)}
     </>}
     <section ref={panel} className="ecg-preparation-panel skin-prep-panel" aria-label="เตรียมผิวก่อนติดสาย ECG" aria-describedby={guidance}>
+      <EcgBand title="เตรียมผิวก่อนติดสาย" done={preparation.completed.length} total={steps.length}/>
       {inline && chestView}
       <div className="skin-prep-controls">
-        <h2>{selection ? guide[selection].title : 'เตรียมผิวก่อนติดสาย ECG'} <small>{selection ? `${done}/${sites.length} จุด` : `${preparation.completed.length}/3`}</small></h2>
-        <p id={guidance}>{selection ? guide[selection].text : `หยิบ${next?.label ?? 'อุปกรณ์'} แล้วลากไปที่หน้าอกผู้ป่วย`}</p>
+        <div className="skin-prep-tip" data-refused={refused || undefined}>
+          <p id={guidance}>{selection ? guide[selection].text : `หยิบ${next?.label ?? 'อุปกรณ์'} แล้วลากไปที่หน้าอกผู้ป่วย`}</p>
+          <p className="ecg-preparation-feedback" role="status" aria-live="polite">{refused ? feedback : ''}</p>
+          <span className="skin-prep-count" data-idle={!selection || undefined}><b>{done}</b>/{sites.length} จุด</span>
+        </div>
         <div className="skin-prep-meter" role="progressbar" aria-label="ความคืบหน้าขั้นนี้" aria-valuemin={0} aria-valuemax={sites.length} aria-valuenow={done}>
           <i style={{ width: `${sites.reduce((sum, site) => sum + (progress[site.id] ?? 0), 0) / sites.length * 100}%` }}/></div>
         <div className="ecg-preparation-tools">{steps.map((item, index) => {
@@ -209,14 +246,14 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
           return <button key={item.id} type="button" data-ecg-preparation={item.id} data-prep-tool={item.id}
             data-preparation-current={next?.id === item.id} disabled={complete} aria-pressed={selection === item.id}
             onClick={event => pick(item.id, event.detail === 0)}>
-            <img src={item.sprite} alt="" draggable="false"/><b>{index + 1}. {item.label}</b>
-            <small>{complete ? 'ทำแล้ว ✓' : selection === item.id ? 'ถืออยู่' : 'หยิบ'}</small>
+            <i className="skin-prep-number" aria-hidden="true">{complete ? <Check size={17} strokeWidth={4}/> : index + 1}</i>
+            <img src={item.sprite} alt="" draggable="false"/><b>{item.label}</b>
+            <small>{complete ? 'ทำแล้ว' : selection === item.id ? 'ถืออยู่' : next?.id === item.id ? 'หยิบเลย' : 'รอก่อน'}</small>
           </button>;
         })}</div>
         <button type="button" data-ecg-apply disabled={!selection} aria-disabled={full || undefined} onClick={workNextSites}>
-          {selection ? `${guide[selection].verb}ทีละ 2 จุดด้วยปุ่มนี้` : 'หยิบอุปกรณ์ก่อน'}
+          {selection ? `หรือแตะเพื่อ${guide[selection].verb}ทีละ 2 จุด` : `หยิบ${next?.label ?? 'อุปกรณ์'}ก่อนนะ`}
         </button>
-        <p className="ecg-preparation-feedback" role="status" aria-live="polite">{feedback.startsWith('ยังข้าม') ? feedback : ''}</p>
       </div>
     </section>
   </>;

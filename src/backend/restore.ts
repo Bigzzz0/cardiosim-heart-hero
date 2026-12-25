@@ -2,11 +2,14 @@ import { path, start, type CourseSession } from '../course/session';
 import { cases, withCaseEvidence } from '../types/courseProgress';
 import { ownerOf } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
+import { accountPlaceholder, readName } from '../course/playerName';
 import { resolveKnowledgeVersion } from '../data/knowledgeVersions';
 
 export function restoredRound(record: ProgressRecord & { updatedAt?: string }, user: BackendUser): CourseSession | null {
   const row = record.data;
-  const round = start({ studentId: ownerOf(user.id), name: 'ผู้เล่น' });
+  const owner = ownerOf(user.id);
+  // The server never holds a name, so the one kept on this device fills it in.
+  const round = start({ studentId: owner, name: readName(owner) || accountPlaceholder });
   const step = path.find(candidate => candidate === row.step);
   const knowledge = resolveKnowledgeVersion(row.version);
   if (!step || !knowledge || (row.instrumentVersions && (
@@ -78,7 +81,7 @@ export function retainLocalDetails(remote: CourseSession, local: CourseSession) 
   }
   const evidence = withCaseEvidence(local);
   return { candidate: withCaseEvidence({ ...remote, caseCompletions: receipts, telemetry: {
-    ...telemetry, certificateDates: local.telemetry.certificateDates,
+    ...telemetry, student: local.telemetry.student, certificateDates: local.telemetry.certificateDates,
   }, parentRoundId: local.parentRoundId, certificatePolicy: local.certificatePolicy, casePasses: evidence.casePasses,
     caseAttemptHistory: evidence.caseAttemptHistory }), preserve };
 }

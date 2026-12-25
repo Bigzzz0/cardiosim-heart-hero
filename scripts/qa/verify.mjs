@@ -8,6 +8,7 @@ import { personalRecordCheck } from './personal-record.mjs';
 import { certificateChecks } from './certificate.mjs';
 import { confidenceKeyboardCheck } from './confidence-keyboard.mjs';
 import { launchChecks } from './launch.mjs';
+import { lateFileChecks } from './late-files.mjs';
 import { interruptionChecks } from './interruptions.mjs';
 import { hintCheckpointCheck } from './hint-checkpoint.mjs';
 import { checkpointBackupCheck } from './checkpoint-backup.mjs';
@@ -35,7 +36,7 @@ const cases = ['case-01', 'case-02'].map(id => ({
 }));
 
 const suites = new Map([
-  ['startup', [...bundleChecks, ...launchChecks]],
+  ['startup', [...bundleChecks, ...launchChecks, ...lateFileChecks]],
   ['bedside', [...cases, interviewRereadCheck, assessmentCheckpointCheck]],
   ['controls', [...interruptionChecks, ...rotationChecks, ...courseRoomMotionChecks, confidenceKeyboardCheck]],
   ['resume', [...resumeChecks, lessonResumeCheck, hintCheckpointCheck, checkpointBackupCheck, backgroundCheckpointCheck]],

@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type CSSProperties } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { ChevronRight, Gauge, Settings2, Volume2, VolumeX, X } from 'lucide-react';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
+import { musicEnabled, onMusicChange, setMusicEnabled } from '../audio/musicChoice';
 import { hasTemporaryPreferences, preferences, setPreference } from './preferences';
 import './game-settings.css';
 
@@ -9,6 +10,7 @@ export function Settings() {
   const opener = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [prefs, refresh] = useState(preferences);
+  const music = useSyncExternalStore(onMusicChange, musicEnabled);
   const id = useId();
   const volumePercent = Math.round(prefs.volume * 100);
   const SoundIcon = prefs.muted ? VolumeX : Volume2;
@@ -36,7 +38,7 @@ export function Settings() {
           <span className="game-settings-emblem" aria-hidden="true"><Settings2 size={23} /></span>
           <div>
             <h2 id={`${id}-title`}>ตั้งค่าเกม</h2>
-            <p id={`${id}-description`}>ปรับเสียงและการเคลื่อนไหวให้เหมาะกับคุณ</p>
+            <p id={`${id}-description`} className="sr-only">ปรับเสียงและการเคลื่อนไหวให้เหมาะกับคุณ</p>
           </div>
           <button type="button" className="game-settings-close" ref={closeButton}
             onClick={() => dialog.current?.close()} aria-label="ปิดการตั้งค่า">
@@ -70,6 +72,10 @@ export function Settings() {
                   refresh(preferences());
                 }}
               />
+            </label>
+            <label className="game-settings-toggle">
+              <span>เพลงประกอบ</span>
+              <input type="checkbox" checked={music} onChange={event => setMusicEnabled(event.target.checked)} />
             </label>
           </section>
           <section className="game-settings-group game-settings-motion" aria-labelledby={`${id}-motion`}>

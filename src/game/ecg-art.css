@@ -9,8 +9,6 @@
 .ecg-attached-lead > b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 13px; color: #173e59; text-shadow: 0 1px white, 1px 0 white, -1px 0 white; }
 .storybook-game .ecg-mobile-lead img { width: 25px; height: 28px; object-fit: contain; pointer-events: none; }
 .storybook-game .ecg-mobile-lead > span { display: flex; align-items: center; justify-content: center; line-height: 18px; }
-.storybook-game .lead-ghost img { width: 30px; height: 34px; object-fit: contain; }
-.storybook-game .lead-ghost { display: flex; align-items: center; gap: 4px; border-radius: 12px; padding: 5px 8px; }
 @media(--phone) {
   .storybook-game .ecg-mobile-map { width: min(100%, 270px); height: auto; min-height: 0; max-height: none; }
   /* Keep the map anchored while Thai web fonts finish loading during a gesture. */

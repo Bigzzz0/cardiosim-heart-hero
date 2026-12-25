@@ -64,8 +64,8 @@ export function IOReadiness({ gaps, descriptionId }: { gaps: Gap[]; descriptionI
       ยังต้องทำ: {gaps.map(gap => gap.description).join(' · ')}
     </span>
     <button type="button" className="io-readiness" aria-label="ไปส่วนแรกที่ขาด" aria-describedby={descriptionId} onClick={goToGap}>
-      <span>ยังขาด: {gaps.map(gap => gap.summary).join(' · ')}</span>
-      <strong>ไปส่วนแรกที่ขาด <span aria-hidden="true">↑</span></strong>
+      <span><i>ยังขาด: </i>{gaps[0].summary}</span>
+      <strong>ไปทำต่อ <span aria-hidden="true">➜</span></strong>
     </button>
   </>;
 }

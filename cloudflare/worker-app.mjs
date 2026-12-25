@@ -445,7 +445,7 @@ export function createCloudflareApp({
         research = !detail && record(body) && body.format === 'research_xlsx';
         exportWorkbook = research || (record(body) && body.format === 'xlsx');
         if (exportWorkbook && (!shape(body, detail ? ['format', 'playerId'] : ['format'],
-            ['from', 'to', ...(detail ? ['roundId'] : ['q', 'accountType'])]) || expectedOwner !== current.id)) {
+            ['from', 'to', ...(detail ? ['roundId'] : ['q', 'accountType', ...(research ? [] : ['status', 'step', 'sort', 'dir'])])]) || expectedOwner !== current.id)) {
           return respond(expectedOwner !== current.id ? 403 : 400, { error: 'invalid_export_request' });
         }
         const query = reportQuery(

@@ -13,6 +13,7 @@ await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
       body: JSON.stringify({ user: null, expiresAt: null, demo: false, google: true }),
     }));
     await page.goto('/?backend=1');
+    await page.locator('.illustrated-cover-start button').click();
     const guest = page.getByRole('button', { name: 'เล่นแบบ Guest', exact: true });
     const kku = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย KKU Mail', exact: true });
     const gmail = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Gmail ส่วนตัว', exact: true });
@@ -40,6 +41,7 @@ await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
     assert.equal(await details.evaluate(el => el.open), false);
     assert.equal(await summary.evaluate(el => el === document.activeElement), true);
     await guest.click();
+    await page.getByRole('button', { name: 'ไว้ทีหลัง', exact: true }).click();
     await page.getByRole('group', {name:'ข้อที่ 1 จาก 10', exact: true}).waitFor();
   },
 })));

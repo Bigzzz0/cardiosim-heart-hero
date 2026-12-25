@@ -1,7 +1,7 @@
 import { reducedMotion } from './preferences';
 
 type Kind = 'spark' | 'confetti' | 'heart';
-type Options = { count?: number; spread?: number; lift?: number };
+type Options = { count?: number; spread?: number; lift?: number; /** A modal dialog covers the page, so pieces thrown inside one belong to it. */ into?: Element | null };
 
 const shapes = {
   star: '<svg style="display:block" viewBox="0 0 32 32"><path d="M16 2 20 11 30 12 22 19 25 29 16 24 7 29 10 19 2 12 12 11Z" fill="#ffd95a" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>',
@@ -18,7 +18,7 @@ const mixes: Record<Kind, (keyof typeof shapes)[]> = {
 const maxPieces = 90;
 
 /** Throw a handful of small shapes from a point on the screen. Decorative, never blocks a press. */
-export function burst(at: { x: number; y: number }, kind: Kind = 'spark', { count = 10, spread = 74, lift = 40 }: Options = {}) {
+export function burst(at: { x: number; y: number }, kind: Kind = 'spark', { count = 10, spread = 74, lift = 40, into }: Options = {}) {
   if (document.hidden || reducedMotion() || !Number.isFinite(at.x + at.y)) return;
   const room = maxPieces - document.querySelectorAll('.fx-piece').length;
   const pieces = Math.min(count, room);
@@ -43,7 +43,7 @@ export function burst(at: { x: number; y: number }, kind: Kind = 'spark', { coun
       { transform: `translate(${x * 1.25}px,${y + (falling ? 190 + Math.random() * 90 : 26)}px) scale(${falling ? .85 : .3}) rotate(${turn}deg)`, opacity: 0 },
     ], { duration: (falling ? 1500 : 720) + Math.random() * 260 }]);
   }
-  document.body.append(host);
+  (into ?? document.body).append(host);
   for (const [piece, frames, timing] of animations) {
     const motion = piece.animate(frames, timing);
     motion.onfinish = motion.oncancel = () => piece.remove();

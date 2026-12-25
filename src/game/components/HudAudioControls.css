@@ -69,7 +69,7 @@
   border-radius: 12px;
   font: inherit;
 }
-.storybook-game .hud-utilities .hud-audio-panel .hud-effects-switch {
+.storybook-game .hud-utilities .hud-audio-panel .hud-audio-switch {
   display: flex;
   justify-content: space-between;
   gap: 6px;
@@ -86,14 +86,14 @@
   font: inherit;
   font-weight: 700;
 }
-.hud-effects-switch span {
+.hud-audio-switch span {
   padding: 2px 12px;
   border-radius: 14px;
   background: #dfe8ed;
   color: #335167;
   font-size: 14px;
 }
-.hud-effects-switch[aria-checked="true"] span {
+.hud-audio-switch[aria-checked="true"] span {
   background: #176a62;
   color: white;
 }
@@ -133,14 +133,12 @@
   .hud-audio-panel > :is(.hud-audio-heading, .hud-audio-range, .hud-audio-tip) {
     grid-column: 1;
   }
-  .storybook-game .hud-utilities .hud-audio-panel .hud-effects-switch {
-    grid-area: 1 / 2 / 3 / 3;
+  .hud-audio-switches {
+    grid-area: 1 / 2 / 6 / 3;
     align-self: start;
+  }
+  .storybook-game .hud-utilities .hud-audio-switches .hud-audio-switch:first-child {
     margin: 0;
     border-top: 0 !important;
-  }
-  .hud-audio-panel .hud-effects-switch + .hud-audio-tip {
-    grid-area: 1 / 2 / 4 / 3;
-    margin-top: 44px;
   }
 }

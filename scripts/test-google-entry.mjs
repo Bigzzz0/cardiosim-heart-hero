@@ -75,6 +75,7 @@ try {
     return route.continue();
   });
   await page.goto(entry);
+  await page.locator('.illustrated-cover-start button').click();
   await login.waitFor();
   await checkLayout('login');
   assert.deepEqual(checks.splice(0), ['existing=test'], 'a fresh tab probes the session once');
@@ -95,6 +96,7 @@ try {
   await page.getByRole('alert').filter({ hasText: 'จัดเก็บข้อมูล' }).waitFor();
   assert.equal(redirects, 0);
   await page.reload();
+  await page.locator('.illustrated-cover-start button').click();
   await login.waitFor();
   assert.equal(checks.pop(), 'existing=test', 'reload verifies the browser cookie');
   for (const [scenario, message] of [['cancelled', 'ยกเลิกการเข้าสู่ระบบ'], ['blocked', 'โปรดเลือกบัญชีอื่น'],
@@ -105,18 +107,18 @@ try {
   }
   mode = 'success';
   await login.click();
+  // The first sign-in on a device asks for the certificate name before anything else.
+  await page.locator('[data-name-step=first]').waitFor();
+  await checkLayout('name-step');
+  await page.locator('[data-name-confirm]').click();
+  await page.getByRole('alert').filter({ hasText: 'พิมพ์ชื่อ–นามสกุล' }).waitFor();
+  await page.locator('[data-name-later]').click();
   await page.getByText(player.email, { exact: false }).waitFor();
   assert.equal(redirects, 5);
   assert.deepEqual(accountChoices, ['gmail', 'gmail', 'kku', 'gmail', 'gmail']);
   assert.equal(checks.at(-1), 'existing=test', 'the callback should verify the session with its cookie');
   assert.ok(checks.slice(0, -1).every(cookie => cookie === null), 'availability checks must omit cookies');
   assert.equal(page.url(), entry);
-  // First-time sign-in prompts for full name before showing the dashboard.
-  await page.getByTestId('first-login-name-setup').waitFor();
-  await page.locator('[data-backend-save-name]').click();
-  await page.getByRole('alert').filter({ hasText: 'กรุณากรอกชื่อ-นามสกุล' }).waitFor();
-  await page.getByLabel('ชื่อ-นามสกุล (สำหรับโปรไฟล์และเกียรติบัตร)').fill('ผู้ฝึก ทดสอบ');
-  await page.locator('[data-backend-save-name]').click();
   await page.getByRole('alert').filter({ hasText: 'เปิดเซฟบนเซิร์ฟเวอร์ไม่ได้' }).waitFor();
   assert.equal(historyRequests, 1);
   assert.ok(await page.locator('[data-backend-start]').isEnabled());
@@ -124,12 +126,11 @@ try {
   await page.locator('[data-backend-restore]').click();
   await page.getByRole('button', { name: 'เปิดรอบนี้' }).waitFor();
   assert.equal(historyRequests, 2);
-  await page.locator('[data-backend-settings]').click();
-  await page.getByTestId('home-settings-panel').waitFor();
-  await page.getByLabel('ชื่อ-นามสกุล (ใช้แสดงบนโปรไฟล์และเกียรติบัตร)').fill('ผู้ฝึกทดสอบ ใหม่');
-  await page.locator('[data-backend-save-settings]').click();
+  await page.getByRole('button', { name: 'ใส่ชื่อบนเกียรติบัตร' }).click();
+  await page.getByLabel('ชื่อ–นามสกุล').fill('ผู้ฝึก ทดสอบ');
+  await page.getByRole('button', { name: 'บันทึกชื่อ' }).click();
   await page.reload();
-  await page.getByText('ผู้ฝึกทดสอบ ใหม่', { exact: true }).waitFor();
+  await page.getByText('ผู้ฝึก ทดสอบ', { exact: true }).waitFor();
   assert.equal(historyRequests, 2, 'ordinary reload must not trigger an extra restore');
   await page.context().setOffline(true);
   await page.locator('.be-sync').filter({ hasText: 'ออฟไลน์' }).waitFor();
@@ -184,9 +185,17 @@ async function checkBrowserRestart(origin, player) {
       return route.fulfill({ json: { rounds: [] } });
     });
   }
+  async function enterLobby(tab) {
+    const cover = tab.locator('.illustrated-cover-start button');
+    await cover.or(tab.locator('.backend-entry')).first().waitFor();
+    if (await cover.isVisible()) await cover.click();
+    await tab.locator('.backend-entry').waitFor();
+    if (await tab.locator('[data-name-step=first]').isVisible()) await tab.locator('[data-name-later]').click();
+  }
   async function openTab(signedIn) {
     const tab = await context.newPage();
     await tab.goto(entry);
+    await enterLobby(tab);
     await tab.locator(signedIn ? '[data-backend-logout]' : '[data-login=gmail]').waitFor();
     return tab;
   }
@@ -194,6 +203,7 @@ async function checkBrowserRestart(origin, player) {
     await openProfile();
     const guest = await openTab(false);
     await guest.locator('[data-backend-local]').click();
+    await guest.locator('[data-name-later]').click();
     await guest.locator('.backend-entry').waitFor({ state: 'detached' });
     await context.addCookies([{ name: 'cardiosim-test', value: 'synthetic', url: origin,
       httpOnly: true, sameSite: 'Lax', expires: Math.floor(Date.now() / 1000) + 3600 }]);
@@ -205,6 +215,7 @@ async function checkBrowserRestart(origin, player) {
     if (await guest.locator('[data-course=pre]').isVisible()) {
       await guest.getByRole('button', { name: /หน้าแรก|กลับหน้าหลัก/ }).first().click();
     }
+    await enterLobby(guest);
     await guest.locator('[data-login=gmail]').waitFor();
     const active = await openTab(true);
     await active.reload();
@@ -218,6 +229,7 @@ async function checkBrowserRestart(origin, player) {
     await reopened.locator('[data-backend-retry-logout]').waitFor();
     const sibling = await openTab(false);
     await sibling.locator('[data-login=gmail]').click();
+    await sibling.locator('[data-name-later]').click();
     await sibling.getByText('second@example.invalid', { exact: false }).waitFor();
     failLogout = false;
     await reopened.locator('[data-backend-retry-logout]').click();
@@ -225,6 +237,7 @@ async function checkBrowserRestart(origin, player) {
     const latest = await openTab(true);
     await latest.getByText('second@example.invalid', { exact: false }).waitFor();
     await latest.locator('[data-backend-logout]').click();
+    await enterLobby(latest);
     await latest.locator('[data-login=gmail]').waitFor();
     assert.equal(valid, false);
     await openTab(false);

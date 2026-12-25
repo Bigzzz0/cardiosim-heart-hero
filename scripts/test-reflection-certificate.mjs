@@ -99,6 +99,7 @@ try {
     await page.keyboard.press('Enter');
     const modal = page.getByRole('dialog', { name: 'เกียรติบัตร CardioSim' });
     await modal.waitFor();
+    await modal.locator('[data-name-confirm]').click();
     const print = modal.getByRole('button', { name: 'พิมพ์ / บันทึก PDF' });
     await print.waitFor();
     await page.waitForFunction(() => !document.querySelector('.award-tools button').disabled);

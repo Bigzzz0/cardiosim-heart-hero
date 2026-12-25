@@ -3,6 +3,8 @@ import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {CaseEngine} from '../src/game/core/CaseEngine';
 import {verticalSlice} from '../src/game/cases/verticalSlice';
+import {fingerLift} from '../src/game/dragFeel';
+const fingertip=(point:{x:number;y:number})=>({x:point.x,y:point.y+fingerLift});
 const port=4182;
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'ignore'});
 let browser;
@@ -29,7 +31,8 @@ try{
     const map=(await page.locator('.ecg-mobile-map>img').boundingBox())!;const image=verticalSlice.ecg.layout.image;
     const label = useLabel ? await page.locator(`[data-mobile-ecg-target="${targetId}"]`).boundingBox() : null;
     if (useLabel) assert(label, 'Missing touch label');
-    const end=label ? {x:label.x+label.width/2,y:label.y+label.height/2} : {x:map.x+(target.x-image.x)/image.width*map.width,y:map.y+(target.y-image.y)/image.height*map.height};
+    // The lead floats above the fingertip and lands where it is seen.
+    const end=fingertip(label ? {x:label.x+label.width/2,y:label.y+label.height/2} : {x:map.x+(target.x-image.x)/image.width*map.width,y:map.y+(target.y-image.y)/image.height*map.height});
     const c=await page.context().newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:4,x:from.x+from.width/2,y:from.y+from.height/2}]});for(let i=1;i<=10;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:4,x:from.x+from.width/2+(end.x-from.x-from.width/2)*i/10,y:from.y+from.height/2+(end.y-from.y-from.height/2)*i/10}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();
    }else{
     const world=await page.locator('.room-stage').getAttribute('data-world-view');const view=JSON.parse(world!);const canvas=(await page.locator('.phaser-host canvas').boundingBox())!;

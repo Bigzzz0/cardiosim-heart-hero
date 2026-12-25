@@ -8,13 +8,13 @@
   max-height:calc(100dvh - 24px);
   margin:auto;
   padding:0;
-  border:2px solid #4d7c9f;
-  border-radius:23px;
+  border:4px solid #fff;
+  border-radius:28px;
   overflow:auto;
   overscroll-behavior:contain;
-  background:#f3faff;
+  background:linear-gradient(#fff,#e9f5ff);
   color:var(--settings-ink);
-  box-shadow:0 4px #7ca9c4, 0 18px 55px #0b284572;
+  box-shadow:var(--game-frame), 0 18px 55px #0b284572;
   text-align:start;
 }
 .game-settings::backdrop {
@@ -26,34 +26,26 @@
   grid-template-columns:auto minmax(0,1fr) auto;
   align-items:center;
   gap:12px;
-  padding:15px 16px;
-  background:linear-gradient(145deg,#173f61,#285777);
-  border-bottom:1px solid #83b6d3;
-  color:#f3faff;
+  padding:9px 12px 9px 14px;
+  background:linear-gradient(#66bcf5,#2f86d8);
+  color:#fff;
+  text-shadow:0 1px 3px #0d3f6d;
 }
 .game-settings-emblem {
   display:grid;
   place-items:center;
   width:44px;
   height:44px;
-  border-radius:13px;
-  background:linear-gradient(150deg,#fafefe,#b8e5f5);
-  border:1px solid #c3eafa;
-  color:#1d5a7d;
-  box-shadow:0 3px #12334e,inset 0 2px #fff;
+  border-radius:50%;
+  background:#fff;
+  color:#2f86d8;
 }
 .game-settings-head h2 {
   margin:0;
   color:inherit;
-  font-size:clamp(19px,4vw,24px);
-  line-height:1.25;
-  font-weight:850;
-}
-.game-settings-head p {
-  margin:4px 0 0;
-  color:#d9ebf8;
-  font-size:12px;
-  line-height:1.45;
+  font-size:20px;
+  line-height:1.4;
+  font-weight:800;
 }
 .trail-bar .game-settings button {
   display:inline-flex;
@@ -65,8 +57,8 @@
   min-width:44px;
   min-height:44px;
   padding:6px 12px;
-  border:1.5px solid #669ab9;
-  border-radius:11px;
+  border:3px solid #fff;
+  border-radius:999px;
   color:var(--settings-ink);
   box-shadow:none;
   font:inherit;
@@ -77,17 +69,17 @@
 }
 .trail-bar .game-settings .game-settings-close {
   padding:0;
-  border-color:#87b7d1;
-  color:#f5fbff;
-  background:#204b6b;
+  color:#1b4f82;
+  background:linear-gradient(#fff,#d8f0ff);
+  box-shadow:0 0 0 1.5px #86c0e8, 0 3px 0 1px #2a72b4;
 }
-.trail-bar .game-settings .game-settings-close:hover {background:#315f81}
+.trail-bar .game-settings .game-settings-close:hover {background:#fff}
 .trail-bar .game-settings button:focus-visible,
 .game-settings input:focus-visible {
   outline:3px solid #1e6392;
   outline-offset:2px;
 }
-.trail-bar .game-settings .game-settings-close:focus-visible {outline-color:#d5f5ff}
+.trail-bar .game-settings .game-settings-close:focus-visible {outline-color:#164676}
 .game-settings-options {
   display:grid;
   gap:9px;
@@ -96,22 +88,20 @@
 .game-settings-group {
   min-width:0;
   margin:0;
-  padding:8px 11px 6px;
-  border:1px solid var(--settings-outline);
-  border-radius:13px;
-  background:linear-gradient(148deg,#fcfeff,#e9f5ff);
+  padding:4px 6px;
 }
+/* One card: the two groups are parted by a dotted line, not by frames of their own. */
 .game-settings-motion {
-  background:linear-gradient(148deg,#fbfaff,#edf0fd);
-  border-color:#bec8e4;
+  padding-top:14px;
+  border-top:3px dotted #b9dcf2;
 }
 .game-settings-group h3 {
   display:flex;
   align-items:center;
   gap:6px;
   margin:0 0 3px;
-  color:#244f73;
-  font-size:13px;
+  color:#164676;
+  font-size:16px;
   font-weight:780;
   line-height:1.35;
 }
@@ -156,7 +146,7 @@
   background:white;
   box-shadow:0 1px 3px #1c456477;
 }
-.game-settings-toggle input:checked {background:#2c709e;border-color:#265e87}
+.game-settings-toggle input:checked {background:linear-gradient(#5fd6b5,#25a083);border-color:#1b7560}
 .game-settings-toggle input:checked::before {transform:translateX(17px)}
 .game-settings-volume {
   display:block;
@@ -231,24 +221,27 @@
 .game-settings-actions {
   display:flex;
   justify-content:flex-end;
-  padding:0 14px 12px;
+  padding:2px 18px 18px;
 }
 .trail-bar .game-settings .game-settings-done {
-  min-width:94px;
-  border-color:#4e89ad;
-  background:linear-gradient(#eefbff,#afdef4);
-  box-shadow:0 3px #7fabc6,inset 0 1px white;
+  min-width:120px;
+  border-width:4px;
+  color:#fff;
+  background:linear-gradient(#ff86c0,#e43f8e);
+  box-shadow:0 0 0 2px #c63278, 0 5px 0 2px #a82565;
+  font-size:16px;
+  text-shadow:0 1px 2px #7d1548;
 }
-.trail-bar .game-settings .game-settings-done:hover {background:linear-gradient(#f4fcff,#99d4f0)}
+.trail-bar .game-settings .game-settings-done:hover {background:linear-gradient(#ff97ca,#ea4b97)}
 @media (max-width:380px) {
-  .game-settings-head {gap:8px;padding:12px}
+  .game-settings-head {gap:8px}
   .game-settings-options {padding:9px}
-  .game-settings-group {padding-inline:9px}
   .game-settings-actions {padding-inline:9px}
 }
 @media (min-width:500px) and (max-height:435px) {
   .trail-bar dialog.game-settings {width:min(560px,calc(100% - 24px))}
-  .game-settings-head {padding-block:9px}
+  .game-settings-head {padding-block:5px}
+  .game-settings-motion {padding-top:4px;padding-left:14px;border:0 dotted #b9dcf2;border-left-width:3px}
   .game-settings-options {grid-template-columns:1fr 1fr;align-items:start;padding-block:8px}
   .game-settings-actions {padding-bottom:8px}
 }

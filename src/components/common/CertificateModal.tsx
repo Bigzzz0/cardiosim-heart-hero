@@ -2,56 +2,23 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Award, Printer, RefreshCw, X } from 'lucide-react';
 import { eligible, historicalCertificate } from '../../course/eligibility';
+import { isPlaceholderName } from '../../course/playerName';
 import type { CourseSession } from '../../course/session';
-import { isAccountOwner, playerFullNameFromOwner } from '../../backend/playerProfile';
+import { CertificateFace } from './CertificateFace';
+import { NameForm } from './NameForm';
 import './award.css';
 
 const template = new URL('../../course/achievement.jpg', import.meta.url).href;
-// Thai vowel/tone marks and wide Latin capitals have very different ink widths.
-// Fit the actual rendered name into the blank band, keeping cqw sizing for print.
-function RecipientName({ name }: { name: string }) {
-  const recipient = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const text = recipient.current;
-    const card = text?.parentElement;
-    if (!text || !card) return;
-    const fit = () => {
-      const width = card.clientWidth;
-      if (!width) return; // The dialog or its artwork can still be hidden.
-      const fits = (size: number) => {
-        text.style.fontSize = size + 'cqw';
-        return text.offsetHeight <= width * 0.105 && text.scrollWidth <= text.clientWidth;
-      };
-      if (fits(4.4)) return;
-      let min = 0.7;
-      let max = 4.4;
-      for (let i = 0; i < 7; i++) {
-        const candidate = (min + max) / 2;
-        if (fits(candidate)) min = candidate;
-        else max = candidate;
-      }
-      text.style.fontSize = min + 'cqw';
-    };
-    const observer = new ResizeObserver(fit);
-    observer.observe(card);
-    document.fonts.addEventListener('loadingdone', fit);
-    window.addEventListener('beforeprint', fit);
-    return () => {
-      observer.disconnect();
-      document.fonts.removeEventListener('loadingdone', fit);
-      window.removeEventListener('beforeprint', fit);
-    };
-  }, [name]);
-  return <strong ref={recipient}>{name}</strong>;
-}
-
 export function CertificateModal({
   round,
+  name: suggested,
   issue,
   saved,
 }: {
   round: CourseSession;
-  issue: (date: string) => Promise<void>;
+  /** What the player last called themselves. They check it once more before it is printed for good. */
+  name: string;
+  issue: (date: string, name: string) => Promise<void>;
   saved: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -63,10 +30,12 @@ export function CertificateModal({
   const [art, setArt] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [revealed, reveal] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [refused, setRefused] = useState(false);
   const history = round.telemetry.certificateDates ?? [];
   const issued = history[history.length - 1];
-  const accountOwned = isAccountOwner(round.owner);
-  const name = playerFullNameFromOwner(round.owner) || round.telemetry.student.name;
+  const written = round.telemetry.student.name;
+  const complete = Boolean(issued) && !isPlaceholderName(written);
   const latest = useRef({ round, saved });
   latest.current = { round, saved };
   useLayoutEffect(() => {
@@ -76,6 +45,10 @@ export function CertificateModal({
     const print = printButton.current;
     (print && !print.disabled ? print : closeButton.current)?.focus({ preventScroll: true });
   }, [art]);
+  useLayoutEffect(() => {
+    if (checking && dialog.current?.open && matchMedia('(pointer: fine)').matches)
+      dialog.current.querySelector<HTMLInputElement>('[data-name-input]')?.focus();
+  }, [checking]);
   if (!eligible(round)) return null;
   const image = new URL(template);
   if (attempt) image.searchParams.set('retry', String(attempt));
@@ -86,19 +59,26 @@ export function CertificateModal({
       year: 'numeric',
       timeZone: 'Asia/Bangkok',
     });
-  async function open() {
+  function open() {
     if (!latest.current.saved || !eligible(latest.current.round)) return;
-    if (!issued)
-      try {
-        await issue(new Date().toISOString());
-      } catch {
-        return;
-      }
-    // The successful write resolves before React necessarily paints saved=true.
-    // Open once; the print control remains disabled until that paint completes.
-    if (!eligible(latest.current.round)) return;
-    reveal(Boolean(issued));
+    setRefused(false); setChecking(!complete); reveal(complete);
     dialog.current?.showModal();
+  }
+  async function write(name: string) {
+    if (!latest.current.saved || !eligible(latest.current.round)) return;
+    setRefused(false);
+    try {
+      // A certificate that already has its date only gains the missing name.
+      await issue(issued ?? new Date().toISOString(), name);
+    } catch {
+      setRefused(true);
+      return;
+    }
+    // The successful write resolves before React necessarily paints saved=true.
+    // The print control remains disabled until that paint completes.
+    if (!eligible(latest.current.round)) return dialog.current?.close();
+    setChecking(false); reveal(false);
+    closeButton.current?.focus({ preventScroll: true });
   }
   return (
     <>
@@ -112,41 +92,38 @@ export function CertificateModal({
         <dialog
           ref={dialog}
           className="award-dialog"
-          data-revealed={revealed}
+          data-revealed={checking || revealed}
+          data-checking={checking || undefined}
           onPointerDown={() => reveal(true)}
           onKeyDown={() => reveal(true)}
           // A first certificate waits for its date to save. The temporarily
           // disabled opener is no longer the dialog's native return target.
-          onClose={() => opener.current?.focus({ preventScroll: true })}
+          onClose={() => { setChecking(false); opener.current?.focus({ preventScroll: true }); }}
           aria-label="เกียรติบัตร CardioSim"
         >
           <div className="award-tools">
-            {accountOwned && (
-              <p className="award-name-note">
-                ชื่อบนเกียรติบัตร: <strong>{name}</strong>
-                <span> · เปลี่ยนชื่อได้ที่ปุ่ม “ตั้งค่า” ในหน้าแรก</span>
-              </p>
-            )}
-            <div className="award-actions">
-              <button
-                className="primary-course"
-                ref={printButton}
-                disabled={art !== 'ready' || !saved || !issued}
-                onClick={() => {
-                  if (latest.current.saved && latest.current.round.telemetry.certificateDates?.length &&
-                      art === 'ready' && eligible(latest.current.round)) window.print();
-                }}
-              >
-                <Printer size={18} />
-                พิมพ์ / บันทึก PDF
-              </button>
-              <button ref={closeButton} className="blue-course" onClick={() => dialog.current?.close()}>
-                <X size={16} />
-                ปิด
-              </button>
-            </div>
+            {checking ? <h2>ตรวจชื่อก่อนออกเกียรติบัตร</h2> : <button
+              className="primary-course"
+              ref={printButton}
+              disabled={art !== 'ready' || !saved || !issued}
+              onClick={() => {
+                if (latest.current.saved && latest.current.round.telemetry.certificateDates?.length &&
+                    art === 'ready' && eligible(latest.current.round)) window.print();
+              }}
+            >
+              <Printer size={18} />
+              พิมพ์ / บันทึก PDF
+            </button>}
+            <button ref={closeButton} className="blue-course" onClick={() => dialog.current?.close()}>
+              <X size={16} />
+              ปิด
+            </button>
           </div>
-          {art !== 'ready' && (
+          {checking && <NameForm initial={suggested} busy={!saved} onConfirm={name => void write(name)}
+            confirm={<><Award aria-hidden />ออกเกียรติบัตรชื่อนี้</>}
+            note="ออกแล้วแก้ชื่อบนใบนี้ไม่ได้ · ชื่อเก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์" />}
+          {checking && refused && <p role="alert" className="award-refused">ยังออกเกียรติบัตรไม่ได้ ตรวจพื้นที่ว่างของเบราว์เซอร์แล้วลองอีกครั้ง</p>}
+          {!checking && art !== 'ready' && (
             <div className="award-status">
               {art === 'failed'
                 ? <p role="alert">โหลดภาพเกียรติบัตรไม่ได้ ลองใหม่ได้โดยใช้วันออกเดิม</p>
@@ -168,8 +145,8 @@ export function CertificateModal({
               )}
             </div>
           )}
-          {art === 'ready' && <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>}
-          <div id="certificate-canvas" hidden={art !== 'ready'}>
+          {!checking && art === 'ready' && <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>}
+          <CertificateFace id="certificate-canvas" hidden={checking || art !== 'ready'} name={complete ? written : ''} date={issued && date(issued)}>
             <img
               key={attempt}
               src={image.href}
@@ -181,9 +158,7 @@ export function CertificateModal({
               }}
               onError={() => setArt('failed')}
             />
-            <RecipientName name={name} />
-            <span>{issued && date(issued)}</span>
-          </div>
+          </CertificateFace>
         </dialog>,
         document.body,
       )}

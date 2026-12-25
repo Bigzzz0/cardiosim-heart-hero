@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Pause, Play, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { gameEffectsEnabled, onGameEffectsChange, setGameEffects } from '../systems/gameEffects';
 import { audioIssue, onAudioIssue } from '../systems/audioStatus';
+import { musicEnabled, onMusicChange, setMusicEnabled } from '../../audio/musicChoice';
 import { BedsideVolumeRange } from './BedsideVolumeRange';
 import './HudAudioControls.css';
 
@@ -19,6 +20,7 @@ type Props = {
 export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, onTogglePause, onVolumeChange, onVolumeCommit, recallVolume }: Props) {
   const [expanded, setExpanded] = useState(false);
   const effects = useSyncExternalStore(onGameEffectsChange, gameEffectsEnabled);
+  const music = useSyncExternalStore(onMusicChange, musicEnabled);
   const issue = useSyncExternalStore(onAudioIssue, audioIssue);
   const [notice, setNotice] = useState(false);
   const hint = issue ? {
@@ -73,7 +75,7 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
     onKeyDown={event => {
       if (!expanded) return;
       // Keep gameplay shortcuts out of audio settings without blocking native
-      // Tab navigation, slider arrows, or Space on the effects switch.
+      // Tab navigation, slider arrows, or Space on the switches.
       event.stopPropagation();
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -100,12 +102,18 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
       {(hint || !audible) && <p className="hud-audio-tip">{hint || 'กดรูปลำโพงเพื่อเปิดเสียง'}</p>}
       {interrupted && <button type="button" className="hud-interrupted-mute"
         onClick={() => { onToggleAudio(); setExpanded(false); master.current?.focus({ preventScroll: true }); }}>ปิดเสียง</button>}
-      <button type="button" className="hud-effects-switch" role="switch" aria-checked={effects}
-        aria-describedby={panelId + '-effects'} onClick={() => setGameEffects(!effects)}>
-        เสียงเอฟเฟกต์เกม
-        <span aria-hidden="true">{effects ? 'เปิด' : 'ปิด'}</span>
-      </button>
-      <p id={panelId + '-effects'} className="hud-audio-tip">แยกจากเสียงผู้ป่วยและมอนิเตอร์</p>
+      <div className="hud-audio-switches">
+        <button type="button" className="hud-audio-switch" role="switch" aria-checked={music} onClick={() => setMusicEnabled(!music)}>
+          เพลงประกอบ
+          <span aria-hidden="true">{music ? 'เปิด' : 'ปิด'}</span>
+        </button>
+        <button type="button" className="hud-audio-switch" role="switch" aria-checked={effects}
+          aria-describedby={panelId + '-effects'} onClick={() => setGameEffects(!effects)}>
+          เสียงเอฟเฟกต์เกม
+          <span aria-hidden="true">{effects ? 'เปิด' : 'ปิด'}</span>
+        </button>
+        <p id={panelId + '-effects'} className="hud-audio-tip">แยกจากเสียงผู้ป่วยและมอนิเตอร์</p>
+      </div>
     </div>
     <button type="button" onClick={event => { setExpanded(false); onTogglePause(event.currentTarget); }}
       aria-label={pauseLabel} aria-haspopup="dialog" title={pauseLabel}>

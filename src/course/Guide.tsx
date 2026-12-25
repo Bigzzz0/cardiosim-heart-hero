@@ -4,7 +4,7 @@ import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 export function Guide({ text, happy = false, cue }: { text: string; happy?: boolean; cue?: string | number }) {
   return (
     <aside className="guide">
-      <img className="guide-logo" src="/assets/ui/cardiosim-logo-hd.webp" alt="CardioSim" />
+      <img className="guide-logo" src="/assets/ui/web/cardiosim-logo.webp" alt="CardioSim" />
       <div className="guide-person">
         <AnimatedNurse2 framing="full" mood={happy ? 'celebrate' : 'calm'} line={cue === undefined ? undefined : String(cue)} />
       </div>

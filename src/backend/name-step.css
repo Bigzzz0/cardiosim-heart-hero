@@ -1,0 +1,67 @@
+/* The desk where the nurse writes the certificate. Shares the login scene, so signing in simply turns the page. */
+.name-step .be-welcome { grid-template-columns: minmax(0, .82fr) minmax(460px, 1fr); }
+.name-step .be-scene { min-height: min(660px, calc(100dvh - 80px)); }
+.name-step .be-host { min-height: 300px; margin-top: 0; }
+.name-step .be-counter p { text-align: left; }
+.name-card { padding: 50px clamp(18px, 2.4vw, 32px) 18px; }
+.name-card h1.game-ribbon {
+  position: absolute; z-index: 2; top: -30px; left: 50%; width: max-content; max-width: calc(100% - 70px); margin: 0; transform: translateX(-50%);
+  color: #fff; font-size: 1.62rem; line-height: 1.4; outline-offset: 4px;
+}
+.name-card h1.game-ribbon:focus:not(:focus-visible) { outline: none; }
+.backend-entry .name-card .name-forget {
+  display: flex; width: fit-content; min-height: 44px; margin: 8px auto 0; padding: 4px 14px; border: 0; background: none; box-shadow: none;
+  color: #9c2247; font-size: .88rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px;
+}
+
+/* Lobby: the name chip and the reminder for whoever skipped the question. */
+.be-bar .be-profile-edit { width: 18px; height: 18px; flex: none; margin-left: 2px; color: #3b86c2; }
+.backend-entry .be-name-missing {
+  width: 100%; justify-content: flex-start; gap: 14px; margin-top: 20px; padding: 10px 14px 10px 18px; border-width: 4px; border-radius: 24px;
+  background: linear-gradient(#fffdf3, #ffefc4); box-shadow: 0 0 0 2px #e0b254, 0 5px #cf9d3d, 0 10px 18px #7a5a1b1f; color: #6d4a08; text-align: left;
+}
+.be-name-missing > .lucide { width: 30px; height: 30px; color: #c07f16; }
+.be-name-missing span { flex: 1; min-width: 0; line-height: 1.45; }
+.be-name-missing small { display: block; color: #755a22; font-size: .84rem; font-weight: 500; }
+.be-name-missing b {
+  flex: none; padding: 5px 18px; border: 2px solid #fff; border-radius: 18px; background: var(--game-pink); box-shadow: 0 3px #c63278;
+  color: #fff; font-weight: 700; text-shadow: 0 1px 2px #9a2865;
+}
+@media (max-width: 940px) {
+  .name-step .be-welcome { grid-template-columns: minmax(0, .7fr) minmax(400px, 1fr); }
+}
+@media (min-width: 761px) and (max-height: 780px) {
+  .name-step { padding-block: 40px 20px; }
+  .name-step .name-paper { max-width: 440px; }
+}
+@media (max-width: 760px) {
+  .name-step { padding-top: 6px; }
+  .name-step .be-scene { height: clamp(150px, 42vw, 196px); min-height: 0; }
+  .be-bar .be-profile-edit { display: none; }
+  .name-step .be-counter {
+    display: block; position: absolute; z-index: 2; top: 28px; left: 0; width: 60%; padding: 17px 13px 10px; border-width: 3px; border-radius: 20px;
+  }
+  .name-step .be-counter p { font-size: .9rem; line-height: 1.5; text-wrap: pretty; }
+  .name-step .be-counter p b { top: -17px; left: 12px; padding: 2px 11px; border-width: 2px; font-size: .78rem; }
+  .name-step .be-host { right: -7%; width: 52%; }
+  .name-card { padding: 42px 14px 12px; }
+  .name-card h1.game-ribbon { top: -20px; font-size: 1.2rem; }
+}
+@media (max-width: 360px) {
+  .name-step .be-counter p { font-size: .82rem; }
+}
+/* The smallest phones: a smaller certificate, so the button shows without scrolling. */
+@media (max-width: 360px) and (max-height: 640px) and (orientation: portrait) {
+  .name-step .be-scene { height: 126px; }
+  .name-step .be-counter { top: 20px; }
+  .name-step .name-paper { max-width: 204px; }
+  .name-step .name-note { font-size: .78rem; }
+}
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
+  .name-step { padding-top: 30px; }
+  .name-step .be-welcome { display: block; }
+  .name-step .be-shell { max-width: 780px; }
+  .name-step .be-scene { display: none; }
+  .name-card { padding: 38px 16px 12px; }
+  .name-card h1.game-ribbon { top: -22px; font-size: 1.15rem; }
+}

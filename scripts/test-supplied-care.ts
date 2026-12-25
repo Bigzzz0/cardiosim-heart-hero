@@ -83,6 +83,8 @@ try {
       await page.locator('.order-document-body').waitFor();
       assert.match(await page.locator('.order-document-body').innerText(), /Furosemide/i);
       await capture('order');
+      // The order is a sheet over the tray; the tab puts it away again.
+      await page.locator('.supplied-order-document>summary').click();
       await page.locator('[data-workbench-object="order"]').click();
       await page.locator('[data-workbench-object="order"].reviewed').waitFor();
       await launch(verticalSlice, 'MEDICATION', true);

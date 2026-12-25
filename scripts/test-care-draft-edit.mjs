@@ -13,9 +13,10 @@ async function dragOutside(page, card, touch) {
   const from = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
   assert(await card.evaluate((node, point) => node.contains(document.elementFromPoint(point.x, point.y)), from),
     'the outside drag starts on a real, visible card');
-  // Keep a horizontal path: the mobile care tray reserves vertical gestures
-  // for scrolling, so a diagonal drag can be cancelled by the browser.
-  const to = { x: 6, y: from.y }; // Room/margin, never a pocket.
+  // The care tray slides sideways on a phone, so its cards leave it upwards. The
+  // emergency cards sit in a list that rolls up and down, so those leave sideways.
+  const sideways = await card.evaluate(node => { const list = node.closest('.answer-options'); return list.scrollWidth > list.clientWidth + 4; });
+  const to = touch && sideways ? { x: from.x, y: 70 } : { x: 6, y: from.y }; // Room/margin, never a pocket.
   assert(await page.evaluate(point => !document.elementFromPoint(point.x, point.y)?.closest('[data-answer-slot]'), to));
   const ghost = page.locator('.answer-ghost');
   if (!touch) {

@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 export type Clip = 'af' | 'st' | 'vt' | 'nsr';
+/** The words printed on each clip, set again as text because a phone shows the clip small. */
+export const clipPrint: Record<Clip, { rate: number; lead: string }> = {
+  af: { rate: 88, lead: 'II' }, st: { rate: 125, lead: 'II' }, vt: { rate: 168, lead: 'II' }, nsr: { rate: 92, lead: 'II' },
+};
 export const Playback = createContext<{paused:boolean; clip?:Clip}>({paused:false});
 
 type ReviewTransport = {

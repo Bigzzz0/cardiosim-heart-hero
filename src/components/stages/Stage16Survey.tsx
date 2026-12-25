@@ -29,7 +29,7 @@ export function Stage16Survey(props: FormProps) {
               <span className="rating-full-label">{label}</span><span className="rating-short-label" aria-hidden>{shortLabel}</span>
             </> };
           })} choose={score => {
-            clinicalAudio.playHeartBeep(720, 0.04);
+            clinicalAudio.cue('pick', { step: score - 1 });
             patch({ cursor: index, telemetry: { surveyScores: { ...answers, [q.id]: score } } });
           }} />
       </>;

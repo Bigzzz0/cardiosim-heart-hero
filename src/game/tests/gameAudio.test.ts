@@ -1,91 +1,107 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
-import { AudioSystem } from '../systems/AudioSystem';
-import { makeTexture } from '../systems/uiTextures';
-import { setGameEffects } from '../systems/gameEffects';
+import { setMusicEnabled } from '../../audio/musicChoice';
+import { AudioSystem, alarmPause, pulseLevel } from '../systems/AudioSystem';
 import { audioIssue } from '../systems/audioStatus';
+import { setGameEffects } from '../systems/gameEffects';
 
 function replaceGlobal(t: TestContext, key: string, value: unknown) {
   const original = Object.getOwnPropertyDescriptor(globalThis, key);
-  Object.defineProperty(globalThis, key, { value, configurable: true });
+  Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
   t.after(() => {
     if (original) Object.defineProperty(globalThis, key, original);
     else Reflect.deleteProperty(globalThis, key);
   });
 }
 
+/** Keeps the last level asked for, and how it is to be reached. */
 class Param {
   value = 1;
-  smoothed = false;
+  last: 'step' | 'ramp' = 'step';
   cancelScheduledValues() {}
-  setValueAtTime(value: number) { this.value = value; this.smoothed = false; }
-  setTargetAtTime(value: number) { this.value = value; this.smoothed = true; }
+  setValueAtTime(value: number) { this.value = value; this.last = 'step'; }
+  setTargetAtTime(value: number) { this.value = value; this.last = 'ramp'; }
+  linearRampToValueAtTime(value: number) { this.value = value; this.last = 'ramp'; }
   exponentialRampToValueAtTime() {}
-  linearRampToValueAtTime() {}
 }
 
-function installAudio(t: TestContext, resume = async () => {}, useStreamGain = false) {
-  let resumes = 0;
-  let closes = 0;
-  const levels: Param[] = [];
-  let now = 0;
-  const notes: { hz: number; at: number }[] = [];
-  let samples = 0;
-  let cancelled = 0;
-  let disconnectedGains = 0;
+interface Note { hz: number; at: number; cut: boolean; until: number }
+interface Piece { offset: number; loop: boolean; stopping: boolean }
+
+/** A device whose clock the test moves by hand. Every music file decodes to 200 seconds of silence. */
+function installAudio(t: TestContext, { resume = async () => {}, online = () => true }: { resume?: () => Promise<void>; online?: () => boolean } = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let resumes = 0, closes = 0, devices = 0, now = 0, downloads = 0;
+  const gains: Param[] = [];
+  const notes: Note[] = [];
+  const pieces: Piece[] = [];
   let active: Context;
+  const node = () => ({ connect() {}, disconnect() {} });
   class Context {
     state = 'running';
-    onstatechange?: () => void;
-    constructor() { active = this; }
+    destination = node();
+    sampleRate = 100;
+    onstatechange?: (() => void) | null;
+    constructor() { active = this; devices++; }
     get currentTime() { return now; }
-    sampleRate = 44100;
-    createBuffer(_channels: number, n: number) {
-      return { getChannelData: () => new Float32Array(n) };
+    createBuffer(_channels: number, length: number) { return { length, getChannelData: () => new Float32Array(length) }; }
+    createGain() { const gain = new Param(); gains.push(gain); return { ...node(), gain }; }
+    createBiquadFilter() { return { ...node(), type: '', frequency: new Param(), Q: new Param() }; }
+    createDynamicsCompressor() { return { ...node(), threshold: new Param(), knee: new Param(), ratio: new Param(), attack: new Param(), release: new Param() }; }
+    createOscillator() {
+      const frequency = new Param(), note: Note = { hz: 0, at: 0, cut: false, until: 0 };
+      return { ...node(), frequency,
+        start(at: number) { note.hz = frequency.value; note.at = at; notes.push(note); },
+        stop(at?: number) { if (at === undefined) note.cut = true; else note.until = at; } };
     }
     createBufferSource() {
-      return { connect() {}, disconnect() {}, start() { samples++; }, stop() { cancelled++; } };
+      const piece: Piece = { offset: 0, loop: false, stopping: false };
+      return { ...node(), loop: false, buffer: undefined as { music?: boolean } | undefined,
+        start(_at: number, offset = 0) { if (this.buffer?.music) { piece.offset = offset; piece.loop = this.loop; pieces.push(piece); } },
+        stop() { piece.stopping = true; } };
     }
-    createOscillator() {
-      const frequency = new Param();
-      return {
-        frequency, connect() {}, disconnect() {},
-        start(at: number) { notes.push({ hz: frequency.value, at }); },
-        stop(at?: number) { if (at === undefined) cancelled++; },
-      };
-    }
-    createMediaElementSource = useStreamGain ? () => ({ connect() {}, disconnect() {} }) : undefined;
-    createGain() {
-      const gain = new Param();
-      levels.push(gain);
-      return { gain, connect() {}, disconnect() { disconnectedGains++; } };
+    async decodeAudioData() {
+      return { music: true, length: 20000, sampleRate: 100, numberOfChannels: 1, getChannelData: () => new Float32Array(20000) };
     }
     async resume() {
       resumes++;
       await resume();
-      if (this.state === 'suspended') {
-        this.state = 'running';
-        this.onstatechange?.();
-      }
+      this.change('running');
     }
-    async close() { closes++; }
+    async suspend() { this.change('suspended'); }
+    async close() { closes++; this.state = 'closed'; }
+    change(state: string) { if (this.state !== state) { this.state = state; this.onstatechange?.(); } }
   }
-  replaceGlobal(t, 'window', { webkitAudioContext: Context });
+  replaceGlobal(t, 'window', { AudioContext: Context });
+  replaceGlobal(t, 'document', { documentElement: { classList: { contains: () => false } } });
+  replaceGlobal(t, 'fetch', async () => { downloads++; return { ok: online(), arrayBuffer: async () => new ArrayBuffer(8) }; });
   return {
-    levels, notes, advance(seconds: number) { now += seconds; },
-    interrupt() { active.state = 'suspended'; active.onstatechange?.(); },
-    get samples() { return samples; }, get cancelled() { return cancelled; },
-    get disconnectedGains() { return disconnectedGains; },
-    get resumes() { return resumes; }, get closes() { return closes; },
+    notes, pieces,
+    /** The master is the first gain of the desk, the piece's own fader the last one made for a piece. */
+    get master() { return gains[0]; },
+    advance(seconds: number) { now += seconds; t.mock.timers.tick(seconds * 1000); },
+    /** Lets a download, a decode or a resume finish. */
+    async settle() { for (let i = 0; i < 4; i++) await new Promise(resolve => setImmediate(resolve)); },
+    interrupt() { active.change('suspended'); },
+    get state() { return active.state; },
+    get playing() { return pieces.filter(piece => !piece.stopping); },
+    get resumes() { return resumes; }, get closes() { return closes; }, get devices() { return devices; }, get downloads() { return downloads; },
   };
 }
 
-test('a mute gesture is immediate and does not resume an interrupted context', async t => {
-  const device = installAudio(t);
-  installMedia(t);
+/** A room with its sound on and its music playing. */
+async function openRoom(t: TestContext, options?: Parameters<typeof installAudio>[1]) {
+  const device = installAudio(t, options);
   const sound = new AudioSystem();
-  sound.scene(false, false);
+  t.after(() => sound.dispose());
+  sound.scene('ward', 'play');
   await sound.toggle();
+  await device.settle();
+  return { device, sound };
+}
+
+test('a mute gesture is immediate and does not resume an interrupted context', async t => {
+  const { device, sound } = await openRoom(t);
   assert.equal(sound.muted, false);
   device.interrupt();
   assert.equal(audioIssue(), 'interrupted');
@@ -102,7 +118,7 @@ test('a mute gesture is immediate and does not resume an interrupted context', a
 test('neither a second gesture nor teardown can resurrect pending audio', async t => {
   let allow!: () => void;
   const ready = new Promise<void>(resolve => { allow = resolve; });
-  installAudio(t, () => ready);
+  installAudio(t, { resume: () => ready });
   const a = new AudioSystem();
   const b = new AudioSystem();
   const unlocking = [a.toggle(), b.toggle()];
@@ -115,30 +131,33 @@ test('neither a second gesture nor teardown can resurrect pending audio', async 
   a.dispose();
 });
 
-test('an explicit mute command cancels a pending unlock without starting a loop', async t => {
+test('an explicit mute command cancels a pending unlock without starting the music', async t => {
   let allow!: () => void;
   const ready = new Promise<void>(resolve => { allow = resolve; });
-  installAudio(t, () => ready);
-  const tracks = installMedia(t);
+  const device = installAudio(t, { resume: () => ready });
   const sound = new AudioSystem();
   t.after(() => sound.dispose());
-  sound.scene(false, false);
+  sound.scene('ward', 'play');
   const unlocking = sound.toggle();
   sound.mute();
   sound.mute();
   allow();
   await unlocking;
+  await device.settle();
   assert.equal(sound.muted, true);
-  assert.equal(tracks.length, 0);
+  assert.equal(device.pieces.length, 0);
   await sound.toggle();
+  await device.settle();
   assert.equal(sound.muted, false);
-  assert.equal(tracks.length, 1);
+  assert.equal(device.pieces.length, 1);
 });
 
 test('blocked activation leaves controls muted and can be retried', async t => {
   let blocked = true;
-  installAudio(t, async () => { if (blocked) throw new Error('blocked'); });
+  installAudio(t, { resume: async () => { if (blocked) throw new Error('blocked'); } });
   const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene('ward', 'play');
   await assert.rejects(sound.toggle(), /blocked/);
   assert.equal(audioIssue(), 'blocked');
   assert.equal(sound.muted, true);
@@ -146,287 +165,257 @@ test('blocked activation leaves controls muted and can be retried', async t => {
   await sound.toggle();
   assert.equal(audioIssue(), null);
   assert.equal(sound.muted, false);
-  sound.dispose();
 });
 
-function installMedia(t: TestContext, playable = () => true) {
-  const tracks: Track[] = [];
-  class Track extends EventTarget {
-    loop = false;
-    paused = true;
-    volume = 1;
-    released = false;
-    constructor(public src: string) { super(); tracks.push(this); }
-    attempts = 0;
-    async play() {
-      this.attempts++;
-      if (!playable()) throw new Error('stream unavailable');
-      this.paused = false;
-    }
-    pause() { this.paused = true; }
-    removeAttribute(key: string) { if (key === 'src') this.src = ''; }
-    load() { this.released = !this.src; }
-  }
-  replaceGlobal(t, 'Audio', Track);
-  return tracks;
-}
-
-test('a muted mount allocates no loop, volume zero pauses, disposed tracks release their buffers', async t => {
-  installAudio(t);
-  const tracks = installMedia(t);
+test('a muted room opens nothing; volume zero and pause rest the same piece, which is never started again', async t => {
+  const device = installAudio(t);
   const sound = new AudioSystem();
-  sound.scene(false, true);
-  sound.scene(true, false);
-  assert.equal(tracks.length, 0);
+  sound.scene('ward', 'hold');
+  sound.scene('ward', 'play');
+  assert.equal(device.devices, 0);
   await sound.toggle();
-  assert.match(tracks[0].src, /emergency.mp3$/);
+  await device.settle();
+  assert.deepEqual(device.pieces, [{ offset: 0, loop: true, stopping: false }]);
   sound.setVolume(0);
-  assert.equal(tracks[0].paused, true);
+  assert.equal(device.master.value, 0);
+  assert.equal(device.state, 'running', 'the fade is heard to its end');
+  device.advance(.1);
+  assert.equal(device.state, 'suspended');
   sound.setVolume(.4);
-  assert.equal(tracks[0].paused, false);
-  assert.equal(tracks.length, 1);
-  sound.scene(false, true);
-  assert.equal(tracks.length, 1);
-  sound.scene(false, false);
-  assert.equal(tracks[0].released, true);
-  assert.match(tracks[1].src, /room.mp3$/);
+  await device.settle();
+  assert.equal(device.state, 'running');
+  assert.equal(device.master.value, .4);
+  sound.scene('ward', 'hold');
+  device.advance(.3);
+  assert.equal(device.state, 'suspended');
+  sound.scene('ward', 'play');
+  await device.settle();
+  assert.equal(device.pieces.length, 1);
+  assert.equal(device.playing.length, 1);
   sound.dispose();
-  assert.ok(tracks.every(track => track.paused && track.released));
+  assert.equal(device.playing.length, 0);
 });
 
-test('a muted or superseded recovery fade cannot play a stale room loop', async t => {
-  installAudio(t);
-  const tracks = installMedia(t);
-  const frames = new Map<number, FrameRequestCallback>();
-  let serial = 0;
-  replaceGlobal(t, 'requestAnimationFrame', (frame: FrameRequestCallback) => {
-    frames.set(++serial, frame);
-    return serial;
-  });
-  replaceGlobal(t, 'cancelAnimationFrame', (id: number) => frames.delete(id));
-  const sound = new AudioSystem();
-  sound.scene(true, false);
-  await sound.toggle();
-  sound.scene(false, false);
-  sound.setVolume(.6);
-  assert.equal(serial, 1);
-  sound.scene(true, false);
-  assert.equal(frames.size, 0);
-  assert.equal(tracks.length, 1);
-  sound.scene(false, false);
-  await sound.toggle();
-  assert.equal(frames.size, 0);
-  assert.equal(tracks[0].paused, true);
-  sound.dispose();
-});
-
-test('the stream shares one smoothed master, never applying volume twice, with immediate silence', async t => {
-  const { levels } = installAudio(t, undefined, true);
-  const tracks = installMedia(t);
-  const sound = new AudioSystem();
-  sound.scene(false, false);
-  await sound.toggle();
-  sound.setVolume(.53);
-  assert.equal(tracks[0].volume, 1);
-  assert.equal(levels[0].value, .53);
-  assert.equal(levels[0].smoothed, true);
-  assert.equal(levels[1].value, .34);
-  sound.setVolume(Number.NaN);
-  assert.equal(levels[0].value, .53);
-  sound.setVolume(2);
-  assert.equal(levels[0].value, 1);
-  sound.scene(true, false);
-  assert.equal(levels[2].value, .17);
-  sound.scene(true, true);
-  assert.equal(levels[0].value, 0);
-  assert.equal(levels[0].smoothed, false);
-  sound.dispose();
-});
-
-test('the element fallback still respects master volume and pause', async t => {
-  installAudio(t);
-  const tracks = installMedia(t);
-  const sound = new AudioSystem();
-  sound.scene(false, false);
-  await sound.toggle();
-  sound.setVolume(.5);
-  assert.equal(tracks[0].volume, .17);
-  sound.scene(false, true);
-  assert.equal(tracks[0].volume, 0);
-  sound.dispose();
-});
-
-test('original UI textures have clean edges, a usable signal and headroom on common devices', () => {
-  for (const rate of [22050, 44100, 48000, 96000]) {
-    for (const kind of ['lift', 'place', 'paper', 'switch'] as const) {
-      const pcm = makeTexture(kind, rate);
-      assert.equal(Math.abs(pcm[0]) + Math.abs(pcm[pcm.length - 1]), 0);
-      assert.ok(pcm.length <= rate * .22);
-      const rms = Math.sqrt(pcm.reduce((sum, v) => sum + v * v, 0) / pcm.length);
-      assert.ok(rms > .006 && rms < .06, kind);
-      assert.ok(pcm.every(v => Math.abs(v) < .25));
-    }
+test('the ward piece carries on from calm to crisis and recovery; only the result brings another one', async t => {
+  const { device, sound } = await openRoom(t);
+  for (const mood of ['crisis', 'urgent', 'crisis', 'relief'] as const) {
+    sound.scene(mood, 'play');
+    await device.settle();
+    device.advance(2);
+    assert.equal(device.pieces.length, 1, mood);
+    assert.equal(device.playing.length, 1, mood);
   }
+  sound.scene('triumph', 'play');
+  await device.settle();
+  assert.equal(device.pieces.length, 2);
+  assert.equal(device.playing.length, 1, 'the ward hands over to the theme');
+  assert.ok(device.pieces[1].offset > 40, 'the result skips the soft opening');
+});
+
+test('a scene left before its music has arrived cannot start a stale piece', async t => {
+  const device = installAudio(t);
+  const sound = new AudioSystem();
+  t.after(() => sound.dispose());
+  sound.scene('triumph', 'play');
+  await sound.toggle();
+  sound.scene('ward', 'play');
+  await device.settle();
+  assert.equal(device.downloads, 2);
+  assert.deepEqual(device.pieces, [{ offset: 0, loop: true, stopping: false }], 'only the ward, from its first bar');
+});
+
+test('a chart over the room dims the music without stopping or restarting it', async t => {
+  const { device, sound } = await openRoom(t);
+  const before = device.master.value;
+  sound.scene('ward', 'sheet');
+  assert.equal(device.playing.length, 1);
+  assert.equal(device.master.value, before, 'effects and monitor stay at their level');
+  assert.equal(device.state, 'running');
+  sound.cue('page');
+  sound.scene('ward', 'play');
+  assert.equal(device.pieces.length, 1);
+});
+
+test('one master carries the volume, always by a fade and never past full scale', async t => {
+  const { device, sound } = await openRoom(t);
+  sound.setVolume(.53);
+  assert.equal(device.master.value, .53);
+  assert.equal(device.master.last, 'ramp');
+  sound.setVolume(Number.NaN);
+  assert.equal(device.master.value, .53);
+  sound.setVolume(2);
+  assert.equal(device.master.value, 1);
+  sound.scene('crisis', 'hold');
+  assert.equal(device.master.value, 0);
+  assert.equal(device.master.last, 'ramp', 'silence is reached without a click');
 });
 
 test('a burst of drop events sounds once without eating a distinct pickup or the next real drop', async t => {
-  const device = installAudio(t);
-  installMedia(t);
-  const sound = new AudioSystem();
-  sound.scene(false, false);
-  await sound.toggle();
+  const { device, sound } = await openRoom(t);
+  sound.cue('tool-contact');
+  const one = device.notes.length;
+  assert.ok(one > 0);
   for (let i = 0; i < 50; i++) sound.cue('tool-contact');
+  assert.equal(device.notes.length, one);
   sound.cue('tool-pickup');
-  assert.equal(device.samples, 2);
+  assert.ok(device.notes.length > one);
+  const before = device.notes.length;
   device.advance(.07);
   sound.cue('tool-contact');
-  assert.equal(device.samples, 3);
+  assert.equal(device.notes.length, before + one);
   sound.cue('reward');
+  const cheer = device.notes.length;
   sound.cue('reward');
-  assert.equal(device.notes.length, 12);
-  sound.scene(false, true);
-  assert.equal(device.cancelled, 15);
-  assert.equal(device.disconnectedGains, 12, 'Release every reward envelope without waiting for ended');
-  sound.scene(false, false);
-  sound.cue('tool-contact');
-  assert.equal(device.samples, 4);
-  sound.dispose();
-  assert.equal(device.disconnectedGains, 13, 'Each envelope and the master are disconnected once');
+  assert.equal(device.notes.length, cheer);
+  sound.scene('ward', 'hold');
+  device.advance(.3);
+  assert.ok(device.notes.every(note => note.cut), 'nothing waits to play after the pause');
 });
 
-test('the reduced-motion preference shortens the folder clasp and the corresponding music dip', async t => {
-  const device = installAudio(t);
-  replaceGlobal(t, 'document', { documentElement: { classList: { contains: () => true } } });
-  const tracks = installMedia(t);
-  const sound = new AudioSystem();
-  sound.scene(false, false);
-  await sound.toggle();
-  const baseline = tracks[0].volume;
+test('the reduced-motion preference shortens the wait for the folder stamp', async t => {
+  const { device, sound } = await openRoom(t);
   sound.cue('file-result');
-  assert.equal(device.notes[2].at, .06);
-  assert.ok(tracks[0].volume < baseline);
-  sound.update(405, null, false);
-  assert.equal(tracks[0].volume, baseline);
-  sound.dispose();
+  const flying = Math.min(...device.notes.map(note => note.at));
+  replaceGlobal(t, 'document', { documentElement: { classList: { contains: () => true } } });
+  device.advance(1);
+  const from = device.notes.length;
+  sound.cue('file-result');
+  const still = Math.min(...device.notes.slice(from).map(note => note.at)) - 1;
+  assert.ok(flying > .4 && still < .1, `${flying} ${still}`);
 });
 
 test('switching off effects silences queued rewards, not the monitor, alarm or listening exercise', async t => {
-  const device = installAudio(t);
-  const tracks = installMedia(t);
-  const sound = new AudioSystem();
-  t.after(() => { sound.dispose(); setGameEffects(true); });
-  sound.scene(true, false);
-  await sound.toggle();
-  const baseline = tracks[0].volume;
+  const { device, sound } = await openRoom(t);
+  t.after(() => setGameEffects(true));
   sound.update(16, 80, true);
-  assert.deepEqual(device.notes, [{ hz: 780, at: 0 }, { hz: 620, at: .18 }]);
+  const alarm = device.notes.slice();
+  assert.equal(alarm.length, 3);
   sound.cue('reward');
   setGameEffects(false);
-  assert.equal(device.cancelled, 12);
-  assert.equal(tracks[0].volume, baseline);
+  assert.ok(device.notes.slice(3).every(note => note.cut));
+  assert.ok(alarm.every(note => !note.cut));
+  assert.equal(device.playing.length, 1);
+  let count = device.notes.length;
   sound.cue('tool-contact');
   sound.cue('error');
-  assert.equal(device.notes.length, 14);
-  assert.equal(device.samples, 0);
+  assert.equal(device.notes.length, count);
   sound.cue('auscultation');
-  assert.equal(device.notes.length, 26);
-  sound.update(1100, 80, false);
-  assert.equal(device.notes[26].hz, 640);
+  assert.equal(device.notes.length, count += 12);
+  sound.update(1500, 80, true);
+  assert.equal(device.notes.length, count += 3);
   setGameEffects(true);
-  assert.equal(device.samples, 1);
-  assert.equal(device.notes.length, 27, 'The switch preview is not a monitor or achievement cue');
-  sound.cue('tool-contact');
-  assert.equal(device.samples, 2);
-  sound.scene(false, true);
+  assert.equal(device.notes.length, count += 1, 'the switch answers with one soft tap');
+  sound.scene('ward', 'hold');
   setGameEffects(false);
   setGameEffects(true);
-  assert.equal(device.samples, 2, 'Changing settings while paused stays silent');
+  assert.equal(device.notes.length, count, 'Changing settings while paused stays silent');
 });
 
-test('phone interruption drops stale notes, never stacks frozen-clock cues and recovers once visible', async t => {
-  const device = installAudio(t);
-  const tracks = installMedia(t);
-  const sound = new AudioSystem();
-  sound.scene(false, false);
-  await sound.toggle();
-  sound.cue('success');
+test('a note already sounding closes softly instead of being cut, and the ones waiting never start', async t => {
+  const { device, sound } = await openRoom(t);
+  sound.update(16, 80, true);
+  const alarm = device.notes.slice();
+  device.advance(.05);
+  sound.update(16, 80, false);
+  assert.equal(alarm[0].cut, false);
+  assert.ok(alarm[0].until > .05 && alarm[0].until < .08, `closes within a blink: ${alarm[0].until}`);
+  assert.ok(alarm.slice(1).every(note => note.cut));
+});
+
+test('any touch brings back a device that a call stopped, never a paused or muted room', async t => {
+  const { device, sound } = await openRoom(t);
   device.interrupt();
-  assert.equal(device.cancelled, 4);
-  assert.equal(tracks[0].paused, true);
-  sound.scene(false, true);
-  assert.equal(device.resumes, 1);
-  assert.equal(audioIssue(), null, 'No interruption prompt when intentionally paused');
-  sound.scene(false, false);
+  sound.wake();
+  await device.settle();
+  assert.equal(device.state, 'running');
+  assert.equal(audioIssue(), null);
+  assert.equal(device.pieces.length, 1);
+  sound.scene('ward', 'hold');
+  device.advance(.3);
+  sound.wake();
+  sound.mute();
+  sound.wake();
+  await device.settle();
+  assert.equal(device.state, 'suspended');
+  assert.equal(device.resumes, 2);
+});
+
+test('switching off the music leaves every other sound, and brings the piece back when asked', async t => {
+  const { device, sound } = await openRoom(t);
+  t.after(() => setMusicEnabled(true));
+  setMusicEnabled(false);
+  assert.equal(device.playing.length, 0);
+  sound.update(16, 80, false);
+  sound.cue('tool-contact');
+  assert.ok(device.notes.length > 1);
+  sound.scene('crisis', 'play');
+  await device.settle();
+  assert.equal(device.playing.length, 0);
+  setMusicEnabled(true);
+  await device.settle();
+  assert.equal(device.playing.length, 1);
+});
+
+test('phone interruption never stacks frozen-clock cues and recovers once visible', async t => {
+  const { device, sound } = await openRoom(t);
+  sound.cue('success');
+  const played = device.notes.length;
+  device.interrupt();
+  assert.equal(audioIssue(), 'interrupted');
   sound.cue('tool-contact');
   sound.update(80, 110, true);
-  assert.equal(device.notes.length, 4);
-  assert.equal(device.samples, 0);
-  await Promise.resolve();
+  assert.equal(device.notes.length, played);
+  sound.scene('ward', 'hold');
+  assert.equal(device.resumes, 1);
+  assert.equal(audioIssue(), null, 'No interruption prompt when intentionally paused');
+  device.advance(.3);
+  sound.scene('ward', 'play');
+  await device.settle();
   assert.equal(audioIssue(), null);
+  assert.equal(device.state, 'running');
   assert.equal(device.resumes, 2);
-  assert.equal(tracks[0].paused, false);
-  assert.equal(tracks.length, 1);
-  sound.dispose();
+  assert.equal(device.pieces.length, 1);
 });
 
-test('a paused listening exercise resumes only its unplayed pulses, with no silent-tab buildup', async t => {
-  const device = installAudio(t);
-  installMedia(t);
-  const sound = new AudioSystem();
-  t.after(() => sound.dispose());
-  sound.scene(false, false);
-  await sound.toggle();
+test('a pause freezes the listening exercise where it is and never plays it twice', async t => {
+  const { device, sound } = await openRoom(t);
   sound.cue('auscultation');
   const original = device.notes.slice();
   assert.equal(original.length, 12);
+  assert.ok(original.every((note, i) => i === 0 || note.at > original[i - 1].at));
   device.advance(.27);
-  sound.scene(false, true);
-  assert.equal(device.cancelled, 12);
-  device.advance(10);
+  sound.scene('ward', 'hold');
+  device.advance(.3);
+  assert.equal(device.state, 'suspended', 'the clock stops, so the pulses left wait their turn');
+  assert.ok(original.every(note => !note.cut));
   sound.setVolume(.5);
-  sound.scene(false, true);
-  assert.equal(device.notes.length, 12);
-  sound.scene(false, false);
-  const resumed = device.notes.slice(12);
-  const remaining = original.filter(note => note.at > .27);
-  assert.deepEqual(resumed.map(note => note.hz), remaining.map(note => note.hz));
-  for (const [index, note] of resumed.entries())
-    assert.ok(Math.abs(note.at - remaining[index].at - 10) < 1e-9);
+  sound.scene('ward', 'hold');
+  sound.scene('ward', 'play');
+  await device.settle();
   sound.setVolume(.4);
-  assert.equal(device.notes.length, 12 + remaining.length, 'A volume change must not duplicate the resume');
-  device.advance(2);
-  sound.scene(false, true);
-  sound.scene(false, false);
-  assert.equal(device.notes.length, 12 + remaining.length, 'Finished exercises stay finished');
+  assert.equal(device.state, 'running');
+  assert.equal(device.notes.length, 12);
 });
 
 test('muting or setting volume to zero discards a suspended listening exercise', async t => {
-  const device = installAudio(t);
-  installMedia(t);
-  const sound = new AudioSystem();
-  t.after(() => sound.dispose());
-  sound.scene(false, false);
-  await sound.toggle();
+  const { device, sound } = await openRoom(t);
   for (const silence of ['mute', 'volume']) {
     sound.cue('auscultation');
-    const total = device.notes.length;
+    const exercise = device.notes.slice(-12);
     device.advance(.25);
-    sound.scene(false, true);
-    if (silence === 'mute') { await sound.toggle(); await sound.toggle(); }
-    else { sound.setVolume(0); sound.setVolume(.45); }
-    sound.scene(false, false);
-    assert.equal(device.notes.length, total, silence + ' must not bring back a stale listening cue');
+    if (silence === 'mute') await sound.toggle(); else sound.setVolume(0);
+    device.advance(.1);
+    assert.ok(exercise.every(note => note.cut), silence + ' must not bring back a stale listening cue');
+    const total = device.notes.length;
+    if (silence === 'mute') await sound.toggle(); else sound.setVolume(.45);
+    await device.settle();
+    assert.equal(device.notes.length, total);
   }
 });
 
-test('a visible room can retry a device interruption without toggling mute or duplicating its loop', async t => {
+test('a visible room can retry a device interruption without toggling mute or duplicating its music', async t => {
   let blocked = false;
-  const device = installAudio(t, async () => { if (blocked) throw new Error('blocked'); });
-  const tracks = installMedia(t);
-  const sound = new AudioSystem();
-  t.after(() => sound.dispose());
-  sound.scene(false, false);
-  await sound.toggle();
+  const { device, sound } = await openRoom(t, { resume: async () => { if (blocked) throw new Error('blocked'); } });
   device.interrupt();
   assert.equal(audioIssue(), 'interrupted');
   sound.setVolume(0);
@@ -437,66 +426,65 @@ test('a visible room can retry a device interruption without toggling mute or du
   blocked = true;
   await assert.rejects(sound.toggle('retry'), /blocked/);
   assert.equal(audioIssue(), 'interrupted');
-  assert.equal(tracks[0].paused, true);
   blocked = false;
   await Promise.all([sound.toggle('retry'), sound.toggle('retry')]);
   await sound.toggle('retry'); // stale tap after recovery
+  await device.settle();
   assert.equal(audioIssue(), null);
   assert.equal(sound.muted, false);
   assert.equal(device.resumes, 3);
-  assert.equal(tracks.length, 1);
-  assert.equal(tracks[0].paused, false);
+  assert.equal(device.pieces.length, 1);
 });
 
 test('the first valid reading sounds immediately after unknown or invalid monitor data', async t => {
-  const device = installAudio(t);
-  installMedia(t);
-  const sound = new AudioSystem();
-  t.after(() => sound.dispose());
-  sound.scene(false, false);
-  await sound.toggle();
+  const { device, sound } = await openRoom(t);
   for (const reading of [null, 0, -1, Infinity, NaN]) sound.update(16, reading, false);
   assert.equal(device.notes.length, 0);
   sound.update(16, 80, false);
   sound.update(749, 80, false);
-  assert.deepEqual(device.notes.map(note => note.hz), [640]);
+  assert.equal(device.notes.length, 1);
   sound.update(1, 80, false);
-  assert.deepEqual(device.notes.map(note => note.hz), [640, 640]);
+  assert.equal(device.notes.length, 2);
+  assert.equal(device.notes[0].hz, device.notes[1].hz);
 });
 
 test('alarm changes interrupt only stale monitor tones, never the separate listening exercise', async t => {
-  const device = installAudio(t);
-  installMedia(t);
-  const sound = new AudioSystem();
-  t.after(() => sound.dispose());
-  sound.scene(false, false);
-  await sound.toggle();
+  const { device, sound } = await openRoom(t);
   sound.cue('auscultation');
-  assert.equal(device.notes.length, 12);
   sound.update(16, 80, false);
   sound.update(16, 80, true);
-  assert.deepEqual(device.notes.slice(12).map(note => note.hz), [640, 780, 620]);
-  assert.equal(device.cancelled, 1, 'Only the old pulse should stop as the alarm starts');
+  const [pulse, ...alarm] = device.notes.slice(12);
+  assert.equal(alarm.length, 3);
+  assert.ok(pulse.cut, 'the old pulse stops as the alarm starts');
   sound.update(16, 80, false);
-  assert.equal(device.notes[device.notes.length - 1]?.hz, 640);
-  assert.equal(device.cancelled, 3, 'The queued second alarm tone should stop on recovery');
+  assert.ok(alarm.every(note => note.cut), 'the queued alarm tones stop on recovery');
+  assert.equal(device.notes[device.notes.length - 1].hz, pulse.hz);
   sound.update(16, null, false);
-  assert.equal(device.cancelled, 4, 'Disconnecting a reading should stop the remaining pulse');
-  assert.equal(device.notes.length, 16);
+  assert.ok(device.notes[device.notes.length - 1].cut, 'Disconnecting a reading should stop the remaining pulse');
+  assert.ok(device.notes.slice(0, 12).every(note => !note.cut));
+  assert.equal(device.notes.length, 17);
+});
+
+test('the monitor announces a reading, then keeps company instead of hammering', () => {
+  const heard = Array.from({ length: 40 }, (_, beat) => pulseLevel(beat));
+  assert.ok(heard.slice(0, 6).every(level => level === 1));
+  assert.ok(heard.every((level, i) => i === 0 || level <= heard[i - 1]));
+  assert.ok(heard[39] > 0 && heard[39] < .25);
+  const pauses = Array.from({ length: 12 }, (_, calls) => alarmPause(calls));
+  assert.ok(pauses.every((pause, i) => i === 0 || pause >= pauses[i - 1]));
+  assert.ok(pauses[0] < 2000 && pauses[11] <= 10000, 'the alarm steps back but never gives up');
 });
 
 test('returning from a pause starts a new pulse instead of carrying over the old countdown', async t => {
-  const device = installAudio(t);
-  installMedia(t);
-  const sound = new AudioSystem();
-  t.after(() => sound.dispose());
-  sound.scene(false, false);
-  await sound.toggle();
+  const { device, sound } = await openRoom(t);
   sound.update(16, 80, false);
-  sound.scene(false, true);
+  sound.scene('ward', 'hold');
+  sound.update(16, 80, false);
+  device.advance(.3);
   sound.update(16, 80, false);
   assert.equal(device.notes.length, 1);
-  sound.scene(false, false);
+  sound.scene('ward', 'play');
+  await device.settle();
   sound.update(16, 80, false);
   assert.equal(device.notes.length, 2);
 });
@@ -505,7 +493,7 @@ test('a browser without Web Audio gets a clear silent-mode status and can keep p
   replaceGlobal(t, 'window', {});
   const sound = new AudioSystem();
   await sound.toggle();
-  sound.scene(false, false);
+  sound.scene('ward', 'play');
   sound.cue('tool-contact');
   sound.update(100, 80, false);
   assert.equal(audioIssue(), 'unsupported');
@@ -514,47 +502,47 @@ test('a browser without Web Audio gets a clear silent-mode status and can keep p
   assert.equal(audioIssue(), null);
 });
 
-test('failed ambience leaves the monitor active, avoids retries on volume drag and reloads on request', async t => {
-  const device = installAudio(t);
+test('missing music leaves the monitor active, avoids retries on volume drag and loads on request', async t => {
   let online = false;
-  const tracks = installMedia(t, () => online);
-  const sound = new AudioSystem();
-  sound.scene(false, false);
-  await sound.toggle();
+  const { device, sound } = await openRoom(t, { online: () => online });
   assert.equal(audioIssue(), 'track');
   for (let i = 1; i <= 10; i++) sound.setVolume(i / 10);
-  assert.equal(tracks[0].attempts, 1);
+  await device.settle();
+  assert.equal(device.downloads, 1);
   sound.update(16, 80, false);
-  assert.equal(device.notes[0].hz, 640);
+  assert.equal(device.notes.length, 1);
   await sound.toggle();
   online = true;
   await sound.toggle();
+  await device.settle();
   assert.equal(audioIssue(), null);
-  assert.ok(tracks[0].released && !tracks[1].paused);
-  sound.dispose();
+  assert.equal(device.downloads, 2);
+  assert.equal(device.playing.length, 1);
 });
 
-test('late stream failure does not silence the monitor, retry on drag, or leak across track changes', async t => {
+test('the room carries the course music on without a tap only where the browser already allows it', async t => {
+  const shelf = new Map<string, string>();
+  replaceGlobal(t, 'sessionStorage', { getItem: (key: string) => shelf.get(key) ?? null, setItem: (key: string, value: string) => shelf.set(key, value), removeItem: (key: string) => shelf.delete(key) });
   const device = installAudio(t);
-  const tracks = installMedia(t);
-  const sound = new AudioSystem();
-  t.after(() => sound.dispose());
-  sound.scene(false, false);
-  await sound.toggle();
-  const room = tracks[0];
-  assert.equal(room.paused, false);
-  room.dispatchEvent(new Event('error'));
-  assert.equal(audioIssue(), 'track');
-  assert.equal(room.paused, true);
-  sound.setVolume(.5);
-  assert.equal(room.attempts, 1);
-  sound.update(16, 80, false);
-  assert.equal(device.notes[0].hz, 640);
-
-  sound.scene(true, false);
-  assert.equal(audioIssue(), null);
-  assert.equal(room.released, true);
-  assert.equal(tracks[1].paused, false);
-  room.dispatchEvent(new Event('error'));
-  assert.equal(audioIssue(), null, 'A released room track cannot fail the active emergency track');
+  const arrive = async () => {
+    const sound = new AudioSystem();
+    sound.scene('ward', 'play');
+    const on = await sound.carryOn();
+    await device.settle();
+    return { sound, on };
+  };
+  const first = await arrive();
+  assert.equal(first.on, false, 'nothing was playing on the page before');
+  assert.equal(device.devices, 0);
+  await first.sound.toggle();
+  await device.settle();
+  device.advance(12);
+  first.sound.leave();
+  assert.equal(device.master.value, 0, 'the last bar fades under the page turn');
+  first.sound.dispose();
+  const second = await arrive();
+  assert.equal(second.on, true);
+  assert.equal(second.sound.muted, false);
+  assert.ok(Math.abs(device.pieces[device.pieces.length - 1].offset - 12) < .01, 'at the bar where the last page stopped');
+  second.sound.dispose();
 });

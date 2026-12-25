@@ -90,7 +90,9 @@ try {
     );
     if (width >= 1120) assert(panel.x > width * 0.59);
     if (width <= 390) {
-      assert(panel.y >= height * 0.3);
+      // The handover is a clipboard held up in front of the room; the title, clock and score above it stay readable.
+      const title = await p.locator('.hud-objective').boundingBox(), score = await p.locator('.hud-score-tag').boundingBox();
+      assert(panel.y >= Math.max(title.y + title.height, score.y + score.height), 'the briefing leaves the top bar clear');
       const cta = await p.locator('.mission-panel .full-primary').boundingBox();
       assert(cta && cta.height >= 44 && cta.y + cta.height <= height && cta.y > panel.y);
     }

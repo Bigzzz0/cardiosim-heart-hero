@@ -1,13 +1,15 @@
+import { useBonusStars } from './BonusStars';
 import {reducedMotion} from '../../course/preferences';
 import { average, cases, hasCompletedCase, type Results } from '../../types/courseProgress';
 import {useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
-import { SkillArt, StarArt, TrophyArt } from './MissionRewardIllustrations';
+import { RankMedalArt, SkillArt, StarArt, SummaryArt, TrophyArt } from './MissionRewardIllustrations';
+import { VitalArt, type VitalKind } from './VitalArt';
+import { burstFrom } from '../../course/effects';
 import './reward-art.css';
 import { findingsForSkill, skillMedals } from '../rewards';
 import './result-ceremony.css';
 import { Playback } from './RhythmVideo';
-import { ChevronDown, LockKeyholeOpen } from 'lucide-react';
-import { Award, HeartPulse, Radio, RotateCcw } from 'lucide-react';
+import { Check, ChevronDown, HeartPulse, Lock, LockKeyholeOpen, Radio, RotateCcw } from 'lucide-react';
 import type { ChartEntry, PatientState, VitalSigns } from '../types';
 import { starsFor } from '../systems/ScoreSystem';
 import { stageNames } from '../../course/stages';
@@ -40,12 +42,11 @@ function formatVital(value: number | null, unit = '') {
   return value === null ? '—' : `${Math.round(value)}${unit}`;
 }
 
-
-const comparison: [string,(v:VitalSigns)=>string][] = [
-  ['HR (bpm)', v=>formatVital(v.hr)],
-  ['BP (mmHg)', v=>formatVital(v.bpSystolic)+'/'+formatVital(v.bpDiastolic)],
-  ['RR (/min)', v=>formatVital(v.rr)],
-  ['SpO₂', v=>formatVital(v.spo2,'%')],
+const comparison: [string, (v: VitalSigns) => string, VitalKind][] = [
+  ['HR (bpm)', v=>formatVital(v.hr), 'hr'],
+  ['BP (mmHg)', v=>formatVital(v.bpSystolic)+'/'+formatVital(v.bpDiastolic), 'bp'],
+  ['RR (/min)', v=>formatVital(v.rr), 'rr'],
+  ['SpO₂', v=>formatVital(v.spo2,'%'), 'spo2'],
 ];
 
 function ScoreCounter({score}:{score:number}) {
@@ -85,7 +86,7 @@ function ResultMedals({ findings }: Pick<MissionResultCardProps, 'findings'>) {
   // On shorter phones keep the activated medal and its new findings in view.
   useLayoutEffect(() => {
     if (!open || !row.current) return;
-    const footer = row.current.closest('.result-card')?.querySelector('.result-actions');
+    const footer = row.current.closest('.result-card')?.querySelector(':scope > .result-actions');
     if (footer && row.current.getBoundingClientRect().bottom + 112 > footer.getBoundingClientRect().top) {
       row.current.scrollIntoView({ block: 'start' });
     }
@@ -99,7 +100,7 @@ function ResultMedals({ findings }: Pick<MissionResultCardProps, 'findings'>) {
     const flights: HTMLElement[] = [];
     const finish = () => flights.forEach(el => el.classList.remove('medal-flight', 'medal-arrival'));
     const area = card.getBoundingClientRect();
-    const footer = card.querySelector('.result-actions')?.getBoundingClientRect();
+    const footer = card.querySelector(':scope > .result-actions')?.getBoundingClientRect();
     const targets = container.querySelectorAll<HTMLElement>('.result-pillar i');
     route.querySelectorAll<HTMLElement>('span').forEach((token, i) => {
       const badge = targets[i];
@@ -119,18 +120,19 @@ function ResultMedals({ findings }: Pick<MissionResultCardProps, 'findings'>) {
     });
     card.addEventListener('pointerdown', finish, {once:true});
     card.addEventListener('keydown', finish, {once:true});
-    card.addEventListener('scroll', finish, {once:true});
+    card.addEventListener('scroll', finish, {once:true, capture:true});
     window.addEventListener('resize', finish, {once:true});
     return () => {
       finish();
       card.removeEventListener('pointerdown', finish);
       card.removeEventListener('keydown', finish);
-      card.removeEventListener('scroll', finish);
+      card.removeEventListener('scroll', finish, {capture:true});
       window.removeEventListener('resize', finish);
     };
   }, []);
 
-  return <>
+  return <section className="result-skills">
+    <h3 className="result-group-title">เหรียญทักษะ <b>{pillars.filter(pillar => pillar.done).length}/{pillars.length}</b></h3>
     <div ref={row} className="result-pillars" aria-label="สรุปทักษะรายด้าน">
       {pillars.map(pillar => {
         const active = open?.id === pillar.id;
@@ -138,6 +140,7 @@ function ResultMedals({ findings }: Pick<MissionResultCardProps, 'findings'>) {
           disabled={!pillar.done} aria-expanded={pillar.done ? active : undefined}
           aria-controls={pillar.done ? panelId : undefined} onClick={() => setOpen(active ? null : pillar)}>
           <i><span className="result-skill-art" aria-hidden="true"><SkillArt skill={pillar.id}/></span></i>
+          <em className="result-skill-mark" aria-hidden="true">{pillar.done ? <Check size={13} strokeWidth={4}/> : <Lock size={12} strokeWidth={3}/>}</em>
           <span>{pillar.label}</span>
           {pillar.done && <ChevronDown size={14} aria-hidden="true"/>}
         </button>;
@@ -151,7 +154,24 @@ function ResultMedals({ findings }: Pick<MissionResultCardProps, 'findings'>) {
           : item.text}</p>
       </article>)}
     </section>
-  </>;
+  </section>;
+}
+
+function ScoreDial({score}: {score: number}) {
+  return <div className="result-score">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="49"/>
+      <circle cx="60" cy="60" r="49" pathLength="100" strokeDasharray={`${Math.max(0, Math.min(100, score))} 100`}/>
+    </svg>
+    <span>คะแนนเดโม</span>
+    <b><ScoreCounter score={score}/><small>%</small></b>
+  </div>;
+}
+
+/** Stars for combos and mini-games. A keepsake beside the score, never part of it. */
+function BonusChip() {
+  const total = useBonusStars();
+  return total > 0 ? <p className="result-bonus" data-bonus-stars={total}><StarArt earned/><b>ดาวโบนัส {total}</b><small>ไม่รวมในคะแนนเคส</small></p> : null;
 }
 
 export function MissionResultCard(props: MissionResultCardProps) {
@@ -167,59 +187,79 @@ export function MissionResultCard(props: MissionResultCardProps) {
       : 'เก่งมากค่ะ! ดูแลผู้ป่วยจนอาการคงที่ได้สำเร็จ ลองทบทวนรายละเอียดแล้วไปต่อได้นะคะ'
     : 'ฝึกทักษะครบทุกขั้นตอนแล้วค่ะ! สามารถกดทบทวนรายการที่ค้นพบหรือลองเล่นซ้ำได้นะคะ';
 
+  const cup = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const cheer = window.setTimeout(() => burstFrom(cup.current, 'confetti', { count: 40, spread: 230, lift: 110 }), 620);
+    return () => window.clearTimeout(cheer);
+  }, []);
+
+  const showDetails = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+    if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  };
+
   return <div className={`result-card ${gradable ? '' : 'result-unscored'}`}>
-    <div className="result-hero-row">
-      <div className="result-badge"><div style={{width:36,height:36}}><TrophyArt/></div></div>
-      {gradable && (
-        <div className={`result-rank-pill ${rank.tone}`} aria-label={`ระดับผลงาน ${rank.grade}`}>
-          <Award size={15}/>
-          <span>RANK <b>{rank.grade}</b> · {rank.title}</span>
+    <div className="result-scroll">
+      <section className="result-stage">
+        <div className="result-hero-row">
+          {gradable && <div className="care-stars" aria-label={stars + ' จาก 3 ดาว'}>{[0,1,2].map(i =>
+            <span key={i} style={{animationDelay:`${i * 160}ms`}}><StarArt earned={i < stars}/></span>)}</div>}
+          <div className="result-badge" ref={cup}><TrophyArt/></div>
         </div>
-      )}
+        <strong className="result-success game-ribbon">ภารกิจดูแลผู้ป่วยเสร็จสิ้น</strong>
+        <p className="result-status">{gradable ? 'คะแนนเดโม · รอตรวจรับรองทางคลินิก' : 'รอบฝึก · ไม่ให้คะแนนทางคลินิก'}</p>
+        {gradable && <div className="result-honours">
+          <ScoreDial score={score}/>
+          <div className={`result-rank-pill ${rank.tone}`} role="img" aria-label={`ระดับผลงาน ${rank.grade}`}>
+            <RankMedalArt grade={rank.grade}/>
+            <b><small>RANK</small>{rank.grade}</b>
+            <span>{rank.title}</span>
+          </div>
+        </div>}
+        {gradable && <BonusChip/>}
+        <div className="result-metrics">
+          <div><SummaryArt kind="time"/><span>เวลาที่ใช้</span><b>{timeLabel}</b></div>
+          {gradable && props.lastStage && <div className="result-last-stage"><SummaryArt kind="stage"/><span>ด่าน {props.lastStage.stage} · {stageNames[props.lastStage.stage - 1]}</span>
+            <b>{props.lastStage.attempts === 0 && props.lastStage.practice.length > 0 ? 'ฝึก' : <>{props.lastStage.score}<small>%</small></>}</b></div>}
+        </div>
+      </section>
+
+      <section className="result-body">
+        {props.unlocked && <div className="course-unlock" role="status"><LockKeyholeOpen size={18}/> จบเคสที่เลือกแล้ว · ทำแบบทดสอบหลังเรียนต่อได้</div>}
+        {props.resultRecovery}
+        <VnNurseCoach compact excited variant="hero" tone="success" label="พี่พยาบาลสรุปเวร" message={coachMessage} />
+        <ResultMedals findings={findings}/>
+
+        {onPostTest && <dl className="review-list result-case-recap" data-course-results aria-label="ผลรายเคสในรอบเรียนนี้">
+          {cases.map((id, index) => {
+            const result = results[id];
+            return <div key={id}>
+              <dt>เคส {index + 1}</dt>
+              <dd>{result?.scoreStatus === 'unscored' ? 'ฝึกจบแล้ว · ไม่คิดคะแนน'
+                : result?.demoScore != null ? result.demoScore + '/100' : 'ยังไม่มีผล'}</dd>
+            </div>;
+          })}
+          {mean !== null && <div className="result-case-mean"><dt>เฉลี่ย</dt><dd>{mean}/100</dd></div>}
+        </dl>}
+
+        {props.review.length > 0 && <p className="review-list">ทบทวนอีกครั้ง · {props.review.join(' · ')}</p>}
+        <details className="result-details" onToggle={showDetails}>
+          <summary><SummaryArt kind="chart"/><span>ทบทวนการดูแล · <span>{findings.length} รายการที่ค้นพบ</span></span><ChevronDown size={20} aria-hidden="true"/></summary>
+          <div className="result-sheet">
+            <div className="result-metrics compact"><div><span>ครั้งที่ลอง</span><b>{attempts}</b></div><div><span>ครั้งที่ผิด</span><b>{mistakes}</b></div><div><span>คำใบ้</span><b>{hints}</b></div></div>
+            <table className="vital-comparison"><thead><tr><th>สัญญาณชีพ</th><th>แรกรับ</th><th>หลังดูแล</th></tr></thead>
+              <tbody>{comparison.map(([name,format,kind]) => <tr key={name}><th><span className="vital-name"><VitalArt kind={kind}/>{name}</span></th><td>{format(props.before)}</td><td>{format(vitals)}</td></tr>)}</tbody>
+            </table>
+            <div className="result-case-data"><span><Radio size={14}/> ECG: {findings.some(entry => entry.id === 'ecg') ? 'ติดครบ 10 จุดแล้ว · คลื่นยังไม่รับรอง' : 'ยังไม่มีข้อมูล'}</span><span><HeartPulse size={14}/> สถานะในเดโม: {patientCondition}</span></div>
+            {props.practiceAnswers.length > 0 && <section className="review-list">
+              <b>คำตอบที่บันทึกเพื่อฝึก · ไม่คิดคะแนน</b>
+              {props.practiceAnswers.map((answer,index) => <p key={index}>{answer}</p>)}
+            </section>}
+            <div className="result-findings">{findings.map(entry => <article key={entry.id}><b>{entry.title}</b><p>{entry.captureVitals && entry.vitals ? `HR ${formatVital(entry.vitals.hr)} · BP ${formatVital(entry.vitals.bpSystolic)}/${formatVital(entry.vitals.bpDiastolic)} · RR ${formatVital(entry.vitals.rr)} · SpO₂ ${formatVital(entry.vitals.spo2,'%')}` : entry.text}</p></article>)}</div>
+          </div>
+        </details>
+        <small className="result-clinical-status">{clinicalStatus}</small>
+      </section>
     </div>
-    {gradable && <div className="care-stars" aria-label={stars + ' จาก 3 ดาว'}>{[0,1,2].map(i =>
-      <span key={i} style={{width:32,height:32,animationDelay:`${i * 160}ms`}}><StarArt earned={i < stars}/></span>)}</div>}
-    {props.unlocked && <div className="course-unlock" role="status"><LockKeyholeOpen size={18}/> จบเคสที่เลือกแล้ว · ทำแบบทดสอบหลังเรียนต่อได้</div>}
-    <strong className="result-success">ภารกิจดูแลผู้ป่วยเสร็จสิ้น</strong>
-    <p className="result-status">{gradable ? 'คะแนนเดโม · รอตรวจรับรองทางคลินิก' : 'รอบฝึก · ไม่ให้คะแนนทางคลินิก'}</p>
-    {props.resultRecovery}
-
-    <VnNurseCoach compact excited variant="hero" tone="success" label="พี่พยาบาลสรุปเวร" message={coachMessage} />
-
-    <div className="result-metrics">
-      {gradable && <div><span>คะแนนเดโม</span><b><ScoreCounter score={score}/><small>%</small></b></div>}
-      {gradable && props.lastStage && <div className="result-last-stage"><span>ด่าน {props.lastStage.stage} · {stageNames[props.lastStage.stage - 1]}</span>
-        <b>{props.lastStage.attempts === 0 && props.lastStage.practice.length > 0 ? 'ฝึก' : <>{props.lastStage.score}<small>%</small></>}</b></div>}
-      <div><span>เวลาที่ใช้</span><b>{timeLabel}</b></div>
-    </div>
-
-    {onPostTest && <dl className="review-list result-case-recap" data-course-results aria-label="ผลรายเคสในรอบเรียนนี้">
-      {cases.map((id, index) => {
-        const result = results[id];
-        return <div key={id}>
-          <dt>เคส {index + 1}</dt>
-          <dd>{result?.scoreStatus === 'unscored' ? 'ฝึกจบแล้ว · ไม่คิดคะแนน'
-            : result?.demoScore != null ? result.demoScore + '/100' : 'ยังไม่มีผล'}</dd>
-        </div>;
-      })}
-      {mean !== null && <div className="result-case-mean"><dt>เฉลี่ย</dt><dd>{mean}/100</dd></div>}
-    </dl>}
-    <ResultMedals findings={findings}/>
-
-    {props.review.length > 0 && <p className="review-list">ทบทวนอีกครั้ง · {props.review.join(' · ')}</p>}
-    <details className="result-details"><summary>ทบทวนการดูแล · {findings.length} รายการที่ค้นพบ</summary>
-      <div className="result-metrics compact"><div><span>ครั้งที่ลอง</span><b>{attempts}</b></div><div><span>ครั้งที่ผิด</span><b>{mistakes}</b></div><div><span>คำใบ้</span><b>{hints}</b></div></div>
-      <table className="vital-comparison"><thead><tr><th>สัญญาณชีพ</th><th>แรกรับ</th><th>หลังดูแล</th></tr></thead>
-        <tbody>{comparison.map(([name,format]) => <tr key={name}><th>{name}</th><td>{format(props.before)}</td><td>{format(vitals)}</td></tr>)}</tbody>
-      </table>
-      <div className="result-case-data"><span><Radio size={14}/> ECG: {findings.some(entry => entry.id === 'ecg') ? 'ติดครบ 10 จุดแล้ว · คลื่นยังไม่รับรอง' : 'ยังไม่มีข้อมูล'}</span><span><HeartPulse size={14}/> สถานะในเดโม: {patientCondition}</span></div>
-      {props.practiceAnswers.length > 0 && <section className="review-list">
-        <b>คำตอบที่บันทึกเพื่อฝึก · ไม่คิดคะแนน</b>
-        {props.practiceAnswers.map((answer,index) => <p key={index}>{answer}</p>)}
-      </section>}
-      <div className="result-findings">{findings.map(entry => <article key={entry.id}><b>{entry.title}</b><p>{entry.captureVitals && entry.vitals ? `HR ${formatVital(entry.vitals.hr)} · BP ${formatVital(entry.vitals.bpSystolic)}/${formatVital(entry.vitals.bpDiastolic)} · RR ${formatVital(entry.vitals.rr)} · SpO₂ ${formatVital(entry.vitals.spo2,'%')}` : entry.text}</p></article>)}</div>
-    </details>
-    <small className="result-clinical-status">{clinicalStatus}</small>
     <div className="result-actions"><button className="restart-button" onClick={onRestart}><RotateCcw size={16}/> เล่นซ้ำ</button>{onPostTest && <button className="primary result-posttest" onClick={onPostTest}>{hasCompletedCase(results) ? 'ไปทำแบบทดสอบหลังเรียน' : 'กลับหน้าเลือกเคส'} <span aria-hidden="true">›</span></button>}</div>
   </div>;
 }

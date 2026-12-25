@@ -48,7 +48,7 @@ await checkStagingSourceBuild(entries);
 // Do not walk server/ or package a local demo, database, tests, .env or node_modules.
 // Resolve static imports of the allowlisted service. New dependencies require deliberate review.
 const allowed = new Set(['backend-serve', 'backend-store', 'backend-auth', 'backend-auth-config', 'backend-api',
-  'admin-workbook', 'backend-audit-writer'].map(s => 'server/' + s + '.mjs'));
+  'admin-workbook', 'admin-overview', 'backend-audit-writer'].map(s => 'server/' + s + '.mjs'));
 const pending = new Set(['server/backend-serve.mjs']);
 const packages = new Set();
 for (const path of pending) {

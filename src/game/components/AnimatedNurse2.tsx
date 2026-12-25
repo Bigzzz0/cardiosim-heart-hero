@@ -1,5 +1,6 @@
 import {reducedMotion} from '../../course/preferences';
 import { Playback } from './RhythmVideo';
+import { useWholeFigure } from '../../components/ui/useWholeFigure';
 import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ASSETS } from '../../constants/assets';
 import './nurse2-stage-motion.css';
@@ -31,6 +32,7 @@ export function AnimatedNurse2({
   const [reduce, setReduce] = useState(reducedMotion);
   const hold = paused || reduce;
   const hostRef = useRef<HTMLDivElement>(null);
+  useWholeFigure(hostRef);
   const lookRef = useRef({ x: 0, y: 0 });
   const [blinking, setBlinking] = useState(false);
   const [mouthStep, setMouthStep] = useState(0);

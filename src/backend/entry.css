@@ -7,7 +7,7 @@
   min-height: 100dvh;
   padding: 0 clamp(16px, 4vw, 60px) 36px;
   color: var(--ink);
-  background: linear-gradient(#e8f7ff59, #d3ecffb8 70%), url('/assets/ui/login-backdrop.webp') center / cover fixed #d5ecfc;
+  background: linear-gradient(#e8f7ff59, #d3ecffb8 70%), var(--ward-backdrop) center / cover fixed #d5ecfc;
   font: inherit;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -83,7 +83,7 @@
   background:
     radial-gradient(ellipse 46% 60% at 27% 42%, #fffffff2, #ffffff80 45%, transparent 72%),
     linear-gradient(#dff3ff8c, #ffe3f24d 78%, #cfeaff99),
-    url('/assets/ui/login-backdrop.webp') center / cover fixed;
+    var(--ward-backdrop) center / cover fixed;
 }
 .be-login .be-shell { min-width: 0; max-width: 1160px; }
 .be-welcome { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(400px, 1fr); gap: clamp(20px, 3.4vw, 52px); align-items: center; }
@@ -256,13 +256,6 @@
 .be-profile b { color: var(--ink); font-size: .92rem; font-weight: 700; }
 .be-profile small { display: block; color: var(--muted); font-size: .78rem; font-weight: 500; line-height: 1.4; }
 .be-bar :is(button, a):not(.be-profile) { flex: none; font-size: .87rem; }
-.be-edit-profile {
-  position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 10px 0 18px; padding: 16px 20px;
-  border: 4px solid #fff; border-radius: 24px; background: #f4fbff; box-shadow: var(--game-tile); font-weight: 600;
-}
-.be-edit-profile input { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 14px; border: 2px solid #88bee9; border-radius: 16px; background: #fff; }
-.be-edit-profile small { width: 100%; color: var(--muted); font-weight: 400; }
-
 /* Lobby stage: the nurse stands behind the level map */
 .be-hero { position: relative; isolation: isolate; padding-top: 26px; }
 .be-hero .player-pulse { z-index: -2; width: 56%; top: 20%; right: -3%; }
@@ -460,9 +453,9 @@
   .be-dashboard { padding-inline: 14px; }
   .be-bar button.be-profile { flex: 1 1 120px; padding: 3px 12px 3px 4px; gap: 7px; }
   .be-avatar { width: 38px; height: 38px; font-size: 1.05rem; }
-  .be-profile b { font-size: .78rem; line-height: 1.3; }
-  .be-profile small { font-size: .75rem; }
-  .be-profile > span:last-child { min-width: 0; }
+  .be-profile b { font-size: .82rem; line-height: 1.3; }
+  .be-profile small { font-size: .82rem; }
+  .be-profile > span:not(.be-avatar) { flex: 1; min-width: 0; }
   .be-profile :is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .be-hero { padding-top: 14px; }
   .be-hero .be-guide { width: 268px; right: -17%; top: 6px; bottom: 236px; }
@@ -471,15 +464,15 @@
   .be-mission { padding: 7px 12px 8px 10px; border-left-width: 7px; }
   .be-intro h1 { margin-block: 10px 2px; font-size: clamp(1.7rem, 8.2vw, 2.3rem); line-height: 1.3; }
   .backend-entry .game-title { -webkit-text-stroke-width: 7px; }
-  .be-eyebrow { padding: 3px 9px; font-size: .75rem; gap: 4px; }
+  .be-eyebrow { padding: 3px 9px; font-size: .82rem; gap: 4px; }
   .be-eyebrow .lucide { width: 16px; }
   .be-position { font-size: .98rem; line-height: 1.5; }
-  .be-caption { font-size: .8rem; }
+  .be-caption { font-size: .82rem; }
   .be-intro .backend-entry-buttons { gap: 14px; margin-top: 26px; }
   .be-intro .be-primary { flex: 1 0 100%; }
   .be-intro button:not(.be-primary) { flex: 1; }
   .be-route { --dot-size: clamp(42px, 13.5vw, 56px); padding: 20px 2px 12px; border-radius: 24px; }
-  .be-route li { gap: 9px; font-size: clamp(.75rem, 3.2vw, .84rem); }
+  .be-route li { gap: 9px; font-size: .82rem; }
   .be-route li > span { border-width: 3px; }
   .be-route li i { width: 21px; height: 21px; border-width: 2px; }
   .be-route li i .lucide { width: 11px; height: 11px; }
@@ -487,7 +480,7 @@
   .be-summary { --icon-size: 46px; --icon-left: 8px; --icon-gap: 8px; margin: 26px 0 30px; }
   .be-summary dl { gap: 14px 12px; }
   .be-summary dl > div { min-height: 78px; padding-block: 11px 8px; border-radius: 20px; }
-  .be-summary dt { font-size: .77rem; }
+  .be-summary dt { font-size: .82rem; }
   .be-summary dd { font-size: 1.4rem; }
   .be-summary dd small { font-size: .9rem; }
   .backend-entry h2 { font-size: 1.04rem; }
@@ -522,4 +515,5 @@
   .be-access { padding: 34px 18px 12px; }
   .be-clip { top: -40px; left: 50%; width: 130px; height: 58px; background-size: 247px auto; }
   .be-access h1 { font-size: 1.5rem; }
+  .be-hero { padding-top: 8px; }
 }

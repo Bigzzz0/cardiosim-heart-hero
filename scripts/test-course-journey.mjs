@@ -90,12 +90,14 @@ try {
     await page.locator('.illustrated-login-form input').nth(1).fill('นักศึกษาทดสอบ');
     await click('.illustrated-login-submit');
     await form('pre', 10, '.quiz-choice');
+    // The starting score has its own moment before the confidence form.
+    await click('.pre-test-result .primary-course');
     await form('before', 17, '.confidence-scale button');
     await check('lessons');
     await click('.knowledge-next-btn');
     await check('cases');
     const id = await page.evaluate(() => sessionStorage.getItem('cardiosim.active.v2'));
-    async function finishCase(number, choose) {
+    async function finishCase(number, choose, mistakes = 0) {
       // Standalone unseeded game tests cover the room. Here resume each case at its real handoff to the course.
       const config = getGameCase('case-0' + number);
       const game = new CaseEngine(config);
@@ -105,7 +107,8 @@ try {
       });
       game.mission.jumpTo('PATIENT_STABILIZED');
       const save = { ...game.checkpoint(), stageStarts: starts, phaseElapsed: 7000, elapsed: 90000 };
-      if (number === first) save.score.mistakeCount = 12;
+      // The current score policy reads the ledger; the plain count is only a total.
+      save.score.mistakeCount = save.score.breakdown.otherMistakes = mistakes;
       const key = checkpointKey(config.id, 'round:' + id);
       await page.evaluate(({ key, save }) => localStorage.setItem(key, JSON.stringify(save)), { key, save });
       await choose();
@@ -113,7 +116,7 @@ try {
       await page.getByRole('button', { name: 'ดูผลภารกิจ' }).click();
       await click('.result-posttest');
     }
-    await finishCase(first, () => page.locator('.scenario-cta').nth(first - 1).click());
+    await finishCase(first, () => page.locator('.scenario-cta').nth(first - 1).click(), 12);
     await check('report');
     assert.equal(await page.locator('.receive-cert').count(), 0);
     assert.equal(await page.locator('.stage-row').count(), 7);
@@ -126,7 +129,16 @@ try {
     const single = await savedRound();
     assert.deepEqual(Object.keys(single.telemetry.caseResults), ['case-0' + first]);
     assert.ok(single.telemetry.caseResults['case-0' + first].demoScore < 70);
+    assert.equal(await page.locator('.receive-cert').count(), 0, 'one case below 70 earns no certificate');
+    const second = 3 - first;
+    const forCertificate = (verb, number) => page.getByRole('button', { name: `${verb}เคส ${number} เพื่อผ่านเกณฑ์เกียรติบัตร` }).click();
+    await finishCase(second, () => forCertificate('เริ่ม', second));
+    await check('results');
+    assert.equal(await page.locator('.receive-cert').count(), 0, 'the average does not carry a case below 70');
+    await finishCase(first, () => forCertificate('เล่นซ้ำ', first));
+    await check('results');
     await click('.receive-cert');
+    await click('.award-dialog [data-name-confirm]');
     await page.locator('#certificate-canvas img').evaluate((img) => img.decode());
     await page.pdf({
       path: dir + '/award-' + first + '.pdf',
@@ -137,22 +149,17 @@ try {
     await page.reload();
     await page.getByText(/พิมพ์เกียรติบัตรอีกครั้ง/).waitFor();
     assert.equal((await savedRound()).telemetry.certificateDates.length, 1);
-    const second = 3 - first;
-    await finishCase(second, () => page.getByRole('button', { name: 'เริ่มเคส ' + second + ' เพื่อผ่านเกณฑ์เกียรติบัตร' }).click());
-    await check('results');
-    await page.getByText(/พิมพ์เกียรติบัตรอีกครั้ง/).waitFor();
-    assert.equal((await savedRound()).telemetry.certificateDates.length, 1);
     assert.equal(await page.locator('.stage-row').count(), 14);
-    // The retry exercise uses Case 1's own answer board once; both loops still verify one-case issuance.
+    // The retry exercise uses Case 1's own answer board once; both loops verify that each case has to pass.
     if (first === 1) {
-      const meanBeforeRetry = (64 + 100) / 2;
-      await page.getByLabel('เล่นแก้เคส 1 ด่าน 2').click();
+      const meanBeforeRetry = 100;
+      await page.getByLabel('เล่นซ้ำเคส 1 ด่าน 2').click();
       await page.locator('[data-mission="DIAGNOSIS"]').waitFor();
       await page.goto(base);
       await page.getByText(/พิมพ์เกียรติบัตรอีกครั้ง/).waitFor();
       // Leaving a retry preserves the first result. Finish a lower-scoring attempt and verify the handoff.
       assert.equal(parseFloat(await page.locator('.reward-score').innerText()), meanBeforeRetry);
-      await page.getByLabel('เล่นแก้เคส 1 ด่าน 2').click();
+      await page.getByLabel('เล่นซ้ำเคส 1 ด่าน 2').click();
       await page.locator('[data-mission="DIAGNOSIS"]').waitFor();
       const slots = getGameCase('case-01').missions.find(m => m.id === 'DIAGNOSIS').decision.slots;
       for (const [index, id] of [
@@ -205,7 +212,7 @@ try {
     await click('.round-link');
     await page.locator('[data-course="results"]').waitFor();
     await page.close();
-    console.log('PASS certificate after only Case', first, 'and optional Case', 3 - first);
+    console.log('PASS certificate only after both cases pass, starting with Case', first);
   }
   assert.deepEqual(errors, []);
 } finally {

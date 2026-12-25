@@ -1,0 +1,90 @@
+/* The calm room after care: mint light from the window, a few hearts drifting up the walls. */
+.recovery-air {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse 60% 52% at 74% 12%, #fffbe066, #fff0), radial-gradient(ellipse at 50% 112%, #b9f3da66, #fff0 58%);
+  pointer-events: none;
+}
+.recovery-air svg {
+  position: absolute;
+  width: 26px;
+  fill: #ff9dc4;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  opacity: .7;
+}
+.recovery-air svg:nth-child(even) { width: 20px; fill: #ffe38a; }
+.recovery-air svg:nth-child(1) { left: 6%; top: 21%; }
+.recovery-air svg:nth-child(2) { left: 12%; top: 31%; }
+.recovery-air svg:nth-child(3) { left: 24%; top: 17%; width: 34px; fill: #8fe3c2; }
+.recovery-air svg:nth-child(4) { left: 29%; top: 40%; }
+.recovery-air svg:nth-child(5) { left: 9%; top: 78%; width: 32px; }
+.recovery-air svg:nth-child(6) { left: 21%; top: 88%; }
+.recovery-air svg:nth-child(7) { left: 63%; top: 38%; fill: #8fe3c2; }
+@media (--phone), (orientation: portrait) {
+  .recovery-air svg:nth-child(n + 4) { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .recovery-air svg { animation: recovery-drift 7s ease-in-out infinite; }
+  html:not(.course-reduced) .recovery-air svg:nth-child(even) { animation: recovery-twinkle 3.6s ease-in-out infinite; }
+  html:not(.course-reduced) .recovery-air svg:nth-child(3n) { animation-delay: -2.4s; }
+  html:not(.course-reduced) .recovery-air svg:nth-child(3n + 1) { animation-delay: -4.7s; }
+}
+@keyframes recovery-drift { 0% { opacity: 0; translate: 0 46px; } 30%, 60% { opacity: .75; } 100% { opacity: 0; translate: 14px -54px; } }
+@keyframes recovery-twinkle { 0%, 100% { opacity: .15; scale: .7; } 50% { opacity: .9; scale: 1; } }
+/* The nurse stands a step closer, so her cap clears the taller card. */
+@media (orientation: landscape) and (min-height: 820px) {
+  .storybook-game main[data-mission="PATIENT_STABILIZED"] .nurse2-stage-host { bottom: 18px; }
+}
+
+/* The patient's thanks: a pink balloon beside the face, clear of the card and the nurse. */
+.app-shell.storybook-game main[data-mission="PATIENT_STABILIZED"] .patient-vn-speech {
+  top: 19%;
+  right: auto;
+  bottom: auto;
+  left: 52%;
+  max-width: 14.5vw;
+  padding: 16px 13px 9px;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(#fff, #ffe9f2);
+  box-shadow: 0 0 0 2px #f29bbf, 0 5px 0 1px #dc6f9d, 0 10px 16px #7d1a4a26;
+  color: #5b2440;
+}
+.app-shell.storybook-game main[data-mission="PATIENT_STABILIZED"] .patient-vn-speech > .speech-speaker {
+  position: absolute;
+  top: -15px;
+  left: 14px;
+  margin: 0;
+  padding: 1px 12px 2px;
+  border: 2px solid #fff;
+  background: linear-gradient(#f56fab, #d23c86);
+  box-shadow: 0 0 0 1.5px #c63278;
+  color: #fff;
+}
+.app-shell.storybook-game main[data-mission="PATIENT_STABILIZED"] .patient-vn-speech > p { font-size: 15px; line-height: 1.5; text-wrap: balance; }
+.app-shell.storybook-game main[data-mission="PATIENT_STABILIZED"] .patient-vn-speech::after {
+  content: "";
+  position: absolute;
+  bottom: 14px;
+  left: -17px;
+  width: 18px;
+  height: 20px;
+  background: #fff3f8;
+  clip-path: polygon(100% 0, 0 78%, 100% 100%);
+}
+@media (orientation: portrait) {
+  .app-shell.storybook-game main[data-mission="PATIENT_STABILIZED"] .patient-vn-speech { top: 37%; left: 60%; max-width: 32vw; }
+}
+@media (--phone) {
+  .app-shell.storybook-game main[data-mission="PATIENT_STABILIZED"] .patient-vn-speech { top: 172px; right: 12px; left: auto; max-width: 43vw; }
+}
+/* On its side the phone has room only on the floor, left of the bed. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game main[data-mission="PATIENT_STABILIZED"] .patient-vn-speech { top: auto; right: auto; bottom: 18px; left: 12px; max-width: 21vw; }
+  .app-shell.storybook-game main[data-mission="PATIENT_STABILIZED"] .patient-vn-speech::after { display: none; }
+}

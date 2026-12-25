@@ -7,6 +7,7 @@
   Strict-Transport-Security: max-age=31536000
   Cache-Control: no-store
 
+# Pages joins the values of every rule that matches, and no-store then wins. "!" drops the earlier value first.
 /assets/*
   ! Cache-Control
   Cache-Control: public, max-age=3600

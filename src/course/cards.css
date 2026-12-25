@@ -11,7 +11,7 @@
 .course-shell {
   background:
     linear-gradient(120deg, #e4f8ffd9, #e4f4ffaf),
-    url('/assets/ui/login-backdrop.webp') center/cover fixed;
+    var(--ward-backdrop) center/cover fixed;
 }
 .guide {
   position: sticky;
@@ -160,12 +160,14 @@
   transform: translateY(-2px);
 }
 .quiz-choice[aria-pressed='true'] {
-  background: #e1f4ff;
-  border-color: #359ef1;
-  box-shadow: 0 3px #71b8ed;
+  background: linear-gradient(#fff, #ffe6f2);
+  border-color: #ef529c;
+  box-shadow: 0 0 0 1px #ef529c, 0 4px #e58ab6;
 }
 .quiz-choice[aria-pressed='true'] b {
-  background: #258ee2;
+  border-color: #c63278;
+  background: linear-gradient(#e0548f, #b92d6d);
+  box-shadow: 0 2px #8c1d50;
   color: white;
 }
 .quiz-choice svg {
@@ -388,12 +390,7 @@
   transition: 0.16s;
 }
 .confidence-scale [aria-pressed='true'] {
-  background: linear-gradient(#68c9ff, #348de2);
   color: white;
-  transform: translateY(-4px);
-  box-shadow:
-    0 4px #146eb4,
-    0 8px 14px #2782c536;
 }
 .scale-ends {
   display: flex;

@@ -27,6 +27,7 @@ try {
     await page.route('**/*', route => new URL(route.request().url()).origin === app.origin ? route.continue() : route.abort());
     await page.goto(app.origin + '/?backend=1');
     await page.locator('[data-backend-fixture="' + name + '"]').click();
+    if (name !== 'admin') await page.locator('[data-name-later]').click();
     await (name === 'admin' ? page.getByTestId('admin-dashboard') : page.locator('[data-backend-restore]')).waitFor();
     return page;
   };

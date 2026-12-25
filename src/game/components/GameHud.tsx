@@ -1,3 +1,4 @@
+import { BonusStars } from './BonusStars';
 import { HudAudioControls } from './HudAudioControls';
 import { ChartHudArt } from './ChartHudArt';
 import { EmergencyArt } from './EmergencyArt';
@@ -157,6 +158,7 @@ export function GameHud(props: GameHudProps) {
         <Star size={11}/><b>{score}</b>
         {penalty && <span key={penalty.id} className="hud-score-drop">−{-penalty.delta}</span>}
       </span>}
+      {gradable && <BonusStars className="hud-bonus-tag"/>}
       <span className="bedside-sr" role="status">{penalty ? `หัก ${-penalty.delta} คะแนน เหลือ ${score}` : ''}</span>
     </div>
 
@@ -191,9 +193,9 @@ export function GameHud(props: GameHudProps) {
         {gradable && streak >= 2 && (
           <span className="hud-streak-pill" title="ทำถูกต่อเนื่อง">
             <Flame size={13}/><b key={streak}>x{streak}</b>
-            <span key={`pop-${streak}`} className="hud-combo-pop" aria-hidden="true">คอมโบ x{streak}!</span>
           </span>
         )}
+        {gradable && <BonusStars className="hud-bonus-pill"/>}
       </div>
       <span className="hud-clock"><ChartHudArt kind="clock"/>{elapsedLabel}</span>
     </div>

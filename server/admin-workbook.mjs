@@ -39,6 +39,9 @@ function workbook(sheets, { level = 3 } = {}) {
   return zipSync(entries, { level });
 }
 
+const statusNames = { active: 'กำลังฝึก', idle: 'ค้างเกิน 3 วัน', finished: 'จบรอบแล้ว', unsynced: 'ยังไม่ซิงก์ความคืบหน้า' };
+const stepNames = { pre: 'ทดสอบก่อนเรียน', before: 'ประเมินก่อนเรียน', lessons: 'บทเรียน', cases: 'ฝึกในเกม', report: 'สรุปผลเคส',
+  post: 'ทดสอบหลังเรียน', after: 'ประเมินหลังเรียน', survey: 'แบบสอบถาม', results: 'สรุปผล' };
 const group = type => type === 'kku' ? 'KKU Mail' : 'Gmail';
 const field = (label, key) => [label, key];
 // Classify using the recorded submission for each instrument; a full set of answers can still be a draft.
@@ -93,8 +96,10 @@ export function buildResearchWorkbook(rows, options) {
 
 export function buildAdminWorkbook(report, detail, options) {
   if (!detail) return workbook([{ name: 'ผู้เล่น', rows: [
-    ['อีเมล', 'ประเภทบัญชี', 'รอบการเล่น', 'เหตุการณ์', 'ครั้งที่พลาด', 'อัปเดตล่าสุด (UTC)'],
-    ...report.players.map(p => [p.email, group(p.accountType), p.roundCount, p.eventCount, p.mistakeCount, p.updatedAt]),
+    ['อีเมล', 'ประเภทบัญชี', 'รอบการเล่น', 'เหตุการณ์', 'ครั้งที่พลาด', 'อัปเดตล่าสุด (UTC)',
+      'สถานะรอบล่าสุด', 'ขั้นล่าสุด', 'ก่อนเรียน (เต็ม 10)', 'หลังเรียน (เต็ม 10)', 'เคส 1 (เต็ม 100)', 'เคส 2 (เต็ม 100)'],
+    ...report.players.map(p => [p.email, group(p.accountType), p.roundCount, p.eventCount, p.mistakeCount, p.updatedAt,
+      statusNames[p.status] ?? null, stepNames[p.step] ?? p.step ?? null, p.pre ?? null, p.post ?? null, p.case1 ?? null, p.case2 ?? null]),
   ] }], options);
   const { email, accountType, rounds, caseVisits } = report.player;
   const visits = new Map(caseVisits.map(v => [JSON.stringify([v.roundId, v.caseId]), v]));

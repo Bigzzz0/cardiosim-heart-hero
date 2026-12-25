@@ -27,7 +27,7 @@ export function Confidence(props: FormProps) {
         <RatingScale label={`ข้อ ${q.id} ระดับความมั่นใจ 0 ถึง 10`} value={values[q.id]}
           options={Array.from({ length: 11 }, (_, n) => ({ value: n, label: String(n), content: n }))}
           choose={n => {
-            clinicalAudio.playHeartBeep(670, 0.04);
+            clinicalAudio.cue('pick', { step: Math.floor(n / 2) });
             patch({ cursor: index, telemetry: { [field]: { ...values, [q.id]: n } } });
           }} />
         <div className="scale-ends"><span>0 · ไม่มั่นใจเลย</span><span>10 · มั่นใจมากที่สุด</span></div>

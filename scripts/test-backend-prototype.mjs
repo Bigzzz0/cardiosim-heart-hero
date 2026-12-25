@@ -51,6 +51,9 @@ async function actor(browser, origin, viewport = desktop, existing) {
     window.addEventListener('cardiosim:telemetry', event => window.__observedMoves.push(event.detail));
   });
   await page.goto(origin + '/?backend=1', { waitUntil: 'domcontentloaded' });
+  const cover = page.locator('.illustrated-cover-start button');
+  await cover.or(page.locator('.backend-entry')).first().waitFor();
+  if (await cover.isVisible()) await cover.click();
   return { page, writes, context };
 }
 
@@ -169,16 +172,8 @@ async function performAssessment(page) {
 
 async function login(page, account) {
   await page.locator('[data-backend-fixture="' + account + '"]').click();
-  if (account === 'admin') {
-    await page.locator('[data-testid=admin-dashboard]').waitFor();
-  } else {
-    await page.locator('[data-testid=first-login-name-setup], [data-backend-restore]').first().waitFor();
-    if (await page.locator('[data-testid=first-login-name-setup]').isVisible()) {
-      await page.getByLabel('ชื่อ-นามสกุล (สำหรับโปรไฟล์และเกียรติบัตร)').fill('ผู้ฝึก ' + account);
-      await page.locator('[data-backend-save-name]').click();
-    }
-    await page.locator('[data-backend-restore]').waitFor();
-  }
+  if (account !== 'admin') await page.locator('[data-name-later]').click();
+  await page.locator(account === 'admin' ? '[data-testid=admin-dashboard]' : '[data-backend-restore]').waitFor();
   const { body: { user, demo, google } } = await call(page, '/session');
   assert.equal(demo, true);
   assert.equal(google, false);
@@ -204,6 +199,8 @@ async function checkGuest(browser, origin) {
   const { page, writes, context } = await actor(browser, origin);
   if (releaseXlsx) await useBuiltClient(page);
   await page.locator('[data-backend-local]').click();
+  await page.locator('[data-name-input]').fill('ผู้เยี่ยมชม ทดสอบ');
+  await page.locator('[data-name-confirm]').click();
   await submitQuiz(page, 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('.confidence-scale').first().waitFor();
@@ -438,6 +435,9 @@ async function checkReport(adminPage, kku, gmail, moves, touch = false) {
   assert(!await overflow(), 'Report overflow');
   await capture(adminPage, touch ? '05-overview-mobile' : '03-overview-desktop');
   const selectAccount = async email => {
+    // On a phone the open learner stands in front of the list.
+    const back = adminPage.getByRole('button', { name: 'กลับไปดูภาพรวม' });
+    if (touch && await back.isVisible()) await back.tap();
     const player = adminPage.getByTestId('admin-player').filter({ hasText: email });
     if (touch) await player.tap(); else await player.click();
   };
@@ -748,7 +748,7 @@ async function checkCaseTwoRoundIsolation(browser, origin, firstCourse) {
     await roundPicker.selectOption(roundId);
     const caseLine = caseResult(2)
       .filter({ hasText: 'นับผิดในผลเคส ' + mistakes + ' ครั้ง' })
-      .filter({ hasText: Math.round(result.durationMs / 1000) + ' วินาที · คะแนนฝึก ' });
+      .filter({ hasText: Math.floor(seconds / 60) + ' นาที ' + seconds % 60 + ' วิ · คะแนนฝึก ' });
     await caseLine.waitFor();
     assert.equal(Number((await caseLine.innerText()).match(/คะแนนฝึก ([\d.]+)$/)?.[1]), result.score);
     assert.equal(await caseResult(1).count(), 0);

@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Award,
   BellRing,
+  ChevronDown,
   ClipboardList,
   Clock,
   HeartPulse,
@@ -18,10 +19,11 @@ import {
   Columns2,
 } from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
-import { ASSETS } from '../../constants/assets';
+import { ASSETS, wardBackdropSet } from '../../constants/assets';
 import { MALE_FACIAL_SVG_BODY, MALE_HAIR_SVG_BODY } from '../../game/patientMaleOverlays';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
+import { MiniGameShelf } from '../../game/minigames/MiniGames';
 import './scenario-select.css';
 
 interface Stage3ScenarioSelectProps {
@@ -65,8 +67,6 @@ const scenarios = [
     checkpointCaseId: 'cardiosim-vertical-slice',
     number: 1,
     cardVariant: 'blue' as const,
-    ctaVariant: 'blue' as const,
-    status: 'ภารกิจ 1',
     vitalsChip: 'HR 108',
     duration: '~5 นาที',
     avatar: ASSETS.patients.patientCase02,
@@ -85,8 +85,6 @@ const scenarios = [
     checkpointCaseId: 'case-02-acute-decompensated-heart-failure',
     number: 2,
     cardVariant: 'pink' as const,
-    ctaVariant: 'pink' as const,
-    status: 'ภารกิจ 2',
     vitalsChip: 'AF w/ RVR 144',
     duration: '~7 นาที',
     avatar: ASSETS.patients.patientCase02,
@@ -108,6 +106,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
   const launched = React.useRef(false);
   const [pending, setPending] = useState<string>();
   const [failed, setFailed] = useState<string>();
+  const [openMore, setOpenMore] = useState<string>();
   const enter = React.useCallback(async (id: string) => {
     if (launched.current) return;
     launched.current = true;
@@ -187,6 +186,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
       <img
         className="scenario-bg-art"
         src={ASSETS.ui.loginBackdrop}
+        srcSet={wardBackdropSet}
         alt=""
         aria-hidden="true"
         draggable={false}
@@ -261,12 +261,8 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
         <div className="scenario-deck-col">
           <header className="scenario-brief-card">
             <div className="scenario-brief-title">
-              <span className="scenario-eyebrow">
-                <HeartPulse size={12} aria-hidden="true" />
-                <span>ขั้นตอนที่ 4 · เลือกเคสผู้ป่วย</span>
-              </span>
               <h1 id="scenario-heading" data-course-heading tabIndex={-1}>เลือกเคสผู้ป่วย</h1>
-              <p>เริ่มจากเคสไหนก่อนก็ได้ จบ 1 เคสก็ทำแบบทดสอบหลังเรียนได้เลย ส่วนเกียรติบัตรต้องผ่านทั้งสองเคส เคสละ 70 คะแนนขึ้นไป</p>
+              <p>เริ่มเคสไหนก่อนก็ได้ จบ 1 เคสก็เรียนต่อได้ เกียรติบัตรต้องผ่านทั้งสองเคส เคสละ 70 คะแนนขึ้นไป</p>
             </div>
             <div className="scenario-brief-actions">
               <button
@@ -297,7 +293,6 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                 <X size={18} aria-hidden />
               </button>
             </header>
-            <p>ดูรายละเอียดได้ก่อนเริ่มเล่น</p>
             <div>
               {scenarios.map(({ id, number, title, duration, skills }) => (
                 <section key={id}>
@@ -322,25 +317,10 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
             </div>
           </dialog>
 
-          <nav className="case-jump" aria-label="ไปที่แฟ้มเคส">
-            {scenarios.map(({ id, number, cardVariant, duration }) => {
-              const progress = progressMap[id as keyof typeof progressMap];
-              const status = progressLabels[progress];
-              return (
-                <a key={id} className={`case-jump__link case-jump__link--${cardVariant}`} href={`#case-file-${id}`}>
-                  <ClipboardList className="case-jump__icon" size={19} aria-hidden="true" />
-                  <span>
-                    <strong>เคส {number}</strong>
-                    <small>{duration} · {status}</small>
-                  </span>
-                </a>
-              );
-            })}
-          </nav>
-
           <div className="scenario-cards-grid">
             {scenarios.map(scenario => {
               const caseProgress = progressMap[scenario.id as 'case-01' | 'case-02'];
+              const played = caseProgress === 'cleared' || caseProgress === 'practice';
               const canResume = caseProgress === 'in_progress' || caseProgress === 'summary_checkpoint';
               const score=results?.[scenario.id as keyof Results]?.demoScore;
               return (
@@ -359,8 +339,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                   <div className="scenario-card-paper">
                     <div className="scenario-card-top">
                       <div className="scenario-top-badges">
-                        <span className="scenario-chip-id font-mono">CASE 0{scenario.number}</span>
-                        <span className="scenario-chip-status">{scenario.status}</span>
+                        <span className="scenario-chip-id">เคส {scenario.number}</span>
                       </div>
                       {caseProgress === 'cleared' && (
                         <span className="scenario-progress-badge is-cleared">
@@ -492,48 +471,59 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                       <span>{scenario.patient}</span>
                     </div>
 
-                    <p className="scenario-desc">{scenario.description}</p>
+                    <div className="scenario-more" id={`case-more-${scenario.id}`} data-open={openMore === scenario.id || undefined}>
+                      <p className="scenario-desc">{scenario.description}</p>
 
-                    <div className="scenario-skills-row" aria-label="ทักษะที่ฝึก">
-                      <ClipboardList size={15} aria-hidden="true" />
-                      <div className="scenario-skill-tags">
-                        {scenario.skills.map(skill => (
-                          <span key={skill}>{skill}</span>
-                        ))}
+                      <div className="scenario-skills-row" aria-label="ทักษะที่ฝึก">
+                        <ClipboardList size={15} aria-hidden="true" />
+                        <div className="scenario-skill-tags">
+                          {scenario.skills.map(skill => (
+                            <span key={skill}>{skill}</span>
+                          ))}
+                        </div>
                       </div>
-                    </div>
 
-                    <small className="scenario-note">{scenario.note}</small>
+                      <small className="scenario-note">{scenario.note}</small>
+                    </div>
 
                     {failed === scenario.id && (
                       <p className="scenario-launch-error" role="alert">
                         ยังเปิดเคสไม่ได้ ตรวจสิทธิ์เก็บข้อมูลแล้วเลือกเคสอีกครั้ง
                       </p>
                     )}
-                    <button
-                      type="button"
-                      disabled={!!brief || !!pending}
-                      aria-busy={pending === scenario.id || undefined}
-                      className={`scenario-cta scenario-cta--${scenario.ctaVariant}`}
-                      onClick={() => {
-                        clinicalAudio.playHeartBeep(880, 0.1);
-                        setFailed(undefined);
-                        if (caseProgress === 'in_progress' || reducedMotion()) void enter(scenario.id);
-                        else openFile(scenario);
-                      }}
-                    >
-                      <span>
-                        {pending === scenario.id
-                          ? 'กำลังเปิดเคส…'
-                          : (canResume ? 'เล่นต่อ' : caseProgress === 'cleared' || caseProgress === 'practice' ? 'เล่นซ้ำ' : 'เริ่มเล่น') + 'สถานการณ์ที่ ' + scenario.number}
-                      </span>
-                      <ArrowRight size={17} aria-hidden="true" />
-                    </button>
+                    <div className="scenario-actions">
+                      <button
+                        type="button"
+                        disabled={!!brief || !!pending}
+                        aria-busy={pending === scenario.id || undefined}
+                        className={`scenario-cta ${played ? 'is-again' : ''}`}
+                        onClick={() => {
+                          clinicalAudio.cue('open');
+                          setFailed(undefined);
+                          if (caseProgress === 'in_progress' || reducedMotion()) void enter(scenario.id);
+                          else openFile(scenario);
+                        }}
+                      >
+                        <span>
+                          {pending === scenario.id
+                            ? 'กำลังเปิดเคส…'
+                            : (canResume ? 'เล่นต่อ' : played ? 'เล่นซ้ำ' : 'เริ่มเล่น') + 'สถานการณ์ที่ ' + scenario.number}
+                        </span>
+                        <ArrowRight size={17} aria-hidden="true" />
+                      </button>
+                      {/* Only small screens fold the briefing away; elsewhere it is always on the card. */}
+                      <button type="button" className="scenario-more-toggle" aria-expanded={openMore === scenario.id}
+                        aria-controls={`case-more-${scenario.id}`} aria-label={`ข้อมูลเคส ${scenario.number}`}
+                        onClick={() => setOpenMore(open => open === scenario.id ? undefined : scenario.id)}>
+                        ข้อมูล<ChevronDown size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
             })}
           </div>
+          <MiniGameShelf compact />
         </div>
       </div>
     </section>

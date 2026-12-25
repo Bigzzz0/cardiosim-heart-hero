@@ -38,6 +38,9 @@ try {
     await page.locator('.saved-round-resume').click();
     const board = page.locator('.io-balance-board');
     const fields = board.locator('input[type=number]');
+    // On phones the sums open after the cards are sorted, or by their title.
+    const sums = board.locator('[data-io-stage=sum] > .iob-stage-head button[aria-expanded=false]');
+    if (await sums.count()) await sums.click();
     const paste = async (input, text) => {
       await input.focus();
       await page.evaluate(text => navigator.clipboard.writeText(text), text);
@@ -64,9 +67,9 @@ try {
       await board.locator(`[data-activity-item="${item.id}"]`).click();
       await board.locator(`[data-activity-zone="${item.zoneId}"]`).click();
     }
-    for (const digit of activity.careKey) await board.locator('.io-care button').nth(Number(digit) - 1).click();
     const trend = decision.options.find(option => option.id === decision.expected[0]);
     await board.getByRole('button', { name: new RegExp(trend.label) }).click();
+    for (const digit of activity.careKey) await board.locator('.io-care button').nth(Number(digit) - 1).click();
     // The answer is a magnitude; the direction is its own choice.
     await fields.nth(2).fill(activity.calculation.expectedResponses['balance-total']);
     await page.getByRole('button', { name: 'ตรวจผลคำนวณ', exact: true }).click();

@@ -253,7 +253,7 @@ try {
       .filter(cells => cells[2] === 'ความพึงพอใจ').map(cells => cells.slice(3, 5).map(Number));
   }, allRounds['xl/worksheets/sheet3.xml']);
   assert.deepEqual({ display, workbook }, {
-    display: ['q1: 3', 'q2: 1', 'q10: 4'], workbook: [[1, 3], [2, 1], [10, 4]],
+    display: ['1: 3', '2: 1', '10: 4'], workbook: [[1, 3], [2, 1], [10, 4]],
   }, 'Survey answers follow question numbers in admin and Excel, not click order');
   if (shots) await page.locator('.ca-scores').screenshot({ path: join(shots, 'survey-question-order.png') });
   assert.match(await page.locator('.ca-scores').innerText(), /คะแนนก่อนเรียน 0/);

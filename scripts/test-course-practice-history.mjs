@@ -39,7 +39,7 @@ try {
   await page.getByRole('button', { name: 'เล่นต่อ · ประวัติ' }).click();
   await page.getByRole('textbox', { name: 'รหัสนักศึกษา' }).fill('practice-history');
   await page.getByRole('button', { name: 'ค้นหารอบเรียน' }).click();
-  const practice = page.getByRole('button', { name: 'เคส 2 · ทบทวน' });
+  const practice = page.getByRole('button', { name: 'เคส 2 · รอบฝึก · ไม่คิดคะแนน' });
   await practice.waitFor();
   // Exercise the visible history action to create the real game-return bridge.
   await page.route('**/game.html?from=web&case=case-02', route => route.fulfill({ body: 'Practice entry' }));
@@ -50,13 +50,10 @@ try {
   const practiceBadge = page.locator('#case-file-case-02 .scenario-progress-badge');
   await practiceBadge.getByText('ฝึกแล้ว · ไม่คิดคะแนน').waitFor();
   assert.doesNotMatch(await practiceBadge.innerText(), /จบแล้ว|\/100/);
-  const quickLinks = page.getByRole('navigation', { name: 'ไปที่แฟ้มเคส' });
-  await quickLinks.getByRole('link', { name: /เคส 2.*ฝึกแล้ว · ไม่คิดคะแนน/ }).waitFor();
   const checkpointCard = page.locator('#case-file-case-01');
   await checkpointCard.locator('.scenario-progress-badge').getByText('มีจุดเล่นต่อ').waitFor();
   await checkpointCard.getByRole('button', { name: 'เล่นต่อสถานการณ์ที่ 1' }).waitFor();
-  await quickLinks.getByRole('link', { name: /เคส 1.*มีจุดเล่นต่อ/ }).waitFor();
-  await page.getByText(/จบเคสที่มีคะแนนจำลอง 1 เคสเพื่อทำแบบทดสอบหลังเรียน/).waitFor();
+  await page.getByText(/จบ 1 เคสก็เรียนต่อได้/).waitFor();
   assert.equal(await page.getByRole('heading', { name: 'แบบทดสอบหลังเรียน · รอบเดิม' }).count(), 0);
   await checkpointCard.getByRole('button', { name: 'เล่นต่อสถานการณ์ที่ 1' }).click();
   await page.getByRole('button', { name: 'เล่นต่อจากจุดบันทึก' }).waitFor();

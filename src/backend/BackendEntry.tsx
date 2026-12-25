@@ -1,17 +1,19 @@
-import { useEffect, useId, useState } from 'react';
-import { ArrowRight, Award, BookOpen, Check, ChevronRight, CircleCheck, ClipboardCheck, Clock3, CloudDownload, FolderOpen,
-  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, Monitor, Play, Plus, Settings, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
-import { chooseFixture, googleSignInMessage, localFixtureAvailable, startGoogle, takeLoginRestore } from './session';
-import { MAX_PLAYER_NAME_LENGTH, normalizePlayerFullName, readPlayerFullName, writePlayerFullName } from './playerProfile';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowRight, Award, BookOpen, Check, ChevronRight, CircleCheck, Clock3, CloudDownload, FolderOpen,
+  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, Monitor, PencilLine, Play, Plus, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { chooseFixture, googleSignInMessage, guestOwner, localFixtureAvailable, ownerOf, startGoogle, takeLoginRestore } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
+import { cleanName, nameProblem, readName, saveName } from '../course/playerName';
 import { BookArt, PulseLine } from '../course/PlayerTheme';
 import { SkillArt, StarArt, TrophyArt } from '../game/components/MissionRewardIllustrations';
 import { cases, completedCaseKeys } from '../types/courseProgress';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import { AnimatedNurse } from '../components/ui/AnimatedNurse';
+import { NameStep } from './NameStep';
 import { PracticeTransfer } from './PracticeTransfer';
+import { useMusicMood } from '../services/clinicalAudioEngine';
 import './entry.css';
 
 const dateFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
@@ -20,7 +22,7 @@ function formatDate(value: string | undefined) {
 }
 
 function Brand() {
-  return <img className="be-logo" src="/assets/ui/cardiosim-logo-hd.webp" alt="CardioSim Heart Hero Simulation" />;
+  return <img className="be-logo" src="/assets/ui/web/cardiosim-logo.webp" alt="CardioSim Heart Hero Simulation" />;
 }
 
 function Guide() {
@@ -62,6 +64,17 @@ function greeting(round?: CourseSession) {
     : 'กลับมาแล้วเหรอคะ เก็บจุดเดิมไว้ให้แล้ว ไปต่อกันเลยค่ะ';
 }
 
+// The profile nickname this account chose before names moved onto the certificate.
+const oldNickname = 'cardiosim.player.nickname.v1:';
+function nicknameOf(user: BackendUser | null) {
+  try {
+    const name = cleanName(user && localStorage.getItem(oldNickname + user.id) || '');
+    return nameProblem(name) ? '' : name;
+  } catch { return ''; }
+}
+// Thai names can open with a vowel sign: skip ahead to the first consonant.
+const initialOf = (name: string) => (name.replace(/^(นางสาว|นาย|นาง)\s*/, '').match(/[^เแโใไ\s\p{M}]/u)?.[0] ?? name.charAt(0)).toUpperCase();
+
 function PracticePath({ round }: { round?: CourseSession }) {
   const index = round ? path.indexOf(round.step) : -1;
   const active = milestones.filter(([step]) => path.indexOf(step) <= index).length - 1;
@@ -90,7 +103,7 @@ function RoundSummary({ round, syncLabel }: { round?: CourseSession; syncLabel?:
 }
 
 export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, onRestore, onResolveCloud, onLogout, onRetryAccount, logoutState, onRetryLogout, onGuestAfterMismatch, logoutDraft, note, syncNote, syncLabel }: {
-  user: BackendUser | null; rounds: CourseSession[]; onStart: () => void;
+  user: BackendUser | null; rounds: CourseSession[]; onStart: (name: string) => void;
   onResume: (round: CourseSession) => void; onRestore: () => Promise<void>; onLogout: () => Promise<void>;
   cloudChoices: { local: CourseSession; record: ProgressRecord; serverPosition: string }[];
   onResolveCloud: (record: ProgressRecord, round: CourseSession) => Promise<void>;
@@ -102,45 +115,36 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
   note?: string; syncNote?: string; syncLabel?: string;
 }) {
   const historyId = useId();
+  useMusicMood('title');
   const [busy, setBusy] = useState(false);
   const [signingIn, setSigningIn] = useState<'kku' | 'gmail' | null>(null);
   const [error, setError] = useState('');
   const [restoring, setRestoring] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [fullName, setFullName] = useState(() => readPlayerFullName(user?.id));
-  const [draftName, setDraftName] = useState(() => readPlayerFullName(user?.id));
-  const [nameError, setNameError] = useState('');
-  const [settingsSaved, setSettingsSaved] = useState('');
-  useEffect(() => {
-    const saved = readPlayerFullName(user?.id);
-    setFullName(saved);
-    setDraftName(saved);
-    setSettingsOpen(false);
-    setNameError('');
-    setSettingsSaved('');
-  }, [user?.id]);
-  function saveFullName(rawValue: string, fromSettings: boolean) {
-    if (!user) return;
-    const cleaned = normalizePlayerFullName(rawValue);
-    if (!cleaned) {
-      setNameError('กรุณากรอกชื่อ-นามสกุลก่อนบันทึก');
-      return;
-    }
-    try {
-      const saved = writePlayerFullName(user.id, cleaned);
-      setFullName(saved);
-      setDraftName(saved);
-      setNameError('');
-      if (fromSettings) {
-        setSettingsOpen(false);
-        setSettingsSaved('บันทึกชื่อ-นามสกุลเรียบร้อยแล้ว ชื่อใหม่จะแสดงบนโปรไฟล์และเกียรติบัตรโดยอัตโนมัติ');
-      } else {
-        setSettingsSaved('');
-      }
-    } catch {
-      setNameError('บันทึกชื่อ-นามสกุลไม่ได้ โปรดตรวจสิทธิ์จัดเก็บข้อมูลของเบราว์เซอร์');
-    }
+  // One name per account on this device. It is asked once, right after the first sign-in.
+  // A teacher on the way back from the admin page is not stopped: the lobby offers it instead.
+  const owner = user ? ownerOf(user.id) : guestOwner;
+  const [savedName, setSavedName] = useState(() => readName(owner));
+  const [asking, setAsking] = useState<'first' | 'guest' | 'edit' | null>(
+    () => user && user.role !== 'admin' && savedName === null ? 'first' : null);
+  const [nameNote, setNameNote] = useState('');
+  const profile = useRef<HTMLButtonElement>(null);
+  const guest = useRef<HTMLButtonElement>(null);
+  const opener = useRef<'profile' | 'guest'>();
+  const askName = (mode: 'edit' | 'guest') => {
+    opener.current = mode === 'edit' ? 'profile' : 'guest';
+    setAsking(mode);
+  };
+  function keepName(name: string) {
+    setNameNote(saveName(owner, name) ? '' : 'เบราว์เซอร์นี้เก็บชื่อไว้ไม่ได้ จะจำชื่อไว้จนกว่าจะปิดหน้านี้');
+    if (user) try { localStorage.removeItem(oldNickname + user.id); } catch { /* The new name already took over. */ }
+    setSavedName(name); setAsking(null);
+    if (!user) onStart(name);
   }
+  useEffect(() => {
+    if (asking || !opener.current) return;
+    (opener.current === 'profile' ? profile : guest).current?.focus();
+    opener.current = undefined;
+  }, [asking]);
   async function run(task: () => Promise<void>, fallback: string, restore = false) {
     setBusy(true); setRestoring(restore); setError('');
     try { await task(); } catch { setError(fallback); }
@@ -167,127 +171,29 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       </div>}
     </section>
   </main>;
+  if (asking) return <NameStep mode={asking} initial={savedName || nicknameOf(user)} onConfirm={keepName}
+    onLater={asking === 'edit' ? undefined : () => keepName('')}
+    onBack={asking === 'first' ? undefined : () => setAsking(null)}
+    onForget={asking === 'edit' && savedName ? () => keepName('') : undefined} />;
   const latest = rounds[0];
   const demo = localFixtureAvailable();
-  const needsInitialName = Boolean(user && !fullName);
   const notice = !restoring && (error || note) && <p className="backend-entry-notice" role={error ? 'alert' : 'status'}>{error || note}</p>;
   return <main className={'backend-entry player-view ' + (user ? 'be-dashboard' : 'be-login')}>
     <div className="be-shell">
     {user ? <>
       <header className="be-bar">
         <Brand />
-        {needsInitialName ? (
-          <div className="be-profile">
-            <span className="be-avatar" aria-hidden="true">{user.email.charAt(0).toUpperCase()}</span>
-            <span><b>{user.email}</b><small>{user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</small></span>
-          </div>
-        ) : (
-          <button type="button" className="be-profile" aria-expanded={settingsOpen} aria-label="เปิดการตั้งค่าชื่อและเกียรติบัตร"
-            onClick={() => {
-              setDraftName(fullName);
-              setNameError('');
-              setSettingsSaved('');
-              setSettingsOpen(open => !open);
-            }}>
-            <span className="be-avatar" aria-hidden="true">{fullName.charAt(0).toUpperCase()}</span>
-            <span><b>{fullName}</b><small>{user.email}{demo && ' · บัญชีจำลอง'}</small></span>
-          </button>
-        )}
-        {!needsInitialName && <button type="button" className="be-settings-btn" data-backend-settings aria-expanded={settingsOpen}
-          onClick={() => {
-            setDraftName(fullName);
-            setNameError('');
-            setSettingsSaved('');
-            setSettingsOpen(open => !open);
-          }}>
-          <Settings /><span>ตั้งค่า</span>
-        </button>}
+        <button type="button" className="be-profile" ref={profile} data-edit-name aria-label={savedName ? `แก้ชื่อบนเกียรติบัตร ${savedName}` : 'ใส่ชื่อบนเกียรติบัตร'}
+          onClick={() => askName('edit')}>
+          <span className="be-avatar" aria-hidden="true">{initialOf(savedName || user.email)}</span>
+          <span><b>{savedName || user.email}</b><small>{savedName ? user.email : user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</small></span>
+          <PencilLine className="be-profile-edit" aria-hidden />
+        </button>
         {user.role === 'admin' && <a href="/?backend-admin=1"><ShieldCheck /> หน้าผู้ดูแล</a>}
         <button type="button" data-backend-logout disabled={busy} onClick={() => void run(onLogout, 'ออกจากระบบไม่ได้ ลองใหม่อีกครั้ง')}>
           <LogOut /><span>ออกจากระบบ</span>
         </button>
       </header>
-      {needsInitialName ? (
-        <section className="be-onboarding" data-testid="first-login-name-setup" aria-labelledby="be-onboarding-title">
-          <div className="be-onboarding-card">
-            <p className="be-eyebrow"><Award /> ตั้งค่าเริ่มต้น · เข้าสู่ระบบครั้งแรก</p>
-            <h1 id="be-onboarding-title">กรอกชื่อ-นามสกุลของคุณ</h1>
-            <p className="be-onboarding-desc">
-              ชื่อ-นามสกุลนี้จะใช้แสดงบนโปรไฟล์และพิมพ์ลงบน<strong>เกียรติบัตร</strong>เมื่อฝึกจบ
-              คุณสามารถเปลี่ยนชื่อภายหลังได้ตลอดเวลาที่ปุ่ม <strong>“ตั้งค่า”</strong> ในหน้าแรก
-            </p>
-            <form className="be-name-form" onSubmit={event => {
-              event.preventDefault();
-              saveFullName(draftName, false);
-            }}>
-              <label>
-                <span>ชื่อ-นามสกุล (สำหรับโปรไฟล์และเกียรติบัตร)</span>
-                <input
-                  name="fullName"
-                  type="text"
-                  value={draftName}
-                  maxLength={MAX_PLAYER_NAME_LENGTH}
-                  autoComplete="name"
-                  autoFocus
-                  placeholder="เช่น นายสมชาย ใจดี หรือ นางสาวสมหญิง รักเรียน"
-                  onChange={event => {
-                    setDraftName(event.target.value);
-                    if (nameError) setNameError('');
-                  }}
-                />
-              </label>
-              {nameError && <p className="be-name-error" role="alert">{nameError}</p>}
-              <div className="be-name-preview">
-                <Award size={17} aria-hidden="true" />
-                <span>ชื่อที่จะแสดงบนเกียรติบัตร: <strong>{normalizePlayerFullName(draftName) || 'ยังไม่ได้กรอก'}</strong></span>
-              </div>
-              <div className="backend-entry-buttons">
-                <button type="submit" className="be-primary" data-backend-save-name>
-                  บันทึกชื่อและเข้าใช้งาน <ArrowRight />
-                </button>
-              </div>
-              <small className="be-name-note">ชื่อ-นามสกุลเก็บไว้เฉพาะในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์</small>
-            </form>
-          </div>
-        </section>
-      ) : <>
-      {settingsOpen && <section className="be-settings-panel" data-testid="home-settings-panel" aria-labelledby="be-settings-title">
-        <div className="be-settings-head">
-          <h2 id="be-settings-title"><Settings /> ตั้งค่าชื่อและเกียรติบัตร</h2>
-          <small>บัญชีที่เข้าสู่ระบบ: {user.email}</small>
-        </div>
-        <form className="be-name-form" onSubmit={event => {
-          event.preventDefault();
-          saveFullName(draftName, true);
-        }}>
-          <label>
-            <span>ชื่อ-นามสกุล (ใช้แสดงบนโปรไฟล์และเกียรติบัตร)</span>
-            <input
-              name="fullName"
-              type="text"
-              value={draftName}
-              maxLength={MAX_PLAYER_NAME_LENGTH}
-              autoComplete="name"
-              placeholder="เช่น นายสมชาย ใจดี หรือ นางสาวสมหญิง รักเรียน"
-              onChange={event => {
-                setDraftName(event.target.value);
-                if (nameError) setNameError('');
-              }}
-            />
-          </label>
-          {nameError && <p className="be-name-error" role="alert">{nameError}</p>}
-          <div className="be-name-preview">
-            <Award size={17} aria-hidden="true" />
-            <span>ตัวอย่างชื่อบนเกียรติบัตร: <strong>{normalizePlayerFullName(draftName) || fullName}</strong></span>
-          </div>
-          <div className="backend-entry-buttons">
-            <button type="submit" className="be-primary" data-backend-save-settings>บันทึกการตั้งค่า</button>
-            <button type="button" onClick={() => { setSettingsOpen(false); setDraftName(fullName); setNameError(''); }}>ยกเลิก</button>
-          </div>
-          <small className="be-name-note">ชื่อ-นามสกุลนี้จะใช้บนเกียรติบัตรโดยอัตโนมัติ (เก็บไว้เฉพาะในอุปกรณ์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์)</small>
-        </form>
-      </section>}
-      {settingsSaved && <p className="backend-entry-notice" role="status">{settingsSaved}</p>}
       <section className="be-hero">
         <PulseLine /><Guide />
         <p className="be-talk"><b>พยาบาลพี่เลี้ยง</b>{greeting(latest)}</p>
@@ -301,7 +207,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
           <div className="backend-entry-buttons">
             {latest && <button type="button" className="be-primary" disabled={busy} onClick={() => onResume(latest)}>
               {latest.step === 'results' ? <><Award /> ดูผลรอบล่าสุด</> : <><Play fill="currentColor" /> เล่นต่อ</>}</button>}
-            <button type="button" data-backend-start className={latest ? '' : 'be-primary'} disabled={busy} onClick={onStart}>
+            <button type="button" data-backend-start className={latest ? '' : 'be-primary'} disabled={busy} onClick={() => onStart(savedName ?? '')}>
               {latest ? <><Plus /> เริ่มรอบใหม่</> : <>เริ่มเล่น <ArrowRight /></>}
             </button>
           </div>
@@ -309,9 +215,12 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         <PracticePath round={latest} />
       </section>
       {notice}
+      {nameNote && <p className="backend-entry-notice" role="status">{nameNote}</p>}
+      {!savedName && <button type="button" className="be-name-missing" onClick={() => askName('edit')}>
+        <Award aria-hidden /><span>เกียรติบัตรยังไม่มีชื่อ<small>ใส่ชื่อ–นามสกุลไว้ก่อน จบรอบแล้วรับได้เลย</small></span><b>ใส่ชื่อ</b>
+      </button>}
       {!restoring && syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
       <RoundSummary round={latest} syncLabel={restoring ? 'กำลังโหลด…' : latest?.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel} />
-      </>}
     </> : <div className="be-welcome">
       <div className="be-scene">
         <i className="be-glint" aria-hidden="true" />
@@ -354,7 +263,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         </div>}
         {notice}
         <div className="be-divider">หรือ</div>
-        <button type="button" data-backend-local data-backend-start disabled={busy} aria-describedby="guest-data-scope" onClick={onStart}><span className="be-key-icon"><UserRound /></span><span>เล่นแบบ Guest<small aria-hidden="true">เริ่มได้ทันที ไม่ต้องใช้บัญชี</small></span><ChevronRight /></button>
+        <button type="button" data-backend-local data-backend-start disabled={busy} aria-describedby="guest-data-scope" ref={guest} onClick={() => askName('guest')}><span className="be-key-icon"><UserRound /></span><span>เล่นแบบ Guest<small aria-hidden="true">เริ่มได้ทันที ไม่ต้องใช้บัญชี</small></span><ChevronRight /></button>
         <div className="be-scopes">
         <p id="guest-data-scope"><Monitor aria-hidden />Guest เก็บผลไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชีเมื่อเข้าสู่ระบบภายหลัง</p>
         <p id="account-data-scope"><ShieldCheck aria-hidden />เมื่อล็อกอิน ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
@@ -369,12 +278,12 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
             <dt>การจดจำบัญชี</dt>
             <dd>เมื่อเปิดเว็บอีกครั้งในโปรไฟล์เดิม ระบบใช้คุกกี้เพื่อตรวจการเข้าสู่ระบบ ผู้เล่นอยู่ในระบบได้นาน 8 ชั่วโมง ผู้ดูแล 1 ชั่วโมงนับจากเวลาเข้าสู่ระบบ</dd>
             <dt>ถ้าใช้เครื่องร่วมกัน</dt>
-            <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่องหรือไฟล์ที่ดาวน์โหลดไปแล้ว</dd>
+            <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่อง ชื่อบนเกียรติบัตร หรือไฟล์ที่ดาวน์โหลดไปแล้ว</dd>
           </dl>
         </details>
       </section>
     </div>}
-    {!needsInitialName && user && logoutDraft && <section className="backend-cloud-conflict" data-backend-logout-draft
+    {user && logoutDraft && <section className="backend-cloud-conflict" data-backend-logout-draft
       aria-labelledby="logout-draft-title">
       <h2 id="logout-draft-title">มีผลเคสที่ยังไม่ได้บันทึก</h2>
       <p>เปิดรอบเดิมเพื่อบันทึกผล หรือสำรองไฟล์ก่อนเลือกข้ามผลนี้</p>
@@ -387,7 +296,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         <button type="button" disabled={busy} onClick={logoutDraft.onCancel}>ยกเลิก</button>
       </div>
     </section>}
-    {!needsInitialName && user && cloudChoices.map(({ local, record, serverPosition }) => (
+    {user && cloudChoices.map(({ local, record, serverPosition }) => (
       <section key={local.id} className="backend-cloud-conflict" data-backend-cloud-conflict
         aria-labelledby={'cloud-conflict-' + local.id}>
         <h2 id={'cloud-conflict-' + local.id}>พบเซฟสองฉบับ</h2>
@@ -405,7 +314,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         </div>
       </section>
     ))}
-    {!needsInitialName && (user || rounds.length > 0) && <section className="backend-history" aria-labelledby="backend-history-title">
+    {(user || rounds.length > 0) && <section className="backend-history" aria-labelledby="backend-history-title">
       <div className="be-history-head">
         <h2 id="backend-history-title"><History />รอบที่บันทึกไว้ <small>{rounds.length}</small></h2>
         {user && <button type="button" data-backend-restore disabled={busy} aria-busy={restoring}
@@ -437,7 +346,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         </li>;
       })}</ul>}
     </section>}
-    {!needsInitialName && user && <p className="be-footnote"><ShieldCheck /> ผู้ดูแลดูความคืบหน้าและรายละเอียดการฝึกได้ คะแนนในรุ่นนี้เป็นคะแนนฝึก</p>}
+    {user && <p className="be-footnote"><ShieldCheck /> ผู้ดูแลดูความคืบหน้าและรายละเอียดการฝึกได้ คะแนนในรุ่นนี้เป็นคะแนนฝึก</p>}
     </div>
   </main>;
 }

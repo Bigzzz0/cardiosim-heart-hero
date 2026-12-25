@@ -313,7 +313,7 @@ try {
             await touch('touchStart',from);
             for(let i=1;i<=8;i++) await touch('touchMove',{x:from.x+(to.x-from.x)*i/8,y:from.y+(to.y-from.y)*i/8});
           } else {await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:8});}
-          await bench.locator('.workbench-ghost').waitFor();
+          await page.locator('.workbench-ghost').waitFor();
           if(cancel==='escape') await page.keyboard.press('Escape');
           if(nativeTouch) await touch(cancel==='pointercancel'?'touchCancel':'touchEnd');
           else await page.mouse.up();
@@ -333,7 +333,7 @@ try {
             if(nativeTouch && !diagnostic) {
               await drag(item(id),'target','pointercancel');
               assert.equal(await item(id).getAttribute('aria-pressed'),'false');
-              assert.equal(await bench.locator('.workbench-ghost').count(),0);
+              assert.equal(await page.locator('.workbench-ghost').count(),0);
             }
             assert.equal(await item(id).evaluate(n=>n.classList.contains('reviewed')),false);
             await drag(item(id),{x:5,y:10});
@@ -456,7 +456,7 @@ try {
                 else await page.mouse.up();
               };
               await down(); await move(end);
-              await bench.locator('.workbench-ghost').waitFor();
+              await page.locator('.workbench-ghost').waitFor();
               await page.keyboard.press('Escape');
               await up();
               assert.equal(await item.getAttribute('aria-pressed'), 'false');

@@ -228,14 +228,14 @@ export function PatientChartModal({
         <div className="chart-header">
           <ChartHudArt kind="folder" />
           <div className="dossier-identity">
-            <small>{caseId.replace('-', ' ').toUpperCase()}</small>
+            <small>{caseId.replace(/^case-0?/, 'เคส ')}</small>
             <h2 id="chart-title">แฟ้มผู้ป่วย</h2>
           </div>
           <div className="dossier-count">
             <b>{discovered.size}/{sections.length}</b> หมวด
             <div aria-hidden="true">{sections.map(section => <i key={section} className={discovered.has(section) ? 'filled' : ''} />)}</div>
           </div>
-          <button type="button" onClick={onClose} aria-label="ปิด Chart"><X size={20} /></button>
+          <button type="button" className="sheet-close" onClick={onClose} aria-label="ปิด Chart"><X size={22} strokeWidth={3} /></button>
         </div>
 
         <div className="dossier-body">
@@ -246,7 +246,7 @@ export function PatientChartModal({
           <div className={`dossier-paper${searchable ? ' is-searchable' : ''}`}>
             {searchable && <div className="dossier-search">
               <Search size={18} aria-hidden="true" />
-              <input type="search" enterKeyHint="search" ref={search} value={query} placeholder="ค้นจากข้อความ เวลา หรือขั้นตอน"
+              <input type="search" enterKeyHint="search" ref={search} value={query} placeholder="ค้นหาบันทึก"
                 aria-label="ค้นหาบันทึกในหมวดนี้" aria-keyshortcuts="/" title="ค้นหาข้อความ เวลา หรือขั้นตอนในหมวดนี้ [/]" aria-controls="dossier-records"
                 autoComplete="off" spellCheck={false} onChange={event => changeQuery(event.target.value)} />
               <output aria-live="polite" aria-atomic="true" aria-label={`${filter === 'all' ? 'ผลที่พบ' : chartSections[filter]}: แสดง ${records.length} จาก ${section.length} บันทึก`}>
@@ -261,6 +261,7 @@ export function PatientChartModal({
               aria-label={filter === 'all' ? 'ผลที่พบ' : chartSections[filter]}>
               <div className="dossier-page" key={filter}>
                 {!!entries.length && !records.length && <div className="dossier-no-match">
+                  <Search size={46} strokeWidth={2.6} aria-hidden="true" />
                   <p>{elsewhere ? 'ไม่พบบันทึกในหมวดนี้' : 'ไม่พบบันทึก ลองเปลี่ยนคำค้นหรือเลือกหมวดอื่น'}</p>
                   {elsewhere > 0 && <button type="button" onClick={widenSearch}>
                     ค้นทุกหมวด <span>· พบ {elsewhere} บันทึก</span>
@@ -269,7 +270,8 @@ export function PatientChartModal({
                 {!entries.length && <div className="dossier-empty">
                   <AnimatedClinicProp kind="chart" className="chart-header-prop" />
                   <h3>ยังไม่มีบันทึก</h3>
-                  <p>เมื่อซักประวัติหรือตรวจผู้ป่วยแล้ว ข้อมูลที่ค้นพบจะปรากฏที่นี่</p>
+                  <p>คุยกับผู้ป่วยหรือใช้อุปกรณ์ตรวจ ทุกอย่างที่พบจะมาเก็บไว้ที่นี่</p>
+                  <button type="button" className="sheet-back" onClick={onClose}>กลับไปหาผู้ป่วย</button>
                 </div>}
                 {hasEdema && (
                   <div className="chart-edema-spotlight">

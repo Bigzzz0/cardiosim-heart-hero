@@ -27,7 +27,6 @@
   .storybook-game:has(main:is(.presentation-ecg-console, [data-mission="ECG_PLACEMENT"])) .is-emergency .header-center { max-width: calc(100% - 362px); }
   .storybook-game .medication-station-card.has-active-workbench { grid-template-columns: minmax(0, 1fr) auto auto; }
   .storybook-game .has-active-workbench > .med-quest-rail { grid-column: auto; }
-  .storybook-game .has-active-workbench > .medication-order-card[open] { grid-column: 1 / -1; }
   .storybook-game .activity-card.medication-station-card { padding: 4px 6px !important; }
 }
 
@@ -148,7 +147,6 @@
   .storybook-game .surface-content .matching-board .answer-slot > span { font-size: 11px !important; letter-spacing: 0; line-height: 1.15; }
   .storybook-game .surface-content .matching-board :is(.answer-slot, .answer-card) { line-height: 1.25; }
   .storybook-game .surface-content .matching-board .answer-slot > :not(span) { font-size: 13px; line-height: 1.25; }
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .mission-panel.mode-bedside-clipboard { top: 74px !important; bottom: 4px !important; }
 }
 @media (max-height: 330px) and (orientation: landscape) and (--phone) {
   /* The missing list still reaches screen readers through aria-describedby. */
@@ -174,13 +172,6 @@
   .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) > .feedback > .feedback-symbol { display: none; }
 }
 
-/* On the shortest phones the saved point shares one row with its buttons, so the
-   way back into the round is never below the fold. */
-@media (orientation: landscape) and (max-height: 345px) and (--phone) {
-  .storybook-game .case-brief-panel:not(.mission-collapsed) > .saved-round-actions { display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 7px !important; align-items: stretch; }
-  .storybook-game .case-brief-panel > .saved-round-actions > .saved-round-marker { margin: 0; padding: 4px 9px; }
-  .storybook-game .case-brief-panel > .saved-round-actions > :not(.saved-round-marker, .saved-round-buttons, dialog) { grid-column: 1 / -1; }
-}
 /* The shortest phones: a lower tray and a small count leave the bed enough room
    for every exam point to stand apart. */
 @media (orientation: landscape) and (max-height: 345px) and (--phone) {

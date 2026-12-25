@@ -5,7 +5,6 @@ import { createServer } from 'vite';
 import { CaseEngine } from '../src/game/core/CaseEngine.ts';
 import { verticalSlice } from '../src/game/cases/verticalSlice.ts';
 import { checkpointKey } from '../src/types/courseProgress.ts';
-import { clearAir } from './workbench-browser-helpers.mjs';
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
 let browser;
@@ -57,6 +56,16 @@ try {
     await page.waitForTimeout(150);
     await phase('snap');
     await stroke([at(60, 30), at(85, 30), at(110, 32), at(140, 34)]);
+    const stars = () => page.locator('.hands-on-stars').getAttribute('data-stars');
+    assert.equal(await stars(), '3', 'letting go in the middle of the green band is a clean break');
+    // Trying again is an offer: too hard a pull chips the glass, costs nothing and still goes on.
+    await page.waitForTimeout(500);
+    await page.locator('[data-hands-on-retry]').click();
+    await phase('snap');
+    await stroke([at(60, 30), at(100, 30), at(150, 32), at(190, 34)]);
+    await phase('open');
+    assert.equal(await stars(), '1', 'a rough break still counts as done');
+    assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
     const token = page.locator('.syringe-tool-token');
     await token.waitFor();
     await token.click();
@@ -75,13 +84,24 @@ try {
     assert.equal(await page.locator('main').getAttribute('data-attempts'), '1', 'air is practice, not an answer');
     // Every bubble sits inside the drawn barrel.
     assert(await page.evaluate(() => {
-      const art = document.querySelector('.syringe-body-art').getBoundingClientRect();
-      return [...document.querySelectorAll('.syringe-bubbles i')].every(node => {
-        const r = node.getBoundingClientRect(), y = (r.top + r.height / 2 - art.top) / art.height, x = (r.left + r.width / 2 - art.left) / art.width;
-        return y > .23 && y < .77 && x > 65 / 420 && x < 276 / 420;
+      const toArt = document.querySelector('.dose-art').getScreenCTM().inverse(), bubbles = [...document.querySelectorAll('.dose-bubble')];
+      return bubbles.length === 3 && bubbles.every(node => {
+        const r = node.getBoundingClientRect(), at = new DOMPoint(r.left + r.width / 2, r.top + r.height / 2).matrixTransform(toArt);
+        return at.y > 40 && at.y < 96 && at.x > 98 && at.x < 98 + 268 * .8;
       });
     }), 'bubbles are in the barrel');
-    await clearAir(page);
+    for (const left of [3, 2, 1]) await page.locator(`[data-syringe-barrel][aria-label*="${left} ฟอง"]`).click();
+    // Hold until the first drop, then let go.
+    const push = await page.locator('[data-syringe-push]').boundingBox();
+    const thumb = { x: push.x + push.width / 2, y: push.y + push.height / 2 };
+    if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, ...thumb }] });
+    else { await page.mouse.move(thumb.x, thumb.y); await page.mouse.down(); }
+    await page.locator('.dose-drop').waitFor({ state: 'attached' });
+    if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await page.mouse.up();
+    await page.locator('.hands-on-stars').waitFor();
+    assert(Number(await stars()) >= 2, 'stopping at the first drop keeps the dose');
+    assert.equal(await page.locator('main').getAttribute('data-attempts'), '1', 'the stars are not an answer');
     await page.locator('[data-workbench-step="step_recheck_label"]').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if (reducedMotion === 'reduce') assert.equal(await page.locator('.fx-piece').count(), 0, 'no flying shapes with reduced motion');

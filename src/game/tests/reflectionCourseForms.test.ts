@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { start, update, type CourseSession } from '../../course/session';
 import { hasPreTestResult, recordPreTestResult, acknowledgePreTestResult } from '../../course/preTestResultState';
-import { formState, validConfidence, validSatisfaction } from '../../course/groupedForms';
+import { swipeDirection } from '../../hooks/usePageSwipe';
+import { formParts, formState, validConfidence, validSatisfaction } from '../../course/groupedForms';
 import { confidenceItems } from '../../data/confidence';
 import { ALL_SURVEY_ITEMS, SURVEY_SCALE_OPTIONS } from '../../data/surveyData';
 import { knowledgeQuestions } from '../../data/knowledgeVersions';
@@ -121,4 +122,21 @@ test('satisfaction uses all original IDs, validates every item and preserves opt
   assert.equal(one.label, 'มีความพึงพอใจน้อยที่สุด');
   assert.equal(one.shortLabel, 'น้อยที่สุด');
   assert.deepEqual(ALL_SURVEY_ITEMS.map(q => q.id), Array.from({ length: 10 }, (_, i) => 'q' + (i + 1)));
+});
+
+test('a form part is done only when every question of that part is answered', () => {
+  const starts = [true, false, false, true, false];
+  const answers = new Set([1, 2, 3, 4]);
+  assert.deepEqual(formParts(starts, id => answers.has(id)), [{ from: 0, done: true }, { from: 3, done: false }]);
+  answers.delete(2);
+  assert.equal(formParts(starts, id => answers.has(id))[0].done, false);
+  assert.deepEqual(formParts([false, false], () => true), [], 'a form without parts has nothing to finish early');
+});
+
+test('only a quick sideways flick turns the lesson page', () => {
+  assert.equal(swipeDirection(-90, 12, 220), 'next');
+  assert.equal(swipeDirection(90, -12, 220), 'previous');
+  assert.equal(swipeDirection(-40, 0, 120), null, 'a tap that slid a little');
+  assert.equal(swipeDirection(-120, 80, 200), null, 'a diagonal scroll');
+  assert.equal(swipeDirection(-200, 5, 1200), null, 'a slow drag, such as reading along with a finger');
 });

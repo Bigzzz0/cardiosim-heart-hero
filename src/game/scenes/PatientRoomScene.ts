@@ -1,3 +1,4 @@
+import { warmPanels, whenIdle } from '../../late';
 import { isPhone, lengthPx, uiScale } from '../screen';
 import { electrodeArt, leadSocketArt } from '../electrodeArt';
 import { toolIllustrationTexture } from '../toolIllustrationTexture';
@@ -15,6 +16,8 @@ import { ASSETS } from '../../constants/assets';
 import { clientToWorld, worldToClient, ROOM_UI_OCCLUDERS } from '../presentationCoordinates';
 import { suppliedPatientFrame, suppliedPatientPoint } from '../suppliedPatientPresentation';
 import type { AudioSystem } from '../systems/AudioSystem';
+import { playCue } from '../systems/sfx';
+import { fingerLift, leanFor, pullTowards, stepSpring, type Spring } from '../dragFeel';
 import type { CaseEngine } from '../core/CaseEngine';
 import type { InteractionEventData, PatientState, Point } from '../types';
 import { ecgPreparationArt } from '../suppliedECGLayout';
@@ -45,6 +48,8 @@ export class PatientRoomScene extends Phaser.Scene {
   private toolShadow?: Phaser.GameObjects.Image;
   private toolGhostLabel?: Phaser.GameObjects.Text;
   private toolDragPoint: Point | null | undefined;
+  /** Set while the page itself flies the dropped tool back to the tray. */
+  toolReturnsInPage = false;
   private patientBaseScale = { x: 1, y: 1 };
   private patientAnimation: PatientState['animation'] = 'dyspnea';
   private patientResponseAt = Number.NEGATIVE_INFINITY;
@@ -56,6 +61,15 @@ export class PatientRoomScene extends Phaser.Scene {
   private graphics?: Phaser.GameObjects.Graphics;
   private label?: Phaser.GameObjects.Text;
   private hotspotLabels = new Map<string, Phaser.GameObjects.Text>();
+  private leadShadow?: Phaser.GameObjects.Ellipse;
+  /** Where the lead in the hand would land. */
+  private leadDrop?: Point;
+  private leadCatch?: { site?: string };
+  private leadSwing = 0;
+  private leadMovedAt = 0;
+  private leadLean: Spring = { value: 0, speed: 0 };
+  private leadLift: Spring = { value: 0, speed: 0 };
+  private cancelledLead?: string;
   private lastDragPoint?: Point;
   private lastDraggedTool?: string;
   private lastKind = '';
@@ -275,7 +289,7 @@ export class PatientRoomScene extends Phaser.Scene {
       this.buildSeparatedPatientRig();
     }
     this.graphics = this.add.graphics().setDepth(10);
-    this.toolGhost = this.add.image(0, 0, 'patient').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
+    this.toolGhost = this.add.image(0, 0, '__WHITE').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
     if (this.textures.exists('bedside-contact-shadow')) {
       this.toolShadow = this.add.image(0, 0, 'bedside-contact-shadow').setDepth(29).setVisible(false);
     }
@@ -318,7 +332,7 @@ export class PatientRoomScene extends Phaser.Scene {
         }
         this.syncMissionView();
       }
-      if (['ECG_PREPARATION_COMPLETED','ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED','ECG_DROP_CANCELLED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
+      if (['ECG_PREPARATION_COMPLETED','ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED','ECG_DROP_CANCELLED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED', event.type === 'WRONG_ACTION');
     });
     const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.reduceMotion = reducedMotion();
@@ -338,7 +352,7 @@ export class PatientRoomScene extends Phaser.Scene {
       if (this.engine.mission.current.kind === 'placement' && pointer.getDistance() < 12 && over.length === 0 && this.engine.ecg.selected && this.cameraMatchesCanvas()) this.place(this.engine.ecg.selected, this.gamePointToWorld(pointer.x, pointer.y));
     });
     this.input.on('drag', (pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container, x: number, y: number) => {
-      if (!this.engine.paused && this.pressedOnCanvas(pointer)) {
+      if (!this.engine.paused && this.pressedOnCanvas(pointer) && this.cancelledLead !== object.name) {
         if (this.heldLead !== object.name) {
           this.tweens.killTweensOf(object);
           this.leadPorts.get(object.name)?.setVisible(true);
@@ -346,14 +360,23 @@ export class PatientRoomScene extends Phaser.Scene {
           (object.getByName('lead-label') as Phaser.GameObjects.Text).setPosition(0, -22);
         }
         this.heldLead = object.name;
-        object.setPosition(x, y);
+        this.carryLead(pointer, object, x, y);
         this.leadLayer?.bringToTop(object);
       }
     });
+    this.input.on('dragstart', () => { this.cancelledLead = undefined; });
     this.input.on('dragend', (pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container) => {
+      if (this.cancelledLead === object.name) { this.cancelledLead = undefined; this.queueResize(); return; }
+      const at = this.leadDrop ?? this.gamePointToWorld(pointer.x, pointer.y);
       this.heldLead = undefined;
-      if (this.pressedOnCanvas(pointer) && this.cameraMatchesCanvas()) this.place(object.name, this.gamePointToWorld(pointer.x, pointer.y));
-      else this.syncLeadPositions(false);
+      this.leadDrop = undefined;
+      this.leadCatch = undefined;
+      this.leadShadow?.setVisible(false);
+      object.setRotation(0);
+      if (this.pressedOnCanvas(pointer) && this.cameraMatchesCanvas()) {
+        this.place(object.name, at);
+        if (!this.engine.ecg.placed.has(object.name) && !this.engine.paused) playCue('return');
+      } else this.syncLeadPositions(false);
       this.queueResize();
     });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.frameFromCanvas);
@@ -383,6 +406,7 @@ export class PatientRoomScene extends Phaser.Scene {
       window.dispatchEvent(new CustomEvent('cardiosim:boot-stage', { detail: { stage: 'ready' } }));
       this.game.canvas.closest('#root')?.removeAttribute('inert');
       window.dispatchEvent(new Event('cardiosim:room-ready'));
+      whenIdle(() => void warmPanels(), 1200);
       this.loadDeferredRoomAssets();
     });
   }
@@ -929,7 +953,7 @@ export class PatientRoomScene extends Phaser.Scene {
   }
 
   private returnTool(id: string, point: Point) {
-    if (this.reduceMotion) return;
+    if (this.reduceMotion || this.toolReturnsInPage) return;
     const token = document.querySelector<HTMLElement>(`[data-tool-id="${id}"] .tool-pad`);
     const illustrated = this.textures.exists(`tool-illustrated-${id}`);
     const texture = illustrated ? `tool-illustrated-${id}` : `tool-${id}`;
@@ -1105,11 +1129,63 @@ export class PatientRoomScene extends Phaser.Scene {
     else this.engine.placeLead(id, point);
   }
 
+  /** The lead in the hand: above a fingertip, leaning into its swing, and drawn to any site it is close to. */
+  private carryLead(pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container, x: number, y: number) {
+    const finger = this.gamePointToWorld(pointer.x, pointer.y);
+    const lift = pointer.wasTouch ? fingerLift / Math.max(.1, this.cameras.main.zoom) : 0;
+    const free = (at: Point) => this.engine.ecg.targets.find(site => !this.engine.ecg.validated.has(site.id)
+      && Math.hypot(at.x - site.x, at.y - site.y) <= site.snapRadius);
+    let at = lift ? { x: finger.x, y: finger.y - lift } : finger;
+    let site = free(at);
+    if (!site && lift) { site = free(finger); if (site) at = finger; }
+    const now = this.motion.time;
+    // A lead lifted off a site starts inside it. That is not a catch.
+    if (!this.leadCatch) { this.leadCatch = { site: site?.id }; playCue('tool-pickup'); }
+    else if (this.leadCatch.site !== site?.id) {
+      if (site) playCue('snap');
+      this.leadCatch = { site: site?.id };
+    }
+    const speed = (at.x - (this.leadDrop?.x ?? at.x)) / Math.max(.008, (now - this.leadMovedAt) / 1000);
+    this.leadSwing = this.leadSwing * .6 + speed * .4;
+    this.leadMovedAt = now;
+    this.leadDrop = at;
+    const own = lift ? at : { x, y };
+    const pull = site ? pullTowards(own, site, true) : { x: 0, y: 0 };
+    object.setPosition(own.x + pull.x, own.y + pull.y);
+  }
+
+  /** Escape, or the game losing focus: the lead goes back and the rest of the press does nothing. */
+  cancelLead() {
+    const lead = this.heldLead ? this.leads.get(this.heldLead) : undefined;
+    if (!lead) return;
+    this.cancelledLead = this.heldLead;
+    this.heldLead = this.leadDrop = this.leadCatch = undefined;
+    this.leadShadow?.setVisible(false);
+    lead.setRotation(0);
+    this.engine.ecg.selected = null;
+    this.engine.refresh();
+    playCue('return');
+    this.syncLeadPositions(true);
+  }
+
+  private swingLead(delta: number) {
+    const lead = this.heldLead ? this.leads.get(this.heldLead) : undefined;
+    if (!lead) { this.leadLean = { value: 0, speed: 0 }; this.leadLift = { value: 0, speed: 0 }; return; }
+    if (this.motion.time - this.leadMovedAt > 50) this.leadSwing *= .8;
+    const lean = this.reduceMotion ? 0 : leanFor(this.leadSwing), lift = this.leadCatch?.site ? .5 : 1;
+    this.leadLean = this.reduceMotion ? { value: 0, speed: 0 } : stepSpring(this.leadLean, lean, delta / 1000, 170, 13);
+    this.leadLift = this.reduceMotion ? { value: lift, speed: 0 } : stepSpring(this.leadLift, lift, delta / 1000, 420, 22);
+    lead.setAngle(this.leadLean.value).setScale(1.08 + this.leadLift.value * .24);
+    this.leadShadow?.setPosition(lead.x + 3, lead.y + 10 + this.leadLift.value * 9)
+      .setScale(1 - this.leadLift.value * .18).setAlpha(.34 - this.leadLift.value * .12).setVisible(true);
+  }
+
   private makeECGBoard() {
     const station = createECGStation(this, this.engine.config.ecg.layout, this.engine.ecg.targets.length);
     this.ecgBoard = station.panel;
     this.leadTally = station.tally;
     this.leadLayer = this.add.container(0, 0).setDepth(13);
+    this.leadShadow = this.add.ellipse(0, 0, 27, 12, 0x12395c).setDepth(12.9).setVisible(false);
     this.leadGuides = this.add.graphics().setDepth(11.5);
     this.leadWires = createCables(this, this.engine.ecg, this.engine.config.ecg.layout.tray);
     this.engine.ecg.targets.forEach((target, index) => {
@@ -1117,13 +1193,13 @@ export class PatientRoomScene extends Phaser.Scene {
       const well = leadDock(this.engine.config.ecg.layout.tray, index);
       const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18);
       const socketId = this.add.text(0, 10, target.label, {
-        fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#234768', resolution: 2,
+        fontFamily: getComputedStyle(document.body).fontFamily, fontSize: '13px', fontStyle: 'bold', color: '#164676', resolution: 2,
       }).setOrigin(.5);
       const port = this.add.container(well.x, well.y, [socket, socketId]).setVisible(false);
       this.leadPorts.set(target.id, port);
       this.leadLayer?.addAt(port, 0);
       const disc = this.add.image(0, 0, target.art ? `ecg-electrode-${target.id}` : 'ecg-leads').setDisplaySize(24, 27);
-      const label = this.add.text(0, 15, target.label, {fontFamily:'sans-serif',fontSize:'12px',fontStyle:'bold',color:'#173e60',stroke:'#ffffff',strokeThickness:3,resolution:2}).setName('lead-label').setOrigin(.5);
+      const label = this.add.text(0, 15, target.label, {fontFamily:getComputedStyle(document.body).fontFamily,fontSize:'13px',fontStyle:'bold',color:'#164676',stroke:'#ffffff',strokeThickness:3.5,resolution:2}).setName('lead-label').setOrigin(.5);
       const lead = this.add.container(placed ? target.x : well.x, placed ? target.y : well.y, [disc, label]);
       lead.setName(target.id).setSize(26, 28);
       if (!this.engine.ecg.validated.has(target.id)) {
@@ -1135,7 +1211,8 @@ export class PatientRoomScene extends Phaser.Scene {
     this.syncLeadPositions();
   }
 
-  private syncLeadPositions(animate=false) {
+  private syncLeadPositions(animate=false, refused=false) {
+    let sentBack = 0;
     this.leadTally?.setText(`${this.engine.ecg.placed.size}/${this.engine.ecg.targets.length}`);
     const tray=this.engine.config.ecg.layout.tray;
     this.engine.ecg.targets.forEach((lead,index)=>{
@@ -1152,10 +1229,11 @@ export class PatientRoomScene extends Phaser.Scene {
       const label = object.getByName('lead-label') as Phaser.GameObjects.Text;
       const disc = object.getAt(0) as Phaser.GameObjects.Image;
       if (!target) {
-        label.setPosition(0, 15);
-        disc.setY(-5);
+        // A clip waiting in its well has room to be drawn larger than one on the ribs.
+        label.setPosition(0, 13);
+        disc.setY(-7).setDisplaySize(30, 34);
       } else {
-        disc.setY(0);
+        disc.setY(0).setDisplaySize(24, 27);
         const [lx, ly] = leadTagOffsets[target.id] ?? [0, -21];
         label.setPosition(lx, ly);
       }
@@ -1168,10 +1246,15 @@ export class PatientRoomScene extends Phaser.Scene {
         }
       }
       this.tweens.killTweensOf(object);
+      object.setAngle(0);
       const well=leadDock(tray,index);
       const x=target?.x??well.x,y=target?.y??well.y;
       if (animate && !this.reduceMotion && (object.x !== x || object.y !== y)) {
-        this.tweens.add({targets:object, x, y, duration:180, ease:'Cubic.Out'});
+        // A lead sent back to its well travels slowly enough to be followed.
+        // A wrong one shakes its head first, like every other refused piece.
+        const wait = refused && !target ? 220 + 80 * sentBack++ : 0;
+        if (wait) this.tweens.add({targets:object, angle:{from:-16, to:16}, delay:wait - 220, duration:55, yoyo:true, repeat:1, onComplete:() => object.setAngle(0)});
+        this.tweens.add({targets:object, x, y, delay:wait, duration:target ? 180 : 400, ease:target ? 'Cubic.Out' : 'Back.Out', easeParams:[1.2]});
       } else object.setPosition(x,y);
       if(this.engine.ecg.validated.has(lead.id) || !this.engine.ecg.preparationReady)object.disableInteractive();
       else object.setInteractive({ useHandCursor: true });
@@ -1181,6 +1264,9 @@ export class PatientRoomScene extends Phaser.Scene {
   private clearECGBoard() {
     this.ecgBoard?.destroy(true);
     this.leadLayer?.destroy(true);
+    this.leadShadow?.destroy();
+    this.leadShadow = undefined;
+    this.leadDrop = this.leadCatch = this.cancelledLead = undefined;
     this.leadGuides?.destroy();
     this.leadGuides = undefined;
     this.leadWires?.destroy();
@@ -1428,8 +1514,9 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     if (this.leadGuides) {
       paintLeadGuides(this.leadGuides, this.engine.ecg, this.engine.config.ecg.layout.tray,
-        this.gamePointToWorld(pointer.x, pointer.y), this.engine.hints.visible || this.debug);
+        this.leadDrop ?? this.gamePointToWorld(pointer.x, pointer.y), this.engine.hints.visible || this.debug);
       this.leads.forEach((lead, id) => lead.setScale(this.engine.ecg.selected === id ? 1.08 : 1));
+      this.swingLead(delta);
     }
     this.leadWires?.draw(this.leads, this.heldLead);
     this.game.canvas.style.cursor = this.engine.tools.dragging ? 'grabbing' : 'default';

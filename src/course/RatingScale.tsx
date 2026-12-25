@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { burstFrom } from './effects';
 import { nextButtonRow } from './nextButtonRow';
 
 export function RatingScale({ label, value, options, choose, className = 'confidence-scale' }: {
@@ -16,7 +17,8 @@ export function RatingScale({ label, value, options, choose, className = 'confid
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(undefined); }}>
       {options.map((option, index) => <button type="button" key={option.value} aria-label={option.label}
         aria-pressed={value === option.value} tabIndex={option.value === tabStop ? 0 : -1}
-        onFocus={() => setFocused(option.value)} onClick={() => choose(option.value)}
+        onFocus={() => setFocused(option.value)}
+        onClick={event => { choose(option.value); burstFrom(event.currentTarget, 'spark', { count: 7, spread: 44, lift: 10 }); }}
         onKeyDown={event => {
           if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           const buttons = event.currentTarget.parentElement?.querySelectorAll('button');

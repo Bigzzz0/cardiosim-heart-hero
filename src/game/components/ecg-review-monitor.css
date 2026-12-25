@@ -1,6 +1,6 @@
 /* Keep the original mission heading and actions; the instrument is the only inner frame. */
 .storybook-game .mission-panel.mode-ecg-console .activity-surface-ecg-console {
-  container: ecg-panel / size;
+  container: ecg-panel / inline-size;
   padding: 0 !important;
   background: #eaf5ff;
   border: 1px solid #b0cde3;

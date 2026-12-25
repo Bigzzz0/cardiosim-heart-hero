@@ -51,14 +51,7 @@
 /* Skin preparation sits beside the ECG board instead of on it. */
 @media (--roomy) and (min-height: 451px) {
   .storybook-game main:has(> .ecg-preparation-panel) > .mission-panel.mode-procedure { display: none !important; }
-  .storybook-game .ecg-preparation-panel {
-    left: auto; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); width: 300px;
-  }
 }
-.storybook-game .ecg-preparation-panel :is(p, .ecg-preparation-tools button) { font-size: 14px; }
-.storybook-game .ecg-preparation-tools small { font-size: 12px; }
-.storybook-game .ecg-preparation-panel h2 { color: inherit; line-height: 1.4; }
-.storybook-game .ecg-preparation-panel button[data-preparation-current="true"][aria-pressed="false"] { border-color: #d02f78; box-shadow: 0 0 0 2px #ffd0e4; }
 
 /* Small print. */
 .storybook-game .hud-phase { font-size: 12px !important; letter-spacing: 0 !important; }
@@ -99,29 +92,9 @@
   .storybook-game .answer-slot-wrap[data-wrong] .answer-slot > span { flex-wrap: nowrap; }
 }
 
-/* Card matching on phones and tablets: the two stacks get all the room the panel has,
-   and scroll on their own. The HUD already shows the title. */
-@media (max-width: 1119px) and (min-height: 451px) {
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-bedside-clipboard {
-    display: grid; grid-template: "evidence guide" auto "board board" minmax(0, 1fr) / minmax(0, 1fr) auto; column-gap: 8px;
-  }
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-bedside-clipboard:has(details[open]) { grid-template-rows: auto minmax(240px, 1fr); }
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-bedside-clipboard .surface-hardware { grid-area: guide; align-self: start; margin: 0; padding: 0 !important; border: 0; background: none; }
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-hardware :is(.surface-icon, .surface-instruction) { display: none; }
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .evidence-strip { grid-area: evidence; min-width: 0; margin: 0; }
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .surface-content { grid-area: board; min-height: 0; }
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .matching-board { height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .matching-board > :is(.answer-slots, .answer-options) { min-height: 0; max-height: none !important; grid-auto-rows: max-content; align-content: start; overflow-y: auto; }
-}
 @media (--roomy) and (max-width: 1119px) and (min-height: 900px) {
   .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-io-board, .mode-monitor-response) { height: min(66dvh, 820px) !important; max-height: none !important; }
 }
-/* "จัดบัตร" was squeezed under the pager buttons. */
-@media (max-width: 1119px) {
-  .storybook-game .panel-title:has(> .diagnosis-scroll-nav) { font-size: 0; }
-  .storybook-game .panel-title:has(> .diagnosis-scroll-nav) > * { font-size: 13px; }
-}
-
 /* The emergency clock wears the same red as the alarm badge. */
 .storybook-game .mission-panel > .response-timer {
   width: max-content; min-height: 32px; padding: 4px 14px; gap: 8px; border: 2px solid #e3a5ad; border-radius: 999px;

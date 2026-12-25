@@ -17,15 +17,16 @@ import {
   VolumeX
 } from 'lucide-react';
 import { StudentProfile } from '../../types/game';
-import { clinicalAudio } from '../../services/clinicalAudioEngine';
+import { clinicalAudio, useMusicMood } from '../../services/clinicalAudioEngine';
 import { IllustratedButton } from '../ui/IllustratedButton';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
-import { ASSETS } from '../../constants/assets';
+import { ASSETS, wardBackdropSet } from '../../constants/assets';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import '../../illustrated-entry.css';
 
 import {Resume} from '../../course/Resume';
 import type {CourseSession} from '../../course/session';
+import { cleanName, nameLimit, readName, saveName } from '../../course/playerName';
 import '../../course/entry.css';
 import '../../course/entry-fit.css';
 type Stage0LandingProps =
@@ -55,15 +56,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
   const shouldRestoreStartFocus = useRef(false);
   const prefersReduced = useSyncExternalStore(observeReducedMotion, reducedMotion, () => true);
 
-  useEffect(() => {
-    const syncAudio = () => clinicalAudio.syncVisibility();
-    document.addEventListener('visibilitychange', syncAudio);
-    clinicalAudio.playBgm(ASSETS.audio.titleBgm);
-    return () => {
-      document.removeEventListener('visibilitychange', syncAudio);
-      clinicalAudio.stopBgm();
-    };
-  }, []);
+  useMusicMood('title');
 
   useEffect(() => {
     if (showLogin) {
@@ -134,15 +127,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
     };
   }, [soundOpen]);
 
-  const toggleSoundPanel = () => {
-    setSoundOpen(prev => {
-      const next = !prev;
-      if (next && !isMuted && volume > 0) {
-        clinicalAudio.playHeartBeep(784, 0.04);
-      }
-      return next;
-    });
-  };
+  const toggleSoundPanel = () => setSoundOpen(open => !open);
 
   const toggleSound = () => {
     if (isMuted || volume === 0) {
@@ -151,7 +136,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
       clinicalAudio.setVolume(restoreVol / 100);
       setIsMuted(false);
       setVolume(restoreVol);
-      clinicalAudio.playHeartBeep(880, 0.08);
       return;
     }
     lastNonZeroVolumeRef.current = volume;
@@ -179,13 +163,13 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
   const effectiveVolume = isMuted ? 0 : volume;
 
   const openLogin = () => {
-    clinicalAudio.playHeartBeep(880, 0.1);
+    clinicalAudio.cue('open');
     if (onPlay) return onPlay();
     setShowLogin(true);
   };
 
   const closeLogin = () => {
-    clinicalAudio.playHeartBeep(660, 0.06);
+    clinicalAudio.cue('close');
     setValidationError(null);
     shouldRestoreStartFocus.current = true;
     setShowLogin(false);
@@ -196,20 +180,21 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
     if (!studentId.trim()) {
       setValidationError({ field: 'id', nonce: Date.now() });
       setFocusedField('id');
-      clinicalAudio.playHeartBeep(330, 0.08);
+      clinicalAudio.cue('wrong');
       idInputRef.current?.focus();
       return;
     }
     if (!name.trim()) {
       setValidationError({ field: 'name', nonce: Date.now() });
       setFocusedField('name');
-      clinicalAudio.playHeartBeep(330, 0.08);
+      clinicalAudio.cue('wrong');
       nameInputRef.current?.focus();
       return;
     }
     setValidationError(null);
-    clinicalAudio.playHeartBeep(880, 0.1);
-    onStartGame?.({ studentId: studentId.trim(), name: name.trim(), institution: institution.trim() });
+    clinicalAudio.cue('stage');
+    saveName(studentId.trim(), name);
+    onStartGame?.({ studentId: studentId.trim(), name: cleanName(name), institution: institution.trim() });
   };
 
   const idValid = Boolean(studentId.trim());
@@ -395,21 +380,21 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
             <div
               className="cover-prop cover-prop--firstaid"
               aria-hidden="true"
-              onClick={() => clinicalAudio.playHeartBeep(784, 0.06)}
+              onClick={() => clinicalAudio.cue('pick', { step: 0 })}
             >
               <img src={ASSETS.ui.coverFirstaid} alt="" />
             </div>
             <div
               className="cover-prop cover-prop--bandaid"
               aria-hidden="true"
-              onClick={() => clinicalAudio.playHeartBeep(988, 0.05)}
+              onClick={() => clinicalAudio.cue('pick', { step: 2 })}
             >
               <img src={ASSETS.ui.coverBandaid} alt="" />
             </div>
             <div
               className="cover-prop cover-prop--pills"
               aria-hidden="true"
-              onClick={() => clinicalAudio.playHeartBeep(880, 0.05)}
+              onClick={() => clinicalAudio.cue('pick', { step: 3 })}
             >
               <img src={ASSETS.ui.coverPills} alt="" />
             </div>
@@ -433,17 +418,13 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
             </div>
           </div>
 
-          <div className="entry-mobile-highlights" aria-hidden="true">
-            <div><Stethoscope size={16} /><span>ตรวจร่างกาย</span></div>
-            <div><Activity size={16} /><span>12-Lead EKG</span></div>
-            <div><Syringe size={16} /><span>บริหารยา & กู้ชีพ</span></div>
-          </div>
         </div>
       ) : (
         <>
           <img
             className="illustrated-login-bg"
             src={ASSETS.ui.loginBackdrop}
+            srcSet={wardBackdropSet}
             alt=""
             aria-hidden="true"
             draggable={false}
@@ -573,7 +554,11 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
                             aria-describedby={validationError?.field === 'id' ? 'entry-id-error' : undefined}
                             value={studentId}
                             onFocus={() => handleFieldFocus('id')}
-                            onBlur={() => setFocusedField(prev => (prev === 'id' ? null : prev))}
+                            onBlur={() => {
+                              setFocusedField(prev => (prev === 'id' ? null : prev));
+                              // A returning student on this device does not type the same name twice.
+                              if (studentId.trim() && !name) setName(readName(studentId.trim()) ?? '');
+                            }}
                             onChange={e => {
                               setStudentId(e.target.value);
                               if (e.target.value.trim()) {
@@ -623,7 +608,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
                             name="name"
                             autoComplete="name"
                             required
-                            maxLength={160}
+                            maxLength={nameLimit}
                             pattern=".*\S.*"
                             aria-invalid={validationError?.field === 'name' || undefined}
                             aria-describedby={validationError?.field === 'name' ? 'entry-name-error' : undefined}
