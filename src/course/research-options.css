@@ -31,3 +31,69 @@
 }
 
 .research-counts h2, .research-counts p { margin: 0 0 .55rem; }
+
+/* The page itself. Tailwind's reset leaves headings and paragraphs bare, so they are set here. */
+.research-page { padding: clamp(10px, 3vw, 28px); }
+.research-page .report-sheet {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.research-page h1 {
+  margin: 0 0 .5rem;
+  font-size: clamp(20px, 2.4vw, 27px);
+  font-weight: 800;
+  line-height: 1.4;
+  color: #164676;
+}
+.research-page h2 { font-size: 17px; font-weight: 700; line-height: 1.45; color: #164676; }
+.research-page .report-sheet > h2 { margin: 1.1rem 0 .4rem; }
+.research-page .report-sheet > p { margin: 0 0 .7rem; }
+.research-page .report-sheet > p[role="status"] {
+  padding: .6rem .85rem;
+  background: #eaf6ff;
+  border: 1px solid #b9deff;
+  border-radius: .75rem;
+}
+.research-page .report-sheet > p[role="status"]:empty { display: none; }
+
+.research-page .research-key {
+  display: grid;
+  gap: .45rem;
+  min-width: 0;
+  margin: 0 0 .8rem;
+  padding: .75rem;
+  font-weight: 700;
+  border: 2px dashed #9dccef;
+  border-radius: .9rem;
+  background: #f7fbff;
+}
+.research-page .research-key input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-weight: 400;
+}
+.research-page .research-key input::file-selector-button {
+  min-height: 44px;
+  margin-inline-end: .75rem;
+  padding: 0 1rem;
+  font: inherit;
+  font-weight: 700;
+  color: #205e96;
+  background: linear-gradient(#fff, #dff2ff);
+  border: 2px solid #86c8ef;
+  border-radius: 22px;
+  cursor: pointer;
+}
+.research-page .research-feedback-option label { min-width: 0; }
+.research-page .end-actions { margin-top: 1rem; }
+.research-page .research-exit { justify-content: center; margin-top: 18px; }
+
+/* The browser shortens its own "no file chosen" text when the row is tight. Give it the room. */
+@media (max-width: 359px) {
+  .research-page .report-sheet { padding: 14px; }
+  .research-page .research-key { padding: .6rem; }
+  .research-page .research-key input::file-selector-button { margin-inline-end: .4rem; padding: 0 .6rem; }
+}

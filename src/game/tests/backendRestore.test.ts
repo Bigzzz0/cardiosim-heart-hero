@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { restoredRound, retainLocalDetails } from '../../backend/restore';
+import { restoredRound, retainLocalDetails, pullAfterUploads } from '../../backend/restore';
 import { ownerOf } from '../../backend/session';
 import type { BackendUser, ProgressRecord } from '../../backend/sync';
 import { nextStep } from '../../course/session';
@@ -90,4 +90,17 @@ test('an isolated duplicate uses the original game checkpoint lane without takin
   assert.equal(storageOwner(bridge), 'round:round-1:retry:2');
   assert.equal(storageOwner({ ...bridge, gameStorageId: undefined }), 'round:copy-id:retry:2');
   assert.equal(bridge.roundId, 'copy-id');
+});
+
+test('an empty server list is read again after waiting rounds have uploaded', async () => {
+  const server: ProgressRecord[] = [];
+  let durability = 'queued';
+  const sync = {
+    pull: async () => [...server],
+    flush: async () => { server.push(snapshot); durability = 'confirmed'; },
+    status: () => ({ durability }),
+  };
+  assert.deepEqual(await pullAfterUploads(sync), [snapshot]);
+  server.length = 0;
+  assert.deepEqual(await pullAfterUploads(sync), [], 'nothing waiting: a truly empty account stays empty');
 });
