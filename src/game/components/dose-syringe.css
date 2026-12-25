@@ -1,5 +1,5 @@
 /* Drawing the dose and clearing the air: one large syringe, handled directly. */
-.dose-stage { position: relative; flex: 1 1 auto; display: grid; place-items: center; box-sizing: border-box; min-height: clamp(180px, 31vh, 330px); padding: 8px 10px 14px; border: 4px solid #fff; border-radius: 24px; overflow: hidden; background: radial-gradient(circle at 50% 38%, #fff, #e3f4ff 60%, #c2e2f6); box-shadow: 0 0 0 2px #88bee9, 0 6px 0 1px #7db3df, inset 0 -16px #a9d4ef; }
+.dose-stage { position: relative; flex: 1 1 auto; display: grid; place-items: center; box-sizing: border-box; min-height: clamp(150px, 22vh, 330px); padding: 8px 10px 14px; border: 4px solid #fff; border-radius: 24px; overflow: hidden; background: radial-gradient(circle at 50% 38%, #fff, #e3f4ff 60%, #c2e2f6); box-shadow: 0 0 0 2px #88bee9, 0 6px 0 1px #7db3df, inset 0 -16px #a9d4ef; }
 /* Room on the left for the ampoule on the needle. */
 .dose-rig { position: relative; width: 91%; margin-left: 7%; aspect-ratio: 470 / 128; }
 .dose-rig[data-tilted] { margin-left: -5%; }
