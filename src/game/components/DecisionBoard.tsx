@@ -61,8 +61,12 @@ export function DecisionBoard({ decision, selections, confirmed, wrongSlot, atte
     if(!wrongSlot || !board.current) return;
     // A lane board rolls by itself. scrollIntoView would push its frame sideways as well.
     if(board.current.classList.contains('lane-board')) { bringLane(board.current,wrongSlot,true); return; }
-    board.current.querySelector(`[data-answer-slot="${CSS.escape(wrongSlot)}"]`)?.scrollIntoView({block:'nearest'});
-  },[wrongSlot,attempts]);
+    const slot=board.current.querySelector(`[data-answer-slot="${CSS.escape(wrongSlot)}"]`);
+    // On a low screen the emergency medals stay in sight. Bring the cards to choose from above them.
+    const pinned=decision.presentation==='monitor-response' && slot?.closest('.answer-slots');
+    if(pinned && getComputedStyle(pinned).position==='sticky') board.current.querySelector('.answer-options')?.scrollIntoView({block:'start'});
+    else slot?.scrollIntoView({block:'nearest'});
+  },[wrongSlot,attempts]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(()=>onHeldSlot(slot=>setHoverPocket(slot?.key ?? null)),[]);
   const trackCard=(event:React.PointerEvent<HTMLButtonElement>)=>{
     const {currentTarget:source,pointerId}=event;
