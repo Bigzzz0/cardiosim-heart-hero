@@ -81,7 +81,7 @@ export function StageReport({
       </h2>
       <p>{demoScoreCaption(completed.length)} · รอบฝึกไม่นับรวม</p>
       {round && <section className="case-pass-status" aria-label="เงื่อนไขคะแนนรายเคสสำหรับเกียรติบัตร">
-        <h3>เกียรติบัตร: ผ่านทั้งสองเคส เคสละอย่างน้อย 70 / 100</h3>
+        <h3>{cases.every(key => passes[key]) ? 'เกียรติบัตร: ผ่านทั้งสองเคสแล้ว' : 'เกียรติบัตร: ต้องผ่านทั้งสองเคส เคสละอย่างน้อย 70 / 100'}</h3>
         <p>คิดแยกเคส ไม่ใช้ค่าเฉลี่ย และต้องส่งแบบทดสอบกับแบบประเมินให้ครบ</p>
         {cases.map((key, index) => <div key={key} data-case-pass={key} data-passed={!!passes[key]}>
           <p><strong>เคส {index + 1}</strong><i> · </i><span>{results[key]?.demoScore == null ? 'ยังไม่มีคะแนน' : `คะแนนล่าสุด ${results[key].demoScore} / 100`}</span><i> · </i><b>{!passes[key] ? 'ยังไม่ผ่านเกณฑ์ 70'
