@@ -154,10 +154,12 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
     setPending(undefined);
     openFile(undefined);
     setFailed(id);
-    window.requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>(`#case-file-${id} .scenario-cta`)?.focus();
-    });
   }, [onSelectScenario]);
+
+  // Runs once the buttons are enabled again, so the focus is never lost to a slow render.
+  React.useEffect(() => {
+    if (failed) document.querySelector<HTMLButtonElement>(`#case-file-${failed} .scenario-cta`)?.focus();
+  }, [failed]);
 
   React.useEffect(() => {
     const restore = (event: PageTransitionEvent) => {
