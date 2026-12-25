@@ -782,3 +782,8 @@ html:not(.course-reduced) .mission-panel.mode-bedside-clipboard > .full-primary:
   html .mission-panel.mode-bedside-clipboard > .full-primary:enabled,
   html .board-surface :is(.slot-empty > svg, .placed-slip, .lane-medal, .board-lane) { animation: none !important; transition: none !important; }
 }
+
+/* A card used in several slots: its numbers sit side by side in their own column, never over the words. */
+.app-shell.storybook-game .board-surface .answer-card:has(> .placement-receipt > i + i) { grid-template-columns: 40px minmax(0, 1fr); }
+.app-shell.storybook-game .board-surface .answer-card > .placement-receipt:has(> i + i) { display: grid; grid-template-columns: repeat(2, 19px); gap: 2px; }
+.app-shell.storybook-game .board-surface .placement-receipt:has(> i + i) > i { width: 19px; height: 19px; margin: 0; border-width: 1.5px; box-shadow: 0 0 0 1px #cc7f1c; font-size: 11.5px; }
