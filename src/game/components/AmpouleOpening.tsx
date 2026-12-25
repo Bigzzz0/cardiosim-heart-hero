@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { burst, burstFrom } from '../../course/effects';
+import { buzz } from '../../course/haptics';
 import { bend, HOLD_TO_BREAK, NECK, snapAt, snapStars, SNAP_ZONE, wipeNeck, type Snap } from '../ampoule';
 import { playCue } from '../systems/sfx';
 import { useHold } from '../useHold';
 import { GameArt } from './GameArt';
-import { WorkbenchObjectArt } from './WorkbenchObjectArt';
+import { AmpouleBody, AmpouleTop, HeldPad, NeckRing, OpenRim, SnapHand } from './AmpouleArt';
 import { HandsOnNext, HandsOnStars } from './HandsOnResult';
 import './ampoule-opening.css';
 
@@ -57,7 +58,7 @@ export function AmpouleOpening({ disabled, onOpened }: { disabled: boolean; onOp
     const next = Math.floor(value * 14);
     if (next > notch.current) playCue('tick', { step: next });
     const entering = value >= SNAP_ZONE.from && notch.current < Math.floor(SNAP_ZONE.from * 14);
-    if (entering && navigator.vibrate) navigator.vibrate(12);
+    if (entering) buzz(12);
     notch.current = next;
     setTension(value);
   };
@@ -68,7 +69,7 @@ export function AmpouleOpening({ disabled, onOpened }: { disabled: boolean; onOp
     setTension(value);
     setSnap(result);
     playCue('glass');
-    if (navigator.vibrate) navigator.vibrate(result === 'rough' ? [30, 30, 40] : 28);
+    buzz(result === 'rough' ? [30, 30, 40] : 28);
   };
   const putBack = () => { notch.current = 0; setTension(0); };
   const down = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -144,29 +145,25 @@ export function AmpouleOpening({ disabled, onOpened }: { disabled: boolean; onOp
         <GameArt viewBox={`0 0 ${view.width} ${view.height}`}>{({ pearl, blue, pink }) => <>
           <ellipse cx="60" cy="191" rx="38" ry="6" fill="#24496b" fillOpacity=".16" stroke="none"/>
           <g>
-            <path d="M51 72Q50 88 38 98Q29 106 29 118V176Q29 190 43 190H77Q91 190 91 176V118Q91 106 82 98Q70 88 69 72Z" fill={pearl}/>
-            <path className="ampoule-dose" d="M32 122Q46 113 60 120T88 118V175Q88 187 76 187H44Q32 187 32 175Z" fill={blue} stroke="none"/>
-            <path d="M40 116V176" stroke="white" strokeWidth="6"/>
-            <rect x="30.5" y="130" width="59" height="38" rx="3" fill="white" stroke="#639acd" strokeWidth="2"/>
-            <path d="M55 136H65V144H73V154H65V162H55V154H47V144H55Z" fill={pink} stroke="none"/>
-            {open && snap !== 'rough' && <ellipse cx="60" cy="72" rx="9" ry="3" fill="#dff4ff"/>}
-            {snap === 'rough' && <path d="M51 73L54 66 57 74 61 67 64 74 67 68 69 73Q60 78 51 73Z" fill="#dff4ff" strokeWidth="2.4"/>}
+            <AmpouleBody pearl={pearl} blue={blue} pink={pink}/>
+            {open && snap !== 'rough' && <OpenRim/>}
+            {snap === 'rough' && <path d="M53 73L55 66 58 73 61 67 63.5 73 65.5 68 67 73Q60 77 53 73Z" fill="#dff4ff" strokeWidth="2.4"/>}
           </g>
           <g key={round} className="ampoule-top" data-side={side} style={{ transform: open ? undefined : `rotate(${lean}deg)` }}>
-            <path d="M51 71Q52 56 46 46V22Q46 8 60 8Q74 8 74 22V46Q68 56 69 71Z" fill={pearl}/>
-            <path d="M54 18V42" stroke="white" strokeWidth="5"/>
-            {snap === 'rough' && <path d="M50 70l5 5 5-6 5 6 4-5" strokeWidth="2.4"/>}
+            <AmpouleTop pearl={pearl}/>
+            {snap === 'rough' && <path d="M53 70l3.5 4 3.5-5 3.5 5 3.5-4" strokeWidth="2.4"/>}
           </g>
-          {!open && <path d="M50 71H70" stroke={wiped ? '#3d89da' : '#e58a2b'} strokeWidth="5"/>}
+          {!open && <NeckRing color={wiped ? '#3d89da' : '#e58a2b'}/>}
           {!open && tension > SNAP_ZONE.from - .1 && <path className="ampoule-crack" d={tension > SNAP_ZONE.bestFrom ? 'M50 71l5-5 4 7 5-8 6 6' : 'M50 71l5-4 4 5'} stroke="#ef529c" strokeWidth="2.6"/>}
           {!wiped && <g className="ampoule-dust" opacity={1 - clean * .9} fill="#a08a6a" stroke="none">
-            <circle cx="53" cy="62" r="2.9"/><circle cx="66" cy="58" r="2.3"/><circle cx="61" cy="69" r="2.7"/><circle cx="52" cy="77" r="2.3"/><circle cx="68" cy="75" r="2.9"/><circle cx="58" cy="54" r="2"/><circle cx="60" cy="82" r="2.2"/>
+            <circle cx="55" cy="61" r="2.9"/><circle cx="66" cy="58" r="2.3"/><circle cx="61" cy="69" r="2.7"/><circle cx="55" cy="78" r="2.3"/><circle cx="64" cy="76" r="2.9"/><circle cx="58" cy="54" r="2"/><circle cx="60" cy="82" r="2.2"/>
           </g>}
-          {!wiped && clean > 0 && <path d="M53 50Q50 64 52 80" stroke="#fff" strokeOpacity={clean} strokeWidth="4.4"/>}
+          {!wiped && clean > 0 && <path d="M55 48Q56 64 57 80" stroke="#fff" strokeOpacity={clean} strokeWidth="4.4"/>}
+          {wiped && <g key={`hand-${round}`} className="ampoule-grip" data-gone={open || undefined}><g style={{ transform: `rotate(${lean}deg)` }}><SnapHand/></g></g>}
           {wiped && !open && <g className="ampoule-shine" stroke="none" fill="#fff6b4"><path d="M84 50l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><path d="M33 66l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></g>}
         </>}</GameArt>
         {!wiped && <span className={`ampoule-pad ${pad ? '' : 'is-demo'}`} aria-hidden="true"
-          style={{ left: `${(pad?.x ?? NECK.x) / view.width * 100}%`, top: `${(pad?.y ?? NECK.y) / view.height * 100}%` }}><WorkbenchObjectArt visual="pad"/></span>}
+          style={{ left: `${(pad?.x ?? NECK.x) / view.width * 100}%`, top: `${(pad?.y ?? NECK.y) / view.height * 100}%` }}><svg viewBox="-60 -60 120 120" fill="none" stroke="#22496b" strokeLinecap="round" strokeLinejoin="round"><HeldPad/></svg></span>}
         {wiped && !open && tension === 0 && <svg className="ampoule-arrow" viewBox="0 0 80 46" aria-hidden="true"><path d="M8 34Q28 6 58 14" fill="none" stroke="#fff" strokeWidth="15" strokeLinecap="round"/><path d="M52 1l20 15-22 12Z" fill="#e2468f" stroke="#fff" strokeWidth="5" strokeLinejoin="round"/><path d="M8 34Q28 6 58 14" fill="none" stroke="#e2468f" strokeWidth="8" strokeLinecap="round"/></svg>}
         {snap === 'rough' && <span className="ampoule-shards" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} style={{ '--n': i } as React.CSSProperties}/>)}</span>}
       </div>

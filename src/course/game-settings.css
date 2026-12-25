@@ -148,6 +148,8 @@
 }
 .game-settings-toggle input:checked {background:linear-gradient(#5fd6b5,#25a083);border-color:#1b7560}
 .game-settings-toggle input:checked::before {transform:translateX(17px)}
+.game-settings-toggle input:disabled {opacity:.5;cursor:not-allowed}
+.game-settings-toggle:has(input:disabled) {cursor:default}
 .game-settings-volume {
   display:block;
   border-top:1px solid #bfd9e9;

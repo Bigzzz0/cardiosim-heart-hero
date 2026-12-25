@@ -31,10 +31,10 @@
 .germ[data-scared] .germ-scared { display: inline; }
 .germ[data-gone] { opacity: 0; scale: 1.9 !important; }
 
-.scrub-soap { position: absolute; z-index: 4; width: 62px; height: 40px; margin: -20px -31px; border: 3px solid #a53167; border-radius: 17px; background: linear-gradient(#ffd3e5, #f58dba 70%, #e66aa1); box-shadow: inset 0 4px #ffffffb8, 0 5px 5px #1c456640; pointer-events: none; }
+.scrub-soap { position: absolute; z-index: 4; width: 62px; height: 40px; margin: -20px -31px; border: 3px solid #a53167; border-radius: 17px; background: radial-gradient(38% 26% at 30% 24%, #fff 40%, #fff0), linear-gradient(#ffdcea, #f793bf 62%, #de5b96); box-shadow: inset 0 3px #ffffffa8, inset 0 -5px #c9437f59, 0 5px 5px #1c456640; pointer-events: none; }
 .scrub-soap > i { position: absolute; inset: 8px 14px; border: 2px solid #ffffffb0; border-radius: 9px; }
 .scrub-demo { position: absolute; left: 27%; top: 52%; width: 58px; height: 37px; margin: -18px -29px; pointer-events: none; }
-.scrub-demo > i { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 3px solid #a53167; border-radius: 16px; background: linear-gradient(#ffd3e5, #f58dba 70%, #e66aa1); box-shadow: inset 0 4px #ffffffb8, 0 5px 5px #1c456640; }
+.scrub-demo > i { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 3px solid #a53167; border-radius: 16px; background: radial-gradient(38% 26% at 30% 24%, #fff 40%, #fff0), linear-gradient(#ffdcea, #f793bf 62%, #de5b96); box-shadow: inset 0 3px #ffffffa8, inset 0 -5px #c9437f59, 0 5px 5px #1c456640; }
 
 .scrub-shine > i { position: absolute; width: 13%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(#fff, #ffef9c 60%, #ffd95a); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
 

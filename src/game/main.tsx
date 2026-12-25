@@ -3,6 +3,7 @@ import { warmPanels } from '../late';
 import { electrodeArt } from './electrodeArt';
 import '../course/feedback';
 import {observeSharedMute,preferences,setPreference} from '../course/preferences';
+import {buzz,installHaptics} from '../course/haptics';
 import '../ui-scale.css';
 import { isPhone } from './screen';
 import '../course/motion.css';
@@ -99,6 +100,8 @@ import './scenes/sheets.css';
 import './scenes/ecg.css';
 import { Playback, type Clip } from './components/RhythmVideo';
 import { Interview } from './components/Interview';
+
+installHaptics();
 
 const activeCase = getGameCase(new URLSearchParams(location.search).get('case'));
 /** Lowest edge of the bars above the patient, plus room for a two-line message. */
@@ -610,7 +613,7 @@ function App() {
       }
       if (event.interaction && event.interaction.phase !== 'started') {
         const success = event.interaction.phase === 'completed';
-        if (navigator.vibrate) navigator.vibrate(success ? 18 : [14, 34, 14]);
+        buzz(success ? 18 : [14, 34, 14]);
         const id = ++interactionToastSequence;
         const rawText = success ? event.interaction.message ?? 'บันทึกผลการประเมินแล้ว' : event.interaction.reason ?? 'ตรวจตำแหน่งนี้ไม่ได้ ลองใหม่ได้';
         const text = playerText(rawText.replace(/^[✓✕×↺]\s*/, ''));
@@ -664,7 +667,7 @@ function App() {
       if (event.type === 'ECG_CONFIRMED' || event.type === 'DECISION_CORRECT') sound.cue('success');
       if (event.type === 'MISSION_CHANGED' && event.detail === 'EMERGENCY_TRANSITION') {
         scene().playEmergencyImpact();
-        if (navigator.vibrate) navigator.vibrate([160, 100, 160]);
+        buzz([160, 100, 160]);
       }
     });
     const ticker = window.setInterval(() => { if (!restarting.current && app.mission.current.id !== 'CASE_INTRO') saveCheckpoint(app.checkpoint()); }, 5000);

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Heart, X } from 'lucide-react';
+import { ArrowRight, Check, X } from 'lucide-react';
 import { playCue } from '../systems/sfx';
 import { burst } from '../../course/effects';
+import { buzz } from '../../course/haptics';
 import { beatPoints, dealStrips, judge, missedBy, relaxedWindows, spread, traceAt, windows, type RoundResult, type Strip, type Tap, type Verdict } from './beatRules';
 import type { MiniGameProps } from './gameProps';
 import { seeded } from './random';
@@ -52,7 +53,7 @@ export function BeatGame({ running, relaxed, seed, onPoints, onEnd }: MiniGamePr
     settle([tap]);
     if (tap.verdict === 'extra') { playCue('error'); return; }
     playCue('combo', { step: Math.min(12, combo) });
-    navigator.vibrate?.(tap.verdict === 'perfect' ? 14 : 6);
+    buzz(tap.verdict === 'perfect' ? 14 : 10);
     const box = canvas.current?.getBoundingClientRect();
     if (box && tap.verdict === 'perfect') burst({ x: x ?? box.left + lineAt(box.width), y: box.top + box.height * .22 }, 'spark', { count: 6, spread: 44, lift: 14, into: canvas.current?.closest('dialog') });
     if (relaxed && strip.peaks.every((_, i) => taps.current.some(item => item.peak === i))) window.setTimeout(ask, 500);
@@ -193,7 +194,8 @@ export function BeatGame({ running, relaxed, seed, onPoints, onEnd }: MiniGamePr
     </div>
     {step === 'tap' && <div className="beat-pad">{relaxed
       ? <button type="button" className="mini-soft" onPointerDown={event => event.stopPropagation()} onClick={ask}>ตอบเลย <ArrowRight aria-hidden/></button>
-      : <button type="button" className="beat-heart" tabIndex={-1} aria-label="แตะตามยอดคลื่น" onClick={event => { if (event.detail === 0) press(); }}><Heart key={word?.id} fill="currentColor" aria-hidden/><span>แตะ</span></button>}</div>}
+      : <button type="button" className="beat-heart" tabIndex={-1} aria-label="แตะตามยอดคลื่น" onClick={event => { if (event.detail === 0) press(); }}><svg key={word?.id} viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 58C12 44 4 34 5 22 6 7 25 3 32 17 39 3 58 7 59 22 60 34 52 44 32 58Z" fill="#fff"/><path d="M59 22c1 12-7 22-27 36C24 52.4 18 47.5 13.6 43 34 47 50 36 53 12c3.6 2.6 5.7 6 6 10Z" fill="#ffd3e6"/></svg><span>แตะ</span></button>}</div>}
     {step === 'answer' && <div className="beat-answers">
       {!relaxed && <i className="mini-timer" aria-hidden="true"><i style={{ transform: `scaleX(${1 - clock.current.answer / answerSeconds})` }}/></i>}
       <button type="button" data-answer="regular" onClick={() => answer(true)}><Bars heights={[1, 1, 1, 1, 1]}/><span>สม่ำเสมอ</span></button>
@@ -212,14 +214,17 @@ const lineAt = (width: number) => Math.round(Math.min(width * .3, 210));
 const paperSpeed = (strip: Strip, width: number) => strip.speed * (width < 560 ? .72 : 1);
 
 function Bars({ heights }: { heights: number[] }) {
-  return <svg viewBox="0 0 64 40" aria-hidden="true">{heights.map((height, i) => <rect key={i} x={4 + i * 12} y={36 - height * 32} width="8" height={height * 32} rx="3"/>)}</svg>;
+  return <svg viewBox="0 0 64 40" aria-hidden="true">{heights.map((height, i) => <g key={i}>
+    <rect x={4 + i * 12} y={36 - height * 32} width="8" height={height * 32} rx="3.4"/><path d={`M${6.6 + i * 12} ${40 - height * 32}v${height * 32 - 8}`}/></g>)}<path d="M2 38.5h60"/></svg>;
 }
 
 type View = { width: number; height: number; from: number; scale: number; line: number | null; notes: boolean; cursor: number | null };
 function drawStrip(ctx: CanvasRenderingContext2D, strip: Strip, taps: readonly Tap[], view: View) {
   const { width, height, from, scale, line } = view;
   const base = height * .74, tall = height * .5;
-  ctx.fillStyle = '#0f2c49';
+  const glass = ctx.createLinearGradient(0, 0, 0, height);
+  glass.addColorStop(0, '#17406a'); glass.addColorStop(.55, '#0f2c49'); glass.addColorStop(1, '#0b2139');
+  ctx.fillStyle = glass;
   ctx.fillRect(0, 0, width, height);
   // The paper grid rides with the wave, so speed can be felt.
   const cell = Math.max(16, .2 * scale / Math.ceil(.2 * scale / 34));
@@ -229,6 +234,9 @@ function drawStrip(ctx: CanvasRenderingContext2D, strip: Strip, taps: readonly T
   for (let x = -((from * scale) % cell + cell) % cell; x < width; x += cell) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
   for (let y = base % cell; y < height; y += cell) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
   ctx.stroke();
+  // The resting line of the paper, a touch brighter than the grid.
+  ctx.fillStyle = '#4d86b659';
+  ctx.fillRect(0, base - .75, width, 1.5);
   if (line !== null) {
     const glow = ctx.createLinearGradient(line - 26, 0, line + 26, 0);
     glow.addColorStop(0, '#ff80b800'); glow.addColorStop(.5, '#ff80b855'); glow.addColorStop(1, '#ff80b800');
@@ -238,13 +246,17 @@ function drawStrip(ctx: CanvasRenderingContext2D, strip: Strip, taps: readonly T
     ctx.fillRect(line - 1.5, 0, 3, height);
   }
   const trace = (start: number, end: number, color: string) => {
-    ctx.beginPath();
+    const wave = new Path2D();
     for (let x = start; x <= end; x += line === null ? .5 : 1) {
       const y = base - traceAt(strip, from + x / scale) * tall;
-      if (x === start) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (x === start) wave.moveTo(x, y); else wave.lineTo(x, y);
     }
-    ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.globalAlpha = .22; ctx.stroke();
-    ctx.lineWidth = Math.max(2.2, height / 90); ctx.globalAlpha = 1; ctx.stroke();
+    // A wide soft glow, the beam, and its hot core.
+    const beam = Math.max(2.4, height / 84);
+    ctx.strokeStyle = color; ctx.lineWidth = beam * 4; ctx.globalAlpha = .12; ctx.stroke(wave);
+    ctx.lineWidth = beam * 2.1; ctx.globalAlpha = .24; ctx.stroke(wave);
+    ctx.lineWidth = beam; ctx.globalAlpha = 1; ctx.stroke(wave);
+    ctx.strokeStyle = '#effff9'; ctx.lineWidth = beam * .34; ctx.globalAlpha = .85; ctx.stroke(wave); ctx.globalAlpha = 1;
   };
   ctx.lineJoin = 'round';
   trace(0, line ?? width, line === null ? '#7ff5cd' : '#58bfa3');
@@ -260,13 +272,25 @@ function drawStrip(ctx: CanvasRenderingContext2D, strip: Strip, taps: readonly T
     else if (tap) cross(ctx, x, top, radius * .6);
     else if (view.notes) {
       ctx.beginPath(); ctx.arc(x, top, radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff80b83d'; ctx.fill();
-      ctx.strokeStyle = '#ffb3d5'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#ff80b84d'; ctx.fill();
+      ctx.strokeStyle = '#ffb3d5'; ctx.lineWidth = Math.min(3, radius * .4); ctx.stroke();
+      if (radius > 6) {
+        ctx.beginPath(); ctx.arc(x, top, radius * .32, 0, Math.PI * 2); ctx.fillStyle = '#ffd9ea'; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, top, radius * .66, Math.PI * 1.05, Math.PI * 1.45); ctx.strokeStyle = '#ffffffb3'; ctx.lineWidth = 1.8; ctx.stroke();
+      }
     }
   });
   if (line !== null) {
     ctx.beginPath(); ctx.arc(line, top, radius + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ff5fa6'; ctx.lineWidth = 6.5; ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+    // Two small pointers aim the ring at the pink line.
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      const tip = line + side * (radius + 9);
+      ctx.moveTo(tip, top); ctx.lineTo(tip + side * 7, top - 5); ctx.lineTo(tip + side * 7, top + 5); ctx.closePath();
+    }
+    ctx.fillStyle = '#fff'; ctx.fill();
   }
   for (const tap of taps) if (tap.verdict === 'extra') cross(ctx, (tap.at - from) * scale, base + height * .13, 5, colors.extra);
   if (view.cursor !== null) {
@@ -284,6 +308,7 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
   ctx.closePath();
   ctx.fillStyle = color; ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  if (r > 7) { ctx.beginPath(); ctx.arc(x - r * .16, y - r * .16, r * .2, 0, Math.PI * 2); ctx.fillStyle = '#ffffffb3'; ctx.fill(); }
 }
 function cross(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color = colors.miss) {
   ctx.beginPath();
