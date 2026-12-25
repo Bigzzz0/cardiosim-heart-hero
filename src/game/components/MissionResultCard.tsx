@@ -2,7 +2,7 @@ import { useBonusStars } from './BonusStars';
 import {reducedMotion} from '../../course/preferences';
 import { average, cases, hasCompletedCase, type Results } from '../../types/courseProgress';
 import {useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
-import { RankMedalArt, SkillArt, StarArt, SummaryArt, TrophyArt } from './MissionRewardIllustrations';
+import { CareStarArt, RankMedalArt, ScoreRingArt, SkillArt, StarArt, SummaryArt, TrophyArt } from './MissionRewardIllustrations';
 import { VitalArt, type VitalKind } from './VitalArt';
 import { burstFrom } from '../../course/effects';
 import './reward-art.css';
@@ -159,10 +159,7 @@ function ResultMedals({ findings }: Pick<MissionResultCardProps, 'findings'>) {
 
 function ScoreDial({score}: {score: number}) {
   return <div className="result-score">
-    <svg viewBox="0 0 120 120" aria-hidden="true">
-      <circle cx="60" cy="60" r="49"/>
-      <circle cx="60" cy="60" r="49" pathLength="100" strokeDasharray={`${Math.max(0, Math.min(100, score))} 100`}/>
-    </svg>
+    <ScoreRingArt score={score}/>
     <span>คะแนนเดโม</span>
     <b><ScoreCounter score={score}/><small>%</small></b>
   </div>;
@@ -201,8 +198,8 @@ export function MissionResultCard(props: MissionResultCardProps) {
     <div className="result-scroll">
       <section className="result-stage">
         <div className="result-hero-row">
-          {gradable && <div className="care-stars" aria-label={stars + ' จาก 3 ดาว'}>{[0,1,2].map(i =>
-            <span key={i} style={{animationDelay:`${i * 160}ms`}}><StarArt earned={i < stars}/></span>)}</div>}
+          {gradable && <div className="care-stars" role="img" aria-label={stars + ' จาก 3 ดาว'}>{[0,1,2].map(i =>
+            <span key={i} data-earned={i < stars || undefined} style={{animationDelay:`${i * 160}ms`}}><CareStarArt earned={i < stars}/></span>)}</div>}
           <div className="result-badge" ref={cup}><TrophyArt/></div>
         </div>
         <strong className="result-success game-ribbon">ภารกิจดูแลผู้ป่วยเสร็จสิ้น</strong>

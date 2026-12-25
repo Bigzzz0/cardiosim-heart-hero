@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { comboGoals, comboProgress } from '../combo';
 import { StarArt } from './MissionRewardIllustrations';
+import { useToastLane } from './useToastLane';
 
 const words = [[18, 'สุดยอด!'], [8, 'เยี่ยมมาก!'], [0, 'ถูกติดกัน!']] as const;
 
@@ -10,6 +11,8 @@ export function ComboMoment({ run }: { run: number }) {
   const [shown, setShown] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const before = useRef(run);
+  const toast = useRef<HTMLDivElement>(null);
+  useToastLane(toast, shown, '.stage-score-notice p');
   useEffect(() => {
     const grew = run > before.current;
     before.current = run;
@@ -23,7 +26,7 @@ export function ComboMoment({ run }: { run: number }) {
   if (!shown) return null;
   const next = comboProgress(shown);
   const won = comboGoals.some(goal => goal === shown);
-  return <div className="combo-moment" data-leaving={leaving || undefined} data-tier={shown >= 18 ? 3 : shown >= 8 ? 2 : 1} aria-hidden="true">
+  return <div ref={toast} className="combo-moment" data-leaving={leaving || undefined} data-tier={shown >= 18 ? 3 : shown >= 8 ? 2 : 1} aria-hidden="true">
     <span className="combo-flame"><Flame size={30}/></span>
     <strong key={shown}>x{shown}</strong>
     <span className="combo-words"><b>{won ? 'ได้ดาวโบนัส!' : words.find(([from]) => shown >= from)![1]}</b>

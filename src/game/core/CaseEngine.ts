@@ -180,7 +180,7 @@ export class CaseEngine {
     if (result.outcome !== 'valid' || !result.objective) {
       const chargedDelta = result.outcome !== 'duplicate' && this.mission.current.gradable !== false
         ? this.score.inspection(this.mission.current.id, this.tools.selected, targetId) : 0;
-      this.feedback = { kind: result.outcome === 'duplicate' ? 'info' : 'error', text: (result.reason ?? 'ตรวจรายการนี้ไม่ได้ในภารกิจปัจจุบัน') + (chargedDelta ? ` · ${chargedDelta}` : '') };
+      this.feedback = { kind: result.outcome === 'duplicate' ? 'info' : 'error', text: (result.reason ?? 'ตรวจรายการนี้ไม่ได้ในภารกิจปัจจุบัน') + (chargedDelta ? ` · ${chargedDelta}${this.score.data.breakdown ? ' คะแนน (ผิดคู่เดิมซ้ำไม่หักเพิ่ม สูงสุด 5)' : ''}` : '') };
       const interaction: InteractionEventData = { chargedDelta, toolId: this.tools.selected, targetId: targetId ?? result.targetId, point: dropPoint ? { ...dropPoint } : null, phase: 'rejected', reason: this.feedback.text };
       this.emit(result.outcome === 'duplicate' ? 'ALREADY_RECORDED' : 'WRONG_ACTION', target, interaction); return;
     }

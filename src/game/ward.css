@@ -225,7 +225,11 @@
  .storybook-game .mission-panel:not(.mode-field)>.full-primary {min-width:0;max-width:100%;padding:3px 6px!important;line-height:1.25}
 }
 .storybook-game:has(main[data-game-paused="true"]) :is(main,.game-hud,.interview-sheet,.vn-patient) {
-  &, & *, &::before, &::after, & *::before, & *::after {animation-play-state:paused!important}
+  /* The pause menu lives inside main. Freezing it would hold its entrance at opacity 0. */
+  &, &::before, &::after,
+  & *:not(.pause-overlay, .pause-overlay *),
+  & *:not(.pause-overlay, .pause-overlay *)::before,
+  & *:not(.pause-overlay, .pause-overlay *)::after {animation-play-state:paused!important}
 }
 @media(prefers-reduced-motion:reduce) {
  .storybook-game *, .storybook-game *:before, .storybook-game *:after {animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}

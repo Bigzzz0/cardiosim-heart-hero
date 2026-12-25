@@ -11,9 +11,12 @@ import { knowledgeQuestions } from '../../data/knowledgeVersions';
 import { restoredRound } from '../../backend/restore';
 import type { ProgressRecord } from '../../backend/sync';
 
-const hook = registerHooks({ load(url, context, next) {
-  return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context);
-} });
+const hook = registerHooks({
+  // A resolve hook, not a load hook: Node 22 rejects CommonJS modules that pass through a synchronous load hook.
+  resolve(specifier, context, next) {
+    return specifier.endsWith('.css') ? { url: 'data:text/javascript,', shortCircuit: true } : next(specifier, context);
+  },
+});
 const { Confidence } = await import('../../course/Confidence');
 const { Stage16Survey } = await import('../../components/stages/Stage16Survey');
 const { Stage1PreTest } = await import('../../components/stages/Stage1PreTest');

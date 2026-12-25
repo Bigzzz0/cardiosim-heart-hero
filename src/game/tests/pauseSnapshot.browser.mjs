@@ -34,7 +34,7 @@ await runBuildChecks([
     const elapsed = await page.locator('.hud-clock').textContent();
     const labels = dialog.locator('.pause-progress span');
     assert.deepEqual((await labels.allTextContents()).map(s => s.trim()), [
-      id.toUpperCase(), `ขั้น ${current}/${total}`, elapsed,
+      id === 'case-01' ? 'เคส 1' : 'เคส 2', `ขั้น ${current}/${total}`, elapsed,
     ]);
     const volume = dialog.getByRole('slider', { name: 'ระดับเสียง', exact: true });
     for (const [key, value] of [['Home', '0%'], ['End', '100%'], ['ArrowLeft', '99%']]) {

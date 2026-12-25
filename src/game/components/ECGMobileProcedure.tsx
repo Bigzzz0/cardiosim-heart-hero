@@ -145,7 +145,7 @@ function focusNextLead(board: HTMLElement, preferredId?: string) {
 }
 
 /** A small chest puts its letters in four columns, so that two of them never touch. */
-const shortBoard = '(orientation: landscape) and (max-height: 450px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 620px)';
+const shortBoard = '(orientation: landscape) and (max-height: 450px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 780px)';
 function useShortBoard() {
   const [short, setShort] = useState(() => window.matchMedia(shortBoard).matches);
   useEffect(() => {

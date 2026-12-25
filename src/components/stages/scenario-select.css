@@ -990,7 +990,7 @@
 
 /* Case files: give the patient scene a full-width cover and keep the reading area quiet. */
 .scenario-stage .scenario-brief-card {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 10px 18px;
   padding: 12px 18px;
   border: 4px solid #fff;
@@ -1251,16 +1251,20 @@
 
   .scenario-stage .scenario-deck-col { gap: 14px; }
 
+  /* One column: title, description, then the button row. Never side by side, so nothing can slide under the buttons. */
   .scenario-stage .scenario-brief-card {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
     padding: 10px 12px 11px 16px;
   }
 
-  .scenario-stage .scenario-brief-title h1 { font-size: clamp(18px, 5.6vw, 23px); white-space: nowrap; }
+  .scenario-stage .scenario-brief-title h1 { font-size: clamp(18px, 5.6vw, 23px); white-space: normal; overflow-wrap: anywhere; }
   .scenario-brief-title { display: contents; }
-  .scenario-brief-title p { grid-row: 2; grid-column: 1 / -1; line-height: 1.5; }
+  .scenario-brief-title h1 { grid-row: 1; grid-column: 1; }
+  .scenario-brief-title p { grid-row: 2; grid-column: 1; line-height: 1.5; }
+  .scenario-stage .scenario-brief-actions { grid-row: 3; grid-column: 1; justify-content: flex-start; }
 
   .scenario-stage .scenario-cards-grid { gap: 20px; }
   .scenario-stage .scenario-card-paper { padding: 0 12px 10px; }
@@ -1362,6 +1366,7 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  flex: 0 0 auto;
 }
 
 .case-compare-toggle,

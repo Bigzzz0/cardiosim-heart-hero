@@ -16,9 +16,10 @@ const mobileLabels: Record<string, Point> = {
   RA: { x: .1, y: .1 }, V1: { x: 0, y: .3 }, V3: { x: .1, y: .5 }, V4: { x: 0, y: .7 }, RL: { x: .1, y: .9 },
   LA: { x: .9, y: .1 }, V2: { x: 1, y: .3 }, V6: { x: .9, y: .5 }, V5: { x: 1, y: .7 }, LL: { x: .9, y: .9 },
 };
+// Short boards zig-zag two columns a side; both spreads keep 44px buttons from touching.
 const shortLabels: Record<string, Point> = {
-  RA: { x: -.11, y: .16 }, V1: { x: .085, y: .33 }, V3: { x: -.11, y: .5 }, V4: { x: .085, y: .67 }, RL: { x: -.11, y: .84 },
-  LA: { x: 1.095, y: .16 }, V2: { x: .9, y: .33 }, V6: { x: 1.095, y: .5 }, V5: { x: .9, y: .67 }, LL: { x: 1.095, y: .84 },
+  RA: { x: -.13, y: .09 }, V1: { x: .085, y: .29 }, V3: { x: -.13, y: .49 }, V4: { x: .085, y: .69 }, RL: { x: -.13, y: .89 },
+  LA: { x: 1.13, y: .09 }, V2: { x: .915, y: .29 }, V6: { x: 1.13, y: .49 }, V5: { x: .915, y: .69 }, LL: { x: 1.13, y: .89 },
 };
 type LeadArt = { id: string; x: number; y: number; color: string; electrode?: string; cable?: string };
 const suppliedLeads: LeadArt[] = [...ASSETS.ecg.chestLeads, ...ASSETS.ecg.limbLeads];

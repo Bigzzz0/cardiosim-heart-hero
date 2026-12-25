@@ -13,8 +13,9 @@ import type { GameTelemetry } from '../../types/game';
 // Only CSS is ignored for these component-function tests. No browser or DOM is
 // started: inspect the question each QuizBody shows and invoke the form's submit callback.
 const cssHook = registerHooks({
-  load(url, context, next) {
-    return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context);
+  // A resolve hook, not a load hook: Node 22 rejects CommonJS modules that pass through a synchronous load hook.
+  resolve(specifier, context, next) {
+    return specifier.endsWith('.css') ? { url: 'data:text/javascript,', shortCircuit: true } : next(specifier, context);
   },
 });
 const { Stage1PreTest } = await import('../../components/stages/Stage1PreTest');

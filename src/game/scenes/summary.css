@@ -123,6 +123,11 @@
   margin-top: calc(var(--star) * .48);
   filter: drop-shadow(0 5px 0 #1e5c8a38);
 }
+/* The halo and sparkles reach past the box, so they never change the layout. */
+.app-shell.storybook-game .care-star-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.app-shell.storybook-game .care-stars > span:not([data-earned]) { filter: drop-shadow(0 3px 0 #1e5c8a24); }
+.app-shell.storybook-game .care-star-glint { opacity: 0; }
+.app-shell.storybook-game .care-star-sparkles path { transform-box: fill-box; transform-origin: center; }
 .app-shell.storybook-game .care-stars > span:first-child { rotate: -17deg; }
 .app-shell.storybook-game .care-stars > span:nth-child(2) { width: calc(var(--star) * 1.28); height: calc(var(--star) * 1.28); margin: 0 4px; }
 .app-shell.storybook-game .care-stars > span:last-child { rotate: 17deg; }
@@ -160,14 +165,14 @@
   justify-items: center;
   width: var(--dial);
   height: var(--dial);
-  border: 5px solid #fff;
+  border: 4px solid #fff;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 30%, #fff 35%, #d9f0ff);
-  box-shadow: 0 0 0 3px #88bee9, 0 7px #6faad6, 0 14px 20px #2569a033;
+  background: #fff;
+  box-shadow: 0 0 0 2px #c9548d, 0 7px 0 1px #1e5c8a38;
 }
-.app-shell.storybook-game .result-score svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.app-shell.storybook-game .result-score circle { fill: none; stroke: #c5e4f8; stroke-width: 11; }
-.app-shell.storybook-game .result-score circle + circle { stroke: #ef529c; stroke-linecap: round; }
+.app-shell.storybook-game .result-score svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.app-shell.storybook-game .dial-bead { transform: rotate(var(--turn)); transform-origin: 60px 60px; }
+.app-shell.storybook-game .dial-bead-face { transform: rotate(calc(var(--turn) * -1)); transform-origin: 60px 11px; }
 .app-shell.storybook-game .result-score span { position: relative; color: #3f6485; font-size: max(12px, calc(var(--dial) * .09)); font-weight: 700; line-height: 1.2; }
 .app-shell.storybook-game .result-score b { position: relative; color: #16457a; font-size: calc(var(--dial) * .247); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .app-shell.storybook-game .result-score b small { font-size: 16px; }
@@ -184,29 +189,32 @@
   background: none !important;
   filter: none;
 }
-.app-shell.storybook-game .result-rank-pill .mission-rank-medal { width: calc(var(--dial) * .81); height: calc(var(--dial) * .91); filter: drop-shadow(0 5px 0 #1e5c8a38); }
+.app-shell.storybook-game .result-rank-pill .mission-rank-medal { width: calc(var(--dial) * .87); height: calc(var(--dial) * .98); overflow: visible; filter: drop-shadow(0 5px 0 #1e5c8a38); }
 .app-shell.storybook-game .result-rank-pill b {
   position: absolute;
-  top: calc(var(--dial) * .185);
+  top: calc(var(--dial) * .298);
   right: 0;
   left: 0;
   display: grid;
   justify-items: center;
-  color: #8b4205;
-  font-size: calc(var(--dial) * .3);
+  color: #9a4304;
+  font-size: calc(var(--dial) * .34);
   font-weight: 800;
-  line-height: .92;
+  line-height: .86;
+  text-shadow: 0 2px #fff, 0 -1px #fff, 1.5px 0 #fff, -1.5px 0 #fff;
 }
-.app-shell.storybook-game .result-rank-pill b small { font-size: max(10px, calc(var(--dial) * .068)); line-height: 1.1; letter-spacing: .06em; }
-.app-shell.storybook-game .result-rank-pill.rank-a b { color: #1d4f80; }
-.app-shell.storybook-game .result-rank-pill.rank-b b { color: #11603f; }
+.app-shell.storybook-game .result-rank-pill b small { font-size: max(10px, calc(var(--dial) * .075)); line-height: 1; letter-spacing: .07em; }
+.app-shell.storybook-game .result-rank-pill.rank-a b { color: #1c569a; }
+.app-shell.storybook-game .result-rank-pill.rank-b b { color: #a62867; }
+/* A small ribbon with the same folded ends as the one under the cup */
 .app-shell.storybook-game .result-rank-pill > span {
-  margin-top: -20px;
+  position: relative;
+  margin-top: calc(var(--dial) * -.2);
   z-index: 1;
-  padding: 2px 11px 3px;
+  padding: 2px 9px 3px;
   border: 2.5px solid #fff;
-  border-radius: 999px;
-  background: linear-gradient(#3f92d8, #2468ab);
+  border-radius: 9px;
+  background: linear-gradient(#58abee, #2468ab);
   box-shadow: 0 0 0 1.5px #1f5a94, 0 3px 0 1px #1f5a94;
   color: #fff;
   font-size: 11.5px;
@@ -214,6 +222,18 @@
   letter-spacing: .02em;
   white-space: nowrap;
 }
+.app-shell.storybook-game .result-rank-pill > span::before,
+.app-shell.storybook-game .result-rank-pill > span::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: calc(100% + 3px);
+  width: 9px;
+  height: 100%;
+  background: #1c4f84;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 45% 50%);
+}
+.app-shell.storybook-game .result-rank-pill > span::after { right: auto; left: calc(100% + 3px); scale: -1 1; }
 
 /* Time and last stage */
 .app-shell.storybook-game .result-stage .result-metrics {
@@ -609,17 +629,24 @@
 /* The ceremony plays once. The rays keep turning, slowly. */
 @media (prefers-reduced-motion: no-preference) {
   html:not(.course-reduced) .app-shell.storybook-game .care-stars > span { animation: summary-star .52s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .care-star-glint { animation: summary-glint .8s 1s ease-in-out 2 backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .care-star-sparkles path { animation: summary-twinkle 1.6s .7s ease-in-out 3 backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .care-star-sparkles path + path { animation-delay: 1.2s; }
   html:not(.course-reduced) .app-shell.storybook-game .result-badge { animation: summary-cup .5s .12s cubic-bezier(.2, 1.4, .4, 1) backwards; }
   html:not(.course-reduced) .app-shell.storybook-game .result-success { animation: summary-ribbon .42s .3s cubic-bezier(.2, 1.3, .4, 1) backwards; }
-  html:not(.course-reduced) .app-shell.storybook-game .result-score circle + circle { animation: summary-dial .75s ease-out backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .dial-fill { animation: summary-dial .75s ease-out backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game :is(.dial-bead, .dial-bead-face) { animation: summary-bead .75s ease-out backwards; }
   html:not(.course-reduced) .app-shell.storybook-game .result-rank-pill { animation: summary-stamp .44s .62s cubic-bezier(.2, 1.5, .4, 1) backwards; }
   html:not(.course-reduced) .app-shell.storybook-game .result-stage::before,
   html:not(.course-reduced) .app-shell.storybook-game main[data-mission="CASE_SUMMARY"] .simulation::before { animation: summary-rays 90s linear infinite; }
 }
 @keyframes summary-star { from { opacity: 0; transform: translateY(40px) scale(.2) rotate(-80deg); } }
+@keyframes summary-glint { from { opacity: 1; transform: translateX(0); } to { opacity: 1; transform: translateX(126px); } }
+@keyframes summary-twinkle { 0%, 100% { transform: none; } 50% { transform: scale(.35) rotate(45deg); } }
 @keyframes summary-cup { from { opacity: 0; transform: translateY(46px) scale(.6); } }
 @keyframes summary-ribbon { from { opacity: 0; transform: scaleX(.3); } }
 @keyframes summary-dial { from { stroke-dasharray: 0 100; } }
+@keyframes summary-bead { from { transform: rotate(0deg); } }
 @keyframes summary-stamp { from { opacity: 0; transform: scale(2) rotate(-14deg); } }
 @keyframes summary-rays { to { transform: rotate(360deg); } }
 
@@ -701,7 +728,7 @@
   .app-shell.storybook-game .mode-result .result-unscored { --cup: 104px; }
   .app-shell.storybook-game .result-card:not(.result-unscored) .result-badge { display: none; }
   .app-shell.storybook-game .result-card:not(.result-unscored) .care-stars { margin-bottom: 0; }
-  .app-shell.storybook-game .care-stars > span { margin-top: calc(var(--star) * .3); }
+  .app-shell.storybook-game .care-stars > span { margin-top: calc(var(--star) * .16); }
   .app-shell.storybook-game .result-stage { padding: 4px 10px 8px; }
   .app-shell.storybook-game .result-stage::before { top: 40px; }
   .app-shell.storybook-game .result-success.game-ribbon { max-width: calc(100% - 44px); margin-top: -4px; padding: 2px 13px 5px; font-size: clamp(16px, 2.35vw, 21px) !important; }
@@ -709,7 +736,7 @@
   .app-shell.storybook-game .result-honours { gap: 18px; margin-top: 3px; }
   /* The line above the dial already says what the number is. */
   .app-shell.storybook-game .result-score span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .app-shell.storybook-game .result-rank-pill > span { margin-top: -15px; padding: 0 8px 1px; font-size: 10.5px; }
+  .app-shell.storybook-game .result-rank-pill > span { padding: 0 7px 1px; font-size: 10.5px; }
   .app-shell.storybook-game .result-stage .result-metrics { flex-wrap: nowrap; gap: 11px; margin-top: 10px; }
   .app-shell.storybook-game .result-stage .result-metrics > div { padding: 1px 8px 2px 40px; border-radius: 14px; }
   .app-shell.storybook-game .result-metrics .summary-art { left: 3px; width: 34px; height: 34px; }
