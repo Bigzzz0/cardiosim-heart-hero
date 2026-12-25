@@ -270,7 +270,6 @@ main.presentation-worksheet {
 .chart-modal { max-height: calc(100dvh - 32px); }
 .chart-header button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 .ecg-mobile-procedure { display: none; }
-.lead-ghost { z-index: 100; }
 
 @media (--phone) {
   :root { --game-hud-height: 54px; }

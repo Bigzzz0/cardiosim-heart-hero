@@ -40,12 +40,10 @@ try {
         confidenceBefore: responses(confidenceItems, () => 5),
         confidenceAfter: responses(confidenceItems, () => 5),
         surveyScores: responses(ALL_SURVEY_ITEMS, () => 3),
-        caseResults: {
-          'case-01': {
-            caseId: 'case-01', scoreStatus: 'demo', demoScore: 100, completedAt: round.created,
-            findings: [], attempts: 7, mistakes: 0, hints: 0, durationMs: 1000,
-          },
-        },
+        caseResults: Object.fromEntries(['case-01', 'case-02'].map(caseId => [caseId, {
+          caseId, scoreStatus: 'demo', demoScore: 100, completedAt: round.created,
+          findings: [], attempts: 7, mistakes: 0, hints: 0, durationMs: 1000,
+        }])),
       });
       await saveRound(round);
       sessionStorage.setItem(activeKey, round.id);
@@ -58,6 +56,10 @@ try {
     const print = dialog.getByRole('button', { name: 'พิมพ์ / บันทึก PDF' });
     await receive.press('Enter');
     await dialog.waitFor();
+    const name = dialog.getByLabel('ชื่อ–นามสกุล');
+    assert.equal(await name.inputValue(), 'นักศึกษาทดสอบ', 'the name already given is only checked, not asked again');
+    await name.fill('นักศึกษา ทดสอบแล้ว');
+    await name.press('Enter');
     await page.waitForFunction(() => document.querySelector('.award-tools .primary-course')?.disabled === false);
     const metrics = await dialog.evaluate(node => {
       node.scrollTop = node.scrollHeight;
@@ -79,6 +81,7 @@ try {
     });
     await print.press('Enter');
     assert.equal(await page.evaluate(() => window.printed), 1);
+    assert.equal(await dialog.locator('#certificate-canvas strong').textContent(), 'นักศึกษา ทดสอบแล้ว');
     assert.ok(Math.abs(await dialog.evaluate(node => node.scrollTop) - metrics.position) <= 2,
       'using a sticky action must not jump away from the certificate position');
     await page.emulateMedia({ media: 'print' });

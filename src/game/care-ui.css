@@ -113,7 +113,6 @@
 .storybook-game .workbench-target i {font-style:normal;font-size:14px;background:var(--care-paper);padding:6px 10px;border:1px solid #94b5c8;border-radius:8px;}
 .storybook-game .syringe-label-target>img {width:180px;height:65px;object-fit:contain;pointer-events:none;}
 .storybook-game .workbench-confirm {display:flex;justify-content:center;align-items:center;width:100%;min-height:44px;margin-top:12px;border:1px solid var(--care-selected);border-radius:12px;background:var(--care-selected-bg);color:var(--care-ink);font-size:14px;font-weight:700;box-shadow:0 3px 0 #86adc4;}
-.workbench-ghost {position:fixed;z-index:100;transform:translate(-50%,-70%);padding:12px;border:2px solid #4f91b5;border-radius:10px;background:#fffdf5;color:#27495f;font-size:14px;pointer-events:none;box-shadow:0 8px 20px #213d5055;}
 .storybook-game .syringe-minigame {padding:10px;border:1px solid #afc7d4;border-radius:14px;background:var(--care-enamel);}
 .storybook-game .syringe-game-instruction {padding:0;border:0;background:none;}
 .storybook-game .syringe-game-instruction small {font-size:14px;}
@@ -217,7 +216,6 @@
  .storybook-game .mode-briefing {top:130px;bottom:130px;}
 }
 
-.storybook-game .answer-ghost,.storybook-game .lead-ghost {background:var(--care-paper);color:var(--care-ink);border:2px solid var(--care-selected);box-shadow:0 8px 18px #1d3d5055;font-size:14px;}
 
 .storybook-game .ampoule-drop-target.contacted {background:var(--care-selected-bg);box-shadow:inset 0 0 0 2px #87b7d0;}
 .storybook-game .syringe-game-icon {background:var(--care-selected-bg);color:var(--care-selected);}

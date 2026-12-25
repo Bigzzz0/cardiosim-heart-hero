@@ -251,7 +251,6 @@
   color:#47748b!important;
   box-shadow:var(--control-shadow)!important;
 }
-.storybook-game .mission-toggle svg {visibility:visible;}
 .storybook-game .primary,
 .storybook-game .mission-panel .primary,
 .storybook-game .syringe-confirm {

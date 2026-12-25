@@ -16,7 +16,7 @@
   text-align: center;
   border: 3px solid #fff;
   border-radius: 22px;
-  background: linear-gradient(#e6f8ff4d, #d9f1ff80), url('/assets/ui/cover-backdrop.webp') center bottom / cover #dff6fd;
+  background: linear-gradient(#e6f8ff4d, #d9f1ff80), url('/assets/ui/web/cover-backdrop.webp') center bottom / cover #dff6fd;
   box-shadow: inset 0 0 0 2px #cdeafb, 0 0 0 2px #88bee9;
 }
 /* Light rays behind the dial */
@@ -61,24 +61,41 @@
 .pre-test-result .end-hero .player-pulse { top: 130px; }
 .pre-test-result .end-hero > p { margin: 24px 0 18px; font-weight: 600; color: #2c5880; text-wrap: balance; }
 
+@media (max-width: 600px) {
+  .pre-test-result .end-hero { padding-block: 26px 22px; }
+  .pre-test-result .end-hero > p { margin: 16px 0 12px; }
+}
+/* A short desktop window: what to do next comes right after the score, above the fold. */
+@media (min-width: 561px) and (min-height: 451px) and (max-height: 820px) {
+  .end-hero { display: flex; flex-direction: column; align-items: center; }
+  .end-hero > .reward-main { order: -2; }
+  .end-hero > :is(.certificate-goal, .end-actions) { order: -1; margin: 10px auto 0; }
+}
 @media (max-width: 560px) {
   .end-stage .end-panel { padding: 10px; }
   .end-hero { padding: 16px 8px 14px; border-radius: 16px; }
   .reward-stars svg { width: 52px; height: 52px; }
   .reward-stars svg:nth-child(2) { width: 70px; height: 70px; }
   .end-hero h1 { font-size: clamp(16px, 5.1vw, 24px); }
-  .end-hero .game-ribbon { max-width: calc(100% - 38px); padding-inline: 10px; }
+  .end-hero .game-ribbon { max-width: calc(100% - 38px); padding-inline: 14px; }
+  .end-stage .game-ribbon { white-space: nowrap; }
   .game-ribbon::before, .game-ribbon::after { width: 16px; }
-  .reward-main > p { font-size: .84rem; }
-  .end-hero > small { font-size: .76rem; }
+  .reward-main > p { margin-top: 12px; font-size: .84rem; }
+  .end-hero > small { font-size: .82rem; }
+  /* What the player came for sits right under the score. */
+  .end-hero { display: flex; flex-direction: column; align-items: center; }
+  .end-hero > .reward-main { order: -2; width: 100%; }
+  .end-hero > :is(.certificate-goal, .end-actions) { order: -1; margin: 6px auto 12px; }
+  .end-hero > .reward-summary { width: 100%; }
+  .review-note small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
   .reward-summary { gap: 10px 9px; }
   .reward-summary > div { padding: 32px 2px 5px; margin-top: 16px; text-align: center; border-radius: 16px; }
   .reward-summary dt svg { top: -14px; left: 50%; width: 44px; height: 44px; transform: translateX(-50%); }
-  .reward-summary dt { font-size: .78rem; }
+  .reward-summary dt { font-size: .82rem; }
   .reward-summary dd { font-size: 1.2rem; }
-  .reward-summary dd small { font-size: .76rem; }
+  .reward-summary dd small { font-size: .82rem; }
   .result-jump { gap: 7px; margin: 16px 0 20px; }
-  .result-jump button { font-size: clamp(.75rem, 3.2vw, .83rem); padding-inline: 5px; }
+  .result-jump button { font-size: .82rem; padding-inline: 5px; }
 }
 .review-note {
   display: grid;
@@ -145,6 +162,28 @@
 .compare-row div:last-child em {
   background: linear-gradient(#ffc6e0 0 28%, #f26aac 34%, #d93f89);
 }
+.result-domains summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 46px;
+  margin: 4px auto 14px;
+  padding: 6px 22px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: var(--game-blue);
+  box-shadow: var(--game-blue-edge);
+  color: #1b4f82;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.result-domains summary::-webkit-details-marker { display: none; }
+.result-domains summary::after { content: ''; width: 8px; height: 8px; margin-top: -4px; border: solid; border-width: 0 3px 3px 0; rotate: 45deg; transition: rotate .2s; }
+.result-domains[open] summary::after { margin-top: 5px; rotate: 225deg; }
+.result-domains summary:focus-visible { outline: 3px solid #175ba5; outline-offset: 3px; }
 .end-actions:not(:empty) {
   margin-top: 15px;
 }
@@ -268,4 +307,35 @@
   .certificate-goal { grid-template-columns: 44px minmax(0, 1fr); }
   .certificate-goal svg { width: 44px; height: 44px; }
   .certificate-goal .primary-course { grid-column: 1 / -1; width: 100%; }
+}
+@media (max-width: 360px) {
+  .certificate-goal { grid-template-columns: minmax(0, 1fr); padding: 8px 12px; }
+  .certificate-goal svg { display: none; }
+  .end-hero .reward-score { width: 96px; margin-top: 12px; font-size: 27px; }
+  .end-stage .reward-stars svg { width: 42px; height: 42px; }
+  .end-stage .reward-stars svg:nth-child(2) { width: 56px; height: 56px; margin-bottom: 6px; }
+  .end-stage .reward-main > p { margin-top: 6px; }
+}
+/* A phone on its side: the praise on the left, what it earned on the right. */
+@media (max-width: 1119px) and (max-height: 450px) {
+  .end-stage .end-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-auto-rows: auto; align-content: center; align-items: center; gap: 4px 14px; padding: 10px 12px 12px; }
+  .end-stage .reward-main { grid-row: 1 / 5; }
+  .end-stage .reward-main > p { margin-top: 10px; font-size: 13px; }
+  .end-stage .reward-stars svg { width: 44px; height: 44px; }
+  .end-stage .reward-stars svg:nth-child(2) { width: 60px; height: 60px; margin-bottom: 6px; }
+  .end-stage .end-hero h1 { font-size: 19px; }
+  .end-stage .end-hero .reward-score { width: 98px; margin-top: 14px; font-size: 27px; }
+  .end-stage .end-hero > :is(.end-actions, .certificate-goal) { order: 0; grid-column: 2; grid-row: 1; margin: 0 auto; }
+  .end-stage .certificate-goal { gap: 8px; padding: 7px 12px; }
+  .end-stage .certificate-goal p b { font-size: 15px; }
+  .end-stage .reward-summary { width: 100%; margin: 0; gap: 9px; }
+  .end-stage .reward-summary > div { margin-top: 14px; padding: 28px 2px 4px; text-align: center; }
+  .end-stage .reward-summary dt { font-size: 13px; }
+  .end-stage .reward-summary dt svg { top: -14px; left: 50%; width: 38px; height: 38px; transform: translateX(-50%); }
+  .end-stage .end-hero > small { font-size: 13px; }
+  .pre-test-result .end-hero { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 26px; padding: 14px 26px; }
+  .pre-test-result .end-hero h1 { grid-column: 1 / -1; font-size: 20px; }
+  .pre-test-result .reward-score { grid-row: 2 / 4; width: 112px; margin: 14px 0 6px; font-size: 29px; }
+  .pre-test-result .end-hero > p { align-self: end; margin: 10px 0; }
+  .pre-test-result .primary-course { align-self: start; }
 }

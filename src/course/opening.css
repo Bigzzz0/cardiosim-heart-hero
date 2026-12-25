@@ -55,7 +55,13 @@
  .is-cover .cover-prop--firstaid{bottom:2%;left:0}
  .is-cover .cover-prop--bandaid{top:36%;left:20%}
  .is-cover .cover-prop--pills{top:39%;left:36%}
- .is-cover .entry-mobile-highlights{margin-top:12px}
+}
+/* Phones: the nurse stands on the bottom edge of the screen, the way she does on a tablet. */
+@media(max-width:600px) and (max-aspect-ratio:6/5) and (min-height:530px){
+ section.illustrated-entry.is-cover{align-items:end;padding:0}
+ .is-cover .illustrated-cover-scene{height:min(165vw,76dvh)}
+ .is-cover .cover-nurse-stage{height:min(65%,84vw)}
+ .is-cover .illustrated-cover-start{top:62%}
 }
 @media(min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){.is-cover .illustrated-cover {translate:0 -6dvh}}
 

@@ -1,16 +1,19 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, Award, BookOpen, Check, ChevronRight, CircleCheck, Clock3, CloudDownload, FolderOpen,
-  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, Monitor, Play, Plus, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
-import { chooseFixture, googleSignInMessage, localFixtureAvailable, startGoogle, takeLoginRestore } from './session';
+  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, Monitor, PencilLine, Play, Plus, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { chooseFixture, googleSignInMessage, guestOwner, localFixtureAvailable, ownerOf, startGoogle, takeLoginRestore } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
+import { cleanName, nameProblem, readName, saveName } from '../course/playerName';
 import { BookArt, PulseLine } from '../course/PlayerTheme';
 import { SkillArt, StarArt, TrophyArt } from '../game/components/MissionRewardIllustrations';
 import { cases, completedCaseKeys } from '../types/courseProgress';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
 import { AnimatedNurse } from '../components/ui/AnimatedNurse';
+import { NameStep } from './NameStep';
 import { PracticeTransfer } from './PracticeTransfer';
+import { useMusicMood } from '../services/clinicalAudioEngine';
 import './entry.css';
 
 const dateFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
@@ -19,7 +22,7 @@ function formatDate(value: string | undefined) {
 }
 
 function Brand() {
-  return <img className="be-logo" src="/assets/ui/cardiosim-logo-hd.webp" alt="CardioSim Heart Hero Simulation" />;
+  return <img className="be-logo" src="/assets/ui/web/cardiosim-logo.webp" alt="CardioSim Heart Hero Simulation" />;
 }
 
 function Guide() {
@@ -61,6 +64,17 @@ function greeting(round?: CourseSession) {
     : 'กลับมาแล้วเหรอคะ เก็บจุดเดิมไว้ให้แล้ว ไปต่อกันเลยค่ะ';
 }
 
+// The profile nickname this account chose before names moved onto the certificate.
+const oldNickname = 'cardiosim.player.nickname.v1:';
+function nicknameOf(user: BackendUser | null) {
+  try {
+    const name = cleanName(user && localStorage.getItem(oldNickname + user.id) || '');
+    return nameProblem(name) ? '' : name;
+  } catch { return ''; }
+}
+// Thai names can open with a vowel sign: skip ahead to the first consonant.
+const initialOf = (name: string) => (name.replace(/^(นางสาว|นาย|นาง)\s*/, '').match(/[^เแโใไ\s\p{M}]/u)?.[0] ?? name.charAt(0)).toUpperCase();
+
 function PracticePath({ round }: { round?: CourseSession }) {
   const index = round ? path.indexOf(round.step) : -1;
   const active = milestones.filter(([step]) => path.indexOf(step) <= index).length - 1;
@@ -89,7 +103,7 @@ function RoundSummary({ round, syncLabel }: { round?: CourseSession; syncLabel?:
 }
 
 export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, onRestore, onResolveCloud, onLogout, onRetryAccount, logoutState, onRetryLogout, onGuestAfterMismatch, logoutDraft, note, syncNote, syncLabel }: {
-  user: BackendUser | null; rounds: CourseSession[]; onStart: () => void;
+  user: BackendUser | null; rounds: CourseSession[]; onStart: (name: string) => void;
   onResume: (round: CourseSession) => void; onRestore: () => Promise<void>; onLogout: () => Promise<void>;
   cloudChoices: { local: CourseSession; record: ProgressRecord; serverPosition: string }[];
   onResolveCloud: (record: ProgressRecord, round: CourseSession) => Promise<void>;
@@ -101,15 +115,35 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
   note?: string; syncNote?: string; syncLabel?: string;
 }) {
   const historyId = useId();
+  useMusicMood('title');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [restoring, setRestoring] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const profileKey = 'cardiosim.player.nickname.v1:' + user?.id;
-  const [nickname, setNickname] = useState(() => {
-    try { return user ? localStorage.getItem(profileKey)?.trim().slice(0, 30) ?? '' : ''; }
-    catch { return ''; }
-  });
+  // One name per account on this device. It is asked once, right after the first sign-in.
+  // A teacher on the way back from the admin page is not stopped: the lobby offers it instead.
+  const owner = user ? ownerOf(user.id) : guestOwner;
+  const [savedName, setSavedName] = useState(() => readName(owner));
+  const [asking, setAsking] = useState<'first' | 'guest' | 'edit' | null>(
+    () => user && user.role !== 'admin' && savedName === null ? 'first' : null);
+  const [nameNote, setNameNote] = useState('');
+  const profile = useRef<HTMLButtonElement>(null);
+  const guest = useRef<HTMLButtonElement>(null);
+  const opener = useRef<'profile' | 'guest'>();
+  const askName = (mode: 'edit' | 'guest') => {
+    opener.current = mode === 'edit' ? 'profile' : 'guest';
+    setAsking(mode);
+  };
+  function keepName(name: string) {
+    setNameNote(saveName(owner, name) ? '' : 'เบราว์เซอร์นี้เก็บชื่อไว้ไม่ได้ จะจำชื่อไว้จนกว่าจะปิดหน้านี้');
+    if (user) try { localStorage.removeItem(oldNickname + user.id); } catch { /* The new name already took over. */ }
+    setSavedName(name); setAsking(null);
+    if (!user) onStart(name);
+  }
+  useEffect(() => {
+    if (asking || !opener.current) return;
+    (opener.current === 'profile' ? profile : guest).current?.focus();
+    opener.current = undefined;
+  }, [asking]);
   async function run(task: () => Promise<void>, fallback: string, restore = false) {
     setBusy(true); setRestoring(restore); setError('');
     try { await task(); } catch { setError(fallback); }
@@ -136,6 +170,10 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       </div>}
     </section>
   </main>;
+  if (asking) return <NameStep mode={asking} initial={savedName || nicknameOf(user)} onConfirm={keepName}
+    onLater={asking === 'edit' ? undefined : () => keepName('')}
+    onBack={asking === 'first' ? undefined : () => setAsking(null)}
+    onForget={asking === 'edit' && savedName ? () => keepName('') : undefined} />;
   const latest = rounds[0];
   const demo = localFixtureAvailable();
   const notice = !restoring && (error || note) && <p className="backend-entry-notice" role={error ? 'alert' : 'status'}>{error || note}</p>;
@@ -144,32 +182,17 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
     {user ? <>
       <header className="be-bar">
         <Brand />
-        <button type="button" className="be-profile" aria-expanded={editing} aria-label="แก้ไขโปรไฟล์"
-          onClick={() => setEditing(!editing)}>
-          <span className="be-avatar" aria-hidden="true">{(nickname || user.email).charAt(0).toUpperCase()}</span>
-          <span><b>{nickname || user.email}</b><small>{nickname ? user.email : user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</small></span>
+        <button type="button" className="be-profile" ref={profile} data-edit-name aria-label={savedName ? `แก้ชื่อบนเกียรติบัตร ${savedName}` : 'ใส่ชื่อบนเกียรติบัตร'}
+          onClick={() => askName('edit')}>
+          <span className="be-avatar" aria-hidden="true">{initialOf(savedName || user.email)}</span>
+          <span><b>{savedName || user.email}</b><small>{savedName ? user.email : user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</small></span>
+          <PencilLine className="be-profile-edit" aria-hidden />
         </button>
         {user.role === 'admin' && <a href="/?backend-admin=1"><ShieldCheck /> หน้าผู้ดูแล</a>}
         <button type="button" data-backend-logout disabled={busy} onClick={() => void run(onLogout, 'ออกจากระบบไม่ได้ ลองใหม่อีกครั้ง')}>
           <LogOut /><span>ออกจากระบบ</span>
         </button>
       </header>
-      {editing && <form className="be-edit-profile" onSubmit={event => {
-        event.preventDefault();
-        const name = String(new FormData(event.currentTarget).get('nickname') ?? '').trim().slice(0, 30);
-        try {
-          if (name) localStorage.setItem(profileKey, name);
-          else localStorage.removeItem(profileKey);
-          setNickname(name); setEditing(false); setError('');
-        } catch { setError('บันทึกชื่อเล่นไม่ได้ โปรดตรวจสิทธิ์จัดเก็บข้อมูล'); }
-      }}>
-        <label>ชื่อเล่นบนอุปกรณ์นี้
-          <input name="nickname" defaultValue={nickname} maxLength={30} autoComplete="off" placeholder="เว้นว่างเพื่อใช้อีเมล" />
-        </label>
-        <button type="submit">บันทึกชื่อเล่น</button>
-        <button type="button" onClick={() => setEditing(false)}>ยกเลิก</button>
-        <small>ใช้เฉพาะหน้าโปรไฟล์ในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์หรือเปลี่ยนชื่อในเกียรติบัตร</small>
-      </form>}
       <section className="be-hero">
         <PulseLine /><Guide />
         <p className="be-talk"><b>พยาบาลพี่เลี้ยง</b>{greeting(latest)}</p>
@@ -183,7 +206,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
           <div className="backend-entry-buttons">
             {latest && <button type="button" className="be-primary" disabled={busy} onClick={() => onResume(latest)}>
               {latest.step === 'results' ? <><Award /> ดูผลรอบล่าสุด</> : <><Play fill="currentColor" /> เล่นต่อ</>}</button>}
-            <button type="button" data-backend-start className={latest ? '' : 'be-primary'} disabled={busy} onClick={onStart}>
+            <button type="button" data-backend-start className={latest ? '' : 'be-primary'} disabled={busy} onClick={() => onStart(savedName ?? '')}>
               {latest ? <><Plus /> เริ่มรอบใหม่</> : <>เริ่มเล่น <ArrowRight /></>}
             </button>
           </div>
@@ -191,6 +214,10 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         <PracticePath round={latest} />
       </section>
       {notice}
+      {nameNote && <p className="backend-entry-notice" role="status">{nameNote}</p>}
+      {!savedName && <button type="button" className="be-name-missing" onClick={() => askName('edit')}>
+        <Award aria-hidden /><span>เกียรติบัตรยังไม่มีชื่อ<small>ใส่ชื่อ–นามสกุลไว้ก่อน จบรอบแล้วรับได้เลย</small></span><b>ใส่ชื่อ</b>
+      </button>}
       {!restoring && syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
       <RoundSummary round={latest} syncLabel={restoring ? 'กำลังโหลด…' : latest?.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel} />
     </> : <div className="be-welcome">
@@ -225,7 +252,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
           }, googleSignInMessage('google'))}>{busy ? <><LoaderCircle className="be-spin" />กำลังตรวจสอบระบบบัญชี…</> : <><GoogleIcon />เข้าสู่ระบบด้วย Google</>}</button>}
         {notice}
         <div className="be-divider">หรือ</div>
-        <button type="button" data-backend-local data-backend-start disabled={busy} aria-describedby="guest-data-scope" onClick={onStart}><span className="be-key-icon"><UserRound /></span><span>เล่นแบบ Guest<small aria-hidden="true">เริ่มได้ทันที ไม่ต้องใช้บัญชี</small></span><ChevronRight /></button>
+        <button type="button" data-backend-local data-backend-start disabled={busy} aria-describedby="guest-data-scope" ref={guest} onClick={() => askName('guest')}><span className="be-key-icon"><UserRound /></span><span>เล่นแบบ Guest<small aria-hidden="true">เริ่มได้ทันที ไม่ต้องใช้บัญชี</small></span><ChevronRight /></button>
         <div className="be-scopes">
         <p id="guest-data-scope"><Monitor aria-hidden />Guest เก็บผลไว้ในเบราว์เซอร์นี้เท่านั้น เมื่อเข้าสู่ระบบภายหลัง ผลเดิมจะไม่ย้ายเข้าบัญชี</p>
         <p id="account-data-scope"><ShieldCheck aria-hidden />เมื่อล็อกอิน ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
@@ -238,7 +265,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
             <dt>ไม่ส่งขึ้นระบบบัญชี</dt>
             <dd>ชื่อ รหัสนักศึกษา สถาบัน ความคิดเห็นแบบข้อความ และจุดเล่นต่อระหว่างเคสบนเครื่องนี้</dd>
             <dt>ถ้าใช้เครื่องร่วมกัน</dt>
-            <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่องหรือไฟล์ที่ดาวน์โหลดไปแล้ว</dd>
+            <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่อง ชื่อบนเกียรติบัตร หรือไฟล์ที่ดาวน์โหลดไปแล้ว</dd>
           </dl>
         </details>
       </section>

@@ -1,0 +1,728 @@
+/* Case summary: a reward ceremony on the left, what was earned and learned on the right.
+   Phones and upright tablets stack the two. The buttons sit outside the scrolling part. */
+
+.app-shell.storybook-game main[data-mission="CASE_SUMMARY"] .mission-panel.mode-result {
+  top: calc(50% + 27px) !important;
+  width: min(640px, calc(100% - 20px)) !important;
+  max-height: calc(100dvh - 80px) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 4px solid #fff !important;
+  border-radius: 28px !important;
+  background: linear-gradient(#fff, #e6f4ff) !important;
+  box-shadow: var(--game-frame), 0 26px 60px #1d4f7f59 !important;
+}
+.app-shell.storybook-game .mode-result .result-card {
+  --cup: 118px;
+  --star: 80px;
+  --dial: 146px;
+  --badge: 74px;
+  --nurse: 88px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  max-height: calc(100dvh - 88px);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 23px;
+  color: #24496b;
+}
+.app-shell.storybook-game .result-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 14px), transparent);
+}
+
+/* Light behind the card */
+.app-shell.storybook-game main[data-mission="CASE_SUMMARY"] .simulation::after {
+  content: "";
+  position: absolute;
+  z-index: 24;
+  inset: 0;
+  background: radial-gradient(circle at 50% 54%, #ffffff8c, #5fb9f399 60%, #2f86d8a6);
+  pointer-events: none;
+}
+.app-shell.storybook-game main[data-mission="CASE_SUMMARY"] .simulation::before {
+  content: "";
+  position: absolute;
+  z-index: 25;
+  top: 54%;
+  left: 50%;
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax;
+  background: repeating-conic-gradient(#ffffff70 0 8deg, transparent 8deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+  pointer-events: none;
+}
+.app-shell.storybook-game main[data-mission="CASE_SUMMARY"] .mission-panel.mode-result { z-index: 26; }
+
+/* 1. The ceremony */
+.app-shell.storybook-game .result-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  overflow: hidden;
+  padding: 14px 18px 18px;
+  background: #a5dcfd linear-gradient(#69c1fa, #a5dcfd 46%, #d9f1ff);
+}
+.app-shell.storybook-game .result-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 128px;
+  left: 50%;
+  width: 1300px;
+  height: 1300px;
+  margin: -650px;
+  background: repeating-conic-gradient(#ffffff66 0 9deg, transparent 9deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 8%, #000a 26%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 8%, #000a 26%, transparent 62%);
+}
+.app-shell.storybook-game .result-hero-row {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+}
+.app-shell.storybook-game .result-hero-row .result-badge {
+  display: block;
+  width: var(--cup) !important;
+  height: var(--cup) !important;
+  margin: 0 !important;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  filter: drop-shadow(0 6px 0 #1e5c8a38);
+}
+.app-shell.storybook-game .care-stars {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  margin-bottom: calc(var(--star) * -.33);
+  color: transparent;
+  font-size: 0;
+  letter-spacing: 0;
+  text-shadow: none;
+  animation: none;
+}
+.app-shell.storybook-game .care-stars::before,
+.app-shell.storybook-game .care-stars::after { display: none; }
+.app-shell.storybook-game .care-stars > span {
+  display: block;
+  flex: none;
+  width: var(--star);
+  height: var(--star);
+  margin-top: calc(var(--star) * .48);
+  filter: drop-shadow(0 5px 0 #1e5c8a38);
+}
+.app-shell.storybook-game .care-stars > span:first-child { rotate: -17deg; }
+.app-shell.storybook-game .care-stars > span:nth-child(2) { width: calc(var(--star) * 1.28); height: calc(var(--star) * 1.28); margin: 0 4px; }
+.app-shell.storybook-game .care-stars > span:last-child { rotate: 17deg; }
+
+.app-shell.storybook-game .result-success.game-ribbon {
+  z-index: 1;
+  display: block;
+  margin: -14px auto 0;
+  padding: 6px 22px 9px;
+  background-color: #b52d72;
+  color: #fff;
+  font-size: 23px !important;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.app-shell.storybook-game .result-status {
+  margin: 17px 0 0 !important;
+  color: #17486f !important;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.app-shell.storybook-game .result-honours {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  margin-top: 12px;
+}
+.app-shell.storybook-game .result-score {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: var(--dial);
+  height: var(--dial);
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #fff 35%, #d9f0ff);
+  box-shadow: 0 0 0 3px #88bee9, 0 7px #6faad6, 0 14px 20px #2569a033;
+}
+.app-shell.storybook-game .result-score svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.app-shell.storybook-game .result-score circle { fill: none; stroke: #c5e4f8; stroke-width: 11; }
+.app-shell.storybook-game .result-score circle + circle { stroke: #ef529c; stroke-linecap: round; }
+.app-shell.storybook-game .result-score span { position: relative; color: #3f6485; font-size: max(12px, calc(var(--dial) * .09)); font-weight: 700; line-height: 1.2; }
+.app-shell.storybook-game .result-score b { position: relative; color: #16457a; font-size: calc(var(--dial) * .247); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.app-shell.storybook-game .result-score b small { font-size: 16px; }
+
+.app-shell.storybook-game .mode-result .result-rank-pill {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  min-width: calc(var(--dial) * .88);
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  filter: none;
+}
+.app-shell.storybook-game .result-rank-pill .mission-rank-medal { width: calc(var(--dial) * .81); height: calc(var(--dial) * .91); filter: drop-shadow(0 5px 0 #1e5c8a38); }
+.app-shell.storybook-game .result-rank-pill b {
+  position: absolute;
+  top: calc(var(--dial) * .185);
+  right: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  color: #8b4205;
+  font-size: calc(var(--dial) * .3);
+  font-weight: 800;
+  line-height: .92;
+}
+.app-shell.storybook-game .result-rank-pill b small { font-size: max(10px, calc(var(--dial) * .068)); line-height: 1.1; letter-spacing: .06em; }
+.app-shell.storybook-game .result-rank-pill.rank-a b { color: #1d4f80; }
+.app-shell.storybook-game .result-rank-pill.rank-b b { color: #11603f; }
+.app-shell.storybook-game .result-rank-pill > span {
+  margin-top: -20px;
+  z-index: 1;
+  padding: 2px 11px 3px;
+  border: 2.5px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#3f92d8, #2468ab);
+  box-shadow: 0 0 0 1.5px #1f5a94, 0 3px 0 1px #1f5a94;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+/* Time and last stage */
+.app-shell.storybook-game .result-stage .result-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px 16px;
+  width: 100%;
+  margin: 24px 0 0;
+  padding: 0 !important;
+  border: 0;
+  background: none !important;
+}
+.app-shell.storybook-game .result-stage .result-metrics > div {
+  position: relative;
+  display: grid;
+  flex: 0 1 200px;
+  align-content: center;
+  gap: 0;
+  min-width: 0;
+  padding: 6px 12px 7px 60px;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(#fff, #fff0c9);
+  background-color: #fff7e2;
+  box-shadow: var(--game-tile);
+  text-align: left;
+}
+.app-shell.storybook-game .result-stage .result-metrics > .result-last-stage { flex-basis: 220px; background: linear-gradient(#fff, #ffe3f0); background-color: #fff0f7; }
+.app-shell.storybook-game .result-metrics .summary-art { position: absolute; top: 50%; left: 6px; width: 48px; height: 48px; translate: 0 -54%; }
+.app-shell.storybook-game .result-stage .result-metrics span { color: #3f5f7d !important; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.app-shell.storybook-game .result-stage .result-metrics b { color: #16457a !important; font-size: 23px !important; font-weight: 800; line-height: 1.25; }
+.app-shell.storybook-game .result-stage .result-metrics b small { color: inherit; font-size: 14px; }
+
+/* 2. Words, medals and the chart */
+.app-shell.storybook-game .result-body {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 18px 20px 14px;
+}
+.app-shell.storybook-game .result-body > * { min-width: 0; margin: 0 !important; }
+.app-shell.storybook-game .result-body .course-unlock {
+  padding: 7px 14px 8px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#fff3b8, #ffd25c);
+  box-shadow: 0 0 0 1.5px #e2a02c, 0 4px 0 1px #cf8a1e;
+  color: #6b3d02;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+.app-shell.storybook-game .course-unlock svg { flex: none; }
+
+.app-shell.storybook-game .result-body .vn-coach--hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 0 0;
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.app-shell.storybook-game .result-body .vn-coach-avatar {
+  flex: 0 0 var(--nurse);
+  width: var(--nurse);
+  height: var(--nurse);
+  border: 4px solid #fff;
+  border-radius: 50%;
+  outline: 0;
+  background: linear-gradient(#bfe6ff, #ffe1ef);
+  box-shadow: 0 0 0 2px #88bee9, 0 5px 0 2px #97c3e5;
+}
+.app-shell.storybook-game .result-body .vn-coach-bubble {
+  position: relative;
+  padding: 19px 16px 12px;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(#fff, #e8f5ff);
+  box-shadow: var(--game-tile);
+}
+.app-shell.storybook-game .result-body .vn-coach-bubble::after {
+  content: "";
+  position: absolute;
+  left: -19px;
+  bottom: 26px;
+  width: 21px;
+  height: 22px;
+  background: #fff;
+  clip-path: polygon(100% 0, 0 62%, 100% 100%);
+  filter: drop-shadow(0 3px 0 #97c3e5);
+}
+.app-shell.storybook-game .result-body .vn-coach-tag {
+  position: absolute;
+  top: -16px;
+  left: 16px;
+  margin: 0;
+  padding: 2px 13px 3px;
+  border: 2.5px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#3f92d8, #2468ab);
+  box-shadow: 0 0 0 1.5px #1f5a94, 0 3px 0 1px #1f5a94;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.app-shell.storybook-game .result-body .vn-coach-bubble p { color: #1d466d; font-size: 16px; font-weight: 600; line-height: 1.5; text-wrap: balance; }
+
+.app-shell.storybook-game .result-group-title { margin: 0 0 9px; color: #16457a; font-size: 17px; font-weight: 800; line-height: 1.3; text-align: left; }
+.app-shell.storybook-game .result-group-title b { margin-left: 5px; color: #b8306f; font-variant-numeric: tabular-nums; }
+.app-shell.storybook-game .result-pillars { scroll-margin-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.app-shell.storybook-game .result-card .result-pillars .result-pillar,
+.app-shell.storybook-game .result-card .result-pillars .result-pillar.is-done {
+  position: relative;
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr) minmax(0, auto) auto minmax(0, 1fr);
+  justify-items: center;
+  justify-content: stretch;
+  align-items: center;
+  align-content: start;
+  gap: 8px 0;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  box-shadow: none;
+  color: #4b6880;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  opacity: 1;
+}
+.app-shell.storybook-game .result-card .result-pillars .result-pillar.is-done { color: #173f6c; cursor: pointer; }
+.app-shell.storybook-game .result-card .result-pillar i {
+  display: block;
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: var(--badge);
+  height: var(--badge);
+  padding: calc(var(--badge) * .175);
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: #dce8f1;
+  box-shadow: 0 0 0 2px #a9c1d4, 0 4px 0 2px #b9ccdb;
+  filter: none;
+}
+.app-shell.storybook-game .result-card .result-pillar:not(.is-done) .result-skill-art { filter: grayscale(1) contrast(.6) brightness(1.3); opacity: .5; }
+.app-shell.storybook-game .result-card .result-pillar.is-done i {
+  background: radial-gradient(circle at 50% 26%, #fffbe0 20%, #ffd552);
+  box-shadow: 0 0 0 2.5px #d98f1f, 0 5px 0 2.5px #b86c17, 0 12px 14px #a8620f2e;
+  animation: none;
+}
+.app-shell.storybook-game .result-skill-mark {
+  position: absolute;
+  top: calc(var(--badge) * .73);
+  left: calc(50% + var(--badge) * .19);
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #6f8ba3;
+  box-shadow: 0 0 0 1.5px #52708a;
+  color: #fff;
+}
+.app-shell.storybook-game .is-done > .result-skill-mark { background: linear-gradient(#46c98b, #1e9562); box-shadow: 0 0 0 1.5px #167a4e; }
+.app-shell.storybook-game .result-card .result-pillars .result-pillar > span { grid-column: 2; min-width: 0; text-wrap: balance; word-break: normal; line-break: auto; overflow-wrap: normal; }
+.app-shell.storybook-game .result-card .result-pillar > svg { grid-column: 3; width: 16px; height: 16px; margin: 0 -4px 0 1px; color: #2f7cc0; transition: transform .16s; }
+.app-shell.storybook-game .result-card .result-pillar[aria-expanded=true] > svg { transform: rotate(180deg); }
+.app-shell.storybook-game .result-card .result-pillars .result-pillar.is-done[aria-expanded=true] { background: linear-gradient(#dff1ff00, #d6edff); box-shadow: none; }
+.app-shell.storybook-game .result-skill-notes {
+  margin-top: 8px;
+  padding: 10px 16px;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: linear-gradient(#fff, #eaf6ff);
+  box-shadow: 0 0 0 2px #9fcdf0;
+  color: #24496b;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: left;
+}
+.app-shell.storybook-game .result-skill-notes article + article { margin-top: 6px; padding-top: 6px; border-top: 1.5px dashed #b9daf2; }
+.app-shell.storybook-game .result-skill-notes b { color: #16457a; }
+.app-shell.storybook-game .result-skill-notes p { margin: 1px 0 0; overflow-wrap: anywhere; }
+
+/* Round results, one tile per case */
+.app-shell.storybook-game .result-body .review-list {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #dcf0ff;
+  color: #1c4c74;
+  font-size: 15px;
+  line-height: 1.55;
+  text-align: left;
+  text-wrap: pretty;
+}
+.app-shell.storybook-game .result-body .result-case-recap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 11px;
+  padding: 2px;
+  background: none;
+}
+.app-shell.storybook-game .result-case-recap > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  justify-content: center;
+  gap: 0 8px;
+  padding: 5px 10px 6px;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: linear-gradient(#fff, #dff1ff);
+  box-shadow: 0 0 0 2px #88bee9, 0 4px 0 1px #97c3e5;
+  text-align: center;
+}
+.app-shell.storybook-game .result-case-recap > .result-case-mean { background: linear-gradient(#fff, #fff0c9); }
+.app-shell.storybook-game .result-case-recap dt { color: #3f5f7d; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.app-shell.storybook-game .result-case-recap dd { margin: 0; color: #16457a; font-size: 17px; font-weight: 800; line-height: 1.35; text-wrap: balance; }
+
+/* The record from an older save point */
+.app-shell.storybook-game .result-body section.review-list { background: #fff3cf; color: #5d3c06; }
+.app-shell.storybook-game .result-body section.review-list p { margin: 2px 0 8px; }
+.app-shell.storybook-game .result-body section.review-list .result-actions { position: static; gap: 8px; padding: 0; background: none; }
+
+/* The patient's chart, folded */
+.app-shell.storybook-game .result-details { border: 0; text-align: left; scroll-margin-top: 12px; }
+.app-shell.storybook-game .result-details summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 5px 16px 6px 10px !important;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: linear-gradient(#fff, #d8f0ff);
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2;
+  color: #1b4f82;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+  list-style: none;
+}
+.app-shell.storybook-game .result-details summary::-webkit-details-marker { display: none; }
+.app-shell.storybook-game .result-details summary > span { flex: 1; min-width: 0; }
+.app-shell.storybook-game .result-details summary > span span { white-space: nowrap; }
+.app-shell.storybook-game .result-details summary > svg:last-child { flex: none; transition: transform .18s; }
+.app-shell.storybook-game .result-details summary .summary-art { flex: none; width: 38px; height: 38px; }
+.app-shell.storybook-game .result-details[open] { border-radius: 20px; box-shadow: 0 0 0 2px #88bee9, 0 6px 0 1px #97c3e5; }
+.app-shell.storybook-game .result-details[open] summary {
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(#3f92d8, #2468ab);
+  box-shadow: inset 0 2px #a9d7fb;
+  color: #fff;
+}
+.app-shell.storybook-game .result-details[open] summary > svg:last-child { transform: rotate(180deg); }
+.app-shell.storybook-game .result-sheet {
+  display: grid;
+  gap: 14px;
+  padding: 14px 18px 18px;
+  border-radius: 0 0 20px 20px;
+  background: #fff;
+  font-size: 15px;
+}
+.app-shell.storybook-game .result-sheet > * { min-width: 0; margin: 0; }
+.app-shell.storybook-game .result-metrics.compact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0 !important;
+  border: 0;
+  background: none !important;
+  text-align: center;
+}
+.app-shell.storybook-game .result-metrics.compact > div { gap: 0; }
+.app-shell.storybook-game .result-metrics.compact > div + div { border-left: 2px solid #d5eafa; }
+.app-shell.storybook-game .result-metrics.compact span { color: #45647f !important; font-size: 13.5px; font-weight: 600; }
+.app-shell.storybook-game .result-metrics.compact b { color: #16457a !important; font-size: 25px !important; font-weight: 800; line-height: 1.2; }
+
+.app-shell.storybook-game .vital-comparison { color: #1d466d; font-size: 16px; line-height: 1.3; }
+.app-shell.storybook-game .vital-comparison :is(th, td) { padding: 6px 8px; border-bottom: 1.5px solid #d5eafa; }
+.app-shell.storybook-game .vital-comparison thead th { color: #45647f; font-size: 13.5px; font-weight: 700; }
+.app-shell.storybook-game .vital-comparison tr > th:first-child { padding-left: 0; text-align: left; font-weight: 700; }
+.app-shell.storybook-game .vital-name { display: flex; align-items: center; gap: 9px; line-height: 1.2; }
+.app-shell.storybook-game .vital-name svg { flex: none; width: 30px; height: 30px; }
+.app-shell.storybook-game .vital-comparison td { font-weight: 700; font-variant-numeric: tabular-nums; }
+.app-shell.storybook-game .vital-comparison tr > :last-child { background: #e2f7ec; color: #0f5c3b; font-weight: 800; }
+.app-shell.storybook-game .vital-comparison thead tr > :last-child { border-radius: 12px 12px 0 0; }
+.app-shell.storybook-game .vital-comparison tbody tr:last-child > * { border-bottom: 0; }
+.app-shell.storybook-game .vital-comparison tbody tr:last-child > :last-child { border-radius: 0 0 12px 12px; }
+
+.app-shell.storybook-game .result-case-data { gap: 4px; padding: 0; color: #3b5c79; font-size: 14.5px; line-height: 1.5; }
+.app-shell.storybook-game .result-case-data svg { flex: none; color: #2f7cc0; }
+.app-shell.storybook-game .result-sheet section.review-list { background: #e9f5ff; color: #24496b; }
+.app-shell.storybook-game .result-findings article { padding: 9px 0; border-top: 1.5px dashed #b9daf2; }
+.app-shell.storybook-game .result-findings article:last-child { padding-bottom: 0; }
+.app-shell.storybook-game .result-findings b { color: #16457a; font-size: 15.5px; }
+.app-shell.storybook-game .result-findings p { margin: 1px 0 0; color: #3b5c79; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.app-shell.storybook-game .result-clinical-status { color: #456781; font-size: 13px; line-height: 1.45; text-align: center; }
+
+/* 3. The buttons */
+.app-shell.storybook-game .result-card > .result-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 10px 18px 16px;
+  background: none;
+}
+.app-shell.storybook-game .result-card > .result-actions button {
+  min-height: 50px !important;
+  padding: 7px 24px 9px !important;
+  border-radius: 999px !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.app-shell.storybook-game .result-card > .result-actions .restart-button {
+  flex: none;
+  border: 3px solid #fff !important;
+  background: linear-gradient(#fff, #d8f0ff) !important;
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2 !important;
+  color: #1b4f82 !important;
+}
+.app-shell.storybook-game .result-card > .result-actions .restart-button:only-child { min-width: 190px; }
+.app-shell.storybook-game .result-card > .result-actions .result-posttest:enabled {
+  min-width: 0;
+  border: 4px solid #fff !important;
+  background: linear-gradient(#ff86c0, #e43f8e) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565 !important;
+  text-shadow: 0 2px 2px #86184f73 !important;
+}
+
+/* Wide screens: two halves, no scrolling until the chart is opened */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+  .app-shell.storybook-game main[data-mission="CASE_SUMMARY"] .mission-panel.mode-result {
+    width: min(1060px, calc(100% - 28px)) !important;
+    height: min(660px, calc(100dvh - 80px)) !important;
+  }
+  .app-shell.storybook-game .mode-result .result-card {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 9fr) minmax(0, 11fr);
+    height: 100%;
+    max-height: none;
+  }
+  .app-shell.storybook-game .result-scroll { display: contents; }
+  .app-shell.storybook-game .result-stage { grid-area: 1 / 1 / 3 / 2; }
+  .app-shell.storybook-game .result-body { 
+    grid-area: 1 / 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 26px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 14px), transparent);
+  }
+  .app-shell.storybook-game .result-body > * { flex: none; margin: auto 0 !important; }
+  .app-shell.storybook-game .result-card > .result-actions { grid-area: 2 / 2; }
+}
+
+@media (min-width: 900px) and (min-height: 640px) {
+  .app-shell.storybook-game .mode-result .result-card { --cup: 142px; --star: 98px; }
+  .app-shell.storybook-game .mode-result .result-unscored { --cup: 230px; }
+  .app-shell.storybook-game .result-unscored .result-stage::before { top: 40%; }
+  .app-shell.storybook-game .result-stage .result-metrics { flex-wrap: nowrap; }
+  .app-shell.storybook-game .result-success.game-ribbon { font-size: 26px !important; }
+}
+
+/* The ceremony plays once. The rays keep turning, slowly. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .app-shell.storybook-game .care-stars > span { animation: summary-star .52s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .result-badge { animation: summary-cup .5s .12s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .result-success { animation: summary-ribbon .42s .3s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .result-score circle + circle { animation: summary-dial .75s ease-out backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .result-rank-pill { animation: summary-stamp .44s .62s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+  html:not(.course-reduced) .app-shell.storybook-game .result-stage::before,
+  html:not(.course-reduced) .app-shell.storybook-game main[data-mission="CASE_SUMMARY"] .simulation::before { animation: summary-rays 90s linear infinite; }
+}
+@keyframes summary-star { from { opacity: 0; transform: translateY(40px) scale(.2) rotate(-80deg); } }
+@keyframes summary-cup { from { opacity: 0; transform: translateY(46px) scale(.6); } }
+@keyframes summary-ribbon { from { opacity: 0; transform: scaleX(.3); } }
+@keyframes summary-dial { from { stroke-dasharray: 0 100; } }
+@keyframes summary-stamp { from { opacity: 0; transform: scale(2) rotate(-14deg); } }
+@keyframes summary-rays { to { transform: rotate(360deg); } }
+
+/* Room to spare when there is no round result to show */
+@media (min-width: 900px) and (min-height: 640px) {
+  .app-shell.storybook-game .result-body:not(:has(> .result-case-recap, > .course-unlock, > section.review-list)) { --nurse: 108px; --badge: 96px; }
+  .app-shell.storybook-game .result-body:not(:has(> .result-case-recap, > .course-unlock, > section.review-list)) .vn-coach-bubble p { font-size: 18px; }
+  .app-shell.storybook-game .result-card .result-body:not(:has(> .result-case-recap, > .course-unlock, > section.review-list)) .result-pillars .result-pillar { font-size: 15px; }
+}
+
+/* Upright tablets */
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
+  .app-shell.storybook-game main[data-mission="CASE_SUMMARY"] .mission-panel.mode-result { width: min(700px, calc(100% - 40px)) !important; }
+  .app-shell.storybook-game .mode-result .result-card { --cup: 104px; --star: 76px; --dial: 132px; --badge: 84px; }
+  .app-shell.storybook-game .mode-result .result-unscored { --cup: 200px; }
+  .app-shell.storybook-game .result-body { gap: 17px; padding: 20px 28px 14px; }
+  .app-shell.storybook-game .result-stage .result-metrics { margin-top: 20px; }
+  .app-shell.storybook-game .result-stage .result-metrics > .result-last-stage { flex-basis: 270px; }
+  .app-shell.storybook-game .result-body .vn-coach-bubble p { font-size: 17px; }
+}
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 1100px) {
+  .app-shell.storybook-game .mode-result .result-card { --cup: 134px; --star: 92px; --dial: 146px; --badge: 94px; --nurse: 100px; }
+  .app-shell.storybook-game .result-success.game-ribbon { font-size: 27px !important; }
+}
+
+/* Phones */
+@media (max-width: 599px) {
+  .app-shell.storybook-game .mode-result .result-card { --cup: 96px; --star: 68px; --dial: 128px; --badge: 62px; --nurse: 74px; }
+  .app-shell.storybook-game .mode-result .result-unscored { --cup: 132px; }
+  .app-shell.storybook-game .result-stage { padding: 10px 12px 16px; }
+  .app-shell.storybook-game .result-success.game-ribbon { max-width: calc(100% - 44px); margin-top: -11px; padding: 4px 13px 7px; font-size: clamp(16px, 5.4vw, 23px) !important; }
+  .app-shell.storybook-game .result-success.game-ribbon::before,
+  .app-shell.storybook-game .result-success.game-ribbon::after { width: 18px; }
+  .app-shell.storybook-game .result-status { margin-top: 14px !important; }
+  .app-shell.storybook-game .result-honours { gap: 22px; margin-top: 8px; }
+  .app-shell.storybook-game .result-stage .result-metrics { flex-wrap: nowrap; gap: 11px; margin-top: 18px; }
+  .app-shell.storybook-game .result-stage .result-metrics > div { flex: 1 1 0; max-width: 200px; padding: 5px 6px 6px 45px; border-radius: 17px; }
+  .app-shell.storybook-game .result-stage .result-metrics > .result-last-stage { flex: 1.3 1 0; }
+  .app-shell.storybook-game .result-metrics .summary-art { left: 4px; width: 38px; height: 38px; }
+  .app-shell.storybook-game .result-stage .result-metrics span { font-size: 12.5px; }
+  .app-shell.storybook-game .result-stage .result-metrics b { font-size: 20px !important; }
+  .app-shell.storybook-game .result-body { gap: 15px; padding: 14px 14px 12px; }
+  /* Medals first, so the ones flying down from the top bar land in view */
+  .app-shell.storybook-game .result-skills { order: -1; }
+  .app-shell.storybook-game .result-body > :is(.course-unlock, section.review-list) { order: -2; }
+  .app-shell.storybook-game .result-body .vn-coach--hero { gap: 17px; }
+  .app-shell.storybook-game .result-body .vn-coach-bubble { padding: 17px 13px 10px; }
+  .app-shell.storybook-game .result-card .result-pillars .result-pillar,
+  .app-shell.storybook-game .result-card .result-pillars .result-pillar.is-done { font-size: 13px; }
+  .app-shell.storybook-game .result-pillars { gap: 4px; }
+  .app-shell.storybook-game .result-sheet { padding-inline: 14px; }
+  .app-shell.storybook-game .vital-comparison { font-size: 15px; }
+  .app-shell.storybook-game .vital-comparison :is(th, td) { padding-inline: 5px; }
+  .app-shell.storybook-game .vital-name { gap: 6px; }
+  .app-shell.storybook-game .vital-name svg { width: 26px; height: 26px; }
+  .app-shell.storybook-game .result-body .course-unlock { gap: 5px; padding-inline: 10px; font-size: 13.5px; }
+  .app-shell.storybook-game .result-card > .result-actions { gap: 12px; padding: 7px 14px 14px; }
+  .app-shell.storybook-game .result-card > .result-actions button { gap: 6px; padding-inline: 14px !important; font-size: 16px !important; }
+  .app-shell.storybook-game .result-card > .result-actions .result-posttest:enabled { flex: 0 1 auto; padding-inline: 12px !important; font-size: 15.5px !important; line-height: 1.25; text-wrap: balance; }
+}
+@media (max-width: 599px) and (max-height: 740px) {
+  .app-shell.storybook-game .mode-result .result-card { --cup: 76px; --star: 56px; --dial: 112px; }
+  .app-shell.storybook-game .mode-result .result-unscored { --cup: 112px; }
+}
+@media (max-width: 350px) {
+  .app-shell.storybook-game .mode-result .result-card { --badge: 54px; --nurse: 60px; }
+  .app-shell.storybook-game .result-card .result-pillars .result-pillar,
+  .app-shell.storybook-game .result-card .result-pillars .result-pillar.is-done { font-size: 12.5px; }
+  .app-shell.storybook-game .result-skill-mark { width: 23px; height: 23px; }
+  .app-shell.storybook-game .result-body .vn-coach-bubble p { font-size: 15px; }
+  .app-shell.storybook-game .result-card > .result-actions { gap: 10px; padding-inline: 11px; }
+  .app-shell.storybook-game .result-card > .result-actions button { padding-inline: 11px !important; font-size: 15px !important; }
+  .app-shell.storybook-game .result-card > .result-actions .result-posttest:enabled { padding-inline: 9px !important; font-size: 14.5px !important; }
+}
+
+/* A phone on its side: the cup makes way, the stars carry the moment */
+@media (min-width: 600px) and (max-height: 500px) {
+  .app-shell.storybook-game .mode-result .result-card { --star: 50px; --dial: 96px; --cup: 0px; --badge: 56px; --nurse: 66px; grid-template-columns: minmax(0, 10fr) minmax(0, 12fr); }
+  .app-shell.storybook-game .mode-result .result-unscored { --cup: 104px; }
+  .app-shell.storybook-game .result-card:not(.result-unscored) .result-badge { display: none; }
+  .app-shell.storybook-game .result-card:not(.result-unscored) .care-stars { margin-bottom: 0; }
+  .app-shell.storybook-game .care-stars > span { margin-top: calc(var(--star) * .3); }
+  .app-shell.storybook-game .result-stage { padding: 4px 10px 8px; }
+  .app-shell.storybook-game .result-stage::before { top: 40px; }
+  .app-shell.storybook-game .result-success.game-ribbon { max-width: calc(100% - 44px); margin-top: -4px; padding: 2px 13px 5px; font-size: clamp(16px, 2.35vw, 21px) !important; }
+  .app-shell.storybook-game .result-status { margin-top: 10px !important; font-size: 12.5px; }
+  .app-shell.storybook-game .result-honours { gap: 18px; margin-top: 3px; }
+  /* The line above the dial already says what the number is. */
+  .app-shell.storybook-game .result-score span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .result-rank-pill > span { margin-top: -15px; padding: 0 8px 1px; font-size: 10.5px; }
+  .app-shell.storybook-game .result-stage .result-metrics { flex-wrap: nowrap; gap: 11px; margin-top: 10px; }
+  .app-shell.storybook-game .result-stage .result-metrics > div { padding: 1px 8px 2px 40px; border-radius: 14px; }
+  .app-shell.storybook-game .result-metrics .summary-art { left: 3px; width: 34px; height: 34px; }
+  .app-shell.storybook-game .result-stage .result-metrics span { font-size: 12px; line-height: 1.25; }
+  .app-shell.storybook-game .result-stage .result-metrics b { font-size: 17px !important; }
+  .app-shell.storybook-game .result-body { padding: 12px 16px; }
+  .app-shell.storybook-game .result-body .vn-coach--hero { gap: 16px; }
+  .app-shell.storybook-game .result-card > .result-actions { gap: 12px; padding: 5px 14px 11px; }
+  .app-shell.storybook-game .result-card > .result-actions button { min-height: 44px !important; padding: 4px 15px 6px !important; font-size: 15.5px !important; }
+}
+@media (min-width: 600px) and (max-height: 385px) {
+  .app-shell.storybook-game .mode-result .result-card { --star: 42px; --dial: 86px; }
+  .app-shell.storybook-game .result-status { margin-top: 8px !important; font-size: 12px; }
+  .app-shell.storybook-game .result-stage .result-metrics { margin-top: 8px; }
+  .app-shell.storybook-game .result-card > .result-actions button { gap: 6px; padding-inline: 11px !important; font-size: 15px !important; }
+}

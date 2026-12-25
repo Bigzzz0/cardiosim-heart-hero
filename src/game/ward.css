@@ -89,7 +89,6 @@
 .storybook-game .surface-content .matching-board .answer-slot.locked {background:#fff4ce!important;border-color:#e2b559!important;opacity:1!important}
 .answer-slot .care-art {width:23px;height:23px;margin-right:4px;border-radius:8px}
 .answer-slot .care-art svg {width:16px;height:16px}
-.storybook-game .answer-ghost {rotate:-6deg;box-shadow:0 9px 18px #22507535!important}
 .file-stamp {color:#835019;border:2px solid #dfac4b;background:#fff5ce;padding:1px 7px;border-radius:8px;rotate:-4deg;font-size:12px}
 @media(--phone){
  .storybook-game .surface-content .matching-board:not(.has-order) .answer-card .care-art svg {display:block!important;width:20px;height:20px}

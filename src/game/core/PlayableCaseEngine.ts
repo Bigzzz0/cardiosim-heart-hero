@@ -58,6 +58,24 @@ export class PlayableCaseEngine extends CaseEngine {
     return this.chooseForSlot(firstOpen.id, optionId);
   }
 
+  /** Items filed in the wrong place, once the whole board has been judged. Empty before that. */
+  misfiledItems() {
+    const { activity, decision, kind } = this.mission.current;
+    const judged = [decision?.explanation, activity?.explanation].some(reason => reason && this.feedback.text.endsWith(reason));
+    if (kind !== 'decision' || this.mission.decisionConfirmed || this.feedback.kind !== 'error' || !judged) return [];
+    return (activity?.items ?? []).filter(item => {
+      const zone = this.activityPlacements[item.id];
+      return zone !== undefined && zone !== item.zoneId;
+    }).map(item => item.id);
+  }
+
+  /** Take items back to the tray, as wrong ECG leads are. Costs nothing and leaves the reason on screen. */
+  returnItems(ids: readonly string[]) {
+    if (this.paused || this.mission.decisionConfirmed) return;
+    this.activityPlacements = Object.fromEntries(Object.entries(this.activityPlacements).filter(([id]) => !ids.includes(id)));
+    this.refresh();
+  }
+
   override restore(checkpoint: Checkpoint) {
     if (checkpoint.mission !== 'DIAGNOSIS') return super.restore(checkpoint);
     const decisions = checkpoint.decisions.filter(value => {

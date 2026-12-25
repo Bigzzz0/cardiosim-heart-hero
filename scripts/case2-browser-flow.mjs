@@ -18,7 +18,9 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   await case2Page.screenshot({path:'screenshots/game-02-handover.png'});
   const case2Canvas=case2Page.locator('.phaser-host canvas');
   const case2Point=async(x,y)=>case2Page.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist','616,645':'leg'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Case 2 Phaser world view unavailable');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x,y});
-  const case2Drag=async(source,target)=>{const from=await source.boundingBox();if(!from)throw Error('Case 2 drag source bounds unavailable');const end=await case2Point(target.x,target.y);await case2Page.mouse.move(from.x+from.width/2,from.y+from.height/2);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:9});await case2Page.mouse.up();};
+  // The camera eases back after the interview; aim only once it rests.
+  const case2Rest=async()=>{for(let last='',same=0;same<3;){const now=await case2Page.locator('.room-stage').getAttribute('data-world-view');same=now===last?same+1:0;last=now;await case2Page.waitForTimeout(80);}};
+  const case2Drag=async(source,target)=>{await case2Rest();const from=await source.boundingBox();if(!from)throw Error('Case 2 drag source bounds unavailable');const end=await case2Point(target.x,target.y);await case2Page.mouse.move(from.x+from.width/2,from.y+from.height/2);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:9});await case2Page.mouse.up();};
   await case2Page.getByRole('button',{name:'เริ่มดูแลผู้ป่วย'}).click();
   await case2Drag(case2Page.locator('.toolbar button').filter({hasText:'ซักประวัติ'}),{x:550,y:280});
   await case2Page.waitForFunction(()=>document.querySelectorAll('.objective.done').length===1);
@@ -122,7 +124,7 @@ export async function runCase2Flow(browser,baseURL,errors=[]) {
   const case2LeadDrag=async(index)=>{const dock=case2Layout.tray,slot=dock.slots?.[index]??index,columns=dock.columns??case2Targets.length;const tray=await case2Point(dock.x+slot%columns*dock.spacing,dock.y+Math.floor(slot/columns)*(dock.rowHeight??0));const target=case2Targets[index];const end=await case2Point(target.x,target.y);await case2Page.mouse.move(tray.x,tray.y);await case2Page.mouse.down();await case2Page.mouse.move(end.x,end.y,{steps:8});await case2Page.mouse.up();};
   for(let index=0;index<10;index++){await case2LeadDrag(index);await case2Page.waitForFunction(count=>document.querySelectorAll('.lead-status button.lead-done').length>=count,index+1);}
   await case2Page.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
-  await case2Page.getByRole('button',{name:'Confirm · บันทึก ECG'}).click();
+  await case2Page.getByRole('button',{name:'บันทึก ECG',exact:true}).click();
   await case2Page.locator('img.rhythm-review').waitFor();
   await case2Page.waitForFunction(()=>document.querySelector('img.rhythm-review')?.naturalWidth>0);
   await case2Page.locator('.ecg-answer-dock').getByRole('radio',{name:'Ventricular tachycardia'}).check();

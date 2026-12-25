@@ -97,6 +97,12 @@ try {
   }
   mode = 'success';
   await login.click();
+  // The first sign-in on a device asks for the certificate name before anything else.
+  await page.locator('[data-name-step=first]').waitFor();
+  await checkLayout('name-step');
+  await page.locator('[data-name-confirm]').click();
+  await page.getByRole('alert').filter({ hasText: 'พิมพ์ชื่อ–นามสกุล' }).waitFor();
+  await page.locator('[data-name-later]').click();
   await page.getByText(player.email, { exact: false }).waitFor();
   assert.equal(redirects, 3);
   assert.equal(checks.at(-1), 'existing=test', 'the callback should verify the session with its cookie');
@@ -109,11 +115,11 @@ try {
   await page.locator('[data-backend-restore]').click();
   await page.getByRole('button', { name: 'เปิดรอบนี้' }).waitFor();
   assert.equal(historyRequests, 2);
-  await page.getByRole('button', { name: 'แก้ไขโปรไฟล์' }).click();
-  await page.getByLabel('ชื่อเล่นบนอุปกรณ์นี้').fill('ผู้ฝึกทดสอบ');
-  await page.getByRole('button', { name: 'บันทึกชื่อเล่น' }).click();
+  await page.getByRole('button', { name: 'ใส่ชื่อบนเกียรติบัตร' }).click();
+  await page.getByLabel('ชื่อ–นามสกุล').fill('ผู้ฝึก ทดสอบ');
+  await page.getByRole('button', { name: 'บันทึกชื่อ' }).click();
   await page.reload();
-  await page.getByText('ผู้ฝึกทดสอบ', { exact: true }).waitFor();
+  await page.getByText('ผู้ฝึก ทดสอบ', { exact: true }).waitFor();
   assert.equal(historyRequests, 2, 'ordinary reload must not trigger an extra restore');
   await page.context().setOffline(true);
   await page.locator('.be-sync').filter({ hasText: 'ออฟไลน์' }).waitFor();

@@ -58,6 +58,8 @@ try {
       await page.locator(`[data-form-item="${question + 1}"] .quiz-choice`).first().click();
     }
     await page.getByRole('button', {name:'ยืนยันและส่ง'}).click();
+    // The starting score has its own moment before the confidence form.
+    await page.getByRole('button', { name: 'ไปประเมินความมั่นใจก่อนเรียน' }).click();
     for(let i=0;i<17;i++){
       await page.locator(`[data-form-item="${i + 1}"] .confidence-scale button`).first().click();
     }

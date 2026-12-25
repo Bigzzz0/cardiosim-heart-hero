@@ -1,0 +1,38 @@
+/* The one certificate drawing: printed from the award dialog, previewed wherever a name is asked. */
+.certificate-face {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  font-family: Prompt, sans-serif;
+}
+.certificate-face img {
+  width: 100%;
+  display: block;
+}
+.certificate-face strong,
+.certificate-face span {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+.certificate-face strong {
+  left: 12%;
+  width: 76%;
+  top: 48.5%;
+  font-size: 4.4cqw;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transform: translateY(-50%);
+  font-weight: 700;
+}
+.certificate-face span {
+  left: 42%;
+  top: 72.5%;
+  font-size: 2.35cqw;
+  transform: translateY(-50%);
+  color: #141c28;
+}
+.certificate-face strong[data-sample] { color: #8ba3b8; font-weight: 500; }

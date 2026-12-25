@@ -33,7 +33,7 @@ export function medicationDestination(
 
 export function medicationWorkbenchControl(station: HTMLElement | null | undefined) {
   return station?.querySelector<HTMLElement>(
-    '.workbench-object:not(.reviewed), .ampoule-action:enabled, .syringe-tool-token, [data-syringe-plunger], .activity-equipment-token',
+    '[data-scrub-action], .workbench-object:not(.reviewed), .ampoule-action:enabled, .hands-on-go, .syringe-tool-token, [data-syringe-plunger], [data-syringe-barrel], .activity-equipment-token',
   ) ?? station?.querySelector<HTMLElement>('.workbench-confirm');
 }
 

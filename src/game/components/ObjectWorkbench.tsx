@@ -1,11 +1,13 @@
-import { DocumentArt } from '../../components/ui/DocumentArt';
 import { Ampoule, SyringeArt } from './MedicationArt';
 
 import React, { useRef, useState } from 'react';
-import { Check, ClipboardList, Hand, IdCard, Monitor, Pill, Syringe } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { ActivityConfig, ActivityStep, ActivityStepProgress, ObjectWorkbenchInteraction, VitalSigns, WorkbenchObject } from '../types';
 import { WorkbenchObjectArt } from './WorkbenchObjectArt';
 import { HandScrub } from './HandScrub';
+import { DragGhost } from './DragGhost';
+import { dragSlop } from '../dragFeel';
+import { dropPiece, flyHome, heldSlot, holdPiece, movePiece, slotsMatching } from '../heldPiece';
 import './workbench-play.css';
 
 interface Props {
@@ -18,20 +20,24 @@ interface Props {
  onComplete: (id:string)=>void;
 }
 
+/** Pictures for objects whose case data names only a kind of equipment. */
+const equipmentArt={'patient-id':'history',monitor:'monitor',aseptic:'hands'} as const;
+/** Four different papers; each one looks like what it is. */
+const paperArt={order:'order','missing-label':'unread-label','patient-file':'file',mar:'mar'} as const;
+
 function ObjectGraphic({object}:{object:WorkbenchObject}) {
- const Icon=object.icon==='syringe'?Syringe:object.icon==='patient-id'?IdCard:object.icon==='monitor'?Monitor:object.icon==='aseptic'?Hand:object.icon==='ampoule'?Pill:ClipboardList;
- if(object.icon==='order'&&!object.visual)return <DocumentArt kind="order"/>;
- if (object.visual) return <WorkbenchObjectArt visual={object.visual} />;
+ if(object.icon==='order'&&!object.visual)return <WorkbenchObjectArt visual={paperArt[object.id as keyof typeof paperArt] ?? 'order'}/>;
+ if(object.visual)return <WorkbenchObjectArt visual={object.visual}/>;
  if(object.icon==='ampoule')return <Ampoule/>;
  if(object.icon==='syringe')return <SyringeArt/>;
- return <Icon size={27}/>;
+ return <WorkbenchObjectArt visual={equipmentArt[object.icon as keyof typeof equipmentArt] ?? 'recheck'}/>;
 }
 
 export function ObjectWorkbench({step,interaction,activity,progress,readings,onAction,onComplete}:Props) {
  const [selected,setSelected]=useState<string|null>(null);
  const [scrubbing,setScrubbing]=useState<string|null>(null);
- const [ghost,setGhost]=useState<{x:number;y:number;label:string;over?:string}|null>(null);
- const held=useRef<{id:string;pointer:number;source:HTMLButtonElement;x:number;y:number}|null>(null);
+ const [ghost,setGhost]=useState<{object:WorkbenchObject;over?:string}|null>(null);
+ const held=useRef<{id:string;pointer:number;source:HTMLButtonElement;x:number;y:number;lifted?:boolean}|null>(null);
  const skipClick=useRef<string|null>(null);
  const benchRef=useRef<HTMLElement>(null);
  const placementTray=useRef<HTMLDivElement>(null);
@@ -105,15 +111,17 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
   const start=held.current;
   if (!start || (pointer!==undefined && start.pointer!==pointer)) return;
   held.current=null;
+  const dropped=dropPiece();
   setGhost(null);
   if(start.source.hasPointerCapture(start.pointer)) start.source.releasePointerCapture(start.pointer);
-  return start;
+  return {...start,dropped};
  },[]);
  const abortDrag=React.useCallback((pointer?:number)=>{
   const start=releaseDrag(pointer);
   if(!start) return;
   // Some browsers still send the pointer's click after capture is released.
   skipClick.current=start.id;
+  if(start.dropped) flyHome(start.dropped.ghost,start.dropped.source);
   setSelected(null);
   return start.source;
  },[releaseDrag]);
@@ -133,12 +141,10 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
   return ()=>{
    window.removeEventListener('keydown',escapeDrag,true);
    window.removeEventListener('blur',blurDrag);
+   if(held.current?.lifted) dropPiece();
+   held.current=null;
   };
  },[abortDrag]);
- const targetAt=(event:React.PointerEvent<HTMLButtonElement>)=>{
-  const target=document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-workbench-target]');
-  if (target?.closest('[data-workbench-step]')===event.currentTarget.closest('[data-workbench-step]')) return target?.dataset.workbenchTarget;
- };
  const beginDrag=(event:React.PointerEvent<HTMLButtonElement>,object:WorkbenchObject)=>{
   if(event.button!==0 || held.current || !object.targetId) return;
   event.preventDefault();
@@ -149,15 +155,21 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
  const moveDrag=(event:React.PointerEvent<HTMLButtonElement>,object:WorkbenchObject)=>{
   const start=held.current;
   if(!start || start.pointer!==event.pointerId) return;
-  if (Math.hypot(event.clientX-start.x,event.clientY-start.y)>8 || ghost) {
-   setGhost({x:event.clientX,y:event.clientY,label:object.label,over:targetAt(event)});
+  if(start.lifted) movePiece(event);
+  else if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>dragSlop) {
+   start.lifted=true;
+   holdPiece({pointer:event,source:start.source,
+    find:slotsMatching('[data-workbench-target]',target=>target.dataset.workbenchTarget,benchRef.current)});
   }
+  else return;
+  const over=heldSlot()?.key;
+  if(!ghost || ghost.over!==over) setGhost({object,over});
  };
  const finishDrag=(event:React.PointerEvent<HTMLButtonElement>)=>{
   const start=held.current;
   if(!start || start.pointer!==event.pointerId) return;
-  const moved=ghost || Math.hypot(event.clientX-start.x,event.clientY-start.y)>8;
-  releaseDrag(event.pointerId);
+  const moved=start.lifted || Math.hypot(event.clientX-start.x,event.clientY-start.y)>dragSlop;
+  const dropped=releaseDrag(event.pointerId)?.dropped;
   if(!moved) {
    // A captured touch can end without a compatibility click after a drag.
    // Handle the real tap here, and consume its click if the browser emits one.
@@ -173,8 +185,9 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
    return;
   }
   skipClick.current=start.id;
-  const target=targetAt(event);
+  const target=dropped?.slot?.key;
   if(target) onAction(step.id,start.id,target);
+  else if(dropped) flyHome(dropped.ghost,dropped.source);
   // Missed the tray? Keep the piece in hand so a single tap can finish the move.
   setSelected(target ? null : start.id);
  };
@@ -243,6 +256,6 @@ export function ObjectWorkbench({step,interaction,activity,progress,readings,onA
    ยังเหลือ {missing.length} รายการ · {missing.map(item=>item.label).join(' / ')}
   </p>}
   {!scrubbing && <button type="button" className="workbench-confirm" onClick={confirm}>ยืนยันขั้นตอน</button>}
-  {ghost&&<div className="workbench-ghost" aria-hidden="true" style={{left:ghost.x,top:ghost.y}}>{ghost.label}</div>}
+  {ghost&&<DragGhost className="ghost-piece workbench-ghost"><ObjectGraphic object={ghost.object}/><b>{ghost.object.label}</b></DragGhost>}
  </section>;
 }

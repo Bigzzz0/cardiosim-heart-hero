@@ -1,0 +1,234 @@
+/* Taking the history: the patient answers in a story balloon, questions wait in the notebook. */
+.app-shell.storybook-game main .interview-sheet { gap: 8px; padding: 0 12px 12px; }
+
+.app-shell.storybook-game .interview-sheet > header {
+  gap: 10px;
+  margin: 0 -12px;
+  padding: 9px 16px 10px !important;
+  border: 0 !important;
+  border-radius: 23px 23px 0 0;
+  background: linear-gradient(#66bcf5, #2f86d8);
+  box-shadow: inset 0 2px #b6e1ff, inset 0 -3px #2570bb;
+}
+.app-shell.storybook-game .interview-sheet > header b {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  text-shadow: 0 2px 1px #1a568f8a;
+}
+.interview-sheet > header b svg { width: 25px; height: 25px; color: #2b72b6; fill: #fff; }
+.app-shell.storybook-game .interview-sheet > header strong {
+  gap: 8px;
+  padding: 4px 13px 4px 9px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #ffd97a, 0 2px #1f65a9;
+  color: #6b4510;
+  font-size: 13px;
+  font-weight: 700;
+}
+.interview-stars svg { width: 18px; height: 18px; fill: #e7edf3; color: #a9bccd; }
+.interview-stars svg[data-lit="true"] { fill: #ffcb3d; color: #c97a12; }
+
+/* The answer. */
+.app-shell.storybook-game .interview-sheet .vn-patient {
+  --portrait: 58px;
+  align-items: center;
+  gap: 5px 12px;
+}
+.app-shell.storybook-game .vn-patient .interview-portrait {
+  margin-top: 0;
+  padding: 3px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 0 0 3px #f29bbf, 0 4px 0 2px #dc6f9d;
+}
+.app-shell.storybook-game .vn-patient .interview-speech {
+  align-self: stretch;
+  padding: 9px 13px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #f7bcd4, 0 4px 0 1px #f3cbdc;
+}
+.app-shell.storybook-game .vn-patient .interview-speech::before {
+  left: -8px;
+  top: 20px;
+  width: 13px;
+  height: 13px;
+  border: 0;
+  background: #fff;
+  box-shadow: -1.5px 1.5px 0 .5px #f7bcd4;
+  z-index: 0;
+}
+.app-shell.storybook-game .interview-speech > * { position: relative; }
+.app-shell.storybook-game .interview-speech .interview-speaker { color: #7b5267; }
+.app-shell.storybook-game .interview-speech .interview-speaker .speaker {
+  width: auto;
+  margin: 0;
+  padding: 2px 13px 3px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#f56fab, #d23c86);
+  box-shadow: 0 0 0 1.5px #c63278;
+  color: #fff;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.app-shell.storybook-game .interview-speaker > span { padding: 1px 9px; border-radius: 999px; background: #fdeaf2; color: #96436a; }
+.app-shell.storybook-game .interview-sheet .vn-patient .interview-reply { padding: 4px 2px 0; border: 0; background: none; box-shadow: none; color: #243f5f; font-weight: 500; }
+.app-shell.storybook-game .interview-sheet .vn-patient small {
+  justify-self: start;
+  max-width: 100%;
+  padding: 3px 12px 3px 9px;
+  border-radius: 999px;
+  background: #e2f3ff;
+  color: #1f5784;
+}
+.app-shell.storybook-game .interview-sheet .vn-patient:has(.interview-speaker > span) small { background: #d8f5e9; color: #0b6350; }
+.app-shell.storybook-game .interview-sheet .vn-patient.vn-patient.vn-patient small[data-penalty] { background: #ffe1e5; color: #9a2530; }
+
+/* The questions: soft bubbles with a candy number. */
+.app-shell.storybook-game .interview-sheet .interview-choices { gap: 10px; padding: 7px 6px 9px; }
+.app-shell.storybook-game .interview-sheet .interview-choices button {
+  min-height: 48px;
+  padding: 8px 12px 9px 8px;
+  border: 2px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(#fff, #eaf5ff);
+  box-shadow: 0 0 0 1.5px #a6cfee, 0 4px 0 1px #a6cfee;
+  color: #1c4166;
+  font-size: 15px;
+  font-weight: 500;
+}
+.app-shell.storybook-game .interview-choices .interview-marker {
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid #fff;
+  background: linear-gradient(#7accf9, #3089dc);
+  box-shadow: 0 0 0 1.5px #3a86c8, 0 2px 0 1.5px #2868a3;
+  color: #fff;
+  font-size: 15px;
+}
+.app-shell.storybook-game .interview-sheet .interview-choices button[aria-pressed="true"] {
+  background: #edf5f7;
+  box-shadow: 0 0 0 1.5px #bfd8e2;
+  color: #47657c;
+}
+.app-shell.storybook-game .interview-choices button[aria-pressed="true"] .interview-marker {
+  background: linear-gradient(#7fdcbd, #27a184);
+  box-shadow: 0 0 0 1.5px #23866f;
+}
+.app-shell.storybook-game .interview-sheet .interview-choices button[aria-current="true"] {
+  background: linear-gradient(#fff4f9, #ffe3ef);
+  box-shadow: 0 0 0 2.5px #ef529c, 0 4px 0 2px #eaa0c2;
+  color: #5b1f3f;
+  font-weight: 700;
+}
+.app-shell.storybook-game .interview-choices button[aria-current="true"] .interview-marker {
+  background: linear-gradient(#ff97c9, #e2468f);
+  box-shadow: 0 0 0 1.5px #c63278;
+}
+.app-shell.storybook-game .interview-next { color: #4f94cc; }
+.app-shell.storybook-game .interview-choices button[aria-pressed="true"] .interview-next { opacity: .45; }
+@media (hover: hover) {
+  .app-shell.storybook-game .interview-sheet .interview-choices button:not([aria-current="true"]):hover { background: linear-gradient(#fff, #d9eeff); box-shadow: 0 0 0 2px #54a9e6, 0 4px 0 1.5px #8cc3ea; }
+}
+.app-shell.storybook-game .interview-sheet .interview-choices button:active { box-shadow: 0 0 0 1.5px #54a9e6; translate: 0 3px; }
+.app-shell.storybook-game .interview-sheet > .primary {
+  min-height: 52px;
+  margin: 2px 5px 5px;
+  border: 4px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(#ff86c0, #e43f8e) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565 !important;
+  color: #fff !important;
+  font-size: 18px;
+  font-weight: 800;
+  text-shadow: 0 2px 2px #86184f73;
+}
+
+/* The face that is talking carries no marker. */
+.storybook-game main:has(.interview-sheet) .hotspot-control-layer { visibility: hidden; }
+
+@media (min-width: 1000px) {
+  .app-shell.storybook-game main .interview-sheet {
+    right: 2.6vw;
+    width: clamp(400px, 35vw, 540px);
+    max-height: calc(100dvh - 122px);
+  }
+  .app-shell.storybook-game .interview-sheet .vn-patient {
+    --portrait: clamp(104px, 9vw, 140px);
+    left: 2.6vw;
+    bottom: 24px;
+    width: min(56vw, 860px);
+    align-items: start;
+    gap: 8px 20px;
+    padding: 20px 26px 16px 22px;
+    border: 4px solid #fff;
+    border-radius: 30px;
+    background: linear-gradient(#fff, #fff0f6);
+    box-shadow: inset 0 0 0 2px #ffd3e4, 0 0 0 2px #ee9dc0, 0 7px #e3a3bf, 0 16px 26px #a1406c2b;
+  }
+  .app-shell.storybook-game .vn-patient .interview-portrait { grid-row: 1 / 3; margin: -58px 0 0; padding: 5px; box-shadow: 0 0 0 4px #ee86b1, 0 6px 0 3px #cf5f92, 0 14px 18px #a1406c36; }
+  .app-shell.storybook-game .vn-patient .interview-speech { padding: 0; background: none; box-shadow: none; }
+  .app-shell.storybook-game .vn-patient .interview-speech::before { display: none; }
+  .app-shell.storybook-game .interview-speech .interview-speaker { position: absolute; inset: -43px 0 auto; align-items: flex-start; font-size: 16px; }
+  .app-shell.storybook-game .interview-speech .interview-speaker .speaker { padding: 4px 20px 5px; border-width: 3px; box-shadow: 0 0 0 2px #c63278, 0 4px 0 2px #a82565; text-shadow: 0 1px 1px #86184f; }
+  .app-shell.storybook-game .interview-speaker > span { padding: 4px 13px; border: 3px solid #fff; background: #fff; box-shadow: 0 0 0 2px #ee9dc0; font-size: 13px; }
+  .app-shell.storybook-game .interview-sheet .vn-patient .interview-reply { min-height: 62px; margin-top: 4px; font-size: clamp(19px, 1.5vw, 23px); line-height: 1.5; }
+  .app-shell.storybook-game .interview-sheet .vn-patient small { font-size: 13px; }
+}
+.app-shell.storybook-game .interview-sheet:has(> .primary) .interview-choices { gap: 7px; }
+@media (min-width: 1000px) and (max-height: 800px) {
+  .app-shell.storybook-game .interview-sheet .interview-choices { gap: 8px; }
+  .app-shell.storybook-game .interview-sheet .interview-choices button { min-height: 44px; padding-block: 5px 6px; font-size: 14px; line-height: 1.35; }
+}
+@media (max-width: 440px) {
+  .app-shell.storybook-game .interview-sheet > header { gap: 6px; padding: 7px 10px 8px !important; }
+  .app-shell.storybook-game .interview-sheet > header b { gap: 4px; font-size: 16px; }
+  .app-shell.storybook-game .interview-sheet > header strong { flex-direction: row-reverse; gap: 5px; padding-inline: 10px; font-size: 12px; }
+  .app-shell.storybook-game .interview-stars { gap: 1px; }
+  .interview-stars svg { width: 14px; height: 14px; }
+}
+@media (max-width: 999px) {
+  .app-shell.storybook-game .interview-sheet .interview-choices button { font-size: 14px; border-radius: 17px; }
+  .app-shell.storybook-game .interview-choices .interview-marker { width: 29px; height: 29px; font-size: 14px; }
+}
+@media (--roomy) and (max-width: 999px) {
+  .app-shell.storybook-game .interview-sheet .vn-patient { --portrait: 78px; }
+  .app-shell.storybook-game .interview-sheet .vn-patient .interview-reply { font-size: 18px; }
+  .app-shell.storybook-game .interview-sheet .interview-choices button { min-height: 50px; font-size: 16px; }
+}
+/* The room slides up a little, so the mouth that answers stays above the sheet. */
+@media (max-width: 999px) and (orientation: portrait) {
+  .storybook-game .room-stage .phaser-host { transition: translate .45s cubic-bezier(.3, .8, .3, 1); }
+  .storybook-game main:has(.interview-sheet) .phaser-host { translate: 0 -8.5dvh; }
+}
+@media (max-width: 360px), (max-height: 680px) and (max-width: 999px) {
+  .app-shell.storybook-game main .interview-sheet { gap: 5px; padding: 0 9px 8px; }
+  .app-shell.storybook-game .interview-sheet > header { margin-inline: -9px; }
+  .app-shell.storybook-game .interview-sheet > header b svg { display: none; }
+  .app-shell.storybook-game .interview-sheet .vn-patient { --portrait: 40px; gap: 5px 10px; }
+  .app-shell.storybook-game .vn-patient .interview-speech { padding: 6px 10px 7px; }
+  .app-shell.storybook-game .interview-sheet .interview-choices { gap: 8px; }
+}
+@media (max-width: 999px) and (max-height: 680px) and (orientation: portrait) {
+  .app-shell.storybook-game main .interview-sheet { max-height: calc(100dvh - 196px); }
+  /* The final button needs the row of the note that repeats the stars. */
+  .app-shell.storybook-game .interview-sheet:has(> .primary) .vn-patient small:not([data-penalty]) { display: none; }
+  .app-shell.storybook-game .interview-sheet > .primary { min-height: 46px; margin-bottom: 4px; font-size: 16px; }
+}
+@media (min-width: 480px) and (max-height: 430px) {
+  .app-shell.storybook-game main .interview-sheet.interview-sheet { gap: 6px 14px; padding: 0 12px 10px; }
+  .app-shell.storybook-game .interview-sheet > header { margin-inline: -12px; padding-block: 5px 6px !important; }
+  .app-shell.storybook-game .interview-sheet .vn-patient { --portrait: 52px; align-content: start; align-items: start; padding: 5px 4px 4px 5px; }
+  .app-shell.storybook-game .interview-sheet > .primary { min-height: 44px; margin: 0 4px 5px; font-size: 16px; }
+}
+@media (min-width: 480px) and (max-width: 760px) and (max-height: 430px) {
+  .app-shell.storybook-game .interview-speaker > span { display: none; }
+}
+@media (min-width: 480px) and (max-height: 310px) {
+  .app-shell.storybook-game .interview-sheet > header { padding-block: 2px 3px !important; }
+  .app-shell.storybook-game .interview-sheet .vn-patient { --portrait: 36px; }
+}

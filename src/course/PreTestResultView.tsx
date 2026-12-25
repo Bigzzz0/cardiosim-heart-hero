@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Guide } from './Guide';
 import type { FormProps } from './Quiz';
 import { burstFrom } from './effects';
+import { clinicalAudio } from '../services/clinicalAudioEngine';
 import { PulseLine, ScoreMedal } from './PlayerTheme';
 import '../components/stages/outcome.css';
 
@@ -10,7 +11,10 @@ export function PreTestResult({ round, finish, busy }: FormProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
-    const timer = window.setTimeout(() => burstFrom(heading.current, 'confetti', { count: 26, spread: 190, lift: 60 }), 420);
+    const timer = window.setTimeout(() => {
+      clinicalAudio.cue('stage');
+      burstFrom(heading.current, 'confetti', { count: 26, spread: 190, lift: 60 });
+    }, 420);
     return () => window.clearTimeout(timer);
   }, []);
   const score = round.telemetry.preTestScore;

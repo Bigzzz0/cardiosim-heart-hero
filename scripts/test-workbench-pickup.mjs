@@ -92,9 +92,9 @@ try {
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
       await page.mouse.down();
       await page.mouse.move(to.x, to.y, { steps: 8 });
-      await bench.locator('.workbench-ghost').waitFor();
+      await page.locator('.workbench-ghost').waitFor();
       await page.mouse.up();
-      await bench.locator('.workbench-ghost').waitFor({ state: 'detached' });
+      await page.locator('.workbench-ghost').waitFor({ state: 'detached' });
       await checkPicked();
       await target.press('Enter');
       await bench.locator('.workbench-object:not(.reviewed):focus').waitFor();

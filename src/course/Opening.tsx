@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { HeartPulse } from 'lucide-react';
-import { ASSETS } from '../constants/assets';
+import { ASSETS, wardBackdropSet } from '../constants/assets';
 import './opening.css';
 
 const art = [
@@ -8,7 +8,6 @@ const art = [
   ASSETS.ui.coverBackdrop,
   ASSETS.ui.coverPills,
   ASSETS.ui.coverFirstaid,
-  ASSETS.ui.loginBackdrop,
 ];
 
 // The start button and saved rounds work before the decorative art finishes loading.
@@ -16,6 +15,7 @@ export function Opening() {
   const [count, setCount] = useState(0);
   const [visible, show] = useState(false);
   useEffect(() => {
+    let stopped = false;
     const display = window.setTimeout(() => show(true), 240);
     const timeout = window.setTimeout(() => show(false), 4500);
     const images = art.map((url) => {
@@ -24,7 +24,12 @@ export function Opening() {
       image.src = url;
       return image;
     });
+    // The next screen's backdrop waits until everything on the cover has arrived.
+    void Promise.allSettled(images.map(image => image.decode())).then(() => {
+      if (!stopped) new Image().srcset = wardBackdropSet;
+    });
     return () => {
+      stopped = true;
       window.clearTimeout(display);
       window.clearTimeout(timeout);
       for (const image of images) image.onload = image.onerror = null;

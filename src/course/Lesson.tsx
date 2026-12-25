@@ -89,7 +89,7 @@ export function Lesson({ id, video }: { id: number; video?: string }) {
     ? order.join('') === '012' ? '✓ เรียงครบตามลำดับ ABC' : 'ลองเรียงอีกครั้ง'
     : `เลือกแล้ว ${order.length} จาก 3 ขั้น`;
   function choose(i: number) {
-    clinicalAudio.playHeartBeep(700, 0.04);
+    clinicalAudio.cue('pick', { step: i });
     if (id === 4) {
       setOrder((prior) => prior.includes(i) ? prior.filter((n) => n !== i) : [...prior, i]);
       return;

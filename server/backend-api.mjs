@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { KNOWLEDGE_ANSWER_KEYS, WriteConflict } from './backend-store.mjs';
+import { rosterSorts, rosterStatuses, rosterSteps } from './admin-overview.mjs';
 import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from './admin-workbook.mjs';
 
 const base = '/api/cardiosim/v1';
@@ -106,17 +107,21 @@ function validDay(day) {
 function reportQuery(body, detail) {
   const allowed = ['from', 'to', 'caseId', 'stageId', 'issueLimit', 'issueOffset',
     ...(detail ? ['roundId', 'roundLimit', 'roundOffset', 'eventLimit', 'eventOffset']
-      : ['q', 'accountType', 'limit', 'offset'])];
+      : ['q', 'accountType', 'status', 'step', 'sort', 'dir', 'limit', 'offset'])];
   if (!shape(body, detail ? ['playerId'] : [], allowed)) return null;
   const v = { ...body };
   if ((v.from !== undefined && !validDay(v.from)) || (v.to !== undefined && !validDay(v.to)) ||
       (v.from && v.to && v.from > v.to)) return null;
   if (v.accountType === '') delete v.accountType;
+  if (v.status === '') delete v.status;
+  if (v.step === '') delete v.step;
   if (v.caseId === '') delete v.caseId;
   if (v.stageId === '') delete v.stageId;
   if (v.roundId === '') delete v.roundId;
   if ((v.q !== undefined && (typeof v.q !== 'string' || v.q.length > 254 || /[\p{C}]/u.test(v.q))) ||
       (v.accountType !== undefined && !['kku', 'gmail'].includes(v.accountType)) ||
+      (v.status !== undefined && !rosterStatuses.includes(v.status)) || (v.step !== undefined && !rosterSteps.includes(v.step)) ||
+      (v.sort !== undefined && !rosterSorts.includes(v.sort)) || (v.dir !== undefined && !['asc', 'desc'].includes(v.dir)) ||
       (detail && !slug(v.playerId, 262)) || (v.roundId !== undefined && !slug(v.roundId)) ||
       (v.caseId !== undefined && !cases.includes(v.caseId)) || (v.stageId !== undefined && !slug(v.stageId))) return null;
   const paging = detail ? ['round', 'event', 'issue'] : ['', 'issue'];
@@ -358,7 +363,7 @@ export async function handleBackendRequest(req, res, {
       research = !detail && record(body) && body.format === 'research_xlsx';
       exportWorkbook = research || (record(body) && body.format === 'xlsx');
       if (exportWorkbook && (!shape(body, detail ? ['format', 'playerId'] : ['format'],
-          ['from', 'to', ...(detail ? ['roundId'] : ['q', 'accountType'])]) || expected !== current.id)) {
+          ['from', 'to', ...(detail ? ['roundId'] : ['q', 'accountType', ...(research ? [] : ['status', 'step', 'sort', 'dir'])])]) || expected !== current.id)) {
         return respond(expected !== current.id ? 403 : 400, { error: 'invalid_export_request' });
       }
       const query = reportQuery(exportWorkbook ? Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'format')) : body, detail);

@@ -1,4 +1,4 @@
-/* Keep a dedicated rail above the certificate, even while its review is open. */
+/* The rail above the reward card, and the medals that fly from it. The card itself is in scenes/summary.css. */
 .storybook-game .game-hud.result-hud {
   top: 8px !important;
   left: 12px !important;
@@ -19,18 +19,18 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(#fff, #e2f4ff);
-  color: #163e58;
-  font-size: 14px;
+  background: var(--game-blue);
+  color: #16457a;
+  font-size: 15px;
   font-weight: 800;
-  border: 2px solid #3c4b52;
+  border: 3px solid #fff;
   border-radius: 999px;
-  padding: 8px 13px;
-  box-shadow: inset 0 0 0 2px #fff, 0 3px #26455a33;
+  padding: 7px 14px;
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2;
 }
 .result-hud .results-complete svg {
   border-radius: 50%;
-  background: #2d749d;
+  background: linear-gradient(#5fd39a, #25a06a);
   color: #fff;
   padding: 2px;
 }
@@ -43,87 +43,6 @@
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
-.storybook-game main[data-mission="CASE_SUMMARY"] .mission-panel.mode-result {
-  top: calc(50% + 29px) !important;
-  max-height: calc(100dvh - 84px) !important;
-}
-.storybook-game main[data-mission="CASE_SUMMARY"] .result-card {
-  grid-template-columns: minmax(0,1fr);
-  max-height: calc(100dvh - 116px);
-  scroll-padding-bottom: 65px;
-}
-.storybook-game .result-card .result-pillars .result-pillar {
-  width: auto;
-  min-width: 0;
-  min-height: 46px;
-  gap: 5px;
-  padding: 5px 6px;
-  color: #385873;
-  font-weight: 750;
-  font-size: 12px;
-  white-space: normal;
-  box-shadow: none;
-  text-align: left;
-}
-.storybook-game .result-pillars .result-pillar.is-done {
-  cursor: pointer;
-  box-shadow: 0 2px #ca9149;
-}
-.storybook-game .result-card .result-pillars .result-pillar[aria-expanded=true] {
-  border-color: #8d5919;
-  background: linear-gradient(#fff9de, #ffdf85);
-  box-shadow: inset 0 2px 3px #97541326;
-}
-.result-card .result-pillars .result-pillar > span {
-  min-width: 0;
-  text-wrap: balance;
-  word-break: normal;
-  line-break: auto;
-  overflow-wrap: normal;
-}
-.result-card .result-pillar > svg {
-  flex: none;
-  margin-left: auto;
-  width: 14px;
-  height: 14px;
-}
-.result-card .result-pillar[aria-expanded=true] > svg { transform: rotate(180deg); }
-.result-card .result-pillar i {
-  width: 34px;
-  height: 34px;
-  box-sizing: border-box;
-  padding: 4px;
-  filter: grayscale(1);
-}
-.storybook-game .result-card .result-pillar.is-done i {
-  filter: none;
-  box-shadow: inset 0 0 0 2px #ffef9c, inset 0 0 0 3px #d79627, 0 2px 0 #a86720;
-  animation: none;
-}
-.result-skill-notes {
-  border: 1px solid #d9bd82;
-  border-radius: 12px;
-  text-align: left;
-  background: #fffaf0;
-  padding: 8px 12px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #284962;
-}
-.result-skill-notes article + article { border-top: 1px solid #e5d6b7; padding-top: 6px; }
-.result-skill-notes p { margin: 2px 0 6px; overflow-wrap: anywhere; }
-
-/* A completed practice round is not an empty case or a zero score. */
-.result-case-recap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  text-align: start;
-}
-.result-case-recap > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
-.result-case-recap dt { font-weight: 700; }
-.result-case-recap dd { margin: 0; }
-.result-case-mean { font-weight: 700; }
 /* Flight sources stay in the HUD above the scrolling, clipped result card. */
 .result-route {
   position: absolute;
@@ -174,14 +93,4 @@
 @media (max-width: 460px) {
   .result-route { top: 50px; left: 50%; }
   .storybook-game .game-hud.result-hud .hud-step-count { font-size: 13px; }
-}
-@media (max-width: 360px) {
-  .storybook-game .result-card .result-pillars .result-pillar { padding: 5px 4px; gap: 3px; }
-  .storybook-game .result-card .result-hero-row { gap: 4px; }
-  .storybook-game .mode-result .result-hero-row .result-rank-pill {
-    font-size: 12px;
-    padding-inline: 12px !important;
-  }
-  .storybook-game .result-hero-row .result-rank-pill svg { display: none; }
-  .storybook-game .result-card .result-success { font-size: 19px !important; }
 }

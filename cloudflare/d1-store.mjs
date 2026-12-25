@@ -2,6 +2,7 @@
 // Cleanly separated from Node/SQLite (server/backend-store.mjs) and from HTTP routing.
 // Uses only standard Cloudflare D1 bindings: db.prepare().bind().first()/all()/run() and db.batch().
 import { deepEqual } from './validation.mjs';
+import { choicesSql, idleAfterMs, listedPage, listedSql, listedTotal, progressSql } from '../server/admin-overview.mjs';
 
 export class D1WriteConflict extends Error {}
 
@@ -455,7 +456,7 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
     // --- Admin Reports & Research Export ---
     async players(query = {}) {
       const options = { limit: 25, offset: 0, issueLimit: 25, issueOffset: 0, ...query };
-      const { q = '', accountType = null, caseId = null, stageId = null, limit, offset } = options;
+      const { q = '', accountType = null, caseId = null, stageId = null, status = null, step = null, sort, dir, limit, offset } = options;
       const search = q.trim().toLowerCase();
       const scopeParams = [search, search, accountType, accountType, ...dateRange(query)];
       const stats = rosterCte + totalsSql;
@@ -473,18 +474,24 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
         return { total, rows: rowsRes.results ?? [] };
       }
 
-      const [totalsRes, playersRes] = await db.batch([
+      const listed = stats + listedSql;
+      const listedArgs = [...countArgs, new Date(now().getTime() - idleAfterMs).toISOString()];
+      const picked = [status, status, step, step];
+      const narrowed = Boolean(status || step);
+      const [totalsRes, playersRes, listedRes] = await db.batch([
         stmt(stats + `
           SELECT COUNT(*) AS total, COALESCE(SUM(roundCount), 0) AS roundCount,
             COALESCE(SUM(eventCount), 0) AS eventCount, COALESCE(SUM(mistakeCount), 0) AS mistakeCount
           FROM summary`, ...countArgs),
-        stmt(stats + ' SELECT * FROM summary ORDER BY id LIMIT ? OFFSET ?', ...countArgs, limit, offset),
+        stmt(listed + listedPage(sort, dir), ...listedArgs, ...picked, limit, offset),
+        ...(narrowed ? [stmt(listed + listedTotal, ...listedArgs, ...picked)] : []),
       ]);
-      const { total = 0, ...totals } = totalsRes.results?.[0] ?? { total: 0, roundCount: 0, eventCount: 0, mistakeCount: 0 };
+      const { total: accounts = 0, ...totals } = totalsRes.results?.[0] ?? { total: 0, roundCount: 0, eventCount: 0, mistakeCount: 0 };
+      const total = narrowed ? listedRes.results?.[0]?.total ?? 0 : accounts;
       const players = playersRes.results ?? [];
       if (options.exportRows) return { players, total };
 
-      const [learningRes, casesRes, dailyRes, evalRes] = await db.batch([
+      const [learningRes, casesRes, dailyRes, evalRes, progressRes, choicesRes] = await db.batch([
         stmt(rosterCte + savedSql + scoreStatsSql, ...scopeParams),
         stmt(rosterCte + `
           SELECT json_extract(c.value, '$.caseId') AS caseId, COUNT(*) AS attempts,
@@ -499,16 +506,21 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
             AVG(afterMean) FILTER (WHERE beforeMean IS NOT NULL) AS afterMean,
             COUNT(satisfaction) AS surveys, AVG(satisfaction) AS satisfaction
           FROM rated`, ...scopeParams),
+        stmt(listed + progressSql, ...listedArgs),
+        stmt(rosterCte + choicesSql, ...scopeParams),
       ]);
       const issueData = await reportIssues(rosterCte, scopeParams, options);
       return {
         players,
         total,
+        accounts,
         totals,
         limit,
         offset,
         learning: { ...(learningRes.results?.[0] ?? {}), cases: casesRes.results ?? [] },
         daily: dailyRes.results ?? [],
+        progress: progressRes.results ?? [],
+        choices: choicesRes.results ?? [],
         evaluation: evalRes.results?.[0] ?? { pairs: 0, beforeMean: null, afterMean: null, surveys: 0, satisfaction: null },
         ...issueData,
       };

@@ -7,6 +7,8 @@ async function interviewPatient(page){
   }
 }
 import {runCase2Flow} from './case2-browser-flow.mjs';
+// Same as fingerLift in src/game/dragFeel.ts; this script runs on plain node.
+const fingerLift=62;
 import {clearAir,openAmpoule,performWorkbenchStep} from './workbench-browser-helpers.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -213,7 +215,7 @@ try {
   await page.waitForFunction(()=>!document.body.classList.contains('dragging'));
   await page.locator('.interview-sheet').waitFor();
   await page.getByRole('button',{name:'พักเกม'}).click();
-  await page.getByText('SIMULATION PAUSED').waitFor();
+  await page.getByRole('dialog',{name:'พักภารกิจชั่วคราว'}).waitFor();
   await page.getByRole('button',{name:'กลับไปเล่น'}).click();
   await interviewPatient(page);
   await page.screenshot({path:'screenshots/game-interview.png'});
@@ -372,7 +374,7 @@ try {
   if(await page.locator('.compact-primary').isDisabled())throw new Error('ECG confirm should be enabled at 10/10 leads');
   await page.screenshot({path:'screenshots/game-ecg.png',fullPage:true});
   await page.getByRole('button',{name:'ยืนยัน ECG',exact:true}).click();
-  await page.getByRole('button',{name:'Confirm · บันทึก ECG'}).click();
+  await page.getByRole('button',{name:'บันทึก ECG',exact:true}).click();
   await page.getByRole('dialog',{name:'จอทบทวนคลื่น ECG'}).waitFor();
   const rhythm=name=>page.locator('.ecg-review-console').getByRole('radio',{name});
   const trace=page.locator('video.rhythm-review');
@@ -449,7 +451,8 @@ try {
     const currentCanvas=await mobile.locator('.phaser-host canvas').boundingBox();if(!currentCanvas)throw Error('Touch canvas bounds unavailable');
     const from={x:start.x+start.width/2,y:start.y+start.height/2};
     const to=target.canvas?await mobile.evaluate(({x,y})=>{const id={'550,280':'head','550,395':'chest','490,442':'arm','526,575':'finger','602,558':'wrist','616,645':'leg'}[`${x},${y}`];const at=id?JSON.parse(document.querySelector('main')?.getAttribute('data-patient-targets')??'[]').find(t=>t.id===id):null;if(at){x=at.x;y=at.y;}const canvas=document.querySelector('.phaser-host canvas');const view=JSON.parse(document.querySelector('.room-stage')?.getAttribute('data-world-view')??'null');if(!canvas||!view)throw Error('Phaser world view unavailable for touch');const bounds=canvas.getBoundingClientRect();return{x:bounds.left+(x-view.x)/view.width*bounds.width,y:bounds.top+(y-view.y)/view.height*bounds.height};},{x:target.x,y:target.y}):await (async()=>{const box=await mobile.locator(`[data-answer-slot="${target.slot}"]`).boundingBox();if(!box)throw Error('Touch answer slot unavailable');return{x:box.x+box.width/2,y:box.y+box.height/2};})();
-    await touchDragGesture(mobile,from,to,22);
+    // The piece floats above the fingertip and lands where it is seen.
+    await touchDragGesture(mobile,from,{x:to.x,y:to.y+fingerLift},22);
   };
   await mobile.locator('.interview-sheet .primary').tap();
   const mobileStethoscope=mobile.locator('.toolbar button').filter({hasText:'Stethoscope'});

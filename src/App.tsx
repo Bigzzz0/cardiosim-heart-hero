@@ -1,17 +1,13 @@
+import { ArrowRight } from 'lucide-react';
+import 'eager-styles';
 import './course/feedback';
 import './course/motion.css';
-import { Research } from './course/Research';
-import { CertificateModal } from './components/common/CertificateModal';
+import { AdminDashboard, BackendEntry, CertificateModal, Confidence, FloatingBits, Guide, Research, ScreenFailed, ScreenPage,
+  Stage0Landing, Stage14PostTest, Stage15Results, Stage16Survey, Stage1PreTest, Stage2LearningHub, Stage3ScenarioSelect,
+  StageReport, TrailBar, useScreen } from './course/screens';
 import { eligible } from './course/eligibility';
-import { Stage15Results } from './components/stages/Stage15Results';
-import { Stage16Survey } from './components/stages/Stage16Survey';
-import { StageReport } from './course/StageReport';
+import { accountPlaceholder, guestPlaceholder, readName, roundName, saveName } from './course/playerName';
 import React, { useState, useRef, useEffect } from 'react';
-import { Stage0Landing } from './components/stages/Stage0Landing';
-import { Stage2LearningHub } from './components/stages/Stage2LearningHub';
-import { Stage3ScenarioSelect } from './components/stages/Stage3ScenarioSelect';
-import { Stage1PreTest } from './components/stages/Stage1PreTest';
-import { Stage14PostTest } from './components/stages/Stage14PostTest';
 import {
   advance,
   backup,
@@ -34,19 +30,12 @@ import {
   type CourseSession,
   type SessionPatch,
 } from './course/session';
-import { Confidence } from './course/Confidence';
-import { Guide } from './course/Guide';
-import { FloatingBits } from './course/FloatingBits';
 import { recordPreTestResult, acknowledgePreTestResult, hasPreTestResult } from './course/preTestResultState';
-import { TrailBar } from './course/TrailBar';
 import { roundDetail } from './course/roundDetail';
+import { openBonusStars } from './game/bonusStars';
 import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
 import { hasCompletedCase, readResults } from './types/courseProgress';
-import './course/course.css';
-import './course/fit-screens.css';
-import { BackendEntry } from './backend/BackendEntry';
 import { PlayerLoading } from './course/PlayerTheme';
-import AdminDashboard from './backend/AdminDashboard';
 import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
 import { onBackendSessionChange } from './backend/authSignal';
 import { restoredRound, retainLocalDetails } from './backend/restore';
@@ -55,8 +44,8 @@ import type { BackendUser, ProgressRecord } from './backend/sync';
 export function App() {
   if (pendingBackendLogout()) return <Course prototype />;
   const params = new URLSearchParams(location.search);
-  if (params.get('backend-admin') === '1') return <AdminDashboard />;
-  if (params.get('research') === '1') return <Research />;
+  if (params.get('backend-admin') === '1') return <ScreenPage screen="admin" wait={<PlayerLoading />}>{() => <AdminDashboard />}</ScreenPage>;
+  if (params.get('research') === '1') return <ScreenPage screen="research" wait={<PlayerLoading />}>{() => <Research />}</ScreenPage>;
   return <Course prototype={backendRoute()} />;
 }
 type PendingHandoff = CardioGameReturn & { pendingResult: NonNullable<CardioGameReturn['pendingResult']> };
@@ -197,7 +186,10 @@ function Course({ prototype }: { prototype: boolean }) {
   const courseContent = useRef<HTMLElement | null>(null);
   const previousStep = useRef<CourseSession['step']>();
   const courseWasReady = useRef(false);
-  const [ready, setReady] = useState(false);
+  const [booted, setReady] = useState(false);
+  const screen = useScreen(round ? round.step : prototype ? 'entry'
+    : new URLSearchParams(location.search).has('stage') ? 'legacy' : 'landing');
+  const ready = booted && screen.ready;
   const [status, setStatus] = useState<'saving' | 'saved' | 'error' | 'conflict' | 'pending' | 'backup-only'>('saved');
   const [autoResume, setAutoResume] = useState(true);
   const live = useRef<CourseSession>();
@@ -257,6 +249,7 @@ function Course({ prototype }: { prototype: boolean }) {
     writer.current = { id: next.id, expected: exists ? roundVersion(next) : null, stale: false };
     clock.current = Date.now();
     live.current = next;
+    openBonusStars(runKey(next.gameStorageId ?? next.id));
     show(next);
     setReloadFailed(false);
     setLaunchBlocked(false);
@@ -558,6 +551,7 @@ function Course({ prototype }: { prototype: boolean }) {
       heading.scrollIntoView({ block: 'center' });
     }
   }, [ready, round?.step]);
+  if (screen.failed) return <ScreenFailed retry={screen.retry} />;
   if (!ready) return <PlayerLoading />;
   if (!round) {
     if (prototype) return <BackendEntry
@@ -578,13 +572,13 @@ function Course({ prototype }: { prototype: boolean }) {
       onResolveCloud={resolveCloud}
       onRetryAccount={accountIssue === 'unavailable' ? retryAccountCheck : undefined}
       note={status === 'error' ? 'เปิดแฟ้มไม่ได้ โปรดตรวจสิทธิ์เก็บข้อมูลของเบราว์เซอร์' : backendNote}
-      onStart={() => {
+      onStart={name => {
         if (!account) {
           enableBackendGuest();
           bootOwner.current = guestOwner;
           setAccountIssue(undefined); setBackendNote('');
         }
-        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: account ? 'ผู้เล่น' : 'Guest' });
+        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: name || (account ? accountPlaceholder : guestPlaceholder) });
         openRound(next, false);
         void commit(next);
       }}
@@ -631,6 +625,7 @@ function Course({ prototype }: { prototype: boolean }) {
     );
   }
   const { step, telemetry: t } = round;
+  const playerName = roundName(round, readName(round.owner), !!account);
   async function launch(key: string, retryStage?: number) {
     const context = writer.current;
     const current = live.current;
@@ -662,7 +657,7 @@ function Course({ prototype }: { prototype: boolean }) {
       <FloatingBits />
       <TrailBar
         step={step}
-        student={t.student.name}
+        student={playerName || t.student.name}
         cloudStatus={account ? round.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel : undefined}
         home={home}
         status={status}
@@ -737,30 +732,36 @@ function Course({ prototype }: { prototype: boolean }) {
           <Confidence round={round} patch={patch} finish={finish} busy={status !== 'saved'} />
         )}
         {step === 'report' && (
-          <div className="card-stage"><Guide happy text="ดูแลผู้ป่วยจบแล้วค่ะ เปิดสมุดภารกิจทบทวนแต่ละด่าน แล้วไปแบบทดสอบหลังเรียนต่อได้เลย" />
+          <div className="card-stage"><Guide happy text="ดูแลผู้ป่วยจบแล้วค่ะ ทบทวนแต่ละด่านได้เลย แล้วไปทำแบบทดสอบหลังเรียนต่อนะคะ" />
           <section className="course-sheet report-sheet">
             <StageReport results={t.caseResults ?? {}} round={round} playOptional={launch} />
-            <button className="primary-course" onClick={() => finish()}>
-              ไปแบบทดสอบหลังเรียน
-            </button>
+            <div className="report-dock">
+              <button className="primary-course" onClick={() => finish()}>
+                ไปแบบทดสอบหลังเรียน<ArrowRight size={19} aria-hidden="true" />
+              </button>
+            </div>
           </section></div>
         )}
         {step === 'survey' && <Stage16Survey round={round} patch={patch} finish={finish} busy={status !== 'saved'} />}
         {step === 'results' && (
           <Stage15Results round={round} retry={launch} playOptional={launch}>
             <div className="end-actions">
-              {!prototype && <CertificateModal
+              <CertificateModal
                 round={round}
+                name={playerName}
                 saved={status === 'saved'}
-                issue={async (date) => {
+                issue={async (date, name) => {
                   const current = live.current;
                   if (!current || current.id !== round.id || status !== 'saved' || !eligible(current))
                     throw new Error('Certificate requirements not met');
+                  const dates = current.telemetry.certificateDates ?? [];
                   await commit(update(current, { telemetry: {
-                    certificateDates: [...(current.telemetry.certificateDates ?? []), date],
+                    student: { ...current.telemetry.student, name },
+                    certificateDates: dates.includes(date) ? dates : [...dates, date],
                   } }));
+                  saveName(current.owner, name);
                 }}
-              />}
+              />
             </div>
           </Stage15Results>
         )}

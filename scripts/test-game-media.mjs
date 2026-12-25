@@ -11,25 +11,29 @@ try {
     await new Promise(resolve=>setTimeout(resolve,250));
   }
   const page=await browser.newPage({viewport:{width:1366,height:768}});
+  // Music is a decoded buffer that loops on one audio device. A resting device plays nothing.
   await page.addInitScript(()=>{
-    window.sounds=[];
-    const Audio=window.Audio;
-    window.Audio=class extends Audio {
-      constructor(src){super(src);window.sounds.push(this);}
+    window.pieces=[];
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.loop&&this.buffer?.duration>20)window.pieces.push(this.context);
+      return start.apply(this,args);
     };
+    window.playing=()=>window.pieces.filter(ctx=>ctx.state==='running'&&ctx.currentTime>0).length;
   });
   await page.goto(base+'/game.html');
   await page.locator('.phaser-host canvas').waitFor();
   await page.getByRole('button',{name:'เปิดเสียง'}).click();
-  await page.waitForFunction(()=>window.sounds.some(a=>a.loop&&a.currentTime>0));
+  await page.waitForFunction(()=>window.playing()===1);
   await page.locator('.hud-utilities input').press('ArrowRight');
-  assert.equal(await page.evaluate(()=>window.sounds.filter(a=>!a.paused&&a.loop).length),1);
+  assert.equal(await page.evaluate(()=>window.playing()),1);
   await page.getByRole('button',{name:'พักเกม'}).click();
-  await page.waitForFunction(()=>window.sounds.every(a=>a.paused));
+  await page.waitForFunction(()=>window.playing()===0);
   await page.getByRole('button',{name:'กลับไปเล่น'}).click();
-  await page.waitForFunction(()=>window.sounds.some(a=>!a.paused));
+  await page.waitForFunction(()=>window.playing()===1);
+  assert.equal(await page.evaluate(()=>window.pieces.length),1,'the piece carries on, it is not started again');
   await page.getByRole('button',{name:'ปิดเสียง'}).click();
-  await page.waitForFunction(()=>window.sounds.every(a=>a.paused));
+  await page.waitForFunction(()=>window.playing()===0);
   for(const file of ['af.mp4','vt.mp4','st.mp4','nsr.mp4','click.mp3','correct.mp3','retry.mp3','emergency.mp3','room.mp3']){
     const ok=await page.evaluate(async name=>{
       const player=document.createElement(name.endsWith('mp4')?'video':'audio');

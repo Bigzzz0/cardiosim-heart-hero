@@ -62,10 +62,13 @@ try {
         playVisible: hits(node.querySelector('.answer-slot')) && hits(node.querySelector('.answer-card')),
         guideVisible: hits(panel.querySelector('.surface-guide summary')) && hits(evidence) &&
           evidence.getBoundingClientRect().bottom <= frame.bottom,
-        fixedActions: hits(help) && frame.bottom <= submit.top && submit.bottom <= innerHeight,
+        // On its side a phone keeps the buttons in a rail beside the board.
+        fixedActions: hits(help) && (frame.bottom <= submit.top || frame.right <= submit.left) && submit.bottom <= innerHeight,
         clearHud: utils.bottom <= panel.getBoundingClientRect().top,
-        columnsScroll: [...node.querySelectorAll('.answer-slots, .answer-options')].every(
-          list => list.clientHeight >= (innerHeight <= 310 ? 44 : 60) && list.scrollHeight > list.clientHeight),
+        // The board rolls up and down, the cards below it slide sideways.
+        columnsScroll: (([slots, cards]) => slots.clientHeight >= (innerHeight <= 310 ? 44 : 60) && slots.scrollHeight > slots.clientHeight
+          && cards.clientHeight >= 44 && cards.scrollWidth > cards.clientWidth && cards.scrollHeight <= cards.clientHeight + 1)(
+          [node.querySelector('.answer-slots'), node.querySelector('.answer-options')]),
       };
     });
     for (const [check, passed] of Object.entries(layout)) {
@@ -111,15 +114,16 @@ try {
     // The two scroll positions are independent; keyboard focus moves the
     // appropriate list without taking the other list or the footer with it.
     const lists = board.locator('.answer-slots,.answer-options');
+    const cardsAt = await lists.last().evaluate(list => list.scrollLeft);
     const selectedPocketScroll = await lists.first().evaluate(list => {
       const mustScroll = list.scrollHeight > list.clientHeight;
-      list.querySelector('.answer-slot-wrap:last-child .answer-slot').focus();
+      [...list.querySelectorAll('.answer-slot')].at(-1).focus();
       return { mustScroll, position: list.scrollTop };
     });
     if (selectedPocketScroll.mustScroll) {
       assert(selectedPocketScroll.position > 0, 'focus moves through the offscreen pockets');
     }
-    assert.equal(await lists.last().evaluate(list => list.scrollTop), 0, 'card stack did not move');
+    assert.equal(await lists.last().evaluate(list => list.scrollLeft), cardsAt, 'the cards did not move');
     if (mission === 'NURSING_INTERVENTION') {
       async function touchByPaging(target, pager) {
         for (let n = 0; n < 10; n++) {
@@ -140,18 +144,26 @@ try {
             await page.touchscreen.tap(point.x, point.y);
             return;
           }
-          await pager.tap();
+          await pager();
+          await page.waitForTimeout(260);
         }
-        assert.fail('paging could not reveal the matching control');
+        assert.fail('scrolling could not reveal the matching control');
       }
-      const moreSlots = board.getByRole('button', { name: 'ช่องถัดไป', exact: true });
-      const moreCards = board.getByRole('button', { name: 'การ์ดถัดไป', exact: true });
+      const touch = mobile && await page.context().newCDPSession(page);
+      let down = true;
+      const moreSlots = async () => {
+        const list = await board.locator('.answer-slots').evaluate(node => { const box = node.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2, end: node.scrollTop + node.clientHeight >= node.scrollHeight - 2, start: node.scrollTop < 2 }; });
+        down = list.end ? false : list.start ? true : down;
+        await touch.send('Input.synthesizeScrollGesture', { x: list.x, y: list.y, yDistance: down ? -60 : 60, gestureSourceType: 'touch' });
+      };
+      const next = board.getByRole('button', { name: 'เลื่อนบัตรถัดไป', exact: true });
+      const moreCards = () => next.tap();
       if (mobile) {
         const options = board.locator('.answer-options');
-        const before = await options.evaluate(list => list.scrollTop);
+        const before = await options.evaluate(list => list.scrollLeft);
         const draft = await main.getAttribute('data-decision-count');
-        await moreCards.tap();
-        assert.notEqual(await options.evaluate(list => list.scrollTop), before, 'card pager moves the stack on touch');
+        await moreCards();
+        await page.waitForFunction(from => document.querySelector('.answer-options').scrollLeft !== from, before);
         assert.equal(await main.getAttribute('data-decision-count'), draft, 'paging preserves the draft');
       }
       async function setCarePair(id, expected) {

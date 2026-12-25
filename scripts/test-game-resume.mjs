@@ -29,7 +29,8 @@ try{
    const c=await page.context().newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:a.x+a.width/2,y:a.y+a.height/2}]});await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x:target.x+target.width/2,y:target.y+target.height/2}]});await c.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await c.detach();
    assert.equal(await object.evaluate(el=>el.classList.contains('reviewed')),false,'cancelled workbench gesture does not place the ampoule');
    assert.equal(await page.locator('main').getAttribute('data-mistakes'),'0');
-   assert((await page.locator('.medication-overview').innerText()).includes('1/7'),'completed preparation steps survive resume');
+   // A phone hides the count beside the bench, so read it from the page rather than from the screen.
+   assert((await page.locator('.medication-overview').textContent()).includes('1/7'),'completed preparation steps survive resume');
   }else assert.equal(await page.locator('[data-workbench-object]').count(),0,'Amiodarone case has no medication props');
   await page.close();
  }

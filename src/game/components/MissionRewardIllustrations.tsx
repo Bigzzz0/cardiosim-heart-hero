@@ -47,3 +47,46 @@ export function SkillArt({ skill }: { skill: 'assessment' | 'planning' | 'medica
     }
   }}</GameArt>;
 }
+
+const medalFinish = { S: ['#fff6a8', '#ffcf3f', '#e58a1f'], A: ['#ffffff', '#bfe3fb', '#6ea6d6'], B: ['#e4fff0', '#7fdcaa', '#35a272'] };
+
+/** Round medal on two ribbon tails. The grade itself is text laid over it. */
+export function RankMedalArt({ grade }: { grade: keyof typeof medalFinish }) {
+  const [light, mid, dark] = medalFinish[grade];
+  const petals = Array.from({ length: 12 }, (_, i) => i * 30);
+  return <GameArt className="mission-rank-medal" viewBox="0 0 96 108">{({ pink }) => <>
+    <path d="m29 66-13 34 15-5 8 11 13-34Zm38 0 13 34-15-5-8 11-13-34Z" fill={pink}/>
+    <g fill={mid} strokeWidth="6">{petals.map(turn => <circle key={turn} cx="48" cy="11" r="8.5" transform={`rotate(${turn} 48 44)`}/>)}</g>
+    <g fill={mid} stroke="none">{petals.map(turn => <circle key={turn} cx="48" cy="11" r="8.5" transform={`rotate(${turn} 48 44)`}/>)}</g>
+    <circle cx="48" cy="44" r="33" fill={mid} stroke="none"/>
+    <circle cx="48" cy="44" r="27" fill={light} stroke={dark} strokeWidth="3"/>
+    <path d="M27 38a22 22 0 0 1 15-15" stroke="#fff" strokeWidth="4"/>
+  </>}</GameArt>;
+}
+
+/** Small pictures for the result tiles and the chart fold-out. */
+export function SummaryArt({ kind }: { kind: 'time' | 'stage' | 'chart' }) {
+  return <GameArt className="summary-art">{({ blue, pearl, pink, gold, steel }) => {
+    switch (kind) {
+      case 'time': return <>
+        <path d="M27 5h10M32 6v8m17 0 4 4" strokeWidth="5"/>
+        <circle cx="32" cy="36" r="23" fill={blue}/>
+        <circle cx="32" cy="36" r="16" fill={pearl} strokeWidth="2.4"/>
+        <path d="M32 26v10l7 5" stroke="#e34576" strokeWidth="3.8"/>
+      </>;
+      case 'stage': return <>
+        <path d="M16 7v52" strokeWidth="6"/>
+        <path d="M18 9c10-6 17 6 32 0l-5 13 5 13c-15 6-22-6-32 0Z" fill={pink}/>
+        <path d="m32 14 2 5 6 0-4 4 1 5-5-3-5 3 1-5-4-4 6 0Z" fill={gold} strokeWidth="1.6"/>
+        <ellipse cx="17" cy="59" rx="10" ry="3" fill={steel} strokeWidth="2.4"/>
+      </>;
+      default: return <>
+        <rect x="10" y="10" width="44" height="49" rx="7" fill={pink}/>
+        <rect x="16" y="17" width="32" height="36" rx="3" fill={pearl} strokeWidth="2.4"/>
+        <rect x="23" y="5" width="18" height="11" rx="4" fill={gold}/>
+        <path d="M21 34h6l3-8 5 14 3-6h6" stroke="#e34576" strokeWidth="3"/>
+        <path d="M22 47h20" stroke="#7fb4dc" strokeWidth="3"/>
+      </>;
+    }
+  }}</GameArt>;
+}

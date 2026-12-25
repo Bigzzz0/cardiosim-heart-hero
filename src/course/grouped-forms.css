@@ -5,15 +5,16 @@
   position: relative; min-width: 0; padding: 18px clamp(12px, 1.8vw, 24px) 20px; border: 3px solid #fff; border-radius: 22px;
   background: linear-gradient(#fff, #f1f9ff); box-shadow: 0 0 0 2px #b9dcf2, 0 5px #b9dcf2; scroll-margin-top: 74px; transition: box-shadow .2s;
 }
-.grouped-item[data-answered] { box-shadow: 0 0 0 2px #7cc3ec, 0 5px #7cc3ec; }
-.grouped-item[data-flagged] { box-shadow: 0 0 0 3px #ef8fbb, 0 6px #ef8fbb; }
+.grouped-item[data-answered] { box-shadow: 0 0 0 2px #7fcfb8, 0 5px #7fcfb8; }
+.grouped-item[data-next] { box-shadow: 0 0 0 3px #7cc3ec, 0 5px #7cc3ec; }
+.grouped-item[data-flagged] { box-shadow: 0 0 0 4px #f0b43f, 0 6px #d9971f; }
 .form-number {
   position: absolute; top: -13px; left: 14px; display: grid; place-items: center; min-width: 38px; height: 34px; padding: 0 8px;
   border: 3px solid #fff; border-radius: 16px; background: linear-gradient(#5dbcf4, #2a7dc0); color: #fff; box-shadow: 0 3px #1c5f9a;
   font-size: 16px; font-weight: 800; line-height: 1; text-shadow: 0 1px 2px #0d3f6d;
 }
 .grouped-item[data-answered] .form-number { background: linear-gradient(#2f9c81, #1b7560); box-shadow: 0 3px #125342; }
-.grouped-item[data-flagged] .form-number { background: linear-gradient(#e0548f, #b92d6d); box-shadow: 0 3px #8c1d50; }
+.grouped-item[data-flagged] .form-number { background: linear-gradient(#c98313, #9c5f06); box-shadow: 0 3px #744503; }
 .grouped-item [data-item-heading] { margin: 8px 0 14px; color: #1c3d5e; font-size: clamp(16px, 1.4vw, 20px); font-weight: 600; line-height: 1.65; overflow-wrap: anywhere; }
 .grouped-item [data-item-heading]:focus-visible { outline: 3px solid #2674a8; outline-offset: 5px; border-radius: 6px; }
 .grouped-item [data-item-heading]:focus:not(:focus-visible) { outline: none; }
@@ -22,6 +23,8 @@
   background: linear-gradient(#fff3d6, #ffe2a8); box-shadow: 0 0 0 2px #e3b765, 0 3px #e3b765; color: #6b4205; font-size: 16px; font-weight: 700; line-height: 1.5;
 }
 .form-part svg { flex: none; }
+.form-part i { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; font-style: normal; white-space: nowrap; }
+.form-part[data-done] { background: linear-gradient(#e6fbf4, #b9eedd); box-shadow: 0 0 0 2px #52b89d, 0 3px #52b89d; color: #0c5a4c; }
 
 .form-dock {
   position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -71,13 +74,11 @@
   .grouped-course .confidence-scale:not(.survey-scale) button:nth-child(7) { grid-column: 2 / span 2; }
   .rating-full-label { display: none; }
   .rating-short-label { display: inline; }
-  .grouped-course .survey-scale button { padding: 8px 1px; font-size: 12px; line-height: 1.25; }
-  .form-dock { padding-inline: 8px; }
+  .grouped-course .survey-scale button { padding: 8px 0; font-size: 13px; line-height: 1.25; }
   .grouped-item-map summary { padding-inline: 13px; }
 }
 @media (orientation: landscape) and (max-height: 450px) {
-  .form-lead { margin-bottom: 18px; font-size: 13px; }
-  .form-dock { padding-block: 10px 5px; bottom: 4px; }
+  .form-dock { padding-block: 10px 5px; }
   .grouped-item-map summary, .form-dock > button { min-height: 44px; padding-block: 4px; }
 }
 
@@ -97,7 +98,9 @@
 }
 .confidence-scale button[aria-pressed='true'] {
   position: relative;
-  background: linear-gradient(#2772ac, #145a94);
+  background: linear-gradient(#e0548f, #b92d6d);
+  color: #fff;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #ef529c, 0 7px #b92d6d;
 }
 .confidence-scale button[aria-pressed='true']::after {
   content: '✓';
@@ -109,13 +112,31 @@
   height: 18px;
   border-radius: 50%;
   background: white;
-  color: #185897;
+  color: #a82565;
   font-size: 13px;
   line-height: 18px;
-  box-shadow: 0 0 0 1px #287ab9;
+  box-shadow: 0 0 0 1px #c63278;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .form-count b { display: inline-block; animation: count-bump .34s ease-out; }
+  html:not(.course-reduced) .grouped-item[data-next] .form-number { animation: next-number .5s .25s ease-out; }
+  html:not(.course-reduced) .form-part[data-done], html:not(.course-reduced) .form-dock .primary-course { animation: count-bump .4s ease-out; }
+}
+@keyframes count-bump { 45% { transform: scale(1.09); } }
+@keyframes next-number { 35% { transform: translateY(-7px); } 70% { transform: translateY(2px); } }
+
+/* Phones: the questions are the page. One frame each, and the bar rests on the bottom edge. */
+@media (max-width: 600px), (max-width: 1119px) and (max-height: 450px) {
+  .form-lead { display: none; }
+  .form-dock::after { content: none; }
+  .grouped-course .card-title { margin: 0 6px 24px; }
+  .grouped-item { border-width: 4px; }
 }
 @media (max-width: 370px) {
   .form-dock { gap: 5px; }
+  /* Six buttons a row still get a full 44px each on the narrowest phones. */
+  .grouped-course .confidence-scale { margin-inline: -6px; }
+  .grouped-course .survey-scale { gap: 4px; }
   .grouped-item-map summary { padding-inline: 10px; font-size: 13px; }
   .grouped-item-map summary::after { margin-left: 7px; }
   .form-dock .form-count b { font-size: 16px; }

@@ -2,6 +2,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } fr
 import { dirname, isAbsolute, normalize } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
+import { choicesSql, idleAfterMs, listedPage, listedSql, listedTotal, progressSql } from './admin-overview.mjs';
 
 export class WriteConflict extends Error {}
 
@@ -350,6 +351,7 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
       AVG(post) FILTER (WHERE paired) AS postMean
     FROM marked`;
   const learningSummary = db.prepare(roster + savedSql + scoreStats);
+  const choices = db.prepare(roster + choicesSql);
   const personalScores = db.prepare(single + savedSql + scoreStats);
   // Only submitted, complete scales have a mean. Use the same rule for exports.
   const rating = (step, key, count) => `
@@ -592,7 +594,7 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
     },
     players(query = {}) {
       const options = { limit: 25, offset: 0, issueLimit: 25, issueOffset: 0, ...query };
-      const { q = '', accountType = null, caseId = null, stageId = null, limit, offset } = options;
+      const { q = '', accountType = null, caseId = null, stageId = null, status = null, step = null, sort, dir, limit, offset } = options;
       const search = q.trim().toLowerCase();
       const scopeParams = [search, search, accountType, accountType, ...dateRange(query)];
       const stats = roster + totalsSql;
@@ -602,12 +604,16 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
           const { total } = savedCount.get(...scopeParams);
           return { total, rows: total > limit ? [] : researchRows.all(...scopeParams) };
         }
-        const { total, ...totals } = db.prepare(stats + totalsResult).get(...countArgs);
-        const players = db.prepare(stats + ' SELECT * FROM summary ORDER BY id LIMIT ? OFFSET ?')
-          .all(...countArgs, limit, offset);
+        const { total: accounts, ...totals } = db.prepare(stats + totalsResult).get(...countArgs);
+        const listed = stats + listedSql;
+        const listedArgs = [...countArgs, new Date(now().getTime() - idleAfterMs).toISOString()];
+        const picked = [status, status, step, step];
+        const { total } = status || step ? db.prepare(listed + listedTotal).get(...listedArgs, ...picked) : { total: accounts };
+        const players = db.prepare(listed + listedPage(sort, dir)).all(...listedArgs, ...picked, limit, offset);
         if (options.exportRows) return { players, total };
         const learning = { ...learningSummary.get(...scopeParams), cases: caseSummary.all(...scopeParams) };
-        return { players, total, totals, limit, offset, learning, daily: daily.all(...scopeParams),
+        return { players, total, accounts, totals, limit, offset, learning,
+          progress: db.prepare(listed + progressSql).all(...listedArgs), choices: choices.all(...scopeParams), daily: daily.all(...scopeParams),
           evaluation: evaluation.get(...scopeParams),
           ...reportIssues(roster, scopeParams, options) };
       });

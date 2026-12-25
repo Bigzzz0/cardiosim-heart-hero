@@ -12,7 +12,7 @@ import type { CourseSession } from '../../course/session';
 import { average, cases, completedCaseKeys, earnedCasePasses } from '../../types/courseProgress';
 import { confidenceCoverage, confidenceSummary, domains } from '../../data/confidence';
 import { computeSurveySummary } from '../../data/surveyData';
-import { clinicalAudio } from '../../services/clinicalAudioEngine';
+import { clinicalAudio, useMusicMood } from '../../services/clinicalAudioEngine';
 import './outcome.css';
 
 function Compare({ title, before, after, missingLabels, selfReported = false }: {
@@ -81,6 +81,7 @@ export function Stage15Results({
   const survey = computeSurveySummary(t.surveyScores);
   const surveyComplete = survey.answeredCount === survey.totalItems;
   const [settled, settle] = useState(false);
+  const [wide] = useState(() => window.matchMedia('(min-width: 761px) and (min-height: 451px)').matches);
   const knowledgeHeading = useId();
   const confidenceHeading = useId();
   const satisfactionHeading = useId();
@@ -91,9 +92,10 @@ export function Stage15Results({
   const stars = score == null ? 0 : starsFor(score);
   const pre = t.preTestScore, post = t.postTestScore;
   const difference = pre == null || post == null ? null : post - pre;
+  useMusicMood(finished ? 'triumph' : 'study');
   useEffect(() => {
     if (!finished) return;
-    clinicalAudio.playSuccessChime();
+    clinicalAudio.cue('reward');
     const timers = [350, 900].map((delay, index) => window.setTimeout(() =>
       burstFrom(document.querySelector('.end-hero .reward-stars'), 'confetti', { count: 30, spread: 170 + index * 90, lift: 40 }), delay));
     return () => timers.forEach(timer => window.clearTimeout(timer));
@@ -104,7 +106,7 @@ export function Stage15Results({
         happy={finished}
         text={
           finished
-            ? 'จบรอบเรียนแล้วค่ะ มาดูทักษะที่ฝึกไปด้วยกันนะคะ'
+            ? 'จบรอบเรียนแล้วค่ะ มาดูทักษะที่ฝึกไปกันนะคะ'
             : 'ทบทวนด่านที่ใช้คำใบ้หรือตอบผิด แล้วเลือกเล่นแก้จากรายการด้านล่างได้ค่ะ'
         }
       />
@@ -161,9 +163,13 @@ export function Stage15Results({
           <h2 id={confidenceHeading} tabIndex={-1}>ความมั่นใจที่ประเมินด้วยตนเอง</h2>
           <p className="result-comparison-note">มาจากแบบประเมินตนเอง ไม่ใช่คะแนนทดสอบทักษะหรือผลรับรองสมรรถนะ แสดงค่าเฉลี่ยเมื่อมีคำตอบครบทุกข้อของหัวข้อนั้น</p>
           <Compare title="ความมั่นใจโดยรวม · เต็ม 10" before={before.overall} after={after.overall} missingLabels={confidenceLabels()} selfReported />
-          {domains.map((name, i) => (
-            <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} missingLabels={confidenceLabels(i)} selfReported />
-          ))}
+          {/* Five more bars are a long scroll on a phone, so they start folded there. */}
+          <details className="result-domains" open={wide}>
+            <summary>แยกดู {domains.length} ด้าน</summary>
+            {domains.map((name, i) => (
+              <Compare key={i} title={name} before={before.domains[i]} after={after.domains[i]} missingLabels={confidenceLabels(i)} selfReported />
+            ))}
+          </details>
         </section>
         <section className="result-satisfaction" aria-labelledby={satisfactionHeading}>
           <h2 id={satisfactionHeading} tabIndex={-1}>ความพึงพอใจที่ประเมินด้วยตนเอง</h2>

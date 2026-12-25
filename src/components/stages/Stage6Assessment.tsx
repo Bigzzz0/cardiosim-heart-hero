@@ -132,7 +132,7 @@ export const Stage6Assessment: React.FC<Stage6AssessmentProps> = ({ onComplete }
                   BED 03
                 </span>
               </div>
-              <CanvasEKG rhythm="SINUS_TACHY" heartRate={112} height={85} enableAudioBeep={false} />
+              <CanvasEKG rhythm="SINUS_TACHY" heartRate={112} height={85} />
 
               <div className="grid grid-cols-3 gap-2 mt-2.5 text-center">
                 <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">

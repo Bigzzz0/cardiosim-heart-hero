@@ -42,9 +42,3 @@
 .storybook-game .saved-round-actions .saved-round-confirm {background:#ffebdb; border-color:#c68153; color:#753412}
 .storybook-game .saved-round-actions .saved-round-cancel:hover {background:#d3eaff}
 .storybook-game .saved-round-actions .saved-round-confirm:hover {background:#ffdfc7}
-@media(--phone) {
-  .storybook-game .case-brief-panel:not(.mission-collapsed)>.saved-round-actions {
-    position:sticky; bottom:0; z-index:3; flex:none; background:#edf8fd;
-    box-shadow:0 -6px 10px 4px #edf8fd; border-radius:11px;
-  }
-}

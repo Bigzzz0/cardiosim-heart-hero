@@ -53,10 +53,26 @@ try {
     await page.waitForTimeout(500);
     const box = await stage.boundingBox();
     if (shots) await page.screenshot({ path: `${shots}/${width}-scrub.jpg`, type: 'jpeg', quality: 75 });
-    await page.mouse.move(box.x + 12, box.y + box.height * .3);
+    const to = (x, y, steps = 14) => page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps });
+    for (const side of ['palm', 'back']) {
+      await page.locator(`[data-wash-phase="${side}"]:not([data-turning])`).waitFor();
+      await to(.06, .18, 1);
+      await page.mouse.down();
+      // Down over the whole hands and back up again, because some germs run away once.
+      const here = page.locator(`[data-wash-phase="${side}"]:not([data-turning])`);
+      for (let i = 0; i < 20 && await here.count(); i += 1) await to(i % 2 ? .06 : .94, .18 + (i < 10 ? i : 19 - i) * .075);
+      await page.mouse.up();
+    }
+    await page.locator('[data-wash-phase="rinse"]').waitFor();
+    await to(.05, .5, 1);
     await page.mouse.down();
-    for (const y of [.32, .5, .62, .72]) for (const x of [.85, .15, .85, .15]) await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 14 });
+    for (let i = 1; i <= 24 && !await page.locator('[data-wash-phase="clean"]').count(); i += 1) { await to(.05 + i * .038, .5, 2); await page.waitForTimeout(60); }
     await page.mouse.up();
+    await page.locator('[data-wash-phase="clean"]').waitFor();
+    assert.equal(await page.locator('.hands-on-stars').getAttribute('data-stars'), '3', 'foam everywhere is worth three stars');
+    const button = await page.locator('[data-hands-on-next]').boundingBox(), panel = await page.locator('.mission-panel').boundingBox();
+    assert(button.y + button.height <= panel.y + panel.height, 'the way on is in view');
+    assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
     await page.locator('[data-workbench-object="aseptic-review"].reviewed').waitFor();
     await close(page);
     const byButton = await open(saved('MEDICATION', 2), { width, height });

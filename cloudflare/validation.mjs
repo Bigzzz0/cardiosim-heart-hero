@@ -1,5 +1,6 @@
 // Pure JS validation, cursor encoding, and server-authoritative grading for Cloudflare Workers.
 // Mirrors server/backend-api.mjs and server/backend-store.mjs without Node-only imports.
+import { rosterSorts, rosterStatuses, rosterSteps } from '../server/admin-overview.mjs';
 import { fromBase64Url, toBase64Url } from './web-crypto.mjs';
 
 const encoder = new TextEncoder();
@@ -109,17 +110,21 @@ function validDay(day) {
 export function reportQuery(body, detail) {
   const allowed = ['from', 'to', 'caseId', 'stageId', 'issueLimit', 'issueOffset',
     ...(detail ? ['roundId', 'roundLimit', 'roundOffset', 'eventLimit', 'eventOffset']
-      : ['q', 'accountType', 'limit', 'offset'])];
+      : ['q', 'accountType', 'status', 'step', 'sort', 'dir', 'limit', 'offset'])];
   if (!shape(body, detail ? ['playerId'] : [], allowed)) return null;
   const v = { ...body };
   if ((v.from !== undefined && !validDay(v.from)) || (v.to !== undefined && !validDay(v.to)) ||
       (v.from && v.to && v.from > v.to)) return null;
   if (v.accountType === '') delete v.accountType;
+  if (v.status === '') delete v.status;
+  if (v.step === '') delete v.step;
   if (v.caseId === '') delete v.caseId;
   if (v.stageId === '') delete v.stageId;
   if (v.roundId === '') delete v.roundId;
   if ((v.q !== undefined && (typeof v.q !== 'string' || v.q.length > 254 || /[\p{C}]/u.test(v.q))) ||
       (v.accountType !== undefined && !['kku', 'gmail'].includes(v.accountType)) ||
+      (v.status !== undefined && !rosterStatuses.includes(v.status)) || (v.step !== undefined && !rosterSteps.includes(v.step)) ||
+      (v.sort !== undefined && !rosterSorts.includes(v.sort)) || (v.dir !== undefined && !['asc', 'desc'].includes(v.dir)) ||
       (detail && !slug(v.playerId, 262)) || (v.roundId !== undefined && !slug(v.roundId)) ||
       (v.caseId !== undefined && !cases.includes(v.caseId)) || (v.stageId !== undefined && !slug(v.stageId))) return null;
   const paging = detail ? ['round', 'event', 'issue'] : ['', 'issue'];

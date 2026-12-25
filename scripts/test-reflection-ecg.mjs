@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { CaseEngine } from '../src/game/core/CaseEngine.ts';
 import { getGameCase } from '../src/game/cases/index.ts';
+import { fingerLift } from '../src/game/dragFeel.ts';
 import { checkpointKey } from '../src/types/courseProgress.ts';
 
 const taskRoot = process.env.CARDIOSIM_T6_CACHE || 'D:/CodexTaskCache/cardiosim-heart-hero/t6-ecg';
@@ -102,10 +103,11 @@ try {
     await page.keyboard.press('Escape');
     if (touch) {
       // Real Chromium touch drag, including captured-pointer release onto a letter proxy.
+      // The lead floats above the fingertip, and it lands where it is seen.
       await activate(lead('V6')); await activate(board.getByRole('button', { name: 'คืน V6 เข้าถาด' }));
       const from = await lead('V6').boundingBox(), to = await target('V6').boundingBox(); assert(from && to);
       const cdp = await context.newCDPSession(page);
-      const a = { x: from.x + from.width / 2, y: from.y + from.height / 2 }, b = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+      const a = { x: from.x + from.width / 2, y: from.y + from.height / 2 }, b = { x: to.x + to.width / 2, y: to.y + to.height / 2 + fingerLift };
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
       for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + (b.x - a.x) * i / 8, y: a.y + (b.y - a.y) * i / 8 }] });
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach();

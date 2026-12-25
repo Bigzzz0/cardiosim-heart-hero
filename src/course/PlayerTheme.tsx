@@ -1,5 +1,6 @@
 import { HeartPulse } from 'lucide-react';
 import { GameArt } from '../game/components/GameArt';
+import './candy.css';
 import './player-theme.css';
 
 export function PulseLine() {
@@ -33,7 +34,7 @@ export function ScoreMedal({ value, max, unit }: { value: number | null; max: nu
 export function PlayerLoading() {
   return <div className="course-loading player-view" role="status">
     <div className="player-loading-card">
-      <img src="/assets/ui/cardiosim-logo-hd.webp" alt="CardioSim" />
+      <img src="/assets/ui/web/cardiosim-logo.webp" alt="CardioSim" />
       <PulseLine />
       <span><HeartPulse size={19} aria-hidden="true" />กำลังเปิดแฟ้ม…</span>
     </div>

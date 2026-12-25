@@ -11,7 +11,7 @@ await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
     const google = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google', exact: true });
     await google.waitFor();
     const described = el => document.getElementById(el.getAttribute('aria-describedby'))?.textContent;
-    assert.match(await guest.evaluate(described), /ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชี/);
+    assert.match(await guest.evaluate(described), /เก็บผลไว้ในเบราว์เซอร์นี้เท่านั้น[\s\S]*ผลเดิมจะไม่ย้ายเข้าบัญชี/);
     assert.match(await google.evaluate(described), /ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel/);
     const details = page.locator('.backend-data-notice');
     const summary = details.locator('summary');
@@ -31,6 +31,7 @@ await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
     assert.equal(await details.evaluate(el => el.open), false);
     assert.equal(await summary.evaluate(el => el === document.activeElement), true);
     await guest.click();
+    await page.getByRole('button', { name: 'ไว้ทีหลัง', exact: true }).click();
     await page.getByRole('group', {name:'ข้อที่ 1 จาก 10', exact: true}).waitFor();
   },
 })));

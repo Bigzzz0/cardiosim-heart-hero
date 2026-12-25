@@ -6,6 +6,7 @@ import { average, cases, completedCaseKeys } from '../types/courseProgress';
 import { starsFor } from '../game/systems/ScoreSystem';
 import { SkillArt } from '../game/components/MissionRewardIllustrations';
 import { earnedCasePasses } from '../types/courseProgress';
+import { MiniGameShelf } from '../game/minigames/MiniGames';
 import type { CourseSession } from './session';
 
 export function demoScoreCaption(completedCount: number) {
@@ -81,10 +82,11 @@ export function StageReport({
       <p>{demoScoreCaption(completed.length)} · รอบฝึกไม่นับรวม</p>
       {round && <section className="case-pass-status" aria-label="เงื่อนไขคะแนนรายเคสสำหรับเกียรติบัตร">
         <h3>เกียรติบัตร: ผ่านทั้งสองเคส เคสละอย่างน้อย 70 / 100</h3>
-        <p>ใช้คะแนนแต่ละเคสแยกกัน ค่าเฉลี่ยเป็นข้อมูลสรุปเท่านั้น และต้องส่งแบบทดสอบกับแบบประเมินครบ</p>
+        <p>คิดแยกเคส ไม่ใช้ค่าเฉลี่ย และต้องส่งแบบทดสอบกับแบบประเมินให้ครบ</p>
         {cases.map((key, index) => <div key={key} data-case-pass={key} data-passed={!!passes[key]}>
-          <p><strong>เคส {index + 1}</strong><i> · </i><span>{results[key]?.demoScore == null ? 'ยังไม่มีคะแนน' : `คะแนนล่าสุด ${results[key].demoScore} / 100`}</span><i> · </i><b>{passes[key]
-            ? `ผ่านแล้ว (คะแนนที่ได้รับสิทธิ์ ${passes[key]!.score} / 100)` : 'ยังไม่ผ่านเกณฑ์ 70 / 100'}</b></p>
+          <p><strong>เคส {index + 1}</strong><i> · </i><span>{results[key]?.demoScore == null ? 'ยังไม่มีคะแนน' : `คะแนนล่าสุด ${results[key].demoScore} / 100`}</span><i> · </i><b>{!passes[key] ? 'ยังไม่ผ่านเกณฑ์ 70'
+            // The score that earned the pass is only news when a later replay changed the latest one.
+            : passes[key]!.score === results[key]?.demoScore ? 'ผ่านแล้ว' : `ผ่านแล้ว เคยได้ ${passes[key]!.score}`}</b></p>
           {!passes[key] && playOptional && <button className="blue-course" type="button"
             onClick={() => playOptional(key)} aria-label={`${playVerb(results, key)}เคส ${index + 1} เพื่อผ่านเกณฑ์เกียรติบัตร`}>{playVerb(results, key)}เคส {index + 1}</button>}
         </div>)}
@@ -184,6 +186,7 @@ export function StageReport({
           เริ่มเคส {cases.indexOf(optional) + 1}
         </button>
       )}
+      <MiniGameShelf />
     </div>
   );
 }

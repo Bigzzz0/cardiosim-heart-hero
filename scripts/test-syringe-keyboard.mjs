@@ -49,6 +49,10 @@ try {
       await page.locator(`[data-ampoule-phase="${phase}"]`).waitFor();
       await action.press(key);
     }
+    // The stars take the focus; the key goes on without waiting for them.
+    const go = page.locator('[data-hands-on-next]:focus');
+    await go.waitFor();
+    await go.press(key);
     await page.locator('.syringe-tool-token:focus').waitFor();
     await page.locator(start).press(key);
     await grip.waitFor();
@@ -76,6 +80,16 @@ try {
     await barrel.waitFor();
     assert(await focused(barrel), 'the bubbles take over from the confirm button');
     for (let i = 0; i < 3; i++) await barrel.press(key);
+    await page.locator('[data-syringe-push]').waitFor();
+    // Held far too long: the push ends by itself and the key must not skip the stars it lands on.
+    if (key === 'Space') {
+      await page.keyboard.down('Space');
+      for (let i = 0; i < 32; i++) { await page.waitForTimeout(100); await page.keyboard.down('Space'); }
+      await page.keyboard.up('Space');
+      await page.locator('.hands-on-stars').waitFor();
+    } else await barrel.press(key);
+    await go.waitFor();
+    await go.press(key);
     const next = page.locator(`[data-workbench-step="${steps[index + 1].id}"] [data-workbench-object]`).first();
     await next.waitFor();
     assert(await focused(next), 'successful confirmation still focuses the next step');

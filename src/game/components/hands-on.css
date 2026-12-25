@@ -1,0 +1,80 @@
+/* Shared by hand washing, the ampoule and the syringe: guide column, stars and the way on. */
+.hands-on-guide { display: grid; gap: 11px; align-content: center; min-width: 0; }
+.storybook-game .hands-on-guide > p { margin: 0; color: #21496a; font-size: 16px; font-weight: 700; line-height: 1.45; }
+.storybook-game .hands-on-steps { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.storybook-game .hands-on-steps > li { display: flex; align-items: center; gap: 9px; padding: 6px 13px 6px 7px; border: 0; border-radius: 999px; background: #ffffff8c; color: #4d6d86; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.storybook-game .hands-on-steps > li > i { display: grid; place-items: center; flex: none; width: 29px; height: 29px; border-radius: 50%; background: #d3e6f3; color: #365a75; font-size: 15px; font-style: normal; font-weight: 800; }
+.storybook-game .hands-on-steps > li[data-now] { background: #fff; box-shadow: 0 0 0 2.5px #ef529c, 0 3px 0 2px #d58bb0; color: #8d1b50; }
+.storybook-game .hands-on-steps > li[data-now] > i { background: linear-gradient(#ff97c9, #e2468f); color: #fff; }
+.storybook-game .hands-on-steps > li[data-done] { background: #e2f8ee; color: #0b6350; }
+.storybook-game .hands-on-steps > li[data-done] > i { background: linear-gradient(#5fd0ab, #17886b); color: #fff; }
+
+.hands-on-meter { position: relative; height: 17px; margin: 3px 2px; border: 3px solid #fff; border-radius: 999px; background: #cfe2ee; box-shadow: 0 0 0 1.5px #86c0e8, inset 0 2px 3px #4d7f9f45; }
+.hands-on-meter > b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(#ff9ecf, #e5438f); transition: width .16s ease-out; }
+.hands-on-meter > i { position: absolute; top: 50%; width: 21px; aspect-ratio: 1; translate: -50% -50%; background: #a9c3d4; clip-path: polygon(50% 0, 64% 32%, 100% 37%, 74% 61%, 81% 98%, 50% 80%, 19% 98%, 26% 61%, 0 37%, 36% 32%); }
+.hands-on-meter > i[data-on] { background: linear-gradient(#ffe97a, #f7a72d); scale: 1.25; }
+
+.storybook-game .hands-on-button { min-height: 46px; padding: 6px 18px; border: 2.5px solid #fff; border-radius: 999px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2; color: #1b4f82; font-size: 15px; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; }
+.storybook-game .hands-on-button:enabled:not([aria-disabled]):active,
+.storybook-game .hands-on-button[data-holding] { translate: 0 3px; box-shadow: 0 0 0 1.5px #ef529c, 0 1px 0 1px #d58bb0; }
+.storybook-game .hands-on-button:is(:disabled, [aria-disabled]) { opacity: .55; }
+.storybook-game .hands-on-button.is-main:enabled { min-height: 52px; border: 4px solid #fff; background: linear-gradient(#ff86c0, #e43f8e); box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565, 0 12px 13px #1b2e6a2b; color: #fff; font-size: 17px; font-weight: 800; text-shadow: 0 2px 2px #86184f73; }
+.storybook-game .hands-on-button.is-main:enabled:is(:active, [data-holding]) { translate: 0 4px; box-shadow: 0 0 0 2px #c63278, 0 1px 0 2px #a82565; }
+
+/* Stars land on the picture, clear of the buttons beside it. */
+.hands-on-stars { position: absolute; z-index: 8; inset: 0; display: grid; justify-items: center; align-content: center; gap: 4px; pointer-events: none; background: radial-gradient(closest-side, #ffffffe0 30%, #ffffff00); text-align: center; }
+.hands-on-stars > span { display: flex; align-items: flex-end; filter: drop-shadow(0 4px 2px #1c456640); }
+.hands-on-stars > span > i { width: clamp(40px, 9vh, 76px); }
+.hands-on-stars > span > i:nth-child(2) { width: clamp(50px, 12vh, 98px); margin-inline: -4px; translate: 0 -8px; }
+.hands-on-stars > span > i:first-child { rotate: -12deg; }
+.hands-on-stars > span > i:last-child { rotate: 12deg; }
+.storybook-game .hands-on-stars svg { display: block; width: 100%; height: auto; }
+.hands-on-stars > span > i:not([data-on]) { opacity: .75; scale: .82; }
+.hands-on-stars > b { padding: 5px 20px 7px; border: 3px solid #fff; border-radius: 999px; background: linear-gradient(#f56fab, #d23c86); box-shadow: 0 0 0 1.5px #a82565, 0 4px 0 1px #9c2460; color: #fff; font-size: clamp(16px, 2.6vh, 21px); font-weight: 800; text-shadow: 0 2px 1px #86184f73; }
+.hands-on-stars > small { margin-top: 5px; padding: 2px 13px 3px; border-radius: 999px; background: #fff6cf; box-shadow: 0 0 0 2px #f0b23c; color: #7a4c05; font-size: 13px; font-weight: 800; }
+
+/* In a narrow column the way on sits above the offer to try again. */
+.hands-on-next { display: flex; flex-wrap: wrap-reverse; gap: 11px; }
+.storybook-game .hands-on-next > button { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 5px 16px; border-radius: 999px; font-size: 16px; font-weight: 800; white-space: nowrap; }
+.storybook-game .hands-on-retry { flex: 1 0 auto; border: 2.5px solid #fff; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2; color: #1b4f82; }
+.storybook-game .hands-on-go { flex: 2 0 auto; overflow: hidden; border: 4px solid #fff; background: linear-gradient(#ff86c0, #e43f8e); box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565; color: #fff; text-shadow: 0 2px 2px #86184f73; }
+.hands-on-go > * { position: relative; }
+/* The light running through the button says it will go on by itself. */
+.hands-on-go::before { content: ""; position: absolute; inset: 0; background: #ffffff47; transform-origin: 0 50%; animation: hands-on-wait var(--wait) linear both; }
+.hands-on-next[data-held] .hands-on-go::before { animation: none; transform: scaleX(0); }
+@keyframes hands-on-wait { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .hands-on-stars > span > i { animation: hands-on-star .5s cubic-bezier(.2, 1.7, .4, 1) both; }
+  html:not(.course-reduced) .hands-on-stars > span > i:nth-child(2) { animation-delay: .12s; }
+  html:not(.course-reduced) .hands-on-stars > span > i:nth-child(3) { animation-delay: .24s; }
+  html:not(.course-reduced) .hands-on-stars > :is(b, small) { animation: hands-on-title .4s .3s cubic-bezier(.2, 1.5, .4, 1) both; }
+  html:not(.course-reduced) .hands-on-steps > li[data-done] > i { animation: hands-on-tick .36s cubic-bezier(.2, 1.7, .4, 1); }
+}
+@keyframes hands-on-star { from { transform: scale(0) rotate(-80deg); opacity: 0; } }
+@keyframes hands-on-title { from { transform: translateY(12px) scale(.7); opacity: 0; } }
+@keyframes hands-on-tick { from { transform: scale(.2); } }
+
+@media (--phone) {
+  .hands-on-guide { gap: 8px; }
+  .storybook-game .hands-on-guide > p { font-size: 14px; }
+  .storybook-game .hands-on-steps { grid-auto-flow: column; justify-content: space-between; gap: 4px; }
+  .storybook-game .hands-on-steps > li { padding: 3px 9px 3px 4px; gap: 5px; font-size: 13px; }
+  .storybook-game .hands-on-steps > li > i { width: 22px; height: 22px; font-size: 12px; }
+  .storybook-game .hands-on-button { min-height: 44px; font-size: 14px; }
+  .storybook-game .hands-on-button.is-main:enabled { min-height: 46px; border-width: 3px; font-size: 15px; }
+  .storybook-game .hands-on-next > button { min-height: 46px; padding-inline: 13px; font-size: 14px; }
+}
+@media (max-width: 380px) { .storybook-game .hands-on-steps > li { padding-right: 7px; font-size: 12px; } }
+@media (orientation: landscape) and (max-height: 450px) {
+  .hands-on-guide { gap: 6px; }
+  .storybook-game .hands-on-guide > p { font-size: 13px; line-height: 1.35; }
+  .hands-on-meter { height: 13px; margin-block: 1px; }
+  .storybook-game .hands-on-button { min-height: 44px; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .storybook-game .hands-on-button { padding-inline: 10px; }
+  .hands-on-stars > span > i { width: 32px; }
+  .hands-on-stars > span > i:nth-child(2) { width: 42px; }
+  .hands-on-stars > b { padding: 3px 9px 4px; font-size: 14px; }
+}

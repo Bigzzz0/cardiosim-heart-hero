@@ -36,11 +36,11 @@ try {
     const order = main.locator('.medication-order-card');
     const heading = order.locator('summary');
     const wide = width >= 1200;
-    assert.equal(await order.evaluate(node => node.open), wide, 'initial disclosure fits the starting screen');
-    // Read the open file on desktop; explicitly leave it closed on the tablet.
+    assert.equal(await order.evaluate(node => node.open), false, 'the bench is never pushed out of view before the reader asks');
+    // Open the file on desktop; explicitly leave it closed on the tablet.
     // In the latter case, first verify that the reader really operated the disclosure.
     await heading.press('Enter');
-    await heading.press('Enter');
+    if (!wide) await heading.press('Enter');
     const photo = order.locator('.med-pack');
     if (wide) await photo.press('Enter');
     const focused = wide ? photo : heading;

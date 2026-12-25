@@ -1,5 +1,4 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
-import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { Activity, Heart, AlertTriangle } from 'lucide-react';
 
 export type EKGRhythmType = 'NORMAL' | 'SINUS_TACHY' | 'SVT' | 'VT';
@@ -8,7 +7,8 @@ interface CanvasEKGProps {
   rhythm?: EKGRhythmType;
   heartRate?: number;
   height?: number;
-  enableAudioBeep?: boolean;
+  /** The drawing is always silent; a file pinned by the clinical review still says so. */
+  enableAudioBeep?: false;
   paused?: boolean;
   className?: string;
 }
@@ -17,13 +17,11 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
   rhythm = 'SINUS_TACHY',
   heartRate = 112,
   height = 130,
-  enableAudioBeep = false,
   paused = false,
   className = ''
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
-  const lastBeepTimeRef = useRef<number>(0);
 
   const pausedRef = useRef(paused);
   const resumeSweep = useRef<() => void>();
@@ -102,14 +100,6 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
         } else if (beatProgress >= 0.28 && beatProgress < 0.34) {
           const rProg = (beatProgress - 0.28) / 0.06;
           y -= Math.sin(rProg * Math.PI) * (height * 0.42);
-
-          if (rProg > 0.4 && rProg < 0.6 && enableAudioBeep) {
-            const now = Date.now();
-            if (now - lastBeepTimeRef.current > 400) {
-              clinicalAudio.playHeartBeep(880, 0.07);
-              lastBeepTimeRef.current = now;
-            }
-          }
         } else if (beatProgress >= 0.34 && beatProgress < 0.38) {
           y += 12;
         } else if (beatProgress >= 0.5 && beatProgress < 0.7) {
@@ -123,14 +113,6 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
         } else if (beatProgress >= 0.26 && beatProgress < 0.32) {
           const r = Math.sin(((beatProgress - 0.26) / 0.06) * Math.PI);
           y -= r * (height * 0.40);
-
-          if (enableAudioBeep) {
-            const now = Date.now();
-            if (now - lastBeepTimeRef.current > 300) {
-              clinicalAudio.playHeartBeep(920, 0.06);
-              lastBeepTimeRef.current = now;
-            }
-          }
         } else if (beatProgress >= 0.32 && beatProgress < 0.36) {
           y += 10;
         } else if (beatProgress >= 0.45 && beatProgress < 0.65) {
@@ -139,14 +121,6 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
       } else if (rhythm === 'SVT') {
         if (beatProgress >= 0.15 && beatProgress < 0.30) {
           y -= Math.sin(((beatProgress - 0.15) / 0.15) * Math.PI) * (height * 0.44);
-
-          if (enableAudioBeep) {
-            const now = Date.now();
-            if (now - lastBeepTimeRef.current > 200) {
-              clinicalAudio.playHeartBeep(1040, 0.05);
-              lastBeepTimeRef.current = now;
-            }
-          }
         } else if (beatProgress >= 0.30 && beatProgress < 0.38) {
           y += 14;
         } else if (beatProgress >= 0.45 && beatProgress < 0.7) {
@@ -155,14 +129,6 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
       } else if (rhythm === 'VT') {
         const vtWave = Math.sin(beatProgress * 2 * Math.PI);
         y -= Math.sin(beatProgress * Math.PI) * (height * 0.38) - (vtWave * 4);
-
-        if (beatProgress > 0.4 && beatProgress < 0.6 && enableAudioBeep) {
-          const now = Date.now();
-          if (now - lastBeepTimeRef.current > 250) {
-            clinicalAudio.playHeartBeep(700, 0.09);
-            lastBeepTimeRef.current = now;
-          }
-        }
       }
 
       y += (Math.random() - 0.5) * 1.5;
@@ -205,7 +171,7 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
       if (animFrameIdRef.current !== null) cancelAnimationFrame(animFrameIdRef.current);
       animFrameIdRef.current = null;
     };
-  }, [rhythm, heartRate, height, enableAudioBeep]);
+  }, [rhythm, heartRate, height]);
 
   return (
     <div className={`relative bg-[#0a0f1d] rounded-2xl overflow-hidden border-2 border-slate-200/80 shadow-md ${className}`}>

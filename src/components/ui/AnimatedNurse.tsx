@@ -1,4 +1,5 @@
 import { observeReducedMotion, reducedMotion } from '../../course/preferences';
+import { useWholeFigure } from './useWholeFigure';
 import React, { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { ASSETS } from '../../constants/assets';
 
@@ -29,6 +30,7 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
 }) => {
   const prefersReduced = useSyncExternalStore(observeReducedMotion, reducedMotion, () => true);
   const svgRef = useRef<SVGSVGElement>(null);
+  useWholeFigure(svgRef);
 
   // Back & torso rig refs
   const backHairGroupRef = useRef<SVGGElement>(null);

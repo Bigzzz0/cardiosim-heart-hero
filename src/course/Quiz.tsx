@@ -50,7 +50,7 @@ export function Quiz({ questions, ...props }: FormProps & { questions: QuizQuest
         const q = questions[index];
         return <QuizBody question={q} headingId={headingId} answer={answers[q.id]} choose={(key) => {
           if (round.sent[round.step] !== undefined) return;
-          clinicalAudio.playHeartBeep(740, 0.04);
+          clinicalAudio.cue('pick', { step: q.options.findIndex(option => option.key === key) });
           patch({ cursor: index, telemetry: { [field]: { ...answers, [q.id]: key } } });
         }} />;
       }}
@@ -121,7 +121,18 @@ function QuizBody({ question: q, headingId, answer, choose }: {
         </button>
       )}
       {(q.image || illustrated) && <ImageRecoveryNotice {...notice} />}
-      <div className={'quiz-options ' + (illustrated ? 'has-art' : '')}>
+      <div className={'quiz-options ' + (illustrated ? 'has-art' : '')} onKeyDown={event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        // 1 to 4 picks an answer of the question in focus; the arrows walk between its answers.
+        const choices = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('.quiz-choice')];
+        const at = choices.indexOf(document.activeElement as HTMLButtonElement);
+        const picked = choices[Number(event.key) - 1];
+        const target = picked ?? choices[at + ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key] ?? NaN)];
+        if (!target) return;
+        event.preventDefault();
+        target.focus();
+        if (picked) picked.click();
+      }}>
         {q.options.map((o) => (
           <button
             className="quiz-choice"
