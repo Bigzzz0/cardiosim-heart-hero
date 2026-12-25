@@ -107,7 +107,7 @@ export function Stage15Results({
         text={
           finished
             ? 'จบรอบเรียนแล้วค่ะ มาดูทักษะที่ฝึกไปกันนะคะ'
-            : 'ทบทวนด่านที่ใช้คำใบ้หรือตอบผิด แล้วเลือกเล่นแก้จากรายการด้านล่างได้ค่ะ'
+            : 'ทบทวนด่านที่ใช้คำใบ้หรือตอบผิด แล้วเลือกเล่นซ้ำจากรายการด้านล่างได้ค่ะ'
         }
       />
       <article className="end-panel" data-celebrate={finished} data-settled={settled}>

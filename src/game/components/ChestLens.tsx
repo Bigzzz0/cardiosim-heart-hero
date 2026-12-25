@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { electrodeArt } from '../electrodeArt';
+import { placedArtSize, placedElectrodeArt } from '../electrodeArt';
 import type { ECGBoardLayout, ECGTarget } from '../types';
 
 type LensProps = {
@@ -25,6 +25,8 @@ export const moveLens = (x: number, y: number) => show?.(x, y);
 export function ChestLens({ held, targets, layout: { image }, placements, validated, imageSrc }: LensProps) {
   const frame = useRef<HTMLDivElement>(null);
   const view = useRef<SVGSVGElement>(null);
+  // The glass shows no wires, so the electrodes in it have no plug.
+  const art = placedArtSize * image.width;
   useEffect(() => {
     const free = targets.filter(target => !validated.has(target.id));
     show = (x, y) => {
@@ -51,7 +53,7 @@ export function ChestLens({ held, targets, layout: { image }, placements, valida
       {targets.map(target => <g key={target.id} data-lens-site={target.id} transform={`translate(${target.x} ${target.y})`}><circle r="6"/><path d="M-3 0h6M0-3v6"/></g>)}
       {Object.entries(placements).filter(([id]) => id !== held).map(([id, site]) => {
         const at = targets.find(target => target.id === site), color = targets.find(target => target.id === id)?.art?.color;
-        return at && color && <image key={id} href={electrodeArt(color)} x={at.x - 7} y={at.y - 7} width="14" height="15.75"/>;
+        return at && color && <image key={id} href={placedElectrodeArt(color, false)} x={at.x - art / 2} y={at.y - art / 2} width={art} height={art}/>;
       })}
     </svg>
     <i/>

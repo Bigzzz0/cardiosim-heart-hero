@@ -527,8 +527,8 @@ aside > p { font-size: 14px; line-height: 1.6; }
 .mode-field:not(.mission-collapsed) { z-index: 25; }
 .room-caption { background: linear-gradient(105deg, #f3f8edfa, #e0eee5ef); border-color: #fff; }
 .ecg-mobile-leaders { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.ecg-mobile-leaders line { stroke: #163b35b8; stroke-width: 9; stroke-dasharray: 12 7; stroke-linecap: round; }
-.ecg-mobile-leaders line.complete { stroke: #38a879; stroke-width: 11; }
+.ecg-mobile-leaders path { fill: none; stroke: #163b35b8; stroke-width: 9; stroke-dasharray: 12 7; stroke-linecap: round; }
+.ecg-mobile-leaders path.complete { stroke: #38a879; stroke-width: 11; }
 .ecg-mobile-targets { z-index: 2; }
 
 @media (--phone) {

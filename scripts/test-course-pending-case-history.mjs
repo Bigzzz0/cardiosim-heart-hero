@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { CaseEngine } from '../src/game/core/CaseEngine.ts';
 import { getGameCase } from '../src/game/cases/index.ts';
+import { guestHistory, guestOwner, markGuestTab } from './qa/guest-lobby.mjs';
 
 const cacheDir = await mkdtemp(join(tmpdir(), 'cardiosim-pending-history-'));
 const server = await createServer({ cacheDir, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
@@ -26,22 +27,25 @@ try {
     await context.route('https://fonts.gstatic.com/**', route => route.abort());
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin);
-    const ids = await page.evaluate(async checkpoint => {
+    await markGuestTab(page);
+    await page.goto(origin + '?backend=1');
+    const ids = await page.evaluate(async ({ checkpoint, guestOwner }) => {
       const { saveRound, start, activeKey, runKey } = await import('/src/course/session.ts');
       const { checkpointKey } = await import('/src/types/courseProgress.ts');
-      const round = start({ name: 'ผู้เรียนทดสอบ', studentId: 'QA-PENDING' });
+      const round = start({ name: 'ผู้เรียนทดสอบ', studentId: guestOwner });
       round.step = 'cases';
       round.sent = { pre: round.created, before: round.created, lessons: round.created };
       await saveRound(round);
-      const other = start({ name: 'คนละรอบ', studentId: 'QA-OTHER' });
+      const other = start({ name: 'คนละรอบ', studentId: guestOwner });
       await saveRound(other);
+      await saveRound(start({ name: 'คนละเจ้าของ', studentId: 'QA-OTHER' }));
       localStorage.setItem(checkpointKey(checkpoint.caseId, runKey(round.id)), JSON.stringify(checkpoint));
       sessionStorage.setItem(activeKey, round.id);
       return { active: round.id, other: other.id };
-    }, checkpoint);
+    }, { checkpoint, guestOwner });
     await page.reload();
     await page.locator('.scenario-cta').first().click();
-    await page.waitForURL('**/game.html?case=case-01&from=web');
+    await page.waitForURL('**/game.html?case=case-01&from=web&backend=1');
     await page.getByRole('button', { name: 'เล่นต่อจากจุดบันทึก' }).click();
     await page.evaluate(() => {
       const put = IDBObjectStore.prototype.put;
@@ -57,16 +61,18 @@ try {
     const draft = await readDraft();
     assert.equal(draft?.result.caseId, 'case-01', 'the real failed game staged the exact result');
     await page.evaluate(() => sessionStorage.removeItem('cardiosim.active.v2'));
-    await page.goto(origin);
+    await page.goto(origin + '?backend=1');
     const stored = () => page.evaluate(async ids => {
       const { loadRound } = await import('/src/course/session.ts');
       return { active: await loadRound(ids.active), other: await loadRound(ids.other) };
     }, ids);
-    const openHistory = async (owner, name) => {
-      await page.getByRole('button', { name: 'เล่นต่อ · ประวัติ' }).click();
-      await page.getByRole('textbox', { name: 'รหัสนักศึกษา' }).fill(owner);
-      await page.getByRole('button', { name: 'ค้นหารอบเรียน' }).click();
-      await page.getByRole('button', { name: new RegExp(name + ' · เล่นต่อ') }).click();
+    // Lobby rows carry no names: tell the two Guest rounds apart by their saved position.
+    const openHistory = async which => {
+      const rows = await guestHistory(page);
+      await rows.nth(1).waitFor();
+      assert.equal(await rows.count(), 2, 'the other owner’s round is not listed');
+      await rows.filter(which === 'other' ? { hasText: 'ข้อ 1' } : { hasNotText: 'ข้อ 1' })
+        .getByRole('button', { name: 'เปิดรอบนี้' }).click();
     };
     const notice = page.getByRole('region', { name: 'ผลเคสที่ยังไม่ได้บันทึก' });
     return { context, page, ids, notice, draft, errors, stored, readDraft, openHistory };
@@ -74,12 +80,12 @@ try {
 
   const restored = await prepare();
   const before = await restored.stored();
-  await restored.openHistory('QA-OTHER', 'คนละรอบ');
-  assert.equal(await restored.notice.count(), 0, 'opening another owner cannot reveal the pending result');
+  await restored.openHistory('other');
+  assert.equal(await restored.notice.count(), 0, 'opening another round cannot reveal the pending result');
   assert.deepEqual(await restored.stored(), before);
   await restored.page.getByRole('button', { name: 'กลับหน้าหลัก', exact: true }).click();
   assert.deepEqual(await restored.readDraft(), restored.draft, 'Home from the wrong round keeps the pending result');
-  await restored.openHistory('QA-PENDING', 'ผู้เรียนทดสอบ');
+  await restored.openHistory('pending');
   await restored.notice.waitFor();
   assert.equal(await restored.page.locator('main').evaluate(node => node.inert), true, 'only recovery controls remain interactive');
   if (process.env.CARDIOSIM_PENDING_HISTORY_SCREENSHOT)
@@ -118,7 +124,7 @@ try {
   await restored.context.close();
 
   const conflict = await prepare();
-  await conflict.openHistory('QA-PENDING', 'ผู้เรียนทดสอบ');
+  await conflict.openHistory('pending');
   await conflict.notice.waitFor();
   const otherTab = await conflict.context.newPage();
   await otherTab.goto(origin);

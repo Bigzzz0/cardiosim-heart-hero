@@ -262,9 +262,11 @@
 .app-shell.storybook-game .ecg-mobile-target[data-occupied] small { color: #164676; font-size: 15px; font-weight: 800; line-height: 1.05; }
 .app-shell.storybook-game .ecg-mobile-target[data-replacing]:not(.complete) { background: linear-gradient(#fff, #ffe9b8) !important; }
 .app-shell.storybook-game .ecg-mobile-target.complete { background: linear-gradient(#7fdcbd, #27a184) !important; box-shadow: 0 0 0 1.5px #23866f, 0 3px 0 1.5px #1d7560; color: #fff !important; opacity: 1; }
-.ecg-connection-wires path:first-child { stroke-width: 20 !important; }
-.ecg-connection-wires path:last-child { stroke-width: 12; opacity: 1; }
-.app-shell.storybook-game .ecg-attached-lead { z-index: 4; width: 27px; height: 31px; min-width: 0; min-height: 0; }
+.ecg-connection-wires path { opacity: 1; }
+/* A free site keeps its ring; under an electrode only a dot stays, for the keyboard focus. */
+.app-shell.storybook-game .ecg-target-anchor:has(+ .ecg-mobile-target[data-occupied]) { width: 6px; height: 6px; border-width: 1px; box-shadow: none; }
+.app-shell.storybook-game .ecg-attached-lead { z-index: 4; display: grid; place-items: center; height: auto; min-width: 0; min-height: 0; aspect-ratio: 1; clip-path: circle(50%); }
+.ecg-attached-lead > img { height: auto; }
 /* Its letter already carries the name; a second one would only cover its neighbours. */
 .ecg-attached-lead > b { display: none; }
 
@@ -489,7 +491,6 @@
   .app-shell.storybook-game .ecg-mobile-actions .primary { min-height: 46px; padding-inline: 10px !important; font-size: 16px !important; }
   .app-shell.storybook-game .ecg-mobile-target { width: 44px; height: 44px; }
   .app-shell.storybook-game .ecg-target-anchor { width: 12px; height: 12px; }
-  .app-shell.storybook-game .ecg-attached-lead { width: 24px; height: 28px; }
 }
 @media (orientation: landscape) and (max-height: 450px) and (--phone) {
   .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --top: 84px; }
@@ -542,9 +543,6 @@
   .app-shell.storybook-game .ecg-mobile-procedure .ecg-target-anchor { width: 8px; height: 8px; border-width: 1.5px; box-shadow: 0 0 0 1px #ffffffb8; }
 }
 @media (orientation: landscape) and (max-height: 340px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 620px) {
-  .app-shell.storybook-game .ecg-mobile-procedure .ecg-attached-lead { width: 13px; height: 15px; }
-  .ecg-connection-wires path:first-child { stroke-width: 11 !important; }
-  .ecg-connection-wires path:last-child { stroke-width: 6; }
 }
 
 /* A glass beside the finger, for a chest drawn small. */

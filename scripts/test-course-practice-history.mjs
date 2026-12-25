@@ -35,16 +35,14 @@ try {
       demoScore: null, scoreStatus: 'unscored',
     } })) throw Error('Failed to seed practice fixture');
   });
-  await page.reload();
-  await page.getByRole('button', { name: 'เล่นต่อ · ประวัติ' }).click();
-  await page.getByRole('textbox', { name: 'รหัสนักศึกษา' }).fill('practice-history');
-  await page.getByRole('button', { name: 'ค้นหารอบเรียน' }).click();
-  const practice = page.getByRole('button', { name: 'เคส 2 · รอบฝึก · ไม่คิดคะแนน' });
-  await practice.waitFor();
-  // Exercise the visible history action to create the real game-return bridge.
-  await page.route('**/game.html?from=web&case=case-02', route => route.fulfill({ body: 'Practice entry' }));
-  await practice.click();
-  await page.waitForURL('**/game.html?from=web&case=case-02');
+  // The unnumbered practice preview reads a game handoff that belongs to no course round.
+  await page.evaluate(async () => {
+    const { start } = await import('/src/course/session.ts');
+    const { prepareFreshGameReturn } = await import('/src/types/cardioGameBridge.ts');
+    const { telemetry } = start({ studentId: 'practice-history', name: '' });
+    if (prepareFreshGameReturn({ student: telemetry.student, telemetry }) !== 'ready')
+      throw Error('Failed to seed game handoff');
+  });
   await page.goto(new URL('?stage=POSTTEST', origin).href);
   await page.getByRole('heading', { name: 'เลือกเคสผู้ป่วย' }).waitFor();
   const practiceBadge = page.locator('#case-file-case-02 .scenario-progress-badge');

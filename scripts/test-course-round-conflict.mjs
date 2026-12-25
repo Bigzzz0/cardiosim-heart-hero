@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { CaseEngine } from '../src/game/core/CaseEngine.ts';
 import { getGameCase } from '../src/game/cases/index.ts';
+import { guestHistory, guestOwner, markGuestTab } from './qa/guest-lobby.mjs';
 
 // Other browser suites/worktrees share node_modules; keep Vite's generated
 // dependency files private to this run and independent of network fonts.
@@ -29,6 +30,8 @@ try {
     // Make the visibility interleaving explicit rather than depend on headless OS focus.
     await tab.addInitScript(() => Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }));
     await tab.goto(origin);
+    await markGuestTab(tab);
+    await tab.goto(origin + '?backend=1');
     return tab;
   }
   const saved = tab => tab.getByText('✓ บันทึกแล้ว', { exact: true });
@@ -40,9 +43,9 @@ try {
     return JSON.parse(await readFile(await download.path(), 'utf8'));
   };
   const a = await page(), b = await page();
-  const id = await a.evaluate(async () => {
+  const id = await a.evaluate(async guestOwner => {
     const { activeKey, start } = await import('/src/course/session.ts');
-    const round = start({ name: 'ผู้เรียนทดสอบ', studentId: 'QA-CONFLICT' });
+    const round = start({ name: 'ผู้เรียนทดสอบ', studentId: guestOwner });
     // Simulate pre-upgrade data: seeded with the old schema and no write version.
     await new Promise((resolve, reject) => {
       const request = indexedDB.open('cardiosim.course', 1);
@@ -58,14 +61,13 @@ try {
     });
     sessionStorage.setItem(activeKey, round.id);
     return round.id;
-  });
+  }, guestOwner);
   const original = await read(a, id);
   await a.reload();
   await saved(a).waitFor();
-  await b.getByRole('button', { name: 'เล่นต่อ · ประวัติ' }).click();
-  await b.getByRole('textbox', { name: 'รหัสนักศึกษา' }).fill('QA-CONFLICT');
-  await b.getByRole('button', { name: 'ค้นหารอบเรียน' }).click();
-  await b.getByRole('button', { name: /ผู้เรียนทดสอบ · เล่นต่อ/ }).click();
+  // The second tab booted before the round existed; reload so its lobby lists it.
+  await b.reload();
+  await (await guestHistory(b)).getByRole('button', { name: 'เปิดรอบนี้' }).click();
   await saved(b).waitFor();
   assert.deepEqual(await read(b, id), original, 'reload and history-open do not rewrite the record or stamp a new version');
 
@@ -128,7 +130,7 @@ try {
   await b.reload();
   await b.locator('main[data-course="cases"]').waitFor();
   await b.locator('.scenario-cta').first().click();
-  await b.waitForURL('**/game.html?case=case-01&from=web').catch(async e => {
+  await b.waitForURL('**/game.html?case=case-01&from=web&backend=1').catch(async e => {
     console.error('game launch', b.url(), await b.locator('body').innerText(), errors);
     throw e;
   });

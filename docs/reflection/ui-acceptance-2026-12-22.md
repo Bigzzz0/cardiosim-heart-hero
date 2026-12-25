@@ -89,7 +89,7 @@ Copy source: PDF p1 points at compact stethoscope text; `MedicalToolTray.tsx:13`
 
 Typography: PDF p4 says to fix font in this report area without naming a replacement font. `src/course/course.css:4` already sets Prompt; `:245-264` owns stage rows and buttons. Treat consistent inherited font, Thai glyph/diacritic legibility, readable wrapping and unclipped numbers/buttons as acceptance. **No named new font or global redesign is a confirmed requirement.** Reproduce font inconsistency before changing scoped styles.
 
-Finite copy check: D/T view compact tray and both case stage reports; `หูฟัง` and `เล่นซ้ำ` render fully at 100%/200% zoom. K accessible replay name includes เล่นซ้ำ plus case/stage; activation retries the intended stage without clearing another case. Reuse `scripts/test-round-history-layout.mjs`, `scripts/test-game-result-retry.mjs` and course practice-history coverage. Narrow ownership: `ObjectWorkbench.tsx`, `workbench-play.css`, `MedicationStation.tsx` only if reproduced; `MedicalToolTray.tsx`; `src/course/StageReport.tsx` and its scoped `course.css` rules serialized with T8.
+Finite copy check: D/T view compact tray and both case stage reports; `หูฟัง` and `เล่นซ้ำ` render fully at 100%/200% zoom. K accessible replay name includes เล่นซ้ำ plus case/stage; activation retries the intended stage without clearing another case. Reuse `scripts/test-game-result-retry.mjs` and course practice-history coverage. Narrow ownership: `ObjectWorkbench.tsx`, `workbench-play.css`, `MedicationStation.tsx` only if reproduced; `MedicalToolTray.tsx`; `src/course/StageReport.tsx` and its scoped `course.css` rules serialized with T8.
 
 ### T6: ECG preparation and wire readability
 

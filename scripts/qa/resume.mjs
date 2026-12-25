@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { guestHistory, markGuestTab } from './guest-lobby.mjs';
 
 async function saves(page) {
   return page.evaluate(() => Object.fromEntries(
@@ -58,20 +59,26 @@ resumeChecks.push({
   options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' },
   async run(page) {
     const context = page.context();
-    const id = 'QA-HISTORY-02';
     const question = (tab, n) => tab.getByRole('group', { name: 'ข้อที่ ' + n + ' จาก 10', exact: true });
     const choice = (tab, n, i) => question(tab, n).locator('.quiz-choice').nth(i);
     const saved = tab => tab.getByText('✓ บันทึกแล้ว', { exact: true });
-    async function start(tab, name) {
+    async function start(tab) {
       await tab.goto('/');
-      await tab.getByRole('button', { name: 'เริ่มเกม START', exact: true }).tap();
-      await tab.locator('#entry-student-id').fill(id);
-      await tab.locator('#entry-name').fill(name);
-      await tab.getByRole('button', { name: 'เข้าสู่บทเรียน', exact: true }).tap();
+      await markGuestTab(tab);
+      await tab.goto('/?backend=1');
+      await tab.locator('.illustrated-cover-start .illustrated-button').first().tap();
+      await tab.locator('[data-backend-start]').tap();
+      // The card is asked for only once per device.
+      const card = tab.locator('[data-name-input]');
+      await card.or(question(tab, 1)).first().waitFor();
+      if (await card.isVisible()) {
+        await card.fill('ผู้ทดสอบ ฝึกหัด');
+        await tab.locator('[data-name-confirm]').tap();
+      }
       await question(tab, 1).waitFor();
     }
 
-    await start(page, 'ผู้ทดสอบ รอบแรก');
+    await start(page);
     await choice(page, 1, 1).tap();
     // The lesson is already open. This tests offline edits, not an offline cold launch.
     await context.setOffline(true);
@@ -83,25 +90,24 @@ resumeChecks.push({
     await context.setOffline(false);
 
     // Same browser storage, new tab without an opener or an active-round pointer.
-    // Make a more recent round for the same ID so selecting the latest by mistake is visible.
+    // Make a more recent Guest round so selecting the latest by mistake is visible.
     const fresh = await context.newPage();
     const errors = [];
     fresh.on('pageerror', error => errors.push(error.message));
-    await start(fresh, 'ผู้ทดสอบ รอบถัดมา');
+    // A new tab has no marker: start() binds it to Guest again and shows the cover.
+    await start(fresh);
     await choice(fresh, 1, 3).tap();
     await saved(fresh).waitFor();
     await fresh.getByRole('button', { name: 'กลับหน้าหลัก', exact: true }).tap();
-    await fresh.getByRole('button', { name: 'เล่นต่อ · ประวัติ' }).tap();
-    await fresh.getByRole('textbox', { name: 'รหัสนักศึกษา' }).fill(id);
-    await fresh.getByRole('button', { name: 'ค้นหารอบเรียน' }).tap();
-    const dialog = fresh.getByRole('dialog');
-    await dialog.getByRole('heading', { name: /พบ 2 รอบ/ }).waitFor();
-    assert.match(await dialog.locator('.round-link').first().innerText(), /รอบถัดมา/);
+    const rows = await guestHistory(fresh);
+    await rows.nth(1).waitFor();
+    assert.equal(await rows.count(), 2);
     if (process.env.CARDIOSIM_HISTORY_SHOT) {
       await fresh.evaluate(() => document.fonts.ready.then(() => true));
       await fresh.screenshot({ path: process.env.CARDIOSIM_HISTORY_SHOT, animations: 'disabled' });
     }
-    await dialog.getByRole('button', { name: /ผู้ทดสอบ รอบแรก · เล่นต่อ/ }).tap();
+    // Newest first: the second row is the first round. Its answers below prove it.
+    await rows.nth(1).getByRole('button', { name: 'เปิดรอบนี้' }).tap();
 
     await question(fresh, 2).waitFor();
     const progress = fresh.getByRole('progressbar', { name: 'จำนวนข้อที่ตอบแล้ว' });
