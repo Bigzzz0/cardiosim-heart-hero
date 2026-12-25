@@ -58,8 +58,10 @@ export function DecisionBoard({ decision, selections, confirmed, wrongSlot, atte
   },[]);
   React.useEffect(()=>stopScroll,[stopScroll]);
   React.useEffect(()=>{
-    if(!wrongSlot) return;
-    board.current?.querySelector(`[data-answer-slot="${CSS.escape(wrongSlot)}"]`)?.scrollIntoView({block:'nearest'});
+    if(!wrongSlot || !board.current) return;
+    // A lane board rolls by itself. scrollIntoView would push its frame sideways as well.
+    if(board.current.classList.contains('lane-board')) { bringLane(board.current,wrongSlot,true); return; }
+    board.current.querySelector(`[data-answer-slot="${CSS.escape(wrongSlot)}"]`)?.scrollIntoView({block:'nearest'});
   },[wrongSlot,attempts]);
   React.useEffect(()=>onHeldSlot(slot=>setHoverPocket(slot?.key ?? null)),[]);
   const trackCard=(event:React.PointerEvent<HTMLButtonElement>)=>{
