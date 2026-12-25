@@ -130,6 +130,40 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     setCareHistory(history=>history.slice(0,-1));
   };
   const board=React.useRef<HTMLElement>(null);
+  // React reuses the medication screen's scroller for this sheet, along with its scroll position.
+  React.useLayoutEffect(()=>{
+    const scroller=board.current?.closest('.in-room-activity-surface');
+    if(scroller) scroller.scrollTop=0;
+  },[]);
+  // A phone keyboard shortens the screen: bring the box being typed in back into the sheet.
+  React.useEffect(()=>{
+    let frame=0;
+    const keep=()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        const input=document.activeElement;
+        if(!(input instanceof HTMLInputElement) || !board.current?.contains(input)) return;
+        const scroller=input.closest('.in-room-activity-surface');
+        if(!scroller) return;
+        const box=(input.closest('.activity-field') ?? input).getBoundingClientRect(), view=scroller.getBoundingClientRect();
+        scroller.scrollTop+=(box.top+box.bottom-view.top-view.bottom)/2;
+      });
+    };
+    window.addEventListener('resize',keep);
+    return ()=>{window.removeEventListener('resize',keep);cancelAnimationFrame(frame);};
+  },[]);
+  // A result that has just arrived is brought into view; a restored one stays where the sheet opens.
+  const result=confirmed ? 'confirmed' : attempt ? 'attempt' : '';
+  const seenResult=React.useRef(result);
+  React.useEffect(()=>{
+    if(seenResult.current===result) return;
+    seenResult.current=result;
+    if(!result) return;
+    const checks=board.current?.querySelectorAll(result==='confirmed' ? '.fluid-check:not([data-correct])' : '.fluid-check[data-correct]');
+    // After the footer and the nurse's answer have taken their room.
+    const frame=requestAnimationFrame(()=>checks?.[0]?.scrollIntoView({block:'nearest'}));
+    return ()=>cancelAnimationFrame(frame);
+  },[result]);
   const [armed,setArmed]=React.useState(placements);
   // A successful drag may bypass onPlaceItem. Never keep a stale tap selection.
   const picked=confirmed || armed!==placements ? undefined : activity.items?.find(item=>item.id===selectedItemId);
@@ -253,7 +287,8 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
         {attempt && <section className="fluid-check" data-correct={attempt.correct} role="status">
           <b>{attempt.correct ? 'คำนวณถูกต้อง' : 'ตรวจผลคำนวณแล้ว'}</b>
           <p>คำตอบที่ส่ง: {Object.values(attempt.responses).join(' / ')} mL · {decision?.options.find(option => option.id === attempt.direction)?.label ?? attempt.direction}</p>
-          {!attempt.correct && <p>{activity.calculation?.explanation}</p>}
+          {/* The nurse's message carries the working while it is up; it is not said twice. */}
+          {!attempt.correct && !engine?.feedback.text.includes(activity.calculation?.explanation ?? '') && <p>{activity.calculation?.explanation}</p>}
           <small>บันทึกคำตอบเดิมแล้ว · จัดรายการและเลือกการดูแลต่อได้</small>
         </section>}
       </>)}

@@ -59,3 +59,25 @@
   background: #edf4ff;
   box-shadow: inset 0 0 0 2px #dce8fe;
 }
+
+/* The opened checklist note keeps to its own space beside the bed: below the
+   utility buttons and above the tool tray. */
+@media (--roomy) {
+  .app-shell.storybook-game main:has(.supplied-toolbar) .mission-panel.mode-field:not(.mission-collapsed) {
+    top: 96px !important;
+    max-height: calc(100dvh - 246px) !important;
+  }
+}
+/* Narrower screens drop the utility buttons to a second row. */
+@media (--roomy) and (max-width: 1023px) {
+  .app-shell.storybook-game main:has(.supplied-toolbar) .mission-panel.mode-field:not(.mission-collapsed) {
+    top: 150px !important;
+    max-height: calc(100dvh - 300px) !important;
+  }
+}
+
+/* The narrowest phones: give the tool names the tray's spare edges, so none is cut. */
+@media (max-width: 340px) {
+  .app-shell.storybook-game main .toolbar.supplied-toolbar.tool-count-4 { left: 2px !important; right: 2px !important; padding-inline: 2px !important; }
+  .app-shell.storybook-game main .toolbar.tool-count-4 .tray-utilities { padding-left: 2px; gap: 0; }
+}

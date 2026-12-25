@@ -39,7 +39,7 @@ import { hasCompletedCase, readResults } from './types/courseProgress';
 import { PlayerLoading } from './course/PlayerTheme';
 import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, queueCourseProgress, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
 import { onBackendSessionChange } from './backend/authSignal';
-import { restoredRound, retainLocalDetails } from './backend/restore';
+import { pullAfterUploads, restoredRound, retainLocalDetails } from './backend/restore';
 import type { BackendUser, ProgressRecord } from './backend/sync';
 
 export function App() {
@@ -127,7 +127,7 @@ function Course({ prototype }: { prototype: boolean }) {
     if (!account || bootOwner.current !== ownerOf(account.id)) return;
     const owner = ownerOf(account.id);
     const sync = accountSync(account);
-    const saved = await sync.pull();
+    const saved = await pullAfterUploads(sync);
     if (bootOwner.current !== owner) return;
     let imported = 0, current = 0, skipped = 0, pendingCase = 0;
     const conflicts: CloudChoice[] = [];
@@ -262,6 +262,8 @@ function Course({ prototype }: { prototype: boolean }) {
     show(next);
     setReloadFailed(false);
     setLaunchBlocked(false);
+    // The dashboard note describes one load ("no rounds on the server yet"). Playing makes it stale.
+    setBackendNote('');
     if (exists) remember(next.id);
     setStatus('saved');
   }

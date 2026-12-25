@@ -35,6 +35,9 @@ try {
     const mission = page.locator('main[data-mission="EMERGENCY_TREATMENT"]');
     const surface = mission.locator('.surface-monitor-response');
     const action = mission.locator('.mode-monitor-response > .full-primary');
+    // Phones on their side fold the order into the band; it opens on a tap.
+    const orderToggle = mission.locator('.order-toggle');
+    if (touch) await activate(orderToggle);
     const geometry = await surface.evaluate(node => {
       const rect = node.getBoundingClientRect();
       const box = selector => document.querySelector(selector).getBoundingClientRect();
@@ -50,12 +53,11 @@ try {
         overflow: document.documentElement.scrollWidth > innerWidth,
         orderHeight: order.getBoundingClientRect().height,
         orderWidth: Math.min(...orderValues.map(value => value.getBoundingClientRect().width)),
-        scrollable: node.scrollHeight > node.clientHeight,
       };
     });
     assert(geometry.height >= (touch ? 90 : 300), `usable decision view: ${JSON.stringify(geometry)}`);
     assert(geometry.top >= geometry.controlsBottom && geometry.bottom <= height && !geometry.overflow, 'surface fits the HUD and viewport');
-    if (touch) assert(geometry.scrollable && geometry.headerClear, 'short landscape keeps a working scroll area and untouched HUD buttons');
+    if (touch) assert(geometry.headerClear, 'short landscape keeps the HUD buttons untouched');
     assert(geometry.orderHeight < 220 && geometry.orderWidth >= 70, `order text has a real column: ${JSON.stringify(geometry)}`);
     assert(await action.isDisabled());
     const hit = locator => locator.evaluate(button => {
@@ -66,7 +68,11 @@ try {
     });
     assert(await hit(mission.locator('.mode-monitor-response .hint-button')), 'helper remains visible outside the scrollable papers');
     const card = surface.locator('[data-answer-option]').first();
-    if (!touch) assert(await hit(card), 'first card is exposed without initial scrolling on desktop');
+    if (touch) {
+      await activate(orderToggle);
+      for (const control of await surface.locator('[data-answer-option], [data-answer-slot]').all())
+        assert(await hit(control), 'every card and every place is in reach at once, without scrolling');
+    } else assert(await hit(card), 'first card is exposed without initial scrolling on desktop');
 
     for (const [index, slot] of decision.slots.entries()) {
       await activate(surface.locator(`[data-answer-slot="${slot.id}"]`));
@@ -78,6 +84,7 @@ try {
       const field = activity.fields.find(item => item.id === id);
       if (field?.type === 'select') {
         const select = surface.getByLabel(field.label, { exact: true });
+        if (touch) await activate(orderToggle);
         await select.scrollIntoViewIfNeeded();
         if (touch) assert(await hit(select), 'the medication field can be reached by touch');
         await select.selectOption({ label: value });

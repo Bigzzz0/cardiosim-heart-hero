@@ -121,7 +121,7 @@ export function Stage15Results({
               {[0, 1, 2].map(i => <StarArt key={i} earned={i < stars} />)}
             </div>
             <h1 className="game-ribbon" data-course-heading tabIndex={-1}>{finished ? 'จบรอบเรียนแล้ว!' : 'สรุปผลการเรียน'}</h1>
-            <ScoreMedal value={score} max={100} unit="%" />
+            <ScoreMedal value={score} max={100} unit=" / 100" />
             <p>{demoScoreCaption(completed.length)}</p>
           </div>
           <dl className="reward-summary">

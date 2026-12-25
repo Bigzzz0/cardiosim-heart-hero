@@ -115,7 +115,7 @@
 .mini-points b { font-size: 40px; font-weight: 800; line-height: 1; }
 .mini-points em { display: block; color: #b3246c; font-style: normal; font-weight: 800; }
 .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
-.mini-stats div { padding: 7px 4px; border-radius: 16px; background: #dcefff; }
+.mini-stats div { padding: 7px 4px; border-radius: 16px; background: #dcefff; white-space: nowrap; }
 .mini-stats dt { color: #3f6688; font-size: 14px; }
 .mini-stats dd { color: #164676; font-size: 20px; font-weight: 800; line-height: 1.2; }
 .mini-note { color: #1d466d; font-size: 16px; text-wrap: balance; }
@@ -440,6 +440,13 @@
   .triage-game:not([data-kind='sort']) .triage-bins { display: none; }
   .triage-yes { width: 70px; height: 70px; }
   .mini-banner { padding: 8px 24px 10px; }
+}
+/* Narrow ones: the sum takes two whole lines and the patient's words stay over the drip. */
+@media (max-height: 480px) and (max-width: 700px) and (orientation: landscape) {
+  .drip-order { flex-direction: column; align-items: center; gap: 0; padding: 2px 8px 3px; line-height: 1.25; white-space: nowrap; }
+  .drip-dial { max-height: calc(100% - 52px); }
+  .drip-dial > svg { max-height: calc(100dvh - 192px); }
+  .drip-talk { left: 0; top: 2%; width: auto; max-width: 100%; box-sizing: border-box; gap: 5px; padding: 5px 8px 5px 5px; font-size: 13px; }
 }
 
 /* Motion. Everything below is decoration: without it each state still shows. */

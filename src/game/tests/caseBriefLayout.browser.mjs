@@ -20,7 +20,10 @@ const scenarios = [
     const geometry = await panel.evaluate(node => {
       const rect = node => node.getBoundingClientRect();
       const card = rect(node);
-      const story = rect(node.querySelector('.case-brief-summary'));
+      // In landscape the summary lends its children to the sheet's grid and has no box of its own.
+      const words = document.createRange();
+      words.selectNodeContents(node.querySelector('.case-brief-summary'));
+      const story = rect(words);
       const start = rect(node.querySelector('.full-primary'));
       const collapse = rect(node.querySelector('.mission-toggle'));
       const hud = rect(document.querySelector('.hud-utilities'));

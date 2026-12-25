@@ -759,6 +759,14 @@ export class PatientRoomScene extends Phaser.Scene {
           toCanvas(monitor.right), height > width * 1.2 ? width - 12 : toCanvas(panel.left));
         centerX = fit.centerX;
         appliedZoom = fit.zoom;
+        if (canvas.height && height > width * 1.2) {
+          // There the board rises until its lower tray clears the panel, with room for the tallest one (400px).
+          const scale = height / canvas.height, { board } = this.engine.config.ecg.layout;
+          const onScreen = (y: number) => (y - centerY) * appliedZoom + height / 2;
+          const free = (Math.min(panel.top, panel.bottom - 400) - canvas.top - 10) * scale;
+          centerY += liftAboveTray(Math.max(0, onScreen(board.y + board.height + 10) - free),
+            onScreen(board.y - 9), (monitor.top - canvas.top) * scale) / appliedZoom;
+        }
       }
     }
     if (root && kind === 'interaction') {

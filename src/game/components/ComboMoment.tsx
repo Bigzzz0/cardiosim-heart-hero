@@ -3,10 +3,11 @@ import { Flame } from 'lucide-react';
 import { comboGoals, comboProgress } from '../combo';
 import { StarArt } from './MissionRewardIllustrations';
 import { useToastLane } from './useToastLane';
+import './combo-moment.css';
 
 const words = [[18, 'สุดยอด!'], [8, 'เยี่ยมมาก!'], [0, 'ถูกติดกัน!']] as const;
 
-/** A run of right answers, celebrated in the middle of the screen for a moment. Never blocks a press. */
+/** A run of right answers, celebrated in a free part of the screen for a moment. Never blocks a press. */
 export function ComboMoment({ run }: { run: number }) {
   const [shown, setShown] = useState(0);
   const [leaving, setLeaving] = useState(false);
