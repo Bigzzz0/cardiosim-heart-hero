@@ -7,12 +7,20 @@ import {
   Activity,
   ArrowRight,
   Award,
-  BellRing,
   ChevronDown,
   ClipboardList,
+  ClipboardPen,
   Clock,
+  Droplets,
   HeartPulse,
+  Pill,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  Siren,
   SkipForward,
+  Stethoscope,
+  Wind,
   Sparkles,
   UserRound,
   X,
@@ -23,6 +31,7 @@ import { ASSETS, wardBackdropSet } from '../../constants/assets';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import { MiniGameShelf } from '../../game/minigames/MiniGames';
+import { CareStarArt } from '../../game/components/MissionRewardIllustrations';
 import './scenario-select.css';
 
 interface Stage3ScenarioSelectProps {
@@ -41,6 +50,8 @@ const progressLabels: Record<CaseProgressStatus, string> = {
   cleared: 'จบแล้ว',
   practice: 'ฝึกแล้ว · ไม่คิดคะแนน',
 };
+
+const isPlayed = (status: CaseProgressStatus) => status === 'cleared' || status === 'practice';
 
 function readCaseProgress(checkpointCaseId: string, studentId?: string, result?: Results[keyof Results]): CaseProgressStatus {
   if (result) return result.scoreStatus === 'unscored' ? 'practice' : 'cleared';
@@ -66,15 +77,20 @@ const scenarios = [
     checkpointCaseId: 'cardiosim-vertical-slice',
     number: 1,
     cardVariant: 'blue' as const,
-    vitalsChip: 'HR 108',
+    heartRate: 108,
+    rhythm: 'ชีพจร',
+    urgent: false,
     duration: '~5 นาที',
-    avatar: ASSETS.patients.patientCase02,
-    avatarMode: 'patient' as const,
     title: 'หัวใจล้มเหลวกำเริบร่วมกับภาวะน้ำเกิน',
     patient: 'หญิง 65 ปี · Chronic Heart Failure, Hypertension',
     description:
       'ผู้ป่วยเหนื่อยหอบ นอนราบไม่ได้ น้ำหนักเพิ่มและขาบวม ฝึกประเมินและดูแลเมื่ออาการเปลี่ยนแปลง',
-    skills: ['ตรวจร่างกาย', '12-Lead EKG', 'บริหารยา', 'บันทึก I/O'],
+    skills: [
+      { name: 'ตรวจร่างกาย', Icon: Stethoscope },
+      { name: '12-Lead EKG', Icon: Activity },
+      { name: 'บริหารยา', Icon: Pill },
+      { name: 'บันทึก I/O', Icon: ClipboardPen },
+    ],
     note: 'ฝึกประเมินภาวะน้ำเกินและติดตามการตอบสนอง',
     nurseTip:
       'เคสที่ 1 เหมาะกับการฝึกประเมินภาวะน้ำเกิน, ติดตั้ง 12-Lead EKG และคำนวณสมดุลสารน้ำ I/O ค่ะ!',
@@ -84,20 +100,38 @@ const scenarios = [
     checkpointCaseId: 'case-02-acute-decompensated-heart-failure',
     number: 2,
     cardVariant: 'pink' as const,
-    vitalsChip: 'AF w/ RVR 144',
+    heartRate: 144,
+    rhythm: 'AF w/ RVR',
+    urgent: true,
     duration: '~7 นาที',
-    avatar: ASSETS.patients.patientCase02,
-    avatarMode: 'urgent' as const,
     title: 'AF with RVR ร่วมกับภาวะหัวใจล้มเหลวกำเริบ',
     patient: 'ชาย 68 ปี · Heart Failure, Hypertension',
     description:
       'ผู้ป่วยใจสั่น เหนื่อยหอบ นอนราบไม่ได้ 2 ชั่วโมงก่อนมาโรงพยาบาล ฝึกประเมินผู้ป่วยและช่วยชีวิตเมื่อคลำชีพจรไม่ได้',
-    skills: ['ประเมิน ABC', 'ความปลอดภัยของยา', 'สมดุล I/O', 'CPR & EKG'],
+    skills: [
+      { name: 'ประเมิน ABC', Icon: Wind },
+      { name: 'ความปลอดภัยของยา', Icon: ShieldCheck },
+      { name: 'สมดุล I/O', Icon: Droplets },
+      { name: 'CPR & EKG', Icon: HeartPulse },
+    ],
     note: 'มีแบบฝึกย่อยที่บันทึกคำตอบโดยไม่คิดคะแนน',
     nurseTip:
       'เคสที่ 2 เป็นเคสเร่งด่วน AF with RVR! เตรียมฝึกประเมิน ABC, การบริหารยาฉุกเฉิน และช่วยฟื้นคืนชีพนะคะ ♡',
   },
 ];
+
+// Bedside strip: a steady rhythm with P waves for case 1; for case 2 a trembling
+// baseline, no P waves and uneven gaps between beats, as atrial fibrillation looks.
+const steadyBeats = Array.from({ length: 11 }, (_, beat) => 10 + beat * 40);
+const unevenBeats = [8, 34, 71, 93, 128, 150, 186, 209, 247, 270, 292, 331, 354, 392, 414];
+const steadyStrip = 'M0 26' + steadyBeats.map(x =>
+  `H${x}q3-6 6 0h3l2 3 3-24 3 29 2-8h4q5-10 10 0`).join('') + 'H450';
+const unevenStrip = 'M0 26' + unevenBeats.map((x, beat) => {
+  const from = beat ? unevenBeats[beat - 1] + 9 : 0;
+  const ripples = Math.max(1, Math.round((x - from) / 6));
+  const step = (x - from) / ripples;
+  return `${`q${step / 4}-3 ${step / 2} 0t${step / 2} 0`.repeat(ripples)}l2 2 2.5-23 2.5 28 2-7`;
+}).join('') + 'H450';
 
 export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSelectScenario, onSkip, studentId, results }) => {
   const [brief, openFile] = useState<(typeof scenarios)[number]>();
@@ -120,10 +154,12 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
     setPending(undefined);
     openFile(undefined);
     setFailed(id);
-    window.requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>(`#case-file-${id} .scenario-cta`)?.focus();
-    });
   }, [onSelectScenario]);
+
+  // Runs once the buttons are enabled again, so the focus is never lost to a slow render.
+  React.useEffect(() => {
+    if (failed) document.querySelector<HTMLButtonElement>(`#case-file-${failed} .scenario-cta`)?.focus();
+  }, [failed]);
 
   React.useEffect(() => {
     const restore = (event: PageTransitionEvent) => {
@@ -169,6 +205,8 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
     [studentId,results]
   );
 
+  const doneCount = Object.values(progressMap).filter(isPlayed).length;
+
   const vnDialogue = useMemo(() => {
     if (focusedCase === 'case-01') return scenarios[0].nurseTip;
     if (focusedCase === 'case-02') return scenarios[1].nurseTip;
@@ -190,26 +228,16 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
         aria-hidden="true"
         draggable={false}
       />
-      <div className="scenario-bg-veil" aria-hidden="true" />
-
       <div className="scenario-ambient-layer" aria-hidden="true">
-        <svg className="scenario-ambient-ekg" viewBox="0 0 1200 110" fill="none">
-          <path
-            d="M0 64 H210 L232 64 L245 36 L260 88 L276 20 L294 94 L308 64 H790 L812 64 L824 44 L836 80 L848 26 L862 86 L876 64 H1200"
-            stroke="#5eb4e6"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray="6 6"
-          />
-        </svg>
-        <span className="scenario-sparkle scenario-sparkle--1">+</span>
-        <span className="scenario-sparkle scenario-sparkle--2">♥</span>
-        <span className="scenario-sparkle scenario-sparkle--3">✦</span>
+        <i className="scenario-sunbeam" />
+        <span className="scenario-sparkle">✦</span>
+        <span className="scenario-sparkle">♥</span>
+        <span className="scenario-sparkle">+</span>
+        <span className="scenario-sparkle">✦</span>
       </div>
 
-      {brief && <button autoFocus className="open-case" disabled={!!pending} onClick={() => enter(brief.id)}>
-        <span><ClipboardList size={40} /> CASE 0{brief.number}
+      {brief && <button autoFocus className="open-case" data-variant={brief.cardVariant} disabled={!!pending} onClick={() => enter(brief.id)}>
+        <span><i className="scenario-clip" aria-hidden="true" /><em><ClipboardList size={18} aria-hidden="true" /> CASE 0{brief.number}</em>
           <strong>{brief.title}</strong>
           <small>{brief.patient}</small>
           <b role="status">{pending ? 'กำลังเปิดเคส…' : 'เปิดแฟ้มผู้ป่วย · แตะเพื่อข้าม'}</b>
@@ -260,8 +288,13 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
         <div className="scenario-deck-col">
           <header className="scenario-brief-card">
             <div className="scenario-brief-title">
+              <span className="scenario-ward" aria-hidden="true"><HeartPulse size={16} /> แฟ้มผู้ป่วย · WARD 01</span>
               <h1 id="scenario-heading" data-course-heading tabIndex={-1}>เลือกเคสผู้ป่วย</h1>
-              <p>เริ่มเคสไหนก่อนก็ได้ จบ 1 เคสก็เรียนต่อได้ เกียรติบัตรต้องผ่านทั้งสองเคส เคสละ 70 คะแนนขึ้นไป</p>
+              <p>เริ่มเคสไหนก่อนก็ได้ จบ 1 เคสก็เรียนต่อได้ <span>เกียรติบัตร</span>ต้องผ่านทั้งสองเคส เคสละ 70 คะแนนขึ้นไป</p>
+            </div>
+            <div className="scenario-meter" data-full={doneCount === scenarios.length || undefined}>
+              <span aria-hidden="true">{scenarios.map(({ id }) => <i key={id} data-done={isPlayed(progressMap[id as 'case-01' | 'case-02']) || undefined} />)}</span>
+              จบแล้ว {doneCount}/{scenarios.length} เคส
             </div>
             <div className="scenario-brief-actions">
               <button
@@ -298,7 +331,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                   <b>เคส {number} · {duration}</b>
                   <h3>{title}</h3>
                   <ul>
-                    {skills.map((skill) => <li key={skill}>{skill}</li>)}
+                    {skills.map(({ name }) => <li key={name}>{name}</li>)}
                   </ul>
                   <button
                     type="button"
@@ -319,7 +352,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
           <div className="scenario-cards-grid">
             {scenarios.map(scenario => {
               const caseProgress = progressMap[scenario.id as 'case-01' | 'case-02'];
-              const played = caseProgress === 'cleared' || caseProgress === 'practice';
+              const played = isPlayed(caseProgress);
               const canResume = caseProgress === 'in_progress' || caseProgress === 'summary_checkpoint';
               const score=results?.[scenario.id as keyof Results]?.demoScore;
               return (
@@ -335,34 +368,13 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                   onFocus={() => previewCase(scenario.id as 'case-01' | 'case-02')}
                   onBlur={() => setFocusedCase(prev => (prev === scenario.id ? null : prev))}
                 >
+                  <i className="scenario-clip" aria-hidden="true" />
                   <div className="scenario-card-paper">
                     <div className="scenario-card-top">
                       <div className="scenario-top-badges">
-                        <span className="scenario-chip-id">เคส {scenario.number}</span>
+                        <span className="scenario-chip-id">เคส <b>{scenario.number}</b></span>
+                        {scenario.urgent && <span className="scenario-chip-urgent"><Siren size={14} aria-hidden="true" /> เร่งด่วน</span>}
                       </div>
-                      {caseProgress === 'cleared' && (
-                        <span className="scenario-progress-badge is-cleared">
-                          <Award size={11} aria-hidden="true" />
-                          {score == null ? progressLabels.cleared : (
-                            <span>
-                              <span aria-hidden="true">{'★'.repeat(starsFor(score))} </span>
-                              คะแนนจำลอง {score}/100
-                            </span>
-                          )}
-                        </span>
-                      )}
-                      {caseProgress === 'practice' && (
-                        <span className="scenario-progress-badge is-practice">
-                          <ClipboardList size={11} aria-hidden="true" />
-                          <span>{progressLabels.practice}</span>
-                        </span>
-                      )}
-                      {canResume && (
-                        <span className="scenario-progress-badge is-in-progress">
-                          <Clock size={11} aria-hidden="true" />
-                          <span>{progressLabels[caseProgress]}</span>
-                        </span>
-                      )}
                     </div>
 
                     <div className="scenario-portrait-stage">
@@ -374,13 +386,13 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                         draggable={false}
                       />
 
-                      {scenario.avatarMode === 'urgent' && (
+                      {scenario.urgent && (
                         <div className="scenario-urgent-glow" aria-hidden="true" />
                       )}
 
                       <div
                         className={`scenario-bed-composite ${
-                          scenario.avatarMode === 'urgent' ? 'is-urgent' : ''
+                          scenario.urgent ? 'is-urgent' : ''
                         }`}
                         aria-hidden="true"
                       >
@@ -388,7 +400,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                         <img src={ASSETS.patients.patientCase02Pillow} alt="" draggable={false} />
                         {scenario.id === 'case-02' ? (
                           <svg
-                            className={`scenario-bed-male-svg ${scenario.avatarMode === 'urgent' ? 'is-dyspnea' : ''}`}
+                            className="scenario-bed-male-svg is-dyspnea"
                             viewBox="382.5 177 1198.5 903"
                             preserveAspectRatio="xMidYMid meet"
                           >
@@ -415,55 +427,45 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                           </svg>
                         ) : (
                           <img
-                            className={scenario.avatarMode === 'urgent' ? 'is-dyspnea' : ''}
-                            src={scenario.avatar}
+                                                        src={ASSETS.patients.patientCase02}
                             alt=""
                             draggable={false}
                           />
                         )}
                       </div>
 
-                      {scenario.avatarMode === 'urgent' && (
-                        <div className="scenario-bedside-monitor" aria-hidden="true">
-                          <img
-                            src={ASSETS.handover.bedsideMonitor}
-                            alt=""
-                            draggable={false}
-                          />
-                          {scenario.id === 'case-02' ? (
-                            <div className="scenario-monitor-nostrip">
-                              <img className="case-wave" src="/assets/bedside-media/af.jpg" alt="" />
-                              <i />
-                            </div>
-                          ) : (
-                            <svg
-                              className="scenario-monitor-ecg"
-                              viewBox="0 0 120 36"
-                              preserveAspectRatio="none"
-                            >
-                              <path
-                                className="scenario-monitor-ecg-base"
-                                d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
-                              />
-                              <path
-                                className="scenario-monitor-ecg-pulse"
-                                pathLength={100}
-                                d="M0 19 H8 L11 24 L14 4 L17 29 L20 19 H27 L30 23 L33 6 L36 27 L39 19 H49 L52 24 L55 5 L58 29 L61 19 H69 L72 23 L75 7 L78 27 L81 19 H91 L94 24 L97 4 L100 29 L103 19 H120"
-                              />
-                            </svg>
-                          )}
-                        </div>
-                      )}
-
-                      <span className="scenario-vitals-pill font-mono" aria-hidden="true">
-                        <span className="scenario-vitals-dot" />
-                        {scenario.avatarMode === 'urgent' ? (
-                          <BellRing size={11} />
-                        ) : (
-                          <Activity size={11} />
+                      <div className="scenario-result">
+                        {caseProgress === 'cleared' && (
+                          <span className="scenario-progress-badge is-cleared">
+                            <Award size={11} aria-hidden="true" />
+                            <span>{score == null ? progressLabels.cleared : `คะแนนจำลอง ${score}/100`}</span>
+                          </span>
                         )}
-                        <span>{scenario.vitalsChip} · {scenario.duration}</span>
-                      </span>
+                        {caseProgress === 'practice' && (
+                          <span className="scenario-progress-badge is-practice">
+                            <ClipboardList size={11} aria-hidden="true" />
+                            <span>{progressLabels.practice}</span>
+                          </span>
+                        )}
+                        {canResume && (
+                          <span className="scenario-progress-badge is-in-progress">
+                            <Clock size={11} aria-hidden="true" />
+                            <span>{progressLabels[caseProgress]}</span>
+                          </span>
+                        )}
+                        {/* Same scale as the case summary. An unscored practice run earns none. */}
+                        <span className="scenario-stars" aria-hidden="true">
+                          {[1, 2, 3].map(star => <CareStarArt key={star} earned={score != null && star <= starsFor(score)} />)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="scenario-vitals">
+                      <span className="scenario-vitals-rate"><small>{scenario.rhythm}</small><b>{scenario.heartRate}</b></span>
+                      <svg viewBox="0 0 450 36" preserveAspectRatio="xMinYMid slice" fill="none" aria-hidden="true">
+                        <path d={scenario.urgent ? unevenStrip : steadyStrip} />
+                      </svg>
+                      <span className="scenario-vitals-time"><Clock size={14} aria-hidden="true" />{scenario.duration}</span>
                     </div>
 
                     <h2 id={`case-title-${scenario.id}`}>{scenario.title}</h2>
@@ -476,14 +478,11 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                     <div className="scenario-more" id={`case-more-${scenario.id}`} data-open={openMore === scenario.id || undefined}>
                       <p className="scenario-desc">{scenario.description}</p>
 
-                      <div className="scenario-skills-row" aria-label="ทักษะที่ฝึก">
-                        <ClipboardList size={15} aria-hidden="true" />
-                        <div className="scenario-skill-tags">
-                          {scenario.skills.map(skill => (
-                            <span key={skill}>{skill}</span>
-                          ))}
-                        </div>
-                      </div>
+                      <ul className="scenario-skills" aria-label="ทักษะที่ฝึก">
+                        {scenario.skills.map(({ name, Icon }) => (
+                          <li key={name}><Icon size={17} aria-hidden="true" />{name}</li>
+                        ))}
+                      </ul>
 
                       <small className="scenario-note">{scenario.note}</small>
                     </div>
@@ -506,12 +505,12 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                           else openFile(scenario);
                         }}
                       >
+                        <i aria-hidden="true">{played ? <RotateCcw size={18} /> : <Play size={18} />}</i>
                         <span>
                           {pending === scenario.id
                             ? 'กำลังเปิดเคส…'
                             : (canResume ? 'เล่นต่อ' : played ? 'เล่นซ้ำ' : 'เริ่มเล่น') + 'สถานการณ์ที่ ' + scenario.number}
                         </span>
-                        <ArrowRight size={17} aria-hidden="true" />
                       </button>
                       {/* Only small screens fold the briefing away; elsewhere it is always on the card. */}
                       <button type="button" className="scenario-more-toggle" aria-expanded={openMore === scenario.id}
