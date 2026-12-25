@@ -30,6 +30,51 @@ export function electrodeArt(color: string) {
   return uri;
 }
 
+/**
+ * An electrode on the chest is drawn as a share of the chest picture, so it shrinks with the screen.
+ * V2 and V3 lie closest, .0507 of the width apart: at this size a gap stays between them on every screen.
+ */
+export const chestDisc = .046;
+/** The placed drawing is a square around the middle of the disc. The plug reaches its edge. */
+const placedView = 100, placedDisc = 72;
+export const placedArtSize = chestDisc * placedView / placedDisc;
+/** How far from the middle the plug hands over to its wire, as a share of the chest width. */
+export const plugReach = placedArtSize / 2;
+/** Widths of a wire on the chest, as shares of its width: the dark edge and the colour inside it. */
+export const chestWire = { edge: .013, core: .0075 };
+
+/** Turn the plug so that its end lies on the wire. The path starts in the middle of the electrode. */
+export function plugAngle(path: readonly { x: number; y: number }[], reach: number) {
+  const [from] = path;
+  const end = path.find(point => Math.hypot(point.x - from.x, point.y - from.y) >= reach) ?? path[path.length - 1];
+  return Math.atan2(end.y - from.y, end.x - from.x);
+}
+
+// Everything but the plug is round, so the whole drawing can be turned towards its wire. At rest the plug points right.
+const placedDiscs = new Map<string, string>();
+export function placedElectrodeArt(color: string, plug = true) {
+  const key = color + plug, cached = placedDiscs.get(key);
+  if (cached) return cached;
+  // The plug tapers to exactly the width of the wire and has no end line, so the two read as one piece.
+  const taper = (root: number, wire: number, fill: string) => {
+    const tip = wire / placedArtSize * placedView / 2;
+    return `<path d="M50 ${50 - root}H76Q88 ${50 - root} 100 ${50 - tip}V${50 + tip}Q88 ${50 + root} 76 ${50 + root}H50z" fill="${fill}"/>`;
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 ${placedView} ${placedView}">
+    <defs><radialGradient id="pad"><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#cfe4f3"/></radialGradient>
+      <radialGradient id="knob"><stop offset=".55" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#0a2244" stop-opacity=".22"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="33.5" fill="url(#pad)" stroke="#214561" stroke-width="5"/>
+    <circle cx="50" cy="50" r="26" fill="none" stroke="#86adc7" stroke-width="2.5" stroke-dasharray="3 5.17"/>
+    ${plug ? taper(14, chestWire.edge, '#214561') + taper(9, chestWire.core, color) + '<path d="M72 46h8" stroke="#fff" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round"/>' : ''}
+    <circle cx="50" cy="50" r="18.5" fill="${color}" stroke="#214561" stroke-width="4"/>
+    <circle cx="50" cy="50" r="16.5" fill="url(#knob)"/>
+    <circle cx="50" cy="50" r="7.5" fill="#e6f1f8" stroke="#214561" stroke-width="3"/>
+  </svg>`;
+  const uri = 'data:image/svg+xml;base64,' + btoa(svg);
+  placedDiscs.set(key, uri);
+  return uri;
+}
+
 // A lead is plugged in, not necessarily correct. Never encode the answer in the port.
 const sockets = new Map<string, string>();
 export function leadSocketArt(color = '#587d96') {

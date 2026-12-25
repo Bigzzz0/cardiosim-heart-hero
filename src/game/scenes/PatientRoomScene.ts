@@ -1,6 +1,6 @@
 import { warmPanels, whenIdle } from '../../late';
 import { isPhone, lengthPx, uiScale } from '../screen';
-import { electrodeArt, leadSocketArt } from '../electrodeArt';
+import { electrodeArt, leadSocketArt, placedArtSize, placedElectrodeArt } from '../electrodeArt';
 import { toolIllustrationTexture } from '../toolIllustrationTexture';
 import {reducedMotion} from '../../course/preferences';
 import { AmbientMotion, BedsideMotion, blinkAt, PatientReplyMotion } from '../bedsideMotion';
@@ -9,7 +9,7 @@ import { PatientFx } from '../patientFx';
 import Phaser from 'phaser';
 import { examCenterY, fitTargetsX, fitTargetsIn, liftAboveTray, stationFrame } from '../roomFraming';
 import { instrumentPose, returnArc } from '../toolVisuals';
-import { createCables, createECGStation, leadDock, leadTagOffsets, paintLeadGuides } from '../ecgVisuals';
+import { boardTagOffsets, createCables, createECGStation, leadDock, paintLeadGuides } from '../ecgVisuals';
 import { paintDwell, paintHint } from '../hintVisuals';
 import { createDaylight, createRoomMatte, groundBed, needsRoomMatte } from '../roomVisuals';
 import { ASSETS } from '../../constants/assets';
@@ -227,6 +227,7 @@ export class PatientRoomScene extends Phaser.Scene {
     for (const target of this.engine.config.ecg.targets) {
       if (target.art && !this.textures.exists(`ecg-electrode-${target.id}`)) {
         this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
+        this.load.image(`ecg-placed-${target.id}`, placedElectrodeArt(target.art.color));
       }
       if (!this.textures.exists(`ecg-socket-${target.id}`)) {
         this.load.image(`ecg-socket-${target.id}`, leadSocketArt(target.art?.color));
@@ -356,7 +357,7 @@ export class PatientRoomScene extends Phaser.Scene {
         if (this.heldLead !== object.name) {
           this.tweens.killTweensOf(object);
           this.leadPorts.get(object.name)?.setVisible(true);
-          (object.getAt(0) as Phaser.GameObjects.Image).setY(0);
+          this.dressLead(object, true);
           (object.getByName('lead-label') as Phaser.GameObjects.Text).setPosition(0, -22);
         }
         this.heldLead = object.name;
@@ -1195,11 +1196,11 @@ export class PatientRoomScene extends Phaser.Scene {
     this.leadLayer = this.add.container(0, 0).setDepth(13);
     this.leadShadow = this.add.ellipse(0, 0, 27, 12, 0x12395c).setDepth(12.9).setVisible(false);
     this.leadGuides = this.add.graphics().setDepth(11.5);
-    this.leadWires = createCables(this, this.engine.ecg, this.engine.config.ecg.layout.tray);
+    this.leadWires = createCables(this, this.engine.ecg, this.engine.config.ecg.layout);
     this.engine.ecg.targets.forEach((target, index) => {
       const placed = this.engine.ecg.placed.has(target.id);
       const well = leadDock(this.engine.config.ecg.layout.tray, index);
-      const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18);
+      const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18).setAlpha(.5);
       const socketId = this.add.text(0, 10, target.label, {
         fontFamily: getComputedStyle(document.body).fontFamily, fontSize: '13px', fontStyle: 'bold', color: '#164676', resolution: 2,
       }).setOrigin(.5);
@@ -1219,6 +1220,21 @@ export class PatientRoomScene extends Phaser.Scene {
     this.syncLeadPositions();
   }
 
+  /** In its well a lead stands upright. On its cable it is the round drawing, whose plug `turnPlug` keeps on the cable. */
+  private dressLead(lead: Phaser.GameObjects.Container, wired: boolean) {
+    const disc = lead.getAt(0) as Phaser.GameObjects.Image, art = `ecg-${wired ? 'placed' : 'electrode'}-${lead.name}`;
+    if (this.textures.exists(art)) disc.setTexture(art);
+    const size = placedArtSize * this.engine.config.ecg.layout.image.width;
+    if (wired) disc.setY(0).setDisplaySize(size, size);
+    else disc.setY(-7).setRotation(0).setDisplaySize(30, 34);
+  }
+
+  private readonly turnPlug = (id: string, angle: number) => {
+    const lead = this.leads.get(id);
+    // The lead itself may lean in the hand; its plug stays on the cable.
+    if (lead) (lead.getAt(0) as Phaser.GameObjects.Image).setRotation(angle - lead.rotation);
+  };
+
   private syncLeadPositions(animate=false, refused=false) {
     let sentBack = 0;
     this.leadTally?.setText(`${this.engine.ecg.placed.size}/${this.engine.ecg.targets.length}`);
@@ -1235,14 +1251,13 @@ export class PatientRoomScene extends Phaser.Scene {
         hit.setTo((object.width - extent) / 2, (object.height - extent) / 2, extent, extent);
       }
       const label = object.getByName('lead-label') as Phaser.GameObjects.Text;
-      const disc = object.getAt(0) as Phaser.GameObjects.Image;
       if (!target) {
         // A clip waiting in its well has room to be drawn larger than one on the ribs.
         label.setPosition(0, 13);
-        disc.setY(-7).setDisplaySize(30, 34);
+        this.dressLead(object, false);
       } else {
-        disc.setY(0).setDisplaySize(24, 27);
-        const [lx, ly] = leadTagOffsets[target.id] ?? [0, -21];
+        this.dressLead(object, true);
+        const [lx, ly] = boardTagOffsets[target.id] ?? [0, -21];
         label.setPosition(lx, ly);
       }
       if (port && port.visible !== !!target) {
@@ -1526,7 +1541,7 @@ export class PatientRoomScene extends Phaser.Scene {
       this.leads.forEach((lead, id) => lead.setScale(this.engine.ecg.selected === id ? 1.08 : 1));
       this.swingLead(delta);
     }
-    this.leadWires?.draw(this.leads, this.heldLead);
+    this.leadWires?.draw(this.leads, this.heldLead, this.turnPlug);
     this.game.canvas.style.cursor = this.engine.tools.dragging ? 'grabbing' : 'default';
   }
 }

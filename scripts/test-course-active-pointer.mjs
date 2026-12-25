@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { CaseEngine } from '../src/game/core/CaseEngine.ts';
 import { getGameCase } from '../src/game/cases/index.ts';
+import { guestHistory, guestOwner, markGuestTab } from './qa/guest-lobby.mjs';
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, open: false, watch: null, hmr: false } });
 let browser;
@@ -33,24 +34,25 @@ try {
     };
   });
   const home = page.getByRole('button', { name: 'กลับหน้าหลัก', exact: true });
-  const history = page.getByRole('button', { name: 'เล่นต่อ · ประวัติ' });
+  const history = page.locator('#backend-history-title');
   const saved = page.getByText('✓ บันทึกแล้ว', { exact: true });
   const feedback = page.getByText('บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้', { exact: false });
   const pre = page.locator('main[data-course="pre"]');
   const retrieve = async () => {
-    await history.click();
-    await page.getByRole('textbox', { name: 'รหัสนักศึกษา' }).fill('QA-POINTER');
-    await page.getByRole('button', { name: 'ค้นหารอบเรียน' }).click();
-    await page.getByRole('button', { name: /นักศึกษาทดสอบ · เล่นต่อ/ }).click();
+    const rows = await guestHistory(page);
+    assert.equal(await rows.count(), 1);
+    await rows.getByRole('button', { name: 'เปิดรอบนี้' }).click();
     await pre.waitFor();
     await saved.waitFor();
   };
 
   await page.goto(origin);
+  await markGuestTab(page);
+  await page.goto(origin + '?backend=1');
   await page.locator('.illustrated-cover-start .illustrated-button').first().click();
-  await page.locator('#entry-student-id').fill('QA-POINTER');
-  await page.locator('#entry-name').fill('นักศึกษาทดสอบ');
-  await page.getByRole('button', { name: 'เข้าสู่บทเรียน', exact: true }).click();
+  await page.locator('[data-backend-start]').click();
+  await page.locator('[data-name-input]').fill('นักศึกษาทดสอบ');
+  await page.locator('[data-name-confirm]').click();
   await pre.waitFor();
   await saved.waitFor();
   await feedback.waitFor();
@@ -65,17 +67,18 @@ try {
   await page.reload();
   await retrieve();
   await page.locator('.quiz-choice[aria-pressed="true"]').waitFor();
-  await page.evaluate(async () => {
+  await page.evaluate(async guestOwner => {
     const { rounds, activeKey } = await import('/src/course/session.ts');
-    const [round] = await rounds('QA-POINTER');
+    const [round] = await rounds(guestOwner);
     window.blockAutoResume = false;
     sessionStorage.setItem(activeKey, round.id);
     window.blockLeaving = true;
-  });
+  }, guestOwner);
   await home.click();
   await history.waitFor();
   await page.reload();
   await history.waitFor();
+  assert.equal(await page.locator('main[data-course]').count(), 0, 'Home is not undone by a reload');
   await page.evaluate(() => { window.blockAutoResume = false; });
   await retrieve();
   await page.locator('.quiz-choice[aria-pressed="true"]').waitFor();

@@ -420,8 +420,8 @@ main.presentation-worksheet {
   .ecg-mobile-map { position: relative; justify-self: center; width: min(100%, 205px); height: 100%; min-height: 150px; max-height: 205px; aspect-ratio: 402 / 410; overflow: visible; border: 1px solid #a6bdb0; border-radius: 10px; background: #eef4e9; }
   .ecg-mobile-map > img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
   .ecg-mobile-targets { position: absolute; inset: 0; }
-  .ecg-mobile-leaders line { stroke: #163b35c7; stroke-width: 11; }
-  .ecg-mobile-leaders line.complete { stroke: #38a879; stroke-width: 13; }
+  .ecg-mobile-leaders path { stroke: #163b35c7; stroke-width: 11; }
+  .ecg-mobile-leaders path.complete { stroke: #38a879; stroke-width: 13; }
   .ecg-mobile-tray { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 5px; width: min(100%, 370px); min-width: 0; justify-self: center; }
   .ecg-mobile-lead { min-width: 44px; min-height: 48px; padding: 4px; font-size: 14px; font-weight: 800; color: #dcefe3; touch-action: none; user-select: none; }
   .ecg-mobile-lead.selected { border-color: var(--game-gold); background: #3e5543; box-shadow: 0 0 0 2px #f3d78955; }
