@@ -71,15 +71,3 @@ export const HeldPad = memo(function HeldPad() {
     <PinchHand layer="front" transform="translate(17 6) scale(.62)"/>
   </>;
 });
-
-/** The hand that bends the top, from the side the arrow and the gauge leave free. The scored ring stays in sight. */
-export const SnapHand = memo(function SnapHand() {
-  return <>
-    <PinchHand layer="back" transform="translate(54 38) scale(-.62 .62)"/>
-    <path d="M45 35Q60 40 74 34L77 56Q61 63 43 57Z" fill="#fff" strokeWidth="2.8"/>
-    <path d="M66 37 74 34 77 56Q72 58.5 67 59.200Z" fill="#c4e4f7" stroke="none"/>
-    <path d="M52 42 51 54M60 43V55M69 41 70 53" stroke="#a9d3ee" strokeWidth="1.8"/>
-    <path d="M45 35Q60 40 74 34L77 56Q61 63 43 57Z" strokeWidth="2.8"/>
-    <PinchHand layer="front" transform="translate(54 38) scale(-.62 .62)"/>
-  </>;
-});

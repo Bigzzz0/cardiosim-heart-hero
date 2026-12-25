@@ -6,7 +6,7 @@ import { bend, HOLD_TO_BREAK, NECK, snapAt, snapStars, SNAP_ZONE, wipeNeck, type
 import { playCue } from '../systems/sfx';
 import { useHold } from '../useHold';
 import { GameArt } from './GameArt';
-import { AmpouleBody, AmpouleTop, HeldPad, NeckRing, OpenRim, SnapHand } from './AmpouleArt';
+import { AmpouleBody, AmpouleTop, HeldPad, NeckRing, OpenRim } from './AmpouleArt';
 import { HandsOnNext, HandsOnStars } from './HandsOnResult';
 import './ampoule-opening.css';
 
@@ -159,7 +159,6 @@ export function AmpouleOpening({ disabled, onOpened }: { disabled: boolean; onOp
             <circle cx="55" cy="61" r="2.9"/><circle cx="66" cy="58" r="2.3"/><circle cx="61" cy="69" r="2.7"/><circle cx="55" cy="78" r="2.3"/><circle cx="64" cy="76" r="2.9"/><circle cx="58" cy="54" r="2"/><circle cx="60" cy="82" r="2.2"/>
           </g>}
           {!wiped && clean > 0 && <path d="M55 48Q56 64 57 80" stroke="#fff" strokeOpacity={clean} strokeWidth="4.4"/>}
-          {wiped && <g key={`hand-${round}`} className="ampoule-grip" data-gone={open || undefined}><g style={{ transform: `rotate(${lean}deg)` }}><SnapHand/></g></g>}
           {wiped && !open && <g className="ampoule-shine" stroke="none" fill="#fff6b4"><path d="M84 50l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><path d="M33 66l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></g>}
         </>}</GameArt>
         {!wiped && <span className={`ampoule-pad ${pad ? '' : 'is-demo'}`} aria-hidden="true"
