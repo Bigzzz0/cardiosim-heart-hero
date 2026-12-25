@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { ArrowRight, Award, Check, ChevronRight, CircleCheck, Clock3, CloudDownload, FolderOpen,
-  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, Monitor, PencilLine, Play, Plus, ShieldCheck, UserRound } from 'lucide-react';
-import { chooseFixture, googleSignInMessage, guestOwner, localFixtureAvailable, ownerOf, startGoogle, takeLoginRestore } from './session';
+  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, PencilLine, Play, Plus, ShieldCheck } from 'lucide-react';
+import { chooseFixture, googleSignInMessage, localFixtureAvailable, ownerOf, startGoogle, takeLoginRestore } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
@@ -134,29 +134,28 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
   const [restoring, setRestoring] = useState(false);
   // One student card per account on this device. It is asked once, right after the first sign-in.
   // A teacher on the way back from the admin page is not stopped: the lobby offers it instead.
-  const owner = user ? ownerOf(user.id) : guestOwner;
-  const [savedName, setSavedName] = useState(() => readName(owner));
-  const [asking, setAsking] = useState<'first' | 'guest' | 'edit' | null>(
+  const owner = user ? ownerOf(user.id) : '';
+  const [savedName, setSavedName] = useState(() => owner ? readName(owner) : null);
+  const [asking, setAsking] = useState<'first' | 'edit' | null>(
     () => user && user.role !== 'admin' && savedName === null ? 'first' : null);
   const [nameNote, setNameNote] = useState('');
   const profile = useRef<HTMLButtonElement>(null);
-  const guest = useRef<HTMLButtonElement>(null);
-  const opener = useRef<'profile' | 'guest'>();
-  const askName = (mode: 'edit' | 'guest') => {
-    opener.current = mode === 'edit' ? 'profile' : 'guest';
-    setAsking(mode);
+  const openedEdit = useRef(false);
+  const askName = () => {
+    openedEdit.current = true;
+    setAsking('edit');
   };
   function keepCard(name: string, school: PlayerSchool) {
+    if (!owner) return;
     const kept = [saveName(owner, name), saveSchool(owner, school)].every(Boolean);
     setNameNote(kept ? '' : 'เบราว์เซอร์นี้เก็บชื่อไว้ไม่ได้ จะจำชื่อไว้จนกว่าจะปิดหน้านี้');
     if (user) try { localStorage.removeItem(oldNickname + user.id); } catch { /* The new name already took over. */ }
     setSavedName(name); setAsking(null);
-    if (asking === 'guest') onStart(name, schoolLine(school));
   }
   useEffect(() => {
-    if (asking || !opener.current) return;
-    (opener.current === 'profile' ? profile : guest).current?.focus();
-    opener.current = undefined;
+    if (asking || !openedEdit.current) return;
+    profile.current?.focus();
+    openedEdit.current = false;
   }, [asking]);
   async function run(task: () => Promise<void>, fallback: string, restore = false) {
     setBusy(true); setRestoring(restore); setError('');
@@ -180,7 +179,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       {logoutState !== 'pending' && <div className="backend-entry-buttons">
         <button type="button" data-backend-retry-logout onClick={onRetryLogout}>ลองออกจากระบบอีกครั้ง</button>
         {logoutState === 'different-account' &&
-          <button type="button" data-backend-guest-after-mismatch onClick={onGuestAfterMismatch}>กลับไปเล่นแบบ Guest ในแท็บนี้</button>}
+          <button type="button" data-backend-guest-after-mismatch onClick={onGuestAfterMismatch}>กลับไปหน้าเข้าสู่ระบบ</button>}
       </div>}
     </section>
   </main>;
@@ -217,18 +216,9 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
                 if (reason) setError(googleSignInMessage(reason));
               } finally { setSigningIn(null); }
             }, googleSignInMessage('google'))}>{signingIn === account ? 'กำลังเชื่อมต่อ…' : 'เข้าสู่ระบบด้วย ' + label}</Key>)}
-        <div className="cb-guest">
-          <Key ref={guest} no={demo ? 4 : 3} icon={<UserRound />} data-backend-local data-backend-start disabled={busy}
-            aria-describedby={savedName ? 'guest-name guest-data-scope' : 'guest-data-scope'}
-            onClick={() => savedName ? onStart(savedName, schoolLine(readSchool(owner))) : askName('guest')}>เล่นแบบ Guest
-            <small id="guest-name" aria-hidden="true">{savedName ? `ในชื่อ ${savedName}` : 'เริ่มได้ทันที ไม่ต้องใช้บัญชี'}</small></Key>
-          {savedName && <button type="button" data-guest-rename disabled={busy} aria-label="เปลี่ยนชื่อผู้เล่น Guest"
-            onClick={() => askName('guest')}><PencilLine aria-hidden /></button>}
-        </div>
       </div>
       {notice}
       <div className="cb-scopes">
-        <p id="guest-data-scope"><Monitor aria-hidden />Guest เก็บผลไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชีเมื่อเข้าสู่ระบบภายหลัง</p>
         <p id="account-data-scope"><ShieldCheck aria-hidden />เมื่อล็อกอิน ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
       </div>
       <details className="backend-data-notice">
@@ -241,7 +231,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
           <dt>การจดจำบัญชี</dt>
           <dd>เมื่อเปิดเว็บอีกครั้งในโปรไฟล์เดิม ระบบใช้คุกกี้เพื่อตรวจการเข้าสู่ระบบ ผู้เล่นอยู่ในระบบได้นาน 8 ชั่วโมง ผู้ดูแล 1 ชั่วโมงนับจากเวลาเข้าสู่ระบบ</dd>
           <dt>ถ้าใช้เครื่องร่วมกัน</dt>
-          <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่อง ชื่อ สถาบัน ชั้นปี หรือไฟล์ที่ดาวน์โหลดไปแล้ว ชื่อที่ใช้เล่นแบบ Guest จะแสดงให้คนที่เปิดหน้านี้ต่อเห็นด้วย</dd>
+          <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่อง ชื่อ สถาบัน ชั้นปี หรือไฟล์ที่ดาวน์โหลดไปแล้ว</dd>
         </dl>
       </details>
     </section>
@@ -253,7 +243,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       <header className="be-bar">
         <Brand />
         <button type="button" className="be-profile" ref={profile} data-edit-name aria-label={savedName ? `แก้ชื่อ สถาบัน และชั้นปี ${savedName}` : 'ใส่ชื่อบนเกียรติบัตร'}
-          onClick={() => askName('edit')}>
+          onClick={() => askName()}>
           <span className="be-avatar" aria-hidden="true">{initialOf(savedName || user.email)}</span>
           <span><b>{savedName || user.email}</b><small>{savedName ? user.email : user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</small></span>
           <PencilLine className="be-profile-edit" aria-hidden />
@@ -285,7 +275,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       </section>
       {notice}
       {nameNote && <p className="backend-entry-notice" role="status">{nameNote}</p>}
-      {!savedName && <button type="button" className="be-name-missing" onClick={() => askName('edit')}>
+      {!savedName && <button type="button" className="be-name-missing" onClick={() => askName()}>
         <Award aria-hidden /><span>เกียรติบัตรยังไม่มีชื่อ<small>ใส่ชื่อ–นามสกุลไว้ก่อน จบรอบแล้วรับได้เลย</small></span><b>ใส่ชื่อ</b>
       </button>}
       {!restoring && syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
@@ -322,7 +312,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         </div>
       </section>
     ))}
-    {(user || rounds.length > 0) && <section className="backend-history" aria-labelledby="backend-history-title">
+    {user && <section className="backend-history" aria-labelledby="backend-history-title">
       <div className="be-history-head">
         <h2 id="backend-history-title"><History />รอบที่บันทึกไว้ <small>{rounds.length}</small></h2>
         {user && <button type="button" data-backend-restore disabled={busy} aria-busy={restoring}

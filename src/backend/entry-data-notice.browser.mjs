@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runBuildChecks } from '../../scripts/qa/browser.mjs';
 
 await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
-  name: 'Anonymous backend entry explains Guest/account and Excel before sign-in at ' + width + '×' + height,
+  name: 'Anonymous backend entry requires Google login and explains data scope before sign-in at ' + width + '×' + height,
   options: { viewport: { width,height }, reducedMotion: 'reduce' },
   async run(page) {
     // A fresh tab probes /session for an existing HttpOnly cookie; fulfill as anonymous.
@@ -14,12 +14,11 @@ await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
     }));
     await page.goto('/?backend=1');
     await page.locator('.illustrated-cover-start button').click();
-    const guest = page.getByRole('button', { name: 'เล่นแบบ Guest', exact: true });
     const kku = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย KKU Mail', exact: true });
     const gmail = page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Gmail ส่วนตัว', exact: true });
     await kku.waitFor();
+    assert.equal(await page.locator('[data-backend-local]').count(), 0, 'Guest button must not appear');
     const described = el => document.getElementById(el.getAttribute('aria-describedby'))?.textContent;
-    assert.match(await guest.evaluate(described), /ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชี/);
     for (const button of [kku, gmail]) {
       assert.match(await button.evaluate(described), /ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel/);
     }
@@ -40,8 +39,5 @@ await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
     await page.keyboard.press('Space');
     assert.equal(await details.evaluate(el => el.open), false);
     assert.equal(await summary.evaluate(el => el === document.activeElement), true);
-    await guest.click();
-    await page.getByRole('button', { name: 'ไว้ทีหลัง', exact: true }).click();
-    await page.getByRole('group', {name:'ข้อที่ 1 จาก 10', exact: true}).waitFor();
   },
 })));

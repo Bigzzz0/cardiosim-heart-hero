@@ -161,4 +161,13 @@ test('Pages Functions index.js and game.js always return no-store and security h
   assert.equal(directGameRes.headers.get('location'), '/?backend=1');
   assert.equal(directGameRes.headers.get('cache-control'), 'no-store');
   assert.equal(directGameRes.headers.get('x-content-type-options'), 'nosniff');
+
+  const unauthFromWebGameRes = await gameHandler({
+    request: new Request('https://example.pages.dev/game?case=case-01&from=web'),
+    env: {},
+    next: () => new Response('html'),
+  });
+  assert.equal(unauthFromWebGameRes.status, 303);
+  assert.equal(unauthFromWebGameRes.headers.get('location'), '/?backend=1');
+  assert.equal(unauthFromWebGameRes.headers.get('cache-control'), 'no-store');
 });

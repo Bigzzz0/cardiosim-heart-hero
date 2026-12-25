@@ -88,7 +88,8 @@ try {
     await page.getByRole('alert').filter({ hasText: message }).waitFor();
     assert.equal(checks.length, count + 1);
     assert.equal(page.url(), entry);
-    assert.ok(await page.locator('[data-backend-local]').isEnabled());
+    assert.equal(await page.locator('[data-backend-local]').count(), 0, 'Guest login must be removed');
+    assert.ok(await login.isEnabled());
   }
   mode = 'cancelled';
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('blocked'); }; });
@@ -201,22 +202,12 @@ async function checkBrowserRestart(origin, player) {
   }
   try {
     await openProfile();
-    const guest = await openTab(false);
-    await guest.locator('[data-backend-local]').click();
-    await guest.locator('[data-name-later]').click();
-    await guest.locator('.backend-entry').waitFor({ state: 'detached' });
+    const anonymous = await openTab(false);
+    assert.equal(await anonymous.locator('[data-backend-local]').count(), 0, 'Guest mode must not be offered');
+    assert.equal(await anonymous.locator('.backend-history').count(), 0, 'Signed-out lobby must not show local history');
+    await anonymous.close();
     await context.addCookies([{ name: 'cardiosim-test', value: 'synthetic', url: origin,
       httpOnly: true, sameSite: 'Lax', expires: Math.floor(Date.now() / 1000) + 3600 }]);
-    await guest.goto(entry);
-    // An explicit Guest tab stays Guest after reload (resuming its Guest round if
-    // already committed, or returning to anonymous login — never adopting the cookie).
-    await guest.locator('[data-login=gmail], [data-course=pre]').first().waitFor();
-    assert.equal(await guest.locator('[data-backend-logout]').count(), 0, 'Guest tab must never adopt sibling cookie');
-    if (await guest.locator('[data-course=pre]').isVisible()) {
-      await guest.getByRole('button', { name: /หน้าแรก|กลับหน้าหลัก/ }).first().click();
-    }
-    await enterLobby(guest);
-    await guest.locator('[data-login=gmail]').waitFor();
     const active = await openTab(true);
     await active.reload();
     await active.locator('[data-backend-logout]').waitFor();
@@ -245,7 +236,7 @@ async function checkBrowserRestart(origin, player) {
     await latest.locator('[data-login=gmail]').waitFor();
     assert.equal(valid, false);
     await openTab(false);
-    console.log('PASS Guest isolation, cookie restore on refresh, new tab and browser restart, failed and completed logout');
+    console.log('PASS Login-only entry, cookie restore on refresh, new tab and browser restart, failed and completed logout');
   } finally {
     await context?.close();
     profile.remove();

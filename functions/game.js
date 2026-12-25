@@ -27,19 +27,15 @@ export async function onRequest(context) {
   if (url.searchParams.get('from') !== 'web') {
     return redirectToSignIn();
   }
-  // Account-backed room launches must carry a valid, active HttpOnly session cookie in D1.
-  if (url.searchParams.get('backend') === '1') {
-    if (!env?.DB) return redirectToSignIn();
-    try {
-      const store = createD1Store(env.DB);
-      const app = createCloudflareApp({ store, env });
-      const live = await app.authenticate(request);
-      if (!live) return redirectToSignIn();
-    } catch {
-      return redirectToSignIn();
-    }
+  // Every deployed room launch must carry a valid, active HttpOnly session cookie in D1.
+  if (!env?.DB) return redirectToSignIn();
+  try {
+    const store = createD1Store(env.DB);
+    const app = createCloudflareApp({ store, env });
+    const live = await app.authenticate(request);
+    if (!live) return redirectToSignIn();
+  } catch {
+    return redirectToSignIn();
   }
-  // Guest launches (`from=web` without `backend=1`) are gated in `src/game/entry.ts`
-  // via `meta[name="cardiosim-require-auth"]`, requiring an active Guest tab + handoff.
   return context.next();
 }

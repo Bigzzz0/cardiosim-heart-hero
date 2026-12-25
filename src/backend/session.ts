@@ -132,13 +132,13 @@ export function currentBackendAccount(): Promise<BackendUser | null> {
 }
 export function googleSignInMessage(reason: string) {
   switch (reason) {
-    case 'cancelled': return 'ยกเลิกการเข้าสู่ระบบแล้ว เลือกบัญชีอีกครั้งหรือเล่นแบบ Guest ได้';
+    case 'cancelled': return 'ยกเลิกการเข้าสู่ระบบแล้ว กรุณาเลือกบัญชีเพื่อเข้าสู่ระบบอีกครั้ง';
     case 'blocked': return 'บัญชีนี้ไม่ใช่ KKU Mail หรือ Gmail ที่รองรับ โปรดเลือกบัญชีอื่น';
     case 'kku_required': return 'กรุณาเลือกบัญชี KKU Mail ของมหาวิทยาลัย หากใช้ @gmail.com ให้กดปุ่ม Gmail ส่วนตัว';
     case 'gmail_required': return 'กรุณาเลือกบัญชีส่วนตัว @gmail.com หากใช้บัญชีมหาวิทยาลัยให้กดปุ่ม KKU Mail';
-    case 'unavailable': return 'ระบบนี้ยังไม่เปิดให้เข้าสู่ระบบด้วย Google เล่นแบบ Guest เพื่อเก็บผลในเครื่องนี้ได้';
+    case 'unavailable': return 'ระบบนี้ยังไม่เปิดให้เข้าสู่ระบบด้วย Google กรุณาลองใหม่อีกครั้ง';
     case 'storage': return 'เบราว์เซอร์บันทึกสถานะการเข้าสู่ระบบไม่ได้ โปรดอนุญาตให้เว็บไซต์จัดเก็บข้อมูลแล้วลองอีกครั้ง';
-    case 'connection': return 'ติดต่อระบบบัญชีไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง หรือเล่นแบบ Guest';
+    case 'connection': return 'ติดต่อระบบบัญชีไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
     case 'busy': return 'มีผู้เข้าสู่ระบบพร้อมกันจำนวนมาก โปรดรอสักครู่แล้วลองอีกครั้ง';
     default: return 'เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองเลือกบัญชีอีกครั้ง';
   }
@@ -306,8 +306,9 @@ export function canOpenPrototypeGameBridge() {
   const prototypeOwner = owner && isPrototypeOwner(owner);
   if ((prototypeOwner || strict) && pendingBackendLogout()) return false;
   if (!prototypeOwner) return !strict;
+  if (strict && owner === guestOwner) return false;
   const actor = currentTab();
-  return owner === guestOwner ? actor === 'guest' : !!actor && actor !== 'pending' && ownerOf(actor) === owner;
+  return owner === guestOwner ? actor === 'guest' : !!actor && actor !== 'guest' && actor !== 'pending' && ownerOf(actor) === owner;
 }
 
 // Re-check the live HttpOnly session cookie with the server before booting an
@@ -315,9 +316,11 @@ export function canOpenPrototypeGameBridge() {
 export async function verifyPrototypeGameSession(): Promise<boolean> {
   if (!canOpenPrototypeGameBridge()) return false;
   const params = new URLSearchParams(location.search);
+  const strict = requiresStrictAuth() || params.get('backend') === '1';
   const owner = readGameReturn()?.student.studentId;
-  if (!owner || !isPrototypeOwner(owner) || owner === guestOwner) return true;
-  if (!requiresStrictAuth() && params.get('backend') !== '1') return true;
+  if (!owner || !isPrototypeOwner(owner)) return !strict;
+  if (owner === guestOwner) return !strict;
+  if (!strict) return true;
   try {
     const response = await withBackendDeadline(signal => fetch(base + '/session', {
       cache: 'no-store', credentials: 'same-origin', mode: 'same-origin', redirect: 'error', signal,

@@ -33,7 +33,7 @@ try {
   // A signed-out visit opens on the cover first.
   const passCover = async page => {
     const cover = page.locator('.illustrated-cover-start button').first();
-    await cover.or(page.locator('[data-backend-local], [data-name-step], .be-profile').first()).first().waitFor();
+    await cover.or(page.locator('[data-backend-fixture=kku], [data-login=kku], [data-name-step], .be-profile').first()).first().waitFor();
     if (await cover.isVisible()) await cover.click();
   };
   const signIn = async (page, who) => { await passCover(page); await page.locator(`[data-backend-fixture="${who}"]`).click(); };
@@ -227,39 +227,11 @@ try {
   }
   console.log('PASS certificate: name comes from the card, correction is optional, everything is in view, issued names lock, and a skipped name is asked here only');
 
-  const guest = await open({ width: 1366, height: 768 });
-  await guest.page.locator('[data-backend-local]').click();
-  assert.equal(await guest.page.locator('[data-name-input]').evaluate(node => node === document.activeElement), true);
-  await guest.page.keyboard.press('Escape');
-  assert.equal(await guest.page.locator('[data-backend-local]').evaluate(node => node === document.activeElement), true);
-  await guest.page.locator('[data-backend-local]').click();
-  await guest.page.keyboard.type('Ann O’Neil');
-  assert.equal(await guest.page.locator('.cb-award strong').textContent(), 'Ann O’Neil', 'a guest sees the certificate too');
-  await guest.page.keyboard.press('Enter');
-  await guest.page.locator('.course-shell').getByText('Ann O’Neil').waitFor();
-  // Coming back on this device: the name is shown on the Guest key and not asked again.
-  await guest.page.waitForTimeout(1500);
-  const home = guest.page.locator('.course-shell header').getByRole('button').first();
-  await home.click();
-  await passCover(guest.page);
-  await guest.page.locator('[data-backend-local]').filter({ hasText: 'Ann O’Neil' }).waitFor();
-  await guest.page.locator('[data-guest-rename]').click();
-  assert.equal(await guest.page.locator('[data-name-input]').inputValue(), 'Ann O’Neil');
-  await guest.page.locator('[data-name-back]').click();
-  await guest.page.locator('[data-backend-local]').click();
-  await guest.page.locator('.course-shell').getByText('Ann O’Neil').waitFor();
-  // A finished Guest round issues a certificate in the Guest's name, without contacting the server.
-  await guest.page.waitForTimeout(1500);
-  await finishRound(guest.page, 'cardiosim-guest:prototype');
-  await guest.page.reload();
-  await guest.page.locator('.receive-cert').click();
-  const paper = guest.page.getByRole('dialog', { name: 'เกียรติบัตร CardioSim' });
-  await paper.locator('[data-name-confirm]').click();
-  await paper.locator('#certificate-canvas strong').filter({ hasText: 'Ann O’Neil' }).waitFor();
-  assert.ok(!guest.sent.some(request => request.includes('O’Neil') || request.includes('/progress')));
-  assert.deepEqual(guest.errors, []);
-  await guest.close();
-  console.log('PASS Guest card before the first step, keyboard only, not asked again, and a certificate at the end');
+  const anonymous = await open({ width: 1366, height: 768 });
+  assert.equal(await anonymous.page.locator('[data-backend-local]').count(), 0, 'Guest option must not be offered');
+  assert.deepEqual(anonymous.errors, []);
+  await anonymous.close();
+  console.log('PASS Signed-out entry requires account login (no Guest option)');
 
   const blocked = await open({ width: 390, height: 844 }, { setup: () => {
     const set = Storage.prototype.setItem;

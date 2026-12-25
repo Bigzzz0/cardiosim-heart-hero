@@ -6,7 +6,7 @@ import { AdminDashboard, BackendEntry, CertificateModal, Confidence, FloatingBit
   Stage0Landing, Stage14PostTest, Stage15Results, Stage16Survey, Stage1PreTest, Stage2LearningHub, Stage3ScenarioSelect,
   StageReport, TrailBar, useScreen } from './course/screens';
 import { eligible } from './course/eligibility';
-import { accountPlaceholder, guestPlaceholder, readName, roundName, saveName } from './course/playerName';
+import { accountPlaceholder, readName, roundName, saveName } from './course/playerName';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   advance,
@@ -37,7 +37,7 @@ import { openBonusStars } from './game/bonusStars';
 import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
 import { hasCompletedCase, readResults } from './types/courseProgress';
 import { PlayerLoading } from './course/PlayerTheme';
-import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, queueCourseProgress, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
+import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, queueCourseProgress, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
 import { onBackendSessionChange } from './backend/authSignal';
 import { pullAfterUploads, restoredRound, retainLocalDetails } from './backend/restore';
 import type { BackendUser, ProgressRecord } from './backend/sync';
@@ -295,7 +295,7 @@ function Course({ prototype }: { prototype: boolean }) {
       clearGameReturn();
   }
   async function resumeLatest(selected: CourseSession) {
-    if (prototype ? selected.owner !== bootOwner.current : isPrototypeOwner(selected.owner)) return;
+    if (prototype ? !account || selected.owner === guestOwner || selected.owner !== bootOwner.current : isPrototypeOwner(selected.owner)) return;
     const intent = ++revision.current;
     const stillSelected = () => revision.current === intent && !live.current &&
       (!prototype || bootOwner.current === selected.owner);
@@ -307,7 +307,6 @@ function Course({ prototype }: { prototype: boolean }) {
       const latest = await loadRound(selected.id);
       if (!stillSelected()) return;
       if (!latest || latest.owner !== selected.owner) throw new Error('Missing round');
-      if (prototype && latest.owner === guestOwner) enableBackendGuest();
       openSavedRound(latest, readGameReturn());
     } catch {
       if (stillSelected()) setStatus('error');
@@ -560,10 +559,14 @@ function Course({ prototype }: { prototype: boolean }) {
         if (user) {
           accountSync(user); setAccount(user);
           bootOwner.current = ownerOf(user.id);
-        } else bootOwner.current = guestOwner;
-        await refreshHistory(bootOwner.current);
-        const authError = new URLSearchParams(location.search).get('authError');
-        if (authError && !cancelled && !user) setBackendNote(googleSignInMessage(authError));
+          await refreshHistory(bootOwner.current);
+        } else {
+          bootOwner.current = null;
+          setHistoryRows([]);
+          const authError = new URLSearchParams(location.search).get('authError');
+          if (authError && !cancelled) setBackendNote(googleSignInMessage(authError));
+          return;
+        }
       }
       await queued.current;
       if (history.state?.skipCourseResume) return;
@@ -634,12 +637,8 @@ function Course({ prototype }: { prototype: boolean }) {
       onRetryAccount={accountIssue === 'unavailable' ? retryAccountCheck : undefined}
       note={status === 'error' ? 'เปิดแฟ้มไม่ได้ โปรดตรวจสิทธิ์เก็บข้อมูลของเบราว์เซอร์' : backendNote}
       onStart={(name, institution) => {
-        if (!account) {
-          enableBackendGuest();
-          bootOwner.current = guestOwner;
-          setAccountIssue(undefined); setBackendNote('');
-        }
-        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: name || (account ? accountPlaceholder : guestPlaceholder),
+        if (!account) return;
+        const next = start({ studentId: ownerOf(account.id), name: name || accountPlaceholder,
           ...(institution && { institution }) });
         openRound(next, false);
         void commit(next, { deferSync: true });
