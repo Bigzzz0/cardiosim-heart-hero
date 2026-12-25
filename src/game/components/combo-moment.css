@@ -1,0 +1,14 @@
+/* Smaller forms for full screens (see useToastLane). The base look is in scenes/drag.css. */
+.combo-moment.combo-moment { width: max-content; }
+.combo-moment.combo-moment[data-size="compact"] { gap: 6px; padding: 3px 10px 3px 4px; border-width: 2px; }
+.combo-moment.combo-moment[data-size="compact"] > .combo-flame { display: none; }
+.combo-moment.combo-moment[data-size="compact"] > strong { padding-left: 5px; font-size: 20px; }
+.combo-moment.combo-moment[data-size="compact"] .combo-words { display: block; }
+.combo-moment.combo-moment[data-size="compact"] .combo-words > b { font-size: 12.5px; }
+.combo-moment.combo-moment[data-size="compact"] .combo-words > :not(b),
+.combo-moment.combo-moment[data-size="chip"] .combo-words > :not(b),
+.combo-moment.combo-moment[data-size="chip"] > .combo-flame { display: none; }
+.combo-moment.combo-moment[data-size="chip"] { gap: 4px; padding: 0 6px; border-width: 1px; box-shadow: 0 0 0 1px var(--flame), 0 2px 6px #0d365c40; }
+.combo-moment.combo-moment[data-size="chip"] > strong { font-size: 13px; line-height: 17px; letter-spacing: 0; }
+.combo-moment.combo-moment[data-size="chip"] .combo-words { display: block; line-height: 17px; }
+.combo-moment.combo-moment[data-size="chip"] .combo-words > b { font-size: 11.5px; }
