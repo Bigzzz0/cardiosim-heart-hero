@@ -5,6 +5,8 @@ import { toolIllustrationTexture } from '../toolIllustrationTexture';
 import {reducedMotion} from '../../course/preferences';
 import { AmbientMotion, BedsideMotion, blinkAt, PatientReplyMotion } from '../bedsideMotion';
 import { gaspPose, idleGlance, refusalPose, reliefPose } from '../patientActing';
+import { MeshFigure, meshSupported } from '../../rig/meshStage';
+import { paintMouthGap, PATIENT_BOUNDS, PATIENT_PARTS, PatientFigure, type PatientPose } from '../../rig/patient';
 import { PatientFx } from '../patientFx';
 import Phaser from 'phaser';
 import { examCenterY, fitTargetsX, fitTargetsIn, liftAboveTray, stationFrame } from '../roomFraming';
@@ -21,7 +23,6 @@ import { fingerLift, leanFor, pullTowards, stepSpring, type Spring } from '../dr
 import type { CaseEngine } from '../core/CaseEngine';
 import type { InteractionEventData, PatientState, Point } from '../types';
 import { ecgPreparationArt } from '../suppliedECGLayout';
-import { MALE_FACIAL_BOX, MALE_HAIR_BOX, registerMalePatientTextures } from '../patientMaleOverlays';
 
 export class PatientRoomScene extends Phaser.Scene {
   private patient?: Phaser.GameObjects.Image;
@@ -58,6 +59,8 @@ export class PatientRoomScene extends Phaser.Scene {
   private gaspAt = Number.NEGATIVE_INFINITY;
   private nextGaspAt = 5200;
   private patientFx?: PatientFx;
+  private patientMeshHead?: Phaser.GameObjects.Container;
+  private patientMesh?: { figure: PatientFigure; mesh: MeshFigure; image: Phaser.GameObjects.Image; density: number; drawn: string };
   private graphics?: Phaser.GameObjects.Graphics;
   private label?: Phaser.GameObjects.Text;
   private hotspotLabels = new Map<string, Phaser.GameObjects.Text>();
@@ -122,7 +125,15 @@ export class PatientRoomScene extends Phaser.Scene {
       ['pb-nose', pb.nose],
       ['pb-mouth', pb.mouth],
     ];
-    if (!this.isMalePatient()) {
+    if (this.isMalePatient()) {
+      entries.push(
+        ['pb-back-hair', pb.maleBackHair],
+        ['pb-eyebrow-r', pb.maleEyebrowR],
+        ['pb-eyebrow-l', pb.maleEyebrowL],
+        ['pb-facial', pb.maleFacial],
+        ['pb-front-hair', pb.maleFrontHair],
+      );
+    } else {
       entries.push(
         ['pb-back-hair', pb.backHair],
         ['pb-eyebrow-r', pb.eyebrowR],
@@ -198,7 +209,6 @@ export class PatientRoomScene extends Phaser.Scene {
       if (!this.sys.isActive()) return;
       if (!this.daylight) this.daylight = createDaylight(this, this.engine.config.presentation!.background);
       if (assets.patientSupport && !this.patientRigActive && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
-        registerMalePatientTextures(this);
         this.buildSeparatedPatientRig();
       }
       if (this.ecgPhase === 'queued' || (this.engine.mission.current.kind === 'placement' && window.innerWidth > 760)) {
@@ -286,7 +296,6 @@ export class PatientRoomScene extends Phaser.Scene {
     this.criticalPatient = this.add.image(body.x, body.y, criticalKey).setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
     if (assets.patient === assets.patientCritical) this.criticalPatient.setTint(0xe4b5a8);
     if (assets.patientSupport && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
-      registerMalePatientTextures(this);
       this.buildSeparatedPatientRig();
     }
     this.graphics = this.add.graphics().setDepth(10);
@@ -494,6 +503,14 @@ export class PatientRoomScene extends Phaser.Scene {
         .setDepth(5);
     }
 
+    if (meshSupported()) {
+      this.buildBendingPatient(rmlToWorld);
+      this.patient?.setAlpha(0);
+      this.criticalPatient?.setAlpha(0);
+      this.patientRigActive = true;
+      return;
+    }
+
     // 2) Chest + both arms + hands pivoted together at lower sternum (rx 810, ry 495)
     const chestPivot = suppliedPatientPoint({ x: 810 * 2, y: 495 * 2 });
     const chestContainer = this.add.container(chestPivot.x, chestPivot.y).setDepth(5);
@@ -535,10 +552,9 @@ export class PatientRoomScene extends Phaser.Scene {
       if (tintable) this.patientTintableParts.push(img);
       return img;
     };
-    const isMalePatient = this.engine.config.id.includes('case-02');
-    if (!isMalePatient) {
-      makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
-    }
+    const isMalePatient = this.isMalePatient();
+    if (isMalePatient) makeHeadPart('pb-back-hair', -76, -66, 50, 94);
+    else makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
     makeHeadPart('pb-ears', -50, -20, 31, 45, true);
     makeHeadPart('pb-face', -68, -104, 141, 159, true);
     const whiteR = makeHeadPart('pb-eyewhite-r', -4, -22, 28, 13);
@@ -556,13 +572,12 @@ export class PatientRoomScene extends Phaser.Scene {
     makeHeadPart('pb-nose', 36, -33, 19, 42, true);
     const mouthImg = makeHeadPart('pb-mouth', 12, 11, 47, 19);
     this.patientMouthLayer = { img: mouthImg, baseScaleX: mouthImg.scaleX, baseScaleY: mouthImg.scaleY, baseY: mouthImg.y };
-    if (isMalePatient) {
-      makeHeadPart('pb-male-facial', MALE_FACIAL_BOX.dx, MALE_FACIAL_BOX.dy, MALE_FACIAL_BOX.width, MALE_FACIAL_BOX.height);
-      makeHeadPart('pb-male-hair', MALE_HAIR_BOX.dx, MALE_HAIR_BOX.dy, MALE_HAIR_BOX.width, MALE_HAIR_BOX.height);
-    } else {
-      const browR = makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
-      const browL = makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
-      this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
+    if (isMalePatient) makeHeadPart('pb-facial', -44, -12, 118, 72);
+    const browR = isMalePatient ? makeHeadPart('pb-eyebrow-r', -16, -48, 46, 26) : makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
+    const browL = isMalePatient ? makeHeadPart('pb-eyebrow-l', 37, -52, 32, 24) : makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
+    this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
+    if (isMalePatient) makeHeadPart('pb-front-hair', -80, -120, 152, 130);
+    else {
       makeHeadPart('pb-front-hair', -50, -105, 118, 102, false);
       makeHeadPart('pb-headwear', -45, -101, 112, 96, false);
     }
@@ -573,6 +588,60 @@ export class PatientRoomScene extends Phaser.Scene {
     this.patient?.setAlpha(0);
     this.criticalPatient?.setAlpha(0);
     this.patientRigActive = true;
+  }
+
+  /**
+   * The patient as bending art. It is drawn into a canvas texture so the room's own camera,
+   * depth and tools treat it like any other picture.
+   */
+  private buildBendingPatient(rmlToWorld: number) {
+    const parts = PATIENT_PARTS[this.isMalePatient() ? 'male' : 'female'].map(part => ({
+      ...part,
+      image: part.id === 'mouth-gap' ? paintMouthGap() : this.textures.get(`pb-${part.id}`).getSourceImage() as HTMLImageElement,
+    }));
+    const { x, y, width, height } = PATIENT_BOUNDS;
+    const topLeft = suppliedPatientPoint({ x: x * 2, y: y * 2 });
+    if (this.textures.exists('patient-mesh')) this.textures.remove('patient-mesh');
+    // Phaser would ask for a canvas it can read back; this one is only ever drawn, so it may stay on the graphics chip.
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    canvas.getContext('2d');
+    this.textures.addCanvas('patient-mesh', canvas);
+    const image = this.add.image(topLeft.x, topLeft.y, 'patient-mesh').setOrigin(0).setDisplaySize(width * rmlToWorld, height * rmlToWorld).setDepth(5);
+    const mesh = new MeshFigure(parts);
+    this.patientMesh = { figure: new PatientFigure(), mesh, image, density: 0, drawn: '' };
+    // Sweat and breath hang on an empty container that follows the drawn head.
+    const headPivot = suppliedPatientPoint({ x: 776 * 2, y: 326 * 2 });
+    const head = this.add.container(headPivot.x, headPivot.y).setDepth(5);
+    this.patientHeadBase = { x: headPivot.x, y: headPivot.y };
+    this.patientFx = new PatientFx(this, head, rmlToWorld);
+    this.patientMeshHead = head;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { mesh.destroy(); this.patientMesh = undefined; this.patientMeshHead = undefined; });
+  }
+
+  private drawBendingPatient(pose: PatientPose) {
+    const bending = this.patientMesh;
+    if (!bending) return;
+    const { figure, mesh, image } = bending;
+    const rmlToWorld = (800 / suppliedPatientFrame.width) * 2;
+    // Half again as sharp as the screen shows it, in steps, so a slow camera move does not resize it every frame.
+    const density = Math.min(2, Math.max(.75, Math.ceil(rmlToWorld * this.cameras.main.zoom * 6) / 4));
+    const state = this.reduceMotion ? `${density}/${pose.distress}/${pose.skin}` : '';
+    if (state && state === bending.drawn) return;
+    figure.set(pose, this.reduceMotion);
+    const texture = this.textures.get('patient-mesh') as Phaser.Textures.CanvasTexture;
+    if (density !== bending.density) {
+      bending.density = density;
+      texture.setSize(Math.round(PATIENT_BOUNDS.width * density), Math.round(PATIENT_BOUNDS.height * density));
+      image.setTexture('patient-mesh').setDisplaySize(PATIENT_BOUNDS.width * rmlToWorld, PATIENT_BOUNDS.height * rmlToWorld);
+    }
+    // A lost graphics context leaves the last picture up until it returns.
+    if (!mesh.draw(texture.context, figure, PATIENT_BOUNDS)) return;
+    texture.refresh();
+    bending.drawn = state;
+    const [x, y] = figure.headPoint(0, -30), [bx] = figure.headPoint(0, -90);
+    this.patientMeshHead?.setPosition(this.patientHeadBase.x + (x - 776) * rmlToWorld, this.patientHeadBase.y + (y - 296) * rmlToWorld)
+      .setRotation(Math.atan2(bx - x, 60));
   }
 
   /**
@@ -1447,8 +1516,17 @@ export class PatientRoomScene extends Phaser.Scene {
         this.nextBlinkAt = time + (inCrisisExpression ? 1850 : 3200) + Math.random() * 1900;
       }
       const blink = this.reduceMotion ? 0 : Math.max(blinkAt(time - this.blinkStart), wince * .8, relief * .95);
+      const looking = Phaser.Math.Clamp(attention + (this.reduceMotion || attention ? 0 : idleGlance(time) * 1.5), -1.5, 1.5);
+      this.drawBendingPatient({
+        time, breath: breathing, follow: neck, gasp, relief, nod, shake, wince, response: responsePulse, glance: looking,
+        tremor: patient.animation === 'critical' && !this.reduceMotion ? Math.sin(time / 160) * .5 : 0,
+        blink: this.reduceMotion ? 0 : blinkAt(time - this.blinkStart), talk: Math.max(0, mouth),
+        distress: inCrisisExpression ? 2 : uneasy ? 1 : 0,
+        // Half strength: the neck now shares the colour, so the face no longer needs to carry it alone.
+        skin: [16, 8, 0].map(shift => .5 + (skinTint >> shift & 255) / 510) as [number, number, number],
+      });
       for (const eye of this.patientEyeLayers) {
-        eye.img.setX(eye.x + eye.glance * Phaser.Math.Clamp(attention + (this.reduceMotion || attention ? 0 : idleGlance(time) * 1.5), -1.5, 1.5) * (1 - blink))
+        eye.img.setX(eye.x + eye.glance * looking * (1 - blink))
           .setScale(eye.img.scaleX, eye.baseScaleY * (1 - blink)).setAlpha(1 - blink ** 3);
       }
       for (const lash of this.patientEyelashLayers) lash.img.setScale(lash.img.scaleX, lash.baseScaleY * (1 - blink * .78));

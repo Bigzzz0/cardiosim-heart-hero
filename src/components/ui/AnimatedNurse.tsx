@@ -1,7 +1,10 @@
 import { observeReducedMotion, reducedMotion } from '../../course/preferences';
 import { useWholeFigure } from './useWholeFigure';
-import React, { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ASSETS } from '../../constants/assets';
+import { NurseCanvas } from '../../rig/NurseCanvas';
+import { NurseGreeter, type NurseInput } from '../../rig/nurse';
+import { useMeshArt, useMeshMotion } from '../../rig/useMeshArt';
 
 interface AnimatedNurseProps {
   /** Increases wave & happy expression when user hovers/focuses START */
@@ -22,7 +25,7 @@ const easeInOut = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t);
  * Watermark-free 2D layered skeletal rig assembled directly from the
  * `nurse_1` layered artwork & bone pivots (`scene.rml` / `track.luau`).
  */
-export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
+const LayeredNurse: React.FC<AnimatedNurseProps> = ({
   excited = false,
   speaking = false,
   flip = false,
@@ -555,4 +558,35 @@ export const AnimatedNurse: React.FC<AnimatedNurseProps> = ({
       </svg>
     </div>
   );
+};
+
+const VIEW_BOX = [-24, 0, 1068, 1024] as const;
+const art = ASSETS.nurseRig as unknown as Record<string, string>;
+
+const BendingNurse: React.FC<AnimatedNurseProps & { images: Record<string, HTMLImageElement>; nurse: NurseGreeter }> = ({
+  excited = false, speaking = false, flip = false, className = '', images, nurse,
+}) => {
+  const input = useRef<NurseInput>({ talking: speaking, mood: 'calm' });
+  input.current = { talking: speaking, mood: 'calm' };
+  useEffect(() => { if (excited) nurse.greet(); }, [excited, nurse]);
+  return (
+    <div
+      className={`animated-nurse-wrap is-mesh ${excited ? 'is-excited' : ''} ${flip ? 'is-flipped' : ''} ${className}`.trim()}
+      style={{ position: 'relative' }}
+      onClick={() => nurse.greet()}
+      aria-hidden="true"
+    >
+      <NurseCanvas nurse={nurse} images={images} input={input} viewBox={VIEW_BOX} flip={flip} svgClass="animated-nurse-svg" />
+    </div>
+  );
+};
+
+/** The welcoming nurse: bending mesh art where the machine can draw it, the layered SVG elsewhere. */
+export const AnimatedNurse: React.FC<AnimatedNurseProps> = props => {
+  const mesh = useMeshMotion();
+  const [nurse] = useState(() => new NurseGreeter());
+  const { images, failed } = useMeshArt(art, nurse.partIds, mesh);
+  if (!mesh || failed) return <LayeredNurse {...props} />;
+  if (!images) return <div className={`animated-nurse-wrap ${props.className ?? ''}`.trim()} aria-hidden="true"><svg className="animated-nurse-svg" viewBox={VIEW_BOX.join(' ')} /></div>;
+  return <BendingNurse {...props} images={images} nurse={nurse} />;
 };
