@@ -23,7 +23,7 @@ export function StageScoreNotice({ result, onDone }: { result: StageResult | nul
   return <div ref={toast} className="stage-score-notice" role="status">
     {result && <p key={result.stage}>
       <BadgeCheck size={20} aria-hidden="true"/>
-      <span>จบด่าน {result.stage} · {stageNames[result.stage - 1]}</span>
+      <span>จบด่าน {result.stage}<span className="stage-score-name"> · {stageNames[result.stage - 1]}</span></span>
       <b>{practiceOnly ? 'ฝึก · ไม่คิดคะแนน' : `${result.score}%`}</b>
     </p>}
   </div>;
