@@ -1,6 +1,5 @@
 import { memo, useId } from 'react';
 import type { ECGPreparationStep } from '../types';
-import { PinchHand } from './CareHands';
 
 /** Beads of sweat around a site, in thousandths of the chest width. */
 const beads = [[-29, -15, 12], [17, -27, 9], [31, 9, 13], [-13, 27, 10], [2, 0, 7]] as const;
@@ -60,13 +59,9 @@ const fluff = (radii: readonly number[], squash = 1) => {
 };
 const COTTON = fluff([19, 20.5, 18.5, 20, 21, 19, 20.5, 18.5, 20], .92);
 
-// The hand reaches in from the upper left: the sites still to do always lie to the right or below.
-const reach = (x: number, y: number, turn: number, size: number) => `translate(${x} ${y}) rotate(${turn}) scale(${-size} ${size})`;
-const grip = { cotton: reach(-9, -8, 62, .62), alcohol: reach(-13, -8, 62, .62), gel: reach(-31, -27, 62, .62) };
-
 /** What the player holds. The working point is 0,0 and one unit is one pixel. */
 export const HeldPrepTool = memo(function HeldPrepTool({ step }: { step: ECGPreparationStep }) {
-  const id = useId(), hand = grip[step];
+  const id = useId();
   return <svg viewBox="-32 -28 64 56" stroke="#22496b" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none">
     <defs>
       <radialGradient id={`${id}-cotton`} cx=".36" cy=".28" r=".85"><stop stopColor="#fff"/><stop offset=".55" stopColor="#f6fbff"/><stop offset="1" stopColor="#b9d3e8"/></radialGradient>
@@ -75,7 +70,6 @@ export const HeldPrepTool = memo(function HeldPrepTool({ step }: { step: ECGPrep
       <linearGradient id={`${id}-cap`} x1="0" x2="1"><stop stopColor="#a9bccd"/><stop offset=".35" stopColor="#fff"/><stop offset="1" stopColor="#8fa6ba"/></linearGradient>
     </defs>
     {step !== 'gel' && <ellipse cx="3" cy="13" rx="23" ry="12" fill="#5a2c22" stroke="none" opacity=".2"/>}
-    <PinchHand layer="back" transform={hand}/>
     {step === 'cotton' && <>
       <path d={COTTON} fill={`url(#${id}-cotton)`}/>
       <path d="M-13 9q4 6 10 3 6 5 12-1 5 0 6-5" stroke="#a5c3da" strokeWidth="2"/>
@@ -98,6 +92,5 @@ export const HeldPrepTool = memo(function HeldPrepTool({ step }: { step: ECGPrep
       <path d="M-8-22-10.500-61" stroke="#a9c8ff" strokeWidth="2.6" opacity=".8"/>
       <path d="M3-21V-27L-3-30 9-34 1-38V-60" stroke="#fff" strokeWidth="1.8"/>
     </g>}
-    <PinchHand layer="front" transform={hand}/>
   </svg>;
 });
