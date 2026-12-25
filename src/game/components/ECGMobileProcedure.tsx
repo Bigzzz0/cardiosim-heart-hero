@@ -5,6 +5,7 @@ import type { ECGBoardLayout, ECGPreparation, ECGPreparationStep, ECGTarget, Fee
 import { ECGSkinPrep } from './ECGSkinPrep';
 import { NurseSays } from './NurseSays';
 import { leadTagOffsets } from '../ecgVisuals';
+import { tightLabels } from '../suppliedECGLayout';
 import { leadNote } from '../leadNote';
 import { nearestSite } from '../chestTap';
 import { CHEST_LEADS } from '../systems/ECGSystem';
@@ -146,24 +147,26 @@ function focusNextLead(board: HTMLElement, preferredId?: string) {
 
 /** A small chest puts its letters in four columns, so that two of them never touch. */
 const shortBoard = '(orientation: landscape) and (max-height: 450px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 780px)';
-function useShortBoard() {
-  const [short, setShort] = useState(() => window.matchMedia(shortBoard).matches);
+/** The smallest phones, where only a chest as wide as the panel keeps V3 to V6 apart. */
+const tightBoard = '(orientation: landscape) and (max-height: 340px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 620px)';
+function useMedia(media: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia(media).matches);
   useEffect(() => {
-    const query = window.matchMedia(shortBoard);
-    const update = () => setShort(query.matches);
+    const query = window.matchMedia(media);
+    const update = () => setMatches(query.matches);
     update();
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
-  }, []);
-  return short;
+  }, [media]);
+  return matches;
 }
 
 function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boolean }) {
   const { keyboard = false } = props;
   const { targets, layout: { image }, imageSrc, placed, placements, validated, confirmed, onRemove, selected, feedback, canContinue, hintsVisible, hintPenalty, onDragStart, onSelect, onCancelSelection, onTarget, onHint, onChart, onConfirm } = props;
   const boardRef = useRef<HTMLDivElement>(null);
-  const short = useShortBoard() && !keyboard;
-  const labelOf = (target: ECGTarget) => short ? target.shortLabel : target.mobileLabel;
+  const short = useMedia(shortBoard) && !keyboard, tight = useMedia(tightBoard) && !keyboard;
+  const labelOf = (target: ECGTarget) => tight ? tightLabels[target.id] ?? target.shortLabel : short ? target.shortLabel : target.mobileLabel;
   // Letters follow the buttons row by row, so they never repeat the tray order.
   const sites = [...targets].sort((a, b) => a.mobileLabel.y - b.mobileLabel.y || a.mobileLabel.x - b.mobileLabel.x);
   const afterUpdate = (focus: (board: HTMLElement) => void) => {
@@ -210,10 +213,11 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
   const tray = <div className="ecg-mobile-tray" role="group" aria-label="ถาด ECG leads"
     onKeyDown={event=>focusPlayGrid(event,'.ecg-mobile-lead')}>{groups.map(group => <div key={group.id} className="ecg-lead-group" data-group={group.id}>
       <span className="ecg-group-name">{group.label}</span>{group.leads.map(token)}</div>)}</div>;
+  const note = leadNote({ feedback, selected, placed, total: targets.length, confirmed });
   const status = <div className="lead-status">
     {selected && <button className="ecg-clear-selection" type="button" aria-label={`ยกเลิกการเลือก ${selected}`} onClick={event => { onCancelSelection(); returnFocus(event, selected); }}>ยกเลิก</button>}
     {selected&&placed.has(selected)&&!validated.has(selected)&&<button className="ecg-return-lead" type="button" onClick={event => { onRemove(selected); returnFocus(event, selected); }}>คืน {selected} เข้าถาด</button>}
-    <div className={`ecg-mobile-feedback ${feedback.kind}`} role="status" aria-live="polite">{feedback.kind === 'error' ? <NurseSays short text={feedback.text}/> : leadNote({ feedback, selected, placed, total: targets.length, confirmed })}</div></div>;
+    <div className={`ecg-mobile-feedback ${feedback.kind}`} data-long={note.length > 50 || undefined} role="status" aria-live="polite">{feedback.kind === 'error' ? <NurseSays short text={feedback.text}/> : note}</div></div>;
   useEffect(() => {
     if (confirmed && !keyboard) burstFrom(boardRef.current?.querySelector('.ecg-live'), 'heart', { count: 14, spread: 120, lift: 30 });
   }, [confirmed, keyboard]);
