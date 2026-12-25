@@ -3,6 +3,9 @@ import { Playback } from './RhythmVideo';
 import { useWholeFigure } from '../../components/ui/useWholeFigure';
 import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ASSETS } from '../../constants/assets';
+import { NurseCanvas } from '../../rig/NurseCanvas';
+import { NurseColleague, type NurseInput } from '../../rig/nurse';
+import { useMeshArt, useMeshMotion } from '../../rig/useMeshArt';
 import './nurse2-stage-motion.css';
 
 export interface AnimatedNurse2Props {
@@ -14,13 +17,33 @@ export interface AnimatedNurse2Props {
   className?: string;
 }
 
+/**
+ * While game.html keeps #root inert during room boot, skip loading the 30 pictures so they
+ * do not compete with critical room scripts and textures.
+ */
+function useArtReady() {
+  const [artReady, setArtReady] = useState(
+    () => typeof document === 'undefined' || !document.getElementById('root')?.hasAttribute('inert'),
+  );
+
+  useEffect(() => {
+    if (artReady) return;
+    const ready = () => setArtReady(true);
+    window.addEventListener('cardiosim:room-ready', ready, { once: true });
+    if (!document.getElementById('root')?.hasAttribute('inert')) setArtReady(true);
+    return () => window.removeEventListener('cardiosim:room-ready', ready);
+  }, [artReady]);
+  return artReady;
+}
+
+const VIEW_BOXES = { portrait: [108, 12, 380, 405], bust: [115, 28, 310, 430], full: [0, 20, 530, 900] } as const;
 const MOUTH_SEQUENCE = [0, 1, 3, 2, 1, 0, 1, 2, 1, 0, 0, 1, 3, 1, 2, 1, 0, 0] as const;
 
 /**
  * Interactive 2D skeletal SVG rig built from Rive `nurse_2/scene.rml` layer transforms.
  * Supports cursor-tracked irises, 2.5D head/shoulder tilt, natural blink, and 4-shape lip-sync.
  */
-export function AnimatedNurse2({
+function LayeredNurse2({
   mood = 'calm',
   pose = 'greet',
   speaking = false,
@@ -36,19 +59,7 @@ export function AnimatedNurse2({
   const lookRef = useRef({ x: 0, y: 0 });
   const [blinking, setBlinking] = useState(false);
   const [mouthStep, setMouthStep] = useState(0);
-  // While game.html keeps #root inert during room boot, skip loading the 30 SVG
-  // layers so they do not compete with critical room scripts and textures.
-  const [artReady, setArtReady] = useState(
-    () => typeof document === 'undefined' || !document.getElementById('root')?.hasAttribute('inert'),
-  );
-
-  useEffect(() => {
-    if (artReady) return;
-    const ready = () => setArtReady(true);
-    window.addEventListener('cardiosim:room-ready', ready, { once: true });
-    if (!document.getElementById('root')?.hasAttribute('inert')) setArtReady(true);
-    return () => window.removeEventListener('cardiosim:room-ready', ready);
-  }, [artReady]);
+  const artReady = useArtReady();
 
   // Match the CSS immediately when either motion preference changes mid-scene.
   useEffect(() => {
@@ -184,7 +195,7 @@ export function AnimatedNurse2({
     >
       <svg
         className="nurse2-svg"
-        viewBox={framing === 'portrait' ? '108 12 380 405' : framing === 'bust' ? '115 28 310 430' : '0 20 530 900'}
+        viewBox={VIEW_BOXES[framing].join(' ')}
         preserveAspectRatio="xMidYMax meet"
         role="presentation"
       >
@@ -349,6 +360,44 @@ export function AnimatedNurse2({
           </g>
         </g>}
       </svg>
+    </div>
+  );
+}
+
+const art = ASSETS.nurse2 as unknown as Record<string, string>;
+
+/** The nurse at work: bending mesh art where the machine can draw it, the layered SVG elsewhere. */
+export function AnimatedNurse2(props: AnimatedNurse2Props) {
+  const { mood = 'calm', pose = 'greet', speaking = false, line, framing = 'full', className = '' } = props;
+  const mesh = useMeshMotion();
+  const { paused } = useContext(Playback);
+  const [nurse] = useState(() => new NurseColleague());
+  const { images, failed } = useMeshArt(art, nurse.partIds, useArtReady() && mesh);
+  // A line without speech ends by itself; the mouth must not run on under a bubble that stays.
+  const [talking, setTalking] = useState(false);
+  useEffect(() => {
+    setTalking(speaking);
+    if (!speaking) return;
+    const timer = window.setTimeout(() => setTalking(false), line ? Math.min(4200, Math.max(1300, line.length * 61)) : 1900);
+    return () => window.clearTimeout(timer);
+  }, [speaking, line]);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else nurse.acknowledge();
+  }, [nurse, pose, mood, line]);
+  const input = useRef<NurseInput>({ talking: false, mood });
+  input.current = { talking, mood, careplan: pose === 'careplan', bedside: framing === 'full' };
+  if (!mesh || failed) return <LayeredNurse2 {...props} />;
+  return (
+    <div
+      data-still={paused}
+      className={`nurse2-rig is-mesh nurse2-mood-${mood} nurse2-pose-${pose} ${speaking ? 'is-speaking' : ''} ${className}`.trim()}
+      aria-hidden="true"
+    >
+      {images
+        ? <NurseCanvas nurse={nurse} images={images} input={input} viewBox={VIEW_BOXES[framing]} framed={framing !== 'full'} paused={paused} svgClass="nurse2-svg" />
+        : <svg className="nurse2-svg" viewBox={VIEW_BOXES[framing].join(' ')} />}
     </div>
   );
 }

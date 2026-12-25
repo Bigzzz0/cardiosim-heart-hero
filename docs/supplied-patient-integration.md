@@ -71,3 +71,20 @@ poses remain subsequent artwork tasks.
 
 The following chest-lead artwork integration is documented in
 [`supplied-ecg-integration.md`](supplied-ecg-integration.md).
+
+## Bending-mesh animation
+
+`src/rig/` draws the patients and both nurses as bending meshes on one shared WebGL2 canvas,
+in the manner of Live2D: head turn, blinking, breathing, hair and cloth springs. These are
+not Cubism models. Bends are plain functions in `nurse.ts` and `patient.ts`.
+
+- With reduced motion, no WebGL2, or a software renderer, the earlier layered art is used.
+- For a test on a machine without a graphics chip, set `localStorage['cardiosim.mesh'] = 'force'`.
+- The bed-posture strip (`AnimatedPatientBed.tsx`) still uses the layered art.
+
+```powershell
+python scripts/export-patient-rig.py --layers 'path/to/patient_full_layers.psd'
+python scripts/export-nurse2-neck.py --drawing 'path/to/Im5-drawing'
+npm run test:game
+node src/course/tests/nurse-mesh.browser.mjs
+```

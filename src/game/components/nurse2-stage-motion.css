@@ -141,3 +141,12 @@
     transition: none !important;
   }
 }
+
+/* The bending nurse is one canvas laid over an empty SVG that keeps her place in the layout. */
+.nurse2-rig.is-mesh { position: relative; }
+.app-shell.storybook-game .nurse2-rig.is-mesh .nurse2-svg,
+.nurse2-rig.is-mesh .nurse2-svg { animation: none; transform: none; transition: none; filter: none; }
+.storybook-game .nurse2-stage-host .mesh-figure {
+  animation: nurse-room-arrival .46s cubic-bezier(.22,.75,.32,1) both;
+  filter: drop-shadow(0 8px 18px rgba(31, 64, 88, 0.18));
+}
