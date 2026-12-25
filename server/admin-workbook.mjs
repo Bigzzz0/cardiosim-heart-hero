@@ -15,7 +15,7 @@ const column = index => {
   return result;
 };
 
-function workbook(sheets) {
+function workbook(sheets, { level = 3 } = {}) {
   const entries = {};
   const add = (name, body) => { entries[name] = strToU8(xml(body)); };
   const each = fn => sheets.map((sheet, i) => fn(sheet, i + 1)).join('');
@@ -36,9 +36,12 @@ function workbook(sheets) {
     const range = 'A1:' + column(rows[0].length - 1) + rows.length;
     add(`xl/worksheets/sheet${i + 1}.xml`, `<worksheet xmlns="${spreadsheet}"><dimension ref="${range}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${columns}</cols><sheetData>${data}</sheetData><autoFilter ref="${range}"/></worksheet>`);
   });
-  return zipSync(entries, { level: 3 });
+  return zipSync(entries, { level });
 }
 
+const statusNames = { active: 'กำลังฝึก', idle: 'ค้างเกิน 3 วัน', finished: 'จบรอบแล้ว', unsynced: 'ยังไม่ซิงก์ความคืบหน้า' };
+const stepNames = { pre: 'ทดสอบก่อนเรียน', before: 'ประเมินก่อนเรียน', lessons: 'บทเรียน', cases: 'ฝึกในเกม', report: 'สรุปผลเคส',
+  post: 'ทดสอบหลังเรียน', after: 'ประเมินหลังเรียน', survey: 'แบบสอบถาม', results: 'สรุปผล' };
 const group = type => type === 'kku' ? 'KKU Mail' : 'Gmail';
 const field = (label, key) => [label, key];
 // Classify using the recorded submission for each instrument; a full set of answers can still be a draft.
@@ -48,11 +51,56 @@ const answerGroups = [
   ['ความพึงพอใจ', 'surveyScores', 'survey'],
 ];
 
-export function buildAdminWorkbook(report, detail) {
+// One row per saved round. Only numeric fields enter Data, with missing cells left blank.
+export function buildResearchWorkbook(rows, options) {
+  const fields = [
+    ['participant', 'รหัสผู้เล่นภายในไฟล์นี้เท่านั้น ห้ามใช้จับคู่ข้ามไฟล์'],
+    ['sequence_no', 'ลำดับรอบที่มีข้อมูลบันทึกภายในช่วงที่เลือก เรียงตามการซิงก์ครั้งแรก'],
+    ['sync_day', 'วันที่ซิงก์รอบครั้งแรกตามเวลาไทย YYYYMMDD'],
+    ['finished', 'ถึงหน้าสรุปผลแล้ว 1 = ใช่, 0 = ยัง'],
+    ['pre', 'คะแนนก่อนเรียน 0–10'], ['post', 'คะแนนหลังเรียน 0–10'], ['gain', 'หลังเรียนลบก่อนเรียน'],
+    ['conf_pre', 'ความมั่นใจก่อนเรียน เฉลี่ยครบ 17 ข้อ 0–10'],
+    ['conf_post', 'ความมั่นใจหลังเรียน เฉลี่ยครบ 17 ข้อ 0–10'],
+    ['conf_gain', 'ความมั่นใจหลังเรียนลบก่อนเรียน'],
+    ['satisfaction', 'ความพึงพอใจ เฉลี่ยครบ 10 ข้อ 1–5'],
+    ['case_1', 'คะแนนฝึกเคส 1 เต็ม 100'], ['case_2', 'คะแนนฝึกเคส 2 เต็ม 100'],
+  ];
+  const items = [];
+  for (const [label, key, step] of answerGroups) {
+    const quiz = step === 'pre' || step === 'post';
+    const scale = quiz ? '1=ก 2=ข 3=ค 4=ง' : step === 'survey' ? '1–5' : '0–10';
+    for (let i = 1; i <= (key.startsWith('confidence') ? 17 : 10); i++) {
+      fields.push([step + '_' + i, label + ' ข้อ ' + i + ' (' + scale + ')']);
+      items.push({ step, key, item: step === 'survey' ? 'q' + i : i, quiz });
+    }
+  }
+  const diff = (post, pre) => post == null || pre == null ? null : post - pre;
+  const data = rows.map(({ participant, sequence, day, payload, beforeMean, afterMean, satisfaction }) => {
+    const d = JSON.parse(payload);
+    const sent = new Set(Array.isArray(d.sent) ? d.sent : []);
+    const pre = sent.has('pre') ? d.preScore : null;
+    const post = sent.has('post') ? d.postScore : null;
+    return [participant, sequence, Number(day.replaceAll('-', '')), Number(d.step === 'results'),
+      pre, post, diff(post, pre), beforeMean, afterMean, diff(afterMean, beforeMean), satisfaction,
+      ...['case-01', 'case-02'].map(id => d.cases?.find(c => c.caseId === id)?.score),
+      ...items.map(({ step, key, item, quiz }) => {
+        const value = sent.has(step) ? d[key]?.[item] : null;
+        return quiz ? ({ ก: 1, ข: 2, ค: 3, ง: 4 })[value] : value;
+      })];
+  });
+  return workbook([
+    { name: 'Data', rows: [fields.map(([key]) => key), ...data] },
+    { name: 'Codebook', rows: [['ตัวแปร', 'คำอธิบาย · ช่องว่างหมายถึงไม่มีข้อมูลหรือยังไม่ส่ง'], ...fields] },
+  ], options);
+}
+
+export function buildAdminWorkbook(report, detail, options) {
   if (!detail) return workbook([{ name: 'ผู้เล่น', rows: [
-    ['อีเมล', 'ประเภทบัญชี', 'รอบการเล่น', 'เหตุการณ์', 'ครั้งที่พลาด', 'อัปเดตล่าสุด (UTC)'],
-    ...report.players.map(p => [p.email, group(p.accountType), p.roundCount, p.eventCount, p.mistakeCount, p.updatedAt]),
-  ] }]);
+    ['อีเมล', 'ประเภทบัญชี', 'รอบการเล่น', 'เหตุการณ์', 'ครั้งที่พลาด', 'อัปเดตล่าสุด (UTC)',
+      'สถานะรอบล่าสุด', 'ขั้นล่าสุด', 'ก่อนเรียน (เต็ม 10)', 'หลังเรียน (เต็ม 10)', 'เคส 1 (เต็ม 100)', 'เคส 2 (เต็ม 100)'],
+    ...report.players.map(p => [p.email, group(p.accountType), p.roundCount, p.eventCount, p.mistakeCount, p.updatedAt,
+      statusNames[p.status] ?? null, stepNames[p.step] ?? p.step ?? null, p.pre ?? null, p.post ?? null, p.case1 ?? null, p.case2 ?? null]),
+  ] }], options);
   const { email, accountType, rounds, caseVisits } = report.player;
   const visits = new Map(caseVisits.map(v => [JSON.stringify([v.roundId, v.caseId]), v]));
   const cases = ['case-01', 'case-02'];
@@ -91,5 +139,5 @@ export function buildAdminWorkbook(report, detail) {
         Object.entries(r.data?.[key] ?? {}).map(([item, answer]) => [email, r.roundNumber, label, Number(item.replace(/^q/, '')), answer,
           r.data.sent.includes(step) ? 'ส่งแล้ว' : 'ยังไม่มีบันทึกการส่ง']))),
     ] },
-  ]);
+  ], options);
 }

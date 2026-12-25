@@ -1,0 +1,546 @@
+/* Sheets over the room (chart, lab, pause) and the notes and tray in the room: the same candy card. */
+
+/* ---------- Shared: frame, title band, close and back buttons ---------- */
+.app-shell.storybook-game .chart-modal.dossier,
+.app-shell.storybook-game .lab-card,
+.app-shell.storybook-game .pause-card {
+  --inset: 18px;
+  box-sizing: border-box;
+  border: 4px solid #fff !important;
+  border-radius: 28px !important;
+  background: linear-gradient(#fff, #e9f5ff) !important;
+  box-shadow: inset 0 0 0 2px #a9d9fa, 0 0 0 2px #88bee9, 0 7px #97c3e5, 0 20px 40px #0b2c4d66 !important;
+  color: #24496b !important;
+}
+.app-shell.storybook-game .dossier-backdrop,
+.app-shell.storybook-game .lab-results-modal::backdrop,
+.app-shell.storybook-game .pause-overlay { background: #17426ec2; backdrop-filter: blur(5px); }
+.app-shell.storybook-game .dossier > .chart-header,
+.app-shell.storybook-game .lab-card > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px var(--inset) 11px;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(#66bcf5, #2f86d8) !important;
+  box-shadow: inset 0 2px #b6e1ff, inset 0 -3px #2570bb;
+  color: #fff !important;
+}
+.app-shell.storybook-game :is(.dossier, .lab-card) > :first-child h2 { margin: 0; color: #fff; font-size: 21px; font-weight: 800; line-height: 1.3; text-shadow: 0 2px 1px #1a568f8a; }
+.app-shell.storybook-game :is(.dossier, .lab-card) .sheet-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 3px solid #fff !important;
+  border-radius: 50% !important;
+  background: linear-gradient(#ff97c9, #e2468f) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 3px 0 2px #8f2057 !important;
+  color: #fff !important;
+}
+.app-shell.storybook-game .sheet-back {
+  min-width: 210px;
+  min-height: 50px;
+  margin: 0 auto;
+  padding: 5px 24px 8px;
+  border: 4px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(#ff86c0, #e43f8e) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565 !important;
+  color: #fff !important;
+  display: flex;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 800;
+  text-shadow: 0 2px 2px #86184f73;
+}
+.app-shell.storybook-game :is(.sheet-close, .sheet-back):active { transform: translateY(3px); }
+.app-shell.storybook-game :is(.dossier, .lab-card, .pause-card) :is(button, a, input:not([type="search"])):focus-visible { outline: 4px solid #143f74; outline-offset: 3px; }
+
+/* ---------- Patient chart ---------- */
+.app-shell.storybook-game .chart-modal.dossier { padding: 0 !important; }
+.app-shell.storybook-game .dossier .chart-header svg.chart-hud-folder { width: 52px; height: 52px; margin-block: -4px; filter: drop-shadow(0 3px 0 #1f5f9f66); }
+.app-shell.storybook-game .dossier-identity small { display: block; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .06em; line-height: 1.2; }
+.app-shell.storybook-game .dossier-count { display: grid; grid-template: "n u" auto "p p" auto / auto auto; align-items: baseline; justify-content: center; gap: 1px 5px; margin-right: 4px; padding: 4px 15px 7px; border-radius: 17px; background: #ffffffeb; color: #24496b; font-size: 13px; text-align: center; }
+.dossier-count b { color: #164676; font-size: 17px; font-weight: 800; }
+.dossier-count > div { grid-area: p; display: flex; justify-content: center; gap: 3px; margin: 0; }
+.app-shell.storybook-game .dossier-count i { width: 9px; height: 9px; border-radius: 50%; background: #c6ddec; }
+.app-shell.storybook-game .dossier-count i.filled { background: linear-gradient(#7fe0be, #25a083); }
+.app-shell.storybook-game .dossier-body { grid-template-columns: 214px minmax(0, 1fr); gap: 0; padding: 12px 6px 8px var(--inset); }
+.app-shell.storybook-game .dossier-index { gap: 10px; padding: 5px 5px 9px; scrollbar-color: #9cc8e6 transparent; }
+.app-shell.storybook-game .dossier .dossier-tab {
+  position: relative;
+  gap: 9px;
+  min-height: 50px;
+  padding: 3px 12px 5px 8px;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: linear-gradient(#fff, #d8f0ff);
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2;
+  color: #1b4f82;
+  font-size: 15px;
+}
+.app-shell.storybook-game .dossier-tab > span { width: 35px; }
+.dossier-tab b { font-weight: 700; }
+.app-shell.storybook-game .dossier-tab > i { min-width: 24px; box-sizing: border-box; padding: 2px 7px; border-radius: 999px; background: #1c85cf; color: #fff; font-size: 13px; font-weight: 800; text-align: center; }
+.app-shell.storybook-game .dossier .dossier-tab[aria-pressed="true"] { border: 3px solid #fff; background: linear-gradient(#fff, #ffe2ef); box-shadow: 0 0 0 3px #ef529c, 0 5px 0 2px #c63278; color: #8d1b50; }
+.app-shell.storybook-game .dossier-tab[aria-pressed="true"] > i { background: #d6357f; }
+.app-shell.storybook-game .dossier .dossier-tab[aria-pressed="false"]:enabled:hover { background: linear-gradient(#fff, #c8e9ff); }
+.app-shell.storybook-game .dossier .dossier-tab.unknown { border-color: transparent; background: #e2eef7; box-shadow: inset 0 0 0 2px #cbdeec; color: #4a6a85; }
+.dossier-tab.unknown > span { opacity: .5; filter: grayscale(.7); }
+.dossier-tab.unknown > svg { color: #7a9ab3; }
+
+.app-shell.storybook-game .dossier-paper { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.app-shell.storybook-game .dossier-paper::before,
+.app-shell.storybook-game .dossier-paper::after { display: none; }
+.app-shell.storybook-game .dossier-page { gap: 15px; padding: 8px 14px 14px 16px; }
+.app-shell.storybook-game .dossier-scroll { scrollbar-color: #9cc8e6 transparent; }
+.app-shell.storybook-game .dossier .dossier-search { margin: 5px 16px 8px 18px; padding-left: 15px; border: 3px solid #fff; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1.5px #86c0e8; }
+.app-shell.storybook-game .dossier .dossier-search:focus-within { outline: 0; box-shadow: 0 0 0 3px #ef529c; }
+.app-shell.storybook-game .dossier-search > svg { flex: none; color: #2f78b8; }
+.app-shell.storybook-game .dossier-search output { padding: 2px 10px; border-radius: 999px; background: #dff1ff; color: #1d5484; }
+.app-shell.storybook-game .dossier .dossier-search button { margin-right: 0; border-radius: 50%; }
+
+.app-shell.storybook-game .dossier .finding-card,
+.app-shell.storybook-game .dossier .finding-card.is-latest {
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 16px 13px 13px;
+  border: 3px solid #fff !important;
+  border-radius: 22px;
+  background: #fff !important;
+  box-shadow: 0 0 0 1.5px #a9d2ee, 0 4px 0 1px #9fcbe9 !important;
+}
+.app-shell.storybook-game .dossier .finding-card.is-latest { box-shadow: 0 0 0 2.5px #efb93f, 0 5px 0 2px #dca12c !important; }
+.app-shell.storybook-game .dossier .finding-emblem { padding: 6px; border-radius: 19px; }
+.app-shell.storybook-game .dossier .finding-kicker { font-size: 13px; }
+.app-shell.storybook-game .dossier .finding-seal { padding: 2px 11px 3px; border-radius: 999px; font-size: 13px; }
+.app-shell.storybook-game .dossier .finding-copy h3 { margin: 2px 0 3px; color: #164676; font-size: 17px; font-weight: 800; line-height: 1.42; }
+.app-shell.storybook-game .dossier .finding-copy p { color: #24496b; font-size: 15px; line-height: 1.6; }
+.app-shell.storybook-game .dossier .finding-copy .finding-phase { gap: 4px 9px; margin-top: 7px; color: #54718c; font-size: 13px; }
+.app-shell.storybook-game .dossier .finding-values > div { border-radius: 14px; background: #e6f4ff; }
+.app-shell.storybook-game .dossier .finding-values .finding-measure { background: #d3edff; box-shadow: inset 0 0 0 2px #5fa9dc; }
+.app-shell.storybook-game .dossier .finding-values :is(dt, small) { font-size: 13px; }
+.app-shell.storybook-game .dossier .chart-edema-spotlight { border: 3px solid #fff; border-radius: 22px; background: linear-gradient(#fff9ef, #ffeed0); box-shadow: 0 0 0 1.5px #e9bd6b, 0 4px 0 1px #ddab50; }
+.app-shell.storybook-game .dossier .chart-edema-spotlight :is(strong, p) { color: #6a3f06; }
+.app-shell.storybook-game .dossier .chart-edema-spotlight p { font-size: 14px; line-height: 1.5; }
+.app-shell.storybook-game .dossier .chart-source { padding: 4px 0 0; border: 0; text-align: center; }
+
+/* Nothing found yet: a picture and the way back to the patient. */
+.app-shell.storybook-game .dossier-page:has(> .dossier-empty) { min-height: 100%; box-sizing: border-box; grid-template-rows: 1fr auto; }
+.app-shell.storybook-game .dossier-empty { align-content: center; gap: 4px; padding: 12px 8px; }
+.app-shell.storybook-game .dossier-empty > .chart-header-prop { position: relative; width: 148px; height: 148px; margin: 0 0 6px; padding: 20px; box-sizing: border-box; border: 5px solid #fff; border-radius: 50%; background: radial-gradient(#fff 20%, #cbeaff); box-shadow: 0 0 0 2px #a5d3f1, 0 6px 0 1px #9ccbea; }
+.app-shell.storybook-game .dossier-empty h3 { margin: 6px 0 0; color: #164676; font-size: 22px; font-weight: 800; }
+.app-shell.storybook-game .dossier-empty p { max-width: 24em; margin: 0 0 16px; color: #24496b; font-size: 15px; line-height: 1.6; text-wrap: balance; }
+.app-shell.storybook-game .dossier .dossier-no-match { display: grid; justify-items: center; gap: 8px; padding: 34px 12px 18px; }
+.app-shell.storybook-game .dossier-no-match > svg { box-sizing: content-box; padding: 18px; border: 4px solid #fff; border-radius: 50%; background: #d8efff; box-shadow: 0 0 0 2px #a5d3f1; color: #2f78b8; }
+.app-shell.storybook-game .dossier-no-match p { font-size: 16px; font-weight: 600; text-wrap: balance; }
+.app-shell.storybook-game .dossier .dossier-no-match button { padding: 5px 20px 7px; border: 3px solid #fff; border-radius: 999px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2; }
+
+/* ---------- Lab results ---------- */
+.app-shell.storybook-game .lab-results-modal { width: min(660px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 5px 5px 12px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: auto; color: #24496b; }
+.app-shell.storybook-game .lab-card { display: grid; padding: 0 0 20px !important; }
+.app-shell.storybook-game .lab-card > header > img { flex: none; width: 46px; height: 52px; margin-block: -5px; object-fit: contain; filter: drop-shadow(0 3px 0 #1f5f9f55); }
+.app-shell.storybook-game .lab-card > header > h2 { flex: 1; }
+.app-shell.storybook-game .lab-card > h3 { margin: 15px var(--inset) 2px; color: #164676; font-size: 17px; font-weight: 800; }
+.app-shell.storybook-game .lab-values { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 16px; margin: 10px var(--inset) 16px; }
+.app-shell.storybook-game .lab-values > li { --lab: #1c85cf; --soft: #d5eeff; position: relative; align-content: center; gap: 0; min-height: 118px; padding: 12px 8px 12px; border: 4px solid #fff; border-radius: 24px; background: linear-gradient(#fff, var(--soft)); box-shadow: 0 0 0 2px var(--lab), 0 5px 0 2px var(--lab); }
+.app-shell.storybook-game .lab-values > li:nth-child(4n + 1) { --lab: #d6357f; --soft: #ffe0ee; }
+.app-shell.storybook-game .lab-values > li:nth-child(4n + 3) { --lab: #a96404; --soft: #ffeec9; }
+.app-shell.storybook-game .lab-values > li:nth-child(4n + 4) { --lab: #6c55c4; --soft: #e9e2ff; }
+.app-shell.storybook-game .lab-values span { padding: 1px 15px 3px; border-radius: 999px; background: var(--lab); font-size: 15px; font-weight: 800; }
+.app-shell.storybook-game .lab-values b { color: #123f6c; font-size: 36px; font-weight: 800; line-height: 1.22; font-variant-numeric: tabular-nums; }
+.app-shell.storybook-game .lab-values small { color: #35597a; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.app-shell.storybook-game .lab-card > p:not(.bedside-sr) { margin: 8px var(--inset) 14px; font-size: 16px; line-height: 1.6; }
+.app-shell.storybook-game .lab-card > small { margin: 0 var(--inset) 13px; color: #54718c; font-size: 13px; text-align: center; }
+
+/* ---------- Pause: a game menu ---------- */
+.app-shell.storybook-game .pause-overlay { padding: 34px 14px 20px; }
+.app-shell.storybook-game .pause-card { display: grid; justify-items: center; gap: 0; max-height: none; overflow: visible !important; width: min(410px, 100%); max-width: none; margin: auto; padding: 0 22px 24px !important; text-align: center; }
+.app-shell.storybook-game .pause-card > h2.game-ribbon { margin: -24px auto 0; color: #fff; font-size: 23px; font-weight: 800; line-height: 1.35; white-space: nowrap; }
+.pause-art { display: block; width: 152px; height: 115px; margin: 10px 0 0 9px; filter: drop-shadow(0 5px 0 #a8256526); }
+.app-shell.storybook-game .pause-card > p { margin: 5px 0 12px; color: #24496b; font-size: 15px; line-height: 1.5; }
+.app-shell.storybook-game .pause-card > .pause-progress { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: center; width: 100%; box-sizing: border-box; margin: 0; padding: 0 4px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.app-shell.storybook-game .pause-progress > span { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0; border: 0; color: #164676; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pause-route { width: 100%; height: 15px; box-sizing: border-box; margin: 6px 0 15px; border: 3px solid #fff; border-radius: 999px; background: #cfe5f5; box-shadow: 0 0 0 1.5px #8bbfe3; overflow: hidden; }
+.pause-route > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(#ff97c9, #e2468f); }
+.app-shell.storybook-game .pause-card > .pause-volume { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; margin: 0 0 19px; padding: 3px 7px 3px 13px; border-radius: 999px; background: #dcf0ff; color: #1b4f82; font-size: 15px; }
+.app-shell.storybook-game .pause-volume > b { font-weight: 700; }
+.app-shell.storybook-game .pause-volume > svg { color: #1c75b8; }
+.app-shell.storybook-game .pause-volume > input { width: 100%; min-width: 0; height: 44px; margin: 0; accent-color: #e2468f; }
+.app-shell.storybook-game .pause-volume > .hud-audio-percent { min-width: 52px; box-sizing: border-box; padding: 5px 7px 6px; border-radius: 999px; background: #fff; color: #164676; font-size: 14px; font-weight: 800; text-align: center; }
+.app-shell.storybook-game .pause-card > .pause-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; width: 100%; margin: 0; }
+.app-shell.storybook-game .pause-actions > :is(.primary, .pause-change-case) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 5px 20px 8px;
+  border: 4px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(#ff86c0, #e43f8e) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565 !important;
+  color: #fff !important;
+  font-size: 19px !important;
+  font-weight: 800;
+  text-decoration: none;
+  text-shadow: 0 2px 2px #86184f73;
+}
+.app-shell.storybook-game .pause-actions > .pause-change-case { min-height: 50px; background: linear-gradient(#fff, #d8f0ff) !important; box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2 !important; color: #1b4f82 !important; font-size: 16px !important; font-weight: 700; text-shadow: none; }
+.app-shell.storybook-game .pause-actions > :active { transform: translateY(3px); }
+
+/* ---------- Phones ---------- */
+@media (max-width: 740px) {
+  .app-shell.storybook-game .chart-modal.dossier { --inset: 11px; border-width: 3px !important; border-radius: 24px !important; padding: 0 !important; }
+  .app-shell.storybook-game .dossier > .chart-header { gap: 8px; padding-block: 7px 10px; border-radius: 21px 21px 0 0; }
+  .app-shell.storybook-game .dossier .chart-header svg.chart-hud-folder { width: 42px; height: 42px; }
+  .app-shell.storybook-game .dossier .dossier-identity h2 { font-size: 19px; }
+  .app-shell.storybook-game .dossier-count { padding: 3px 10px 5px; }
+  .app-shell.storybook-game .dossier-count i { width: 6px; height: 6px; }
+  .app-shell.storybook-game .dossier-body { grid-template-columns: minmax(0, 1fr); padding: 7px 0 6px; }
+  .app-shell.storybook-game .dossier-index { gap: 9px; padding: 5px var(--inset) 9px; scrollbar-width: none; }
+  .app-shell.storybook-game .dossier .dossier-tab { gap: 6px; min-height: 48px; padding: 2px 10px 4px 7px; border-radius: 18px; font-size: 14px; }
+  .app-shell.storybook-game .dossier-tab > span { width: 30px; }
+  /* What is still missing is a small locked sticker after the drawers that open. */
+  .app-shell.storybook-game .dossier .dossier-tab.unknown { order: 1; justify-content: center; width: 48px; padding: 0; }
+  .app-shell.storybook-game .dossier-tab.unknown > b { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .dossier-tab.unknown > svg { position: absolute; right: 1px; bottom: 1px; box-sizing: border-box; width: 21px; height: 21px; padding: 3px; border-radius: 50%; background: #fff; color: #5a7c96; }
+  .app-shell.storybook-game .dossier-page { gap: 13px; padding: 5px 12px 12px; }
+  .app-shell.storybook-game .dossier .dossier-search { margin: 2px 11px 7px; }
+  .app-shell.storybook-game .dossier .finding-card,
+  .app-shell.storybook-game .dossier .finding-card.is-latest { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding: 10px 12px 11px 9px; border-radius: 20px; }
+  .app-shell.storybook-game .dossier .finding-emblem { padding: 4px; border-radius: 14px; }
+  .app-shell.storybook-game .dossier .finding-copy h3 { font-size: 16px; }
+}
+@media (--phone) {
+  .app-shell.storybook-game .lab-card { --inset: 13px; border-width: 3px !important; border-radius: 24px !important; }
+  .app-shell.storybook-game .lab-card > header { border-radius: 21px 21px 0 0; }
+}
+@media (max-width: 560px) {
+  .app-shell.storybook-game .lab-values { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 13px; }
+  .app-shell.storybook-game .lab-values > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .app-shell.storybook-game .lab-values > li { min-height: 104px; }
+  .app-shell.storybook-game .lab-values span { padding-inline: 11px; }
+}
+@media (max-width: 360px) {
+  .app-shell.storybook-game .dossier .chart-header svg.chart-hud-folder { display: none; }
+  .app-shell.storybook-game .dossier-identity { white-space: nowrap; }
+}
+@media (max-width: 360px), (max-width: 760px) and (max-height: 620px) {
+  .app-shell.storybook-game .pause-card { padding-inline: 15px !important; }
+  .app-shell.storybook-game .pause-card > h2.game-ribbon { font-size: 19px; }
+  .pause-art { width: 118px; height: 89px; }
+  .app-shell.storybook-game .lab-values > li { min-height: 88px; padding-block: 7px 9px; }
+  .app-shell.storybook-game .lab-values b { font-size: 29px; }
+}
+/* On its side: the picture beside the menu, the drawers beside the pages. */
+@media (orientation: landscape) and (max-height: 450px) {
+  .app-shell.storybook-game .chart-modal.dossier { height: calc(100dvh - 16px); max-height: none; }
+  .app-shell.storybook-game .dossier > .chart-header { padding-block: 3px 6px; }
+  .app-shell.storybook-game .dossier .sheet-close { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .app-shell.storybook-game .dossier-empty { grid-template: "art head" auto "art text" auto "art back" auto / auto auto; justify-content: center; justify-items: start; align-items: center; gap: 0 24px; text-align: left; }
+  .app-shell.storybook-game .dossier-empty > .chart-header-prop { grid-area: art; width: 112px; height: 112px; padding: 14px; }
+  .app-shell.storybook-game .dossier-empty h3 { margin: 0; }
+  .app-shell.storybook-game .dossier-empty p { margin-bottom: 9px; }
+  .app-shell.storybook-game .dossier-empty .sheet-back { margin: 0; min-height: 46px; }
+  .app-shell.storybook-game .lab-card { padding-bottom: 14px !important; }
+  .app-shell.storybook-game .lab-card > header { padding-block: 3px 6px; }
+  .app-shell.storybook-game .lab-card > h3 { margin-top: 9px; }
+  .app-shell.storybook-game .lab-values { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); margin-block: 7px 13px; }
+  .app-shell.storybook-game .lab-values > li { min-height: 86px; padding-block: 6px 8px; }
+  .app-shell.storybook-game .lab-values > li:last-child:nth-child(odd) { grid-column: auto; }
+  .app-shell.storybook-game .lab-values b { font-size: 29px; }
+  .app-shell.storybook-game .lab-card > small { margin-bottom: 9px; }
+  .app-shell.storybook-game .lab-card > .sheet-back { min-height: 46px; }
+  .app-shell.storybook-game .pause-overlay { padding: 26px 12px 14px; }
+  .app-shell.storybook-game .pause-card { width: min(600px, 100%); padding: 0 18px 17px !important; }
+  .app-shell.storybook-game .pause-card > h2.game-ribbon { margin-top: -21px; font-size: 20px; }
+  .app-shell.storybook-game .pause-card { grid-template-columns: 118px minmax(0, 1fr); column-gap: 18px; }
+  .app-shell.storybook-game .pause-card > h2 { grid-column: 1 / -1; }
+  .app-shell.storybook-game .pause-card > .pause-art { grid-area: 2 / 1 / span 4; align-self: center; width: 118px; height: 90px; margin: 0; }
+  .app-shell.storybook-game .pause-card > :is(p, .pause-progress, .pause-route, .pause-volume) { grid-column: 2; }
+  .app-shell.storybook-game .pause-card > p { margin: 7px 0 4px; }
+  .pause-route { margin-block: 3px 8px; }
+  .app-shell.storybook-game .pause-card > .pause-volume { margin-bottom: 12px; padding-block: 0; }
+  .app-shell.storybook-game .pause-card > .pause-actions { grid-column: 1 / -1; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  .app-shell.storybook-game .pause-actions > :is(.primary, .pause-change-case) { min-height: 50px; }
+}
+
+/* A shallow phone on its side: the chart keeps its drawers at the left so the records get
+   the height, and the lab card fits with its way back in view. */
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 740px) and (max-height: 450px) {
+  .app-shell.storybook-game .dossier-body { grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .app-shell.storybook-game .dossier-index { flex-direction: column; min-height: 0; overflow: hidden auto; gap: 8px; padding: 3px 6px 8px 9px; }
+  .app-shell.storybook-game .dossier .dossier-tab { flex: none; width: 100%; min-height: 44px; font-size: 13px; }
+  .app-shell.storybook-game .dossier .dossier-tab.unknown { width: 100%; }
+  .app-shell.storybook-game .dossier-page { padding-inline: 8px 10px; }
+  .app-shell.storybook-game .dossier .dossier-search { margin: 2px 8px 5px; }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .app-shell.storybook-game .dossier .chart-edema-spotlight { padding: 6px 12px; }
+  .app-shell.storybook-game .dossier .chart-edema-prop { display: none; }
+  .app-shell.storybook-game .dossier .chart-edema-spotlight p { margin: 0; line-height: 1.4; }
+  .app-shell.storybook-game .lab-card { padding-bottom: 9px !important; }
+  .app-shell.storybook-game .lab-card > h3 { margin-top: 5px; }
+  .app-shell.storybook-game .lab-values { margin-block: 5px 11px; }
+  .app-shell.storybook-game .lab-values > li { min-height: 0; padding-block: 4px 5px; }
+  .app-shell.storybook-game .lab-values b { font-size: 26px; line-height: 1.15; }
+  .app-shell.storybook-game .lab-card > small { margin-bottom: 7px; }
+  .app-shell.storybook-game .lab-card > .sheet-back { min-height: 44px; }
+}
+
+/* Sheets hop in; the heart breathes in its sleep. */
+@keyframes sheet-in { from { opacity: 0; transform: translateY(26px) scale(.94); } 70% { opacity: 1; transform: translateY(-4px) scale(1.01); } }
+@keyframes heart-nap { 50% { transform: scale(1.035, .97); } }
+@keyframes heart-zzz { 0%, 100% { transform: translate(0, 3px); opacity: .55; } 50% { transform: translate(2px, -3px); opacity: 1; } }
+.pause-heart { transform-origin: 62px 93px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .app-shell.storybook-game :is(.chart-modal.dossier, .lab-card, .pause-card) { animation: sheet-in .34s cubic-bezier(.2, .9, .3, 1); }
+  html:not(.course-reduced) .pause-heart { animation: heart-nap 3s ease-in-out infinite; }
+  html:not(.course-reduced) .pause-zzz { animation: heart-zzz 2.6s ease-in-out infinite; }
+}
+
+/* ---------- The note over the room: a title band, the count, and the four results as stickers ---------- */
+.app-shell.storybook-game .mission-panel.mode-field.mission-collapsed {
+  --pad: 11px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0;
+  max-height: none !important;
+  padding: 0 !important;
+  border: 4px solid #fff !important;
+  border-radius: 24px !important;
+  background: linear-gradient(#fff, #e9f5ff) !important;
+  box-shadow: var(--game-frame) !important;
+}
+.app-shell.storybook-game .mode-field.mission-collapsed > .mission-heading { position: absolute; z-index: 2; inset: 3px 4px auto auto; display: block; width: 44px; height: 44px; margin: 0; }
+.app-shell.storybook-game .mode-field.mission-collapsed .mission-toggle { position: static; display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; border: 4px solid transparent !important; border-radius: 50%; background: linear-gradient(#fff, #d8f0ff) padding-box !important; box-shadow: none !important; color: #1c6eb2; }
+.app-shell.storybook-game .mode-field.mission-collapsed .mission-toggle > svg { width: 20px; height: 20px; stroke-width: 3.4; }
+.app-shell.storybook-game .mode-field.mission-collapsed :is(.current-task-title, .action-tool-icon) { display: none !important; }
+.app-shell.storybook-game .mode-field.mission-collapsed > .current-task-banner { display: contents !important; }
+.app-shell.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed > .current-task-banner { display: none !important; }
+/* The band is whichever line names the task: the assessment, the order A to C, or a plain sentence. */
+.app-shell.storybook-game [data-mission="ASSESSMENT"] .mode-field.mission-collapsed > .action-brief,
+.app-shell.storybook-game .mode-field.mission-collapsed .action-brief > span b > em,
+.app-shell.storybook-game .mode-field.mission-collapsed:not(:has(> .action-brief)) > .mission-compact > p {
+  display: flex !important;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 50px;
+  margin: 0;
+  padding: 4px 54px 7px 14px !important;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(#66bcf5, #2f86d8) !important;
+  box-shadow: inset 0 2px #b6e1ff, inset 0 -3px #2570bb;
+  color: #fff !important;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.3;
+  text-shadow: 0 2px 1px #1a568f8a;
+}
+.app-shell.storybook-game .mode-field.mission-collapsed > .action-brief b { color: #fff !important; font-size: 16px !important; font-weight: 800; text-shadow: 0 2px 1px #1a568f8a; }
+.app-shell.storybook-game .mode-field.mission-collapsed :is(.quest-folder-count, .current-task-count) {
+  position: absolute;
+  z-index: 1;
+  top: 11px;
+  right: 52px;
+  display: block !important;
+  min-width: 42px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 3px 9px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #1f65a9;
+  color: #164676;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+.app-shell.storybook-game .mode-field.mission-collapsed > .mission-compact { gap: 0; }
+.app-shell.storybook-game .mode-field .quest-folder { position: static; overflow: visible; padding: 0; border: 0; border-radius: 0; background: none; }
+.app-shell.storybook-game .mode-field .quest-folder-flap { display: none; }
+.app-shell.storybook-game .mode-field.mission-collapsed .quest-folder-tab { height: 0; padding: 0; border: 0; }
+.app-shell.storybook-game .mode-field.mission-collapsed .quest-folder-tab > :is(b, .quest-folder-emblem) { display: none; }
+.app-shell.storybook-game .mode-field .assessment-quest { gap: 0 !important; }
+.app-shell.storybook-game .mode-field .quest-result-slots { gap: 9px; padding: 11px var(--pad, 0) 10px !important; }
+.app-shell.storybook-game .quest-slot-pocket { width: 100%; max-width: 58px; height: 46px; box-sizing: border-box; border: 2.5px dashed #9cc8e6; border-radius: 15px; background: #eaf6ff; transition: background .2s; }
+.app-shell.storybook-game .quest-slot-pocket .quest-result-token { width: 34px; height: 37px; }
+.app-shell.storybook-game .quest-result-slot:not(.is-collected) .quest-result-token { opacity: .5; filter: saturate(.35); }
+.app-shell.storybook-game .quest-result-slot.is-collected .quest-slot-pocket { border: 2.5px solid #fff; background: linear-gradient(#f3fffa, #c9f1e0); box-shadow: 0 0 0 1.5px #58bd9e, 0 3px 0 1.5px #45a587; }
+.app-shell.storybook-game .quest-slot-check { top: -9px; right: -8px; box-sizing: border-box; width: 22px; height: 22px; padding: 2px; border: 2px solid #fff; background: linear-gradient(#5fcfaa, #1c8f72); stroke-width: 4; }
+.app-shell.storybook-game .quest-slot-label { margin-top: 3px; padding: 0; color: #24496b; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.app-shell.storybook-game .quest-result-slot.is-collected .quest-slot-label { color: #0d5a49; }
+.app-shell.storybook-game [data-mission="ASSESSMENT"] .mode-field[data-assessment-ready="true"] > .action-brief { background: linear-gradient(#5fd0ab, #1f967a) !important; box-shadow: inset 0 2px #b9f3dd, inset 0 -3px #177c64; }
+.app-shell.storybook-game .mode-field.mission-collapsed .compact-primary,
+.app-shell.storybook-game .mode-field .quest-submit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 2 * var(--pad, 0px));
+  min-height: 50px;
+  margin: 3px var(--pad, 0) 13px !important;
+  padding: 4px 16px 7px;
+  border: 4px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(#ff86c0, #e43f8e) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565 !important;
+  color: #fff !important;
+  font-size: 17px !important;
+  font-weight: 800;
+  text-shadow: 0 2px 2px #86184f73;
+}
+.app-shell.storybook-game .mode-field.mission-collapsed > .mission-compact > .compact-primary { margin-top: 12px !important; }
+.app-shell.storybook-game .quest-submit > :is(.assessment-next-check, .assessment-next-arrow) { display: grid; place-items: center; width: auto; height: auto; border: 0; background: none; box-shadow: none; color: #fff; }
+.app-shell.storybook-game .quest-submit > .assessment-next-check { display: none; }
+.app-shell.storybook-game .quest-submit > .assessment-next-action { flex: none; color: #fff; font-size: inherit; }
+
+.app-shell.storybook-game .mode-field.mission-collapsed:not(:has(> .action-brief)) > .mission-compact > p { text-wrap: balance; }
+.app-shell.storybook-game .mode-field.mission-collapsed:not(:has(> .action-brief)) > .mission-compact > p[data-done] { padding-right: 104px !important; background: linear-gradient(#5fd0ab, #1f967a) !important; box-shadow: inset 0 2px #b9f3dd, inset 0 -3px #177c64; }
+
+/* A, B, C: three medals on a line, then the practice game. */
+.app-shell.storybook-game .mode-field.mission-collapsed > .action-brief:has(.abc-path) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 0; margin: 0; padding: 0; }
+.app-shell.storybook-game .mode-field.mission-collapsed .action-brief:has(.abc-path) > span:not(.action-tool-icon),
+.app-shell.storybook-game .mode-field.mission-collapsed .action-brief:has(.abc-path) > span > b { display: contents; }
+.app-shell.storybook-game .mode-field.mission-collapsed .action-brief > span > small { display: none; }
+.app-shell.storybook-game .mode-field.mission-collapsed .action-brief b > em { grid-area: 1 / 1 / 2 / -1; }
+.app-shell.storybook-game .mode-field .abc-path { display: flex; align-items: center; gap: 15px; margin: 0; }
+.app-shell.storybook-game .mode-field.mission-collapsed .abc-path { grid-area: 2 / 1; padding: 13px 6px 13px 14px; }
+.app-shell.storybook-game .mode-field .abc-path > i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #d9ecf9;
+  box-shadow: 0 0 0 1.5px #92bfdd, 0 3px 0 1.5px #92bfdd;
+  color: #3c6388;
+  font-size: 19px;
+  font-style: normal;
+  font-weight: 800;
+}
+.app-shell.storybook-game .mode-field .abc-path > i + i::before { content: ""; position: absolute; right: calc(100% + 4px); width: 14px; height: 5px; border-radius: 3px; background: #b7d7ec; }
+.app-shell.storybook-game .mode-field .abc-path > i.now { background: linear-gradient(#ff97c9, #e2468f); box-shadow: 0 0 0 2px #c63278, 0 4px 0 2px #8f2057; color: #fff; }
+.app-shell.storybook-game .mode-field .abc-path > i.passed { background: linear-gradient(#7fe0be, #25a083); box-shadow: 0 0 0 1.5px #1f8a70, 0 3px 0 1.5px #176f59; color: #fff; }
+.app-shell.storybook-game .mode-field .abc-path > i.passed + i::before { background: #37ad90; }
+.app-shell.storybook-game .mode-field.mission-collapsed .action-brief > .mini-invite { grid-area: 2 / 2; margin: 3px 11px 6px 0; }
+.app-shell.storybook-game .mode-field.mission-collapsed .objective-pips { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.app-shell.storybook-game .mode-field.mission-collapsed > .feedback { align-items: center; min-height: 0; max-height: none !important; margin: 0 var(--pad) 12px !important; padding: 6px 12px 7px !important; border: 0 !important; border-radius: 16px !important; background: #dff1ff !important; box-shadow: none !important; color: #24496b !important; font-size: 14px !important; line-height: 1.4; }
+.app-shell.storybook-game .mode-field.mission-collapsed > .feedback.error { background: #ffe1e5 !important; color: #9a2530 !important; }
+.app-shell.storybook-game .mode-field.mission-collapsed > .feedback.success { background: #d8f5e9 !important; color: #0d5a49 !important; }
+.app-shell.storybook-game .mode-field.mission-collapsed > .feedback > .feedback-symbol { flex: none; border: 0; background: none; box-shadow: none; color: #1c75b8; }
+
+/* On its side the note keeps room for its title, the three medals and the practice game. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game main[data-mission="ABC_ASSESSMENT"] .mode-field.mission-collapsed { width: min(236px, 32vw) !important; }
+}
+
+/* ---------- The same note, opened ---------- */
+.app-shell.storybook-game .mission-panel.mode-field:not(.mission-collapsed) > * { flex: none; }
+.app-shell.storybook-game .mission-panel.mode-field:not(.mission-collapsed) { padding: 0 16px 16px !important; border: 4px solid #fff !important; border-radius: 28px !important; background: linear-gradient(#fff, #e9f5ff) !important; box-shadow: var(--game-frame), 0 24px 40px #0b2c4d40 !important; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .mission-heading { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; gap: 10px; height: auto; min-height: 0; margin: 0 -16px 12px !important; padding: 6px 8px 9px 17px !important; border: 0; border-radius: 0; background: linear-gradient(#66bcf5, #2f86d8) !important; box-shadow: inset 0 2px #b6e1ff, inset 0 -3px #2570bb; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .mission-heading > .eyebrow { flex: 1; min-width: 0; color: #fff; font-size: 18px; font-weight: 800; letter-spacing: 0; text-shadow: 0 2px 1px #1a568f8a; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .comms-eyebrow > svg { display: none; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .mission-step { padding: 3px 12px 4px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #1f65a9; color: #164676; font-size: 14px; font-weight: 800; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .mission-toggle { position: static; width: 44px; min-width: 44px; height: 44px; min-height: 44px; border: 3px solid #fff !important; border-radius: 50%; background: linear-gradient(#ff97c9, #e2468f) !important; box-shadow: 0 0 0 1.5px #c63278, 0 2px 0 1.5px #8f2057 !important; color: #fff; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > :is(.phase-label, .current-task-banner, .aside-footer) { display: none !important; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > h2 { margin: 0 0 9px; color: #164676; font-size: 20px; font-weight: 800; line-height: 1.35; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > p { color: #24496b; font-size: 15px; line-height: 1.55; }
+.app-shell.storybook-game main[data-mission="ASSESSMENT"] .mode-field:not(.mission-collapsed) > .action-brief,
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .action-brief small { display: none; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .action-brief { min-height: 0; margin: 0 0 10px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .action-brief .abc-path { padding: 3px; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .action-brief .abc-path + em { display: none; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .action-brief .action-tool-icon { display: none; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .action-brief b { color: #164676; font-size: 16px; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .objectives { display: grid !important; gap: 9px; margin: 6px 0 10px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .objectives > .panel-title { margin: 0; padding: 0 3px; color: #2c689b; font-size: 13px; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .objective { min-height: 44px; box-sizing: border-box; margin: 0; padding: 5px 13px 6px 9px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1.5px #b8dbf1, 0 3px 0 1px #b8dbf1; color: #24496b; font-size: 15px; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .objective.done { background: #e2f8ee; box-shadow: 0 0 0 1.5px #58bd9e, 0 3px 0 1px #58bd9e; color: #0d5a49; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .objective.done .objective-icon { border: 0; background: linear-gradient(#5fcfaa, #1c8f72); color: #fff; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) > .feedback { margin: 10px 0 !important; border: 0 !important; border-radius: 16px !important; background: #dff1ff !important; box-shadow: none !important; color: #24496b !important; font-size: 14px !important; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .quest-folder-tab { padding: 4px 3px; border: 0; color: #2c689b; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .quest-folder-tab :is(b, .quest-folder-count) { font: inherit; font-size: 13px; font-weight: 700; }
+.app-shell.storybook-game .mode-field:not(.mission-collapsed) .quest-folder-emblem { display: none; }
+
+/* ---------- The tray under the bed: every tool a sticker on one candy tray ---------- */
+.app-shell.storybook-game .toolbar.supplied-toolbar { border: 4px solid #fff !important; border-radius: 30px !important; background: linear-gradient(#fff, #e3f3ff) !important; box-shadow: var(--game-frame) !important; }
+.app-shell.storybook-game .toolbar.supplied-toolbar::before,
+.app-shell.storybook-game .toolbar.supplied-toolbar::after { display: none; }
+.app-shell.storybook-game .supplied-toolbar .tool-grip { display: none; }
+.app-shell.storybook-game .supplied-toolbar button { border: 0 !important; background: none !important; box-shadow: none !important; }
+.app-shell.storybook-game .supplied-toolbar button > .tool-pad { overflow: visible; border: 3px solid #fff !important; border-radius: 18px !important; background: linear-gradient(#fff, #d2ebff) !important; box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2 !important; transition: transform .16s, box-shadow .16s; }
+.app-shell.storybook-game .supplied-toolbar .tray-utility > .tool-pad { background: linear-gradient(#fff, #ffeecb) !important; box-shadow: 0 0 0 1.5px #e3b659, 0 4px 0 1px #d8a544 !important; }
+.app-shell.storybook-game .supplied-toolbar .tool-slot-label { color: #17436f !important; font-size: 14px !important; font-weight: 700 !important; }
+.app-shell.storybook-game .supplied-toolbar button:is(.selected, [aria-pressed="true"]) > .tool-pad { background: linear-gradient(#fff, #ffdcec) !important; box-shadow: 0 0 0 3.5px #ef529c, 0 6px 0 2.5px #c63278 !important; transform: translateY(-4px); }
+.app-shell.storybook-game .supplied-toolbar button:is(.selected, [aria-pressed="true"]) > .tool-slot-label { color: #b01f66 !important; }
+.app-shell.storybook-game .supplied-toolbar button:focus-visible > .tool-pad { outline: 4px solid #1872b9; outline-offset: 3px; }
+.app-shell.storybook-game .supplied-toolbar :is(.equipment-dock-tag, .utilities-dock-tag) { padding: 3px 14px 4px; border: 3px solid #fff; border-radius: 999px; background: linear-gradient(#66bcf5, #2f86d8); box-shadow: 0 0 0 1.5px #2570bb, 0 2px 0 1.5px #2570bb; color: #fff; font-size: 13px; font-weight: 800; }
+.app-shell.storybook-game .supplied-toolbar .utilities-dock-tag { background: linear-gradient(#ffd35c, #f3a72f); box-shadow: 0 0 0 1.5px #b57410, 0 2px 0 1.5px #b57410; color: #5e3a00; }
+.app-shell.storybook-game .supplied-toolbar .tray-divider { background: none; border-left: 3px dotted #a5d0ee; }
+.app-shell.storybook-game .supplied-toolbar .tool-selected-flag { border: 2.5px solid #fff; background: #ef529c; box-shadow: 0 0 0 1.5px #c63278; color: #fff; }
+
+@media (--phone) {
+  .app-shell.storybook-game .mission-panel.mode-field.mission-collapsed { --pad: 8px; border-width: 3px !important; border-radius: 21px !important; }
+  .app-shell.storybook-game [data-mission="ASSESSMENT"] .mode-field.mission-collapsed > .action-brief,
+  .app-shell.storybook-game .mode-field.mission-collapsed .action-brief > span b > em,
+  .app-shell.storybook-game .mode-field.mission-collapsed:not(:has(> .action-brief)) > .mission-compact > p { min-height: 46px; padding: 2px 50px 5px 12px !important; border-radius: 18px 18px 0 0; font-size: 15px; }
+  .app-shell.storybook-game .mode-field.mission-collapsed > .action-brief b { font-size: 15px !important; }
+  .app-shell.storybook-game .mode-field.mission-collapsed > .mission-heading { inset: 0 2px auto auto; }
+  .app-shell.storybook-game .mode-field.mission-collapsed :is(.quest-folder-count, .current-task-count) { top: 9px; right: 46px; min-width: 36px; padding: 2px 7px 3px; }
+  .app-shell.storybook-game .mode-field .quest-result-slots { gap: 7px; padding-block: 9px 7px !important; }
+  .app-shell.storybook-game .quest-slot-pocket { height: 42px; }
+  .app-shell.storybook-game .quest-slot-pocket .quest-result-token { width: 31px; height: 34px; }
+  .app-shell.storybook-game .mode-field.mission-collapsed .abc-path { gap: 11px; padding: 10px 4px 11px 11px; }
+  .app-shell.storybook-game .mode-field .abc-path > i { width: 36px; height: 36px; font-size: 17px; }
+  .app-shell.storybook-game .mode-field .abc-path > i + i::before { width: 10px; }
+  .app-shell.storybook-game .mode-field.mission-collapsed .action-brief > .mini-invite { margin-right: 8px; }
+  .app-shell.storybook-game .mode-field.mission-collapsed > .feedback { margin-bottom: 9px !important; font-size: 13px !important; }
+  .app-shell.storybook-game .mode-field.mission-collapsed .compact-primary,
+  .app-shell.storybook-game .mode-field .quest-submit { min-height: 48px; margin-bottom: 11px !important; font-size: 16px !important; }
+  .app-shell.storybook-game .toolbar.supplied-toolbar { border-width: 3px !important; border-radius: 25px !important; }
+  .app-shell.storybook-game .supplied-toolbar button > .tool-pad { border-width: 2.5px !important; border-radius: 15px !important; }
+  /* An opened note covers the alarm badge's place. */
+  .app-shell.storybook-game:has(.mode-field:not(.mission-collapsed)) .hud-emergency { visibility: hidden; }
+}
+/* Seven stickers on the narrowest phones: the tools keep their names, chart, lab and hint keep their picture. */
+@media (max-width: 374px) {
+  .app-shell.storybook-game .toolbar.supplied-toolbar.tool-count-4 { left: 4px !important; right: 4px !important; width: auto !important; max-width: none !important; padding-inline: 4px !important; transform: none !important; }
+  .app-shell.storybook-game .toolbar.tool-count-4 [data-tool-id] { flex: 1 1 0 !important; width: auto !important; }
+  .app-shell.storybook-game .toolbar.tool-count-4 .tray-utilities { flex: none; padding-left: 5px; }
+  .app-shell.storybook-game .toolbar.tool-count-4 .tray-utility { flex: 0 0 36px !important; width: 36px !important; }
+  .app-shell.storybook-game .toolbar.tool-count-4 .tray-utility .tool-slot-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .toolbar.tool-count-4 [data-tool-id] .tool-slot-label { overflow: visible; font-size: 13px !important; letter-spacing: -.02em; white-space: nowrap; }
+  .app-shell.storybook-game .toolbar.tool-count-4 .tool-pad > :is(svg, img) { max-width: 38px; }
+}
+/* Opened on its side, the note is a page over the room, not a strip between the buttons and the tray. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game .mission-panel.mode-field:not(.mission-collapsed) { z-index: 60; inset: 8px 10px 8px auto !important; width: min(440px, 66vw) !important; max-height: none !important; }
+}

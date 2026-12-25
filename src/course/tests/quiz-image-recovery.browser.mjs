@@ -44,7 +44,7 @@ try {
       await route.continue();
     });
     await page.reload();
-    const card = page.locator('.page-turn');
+    const card = page.locator(`[data-form-item="${cursor + 1}"]`);
     const selected = card.locator('.quiz-choice[aria-pressed=true]');
     const name = 'ลองโหลดภาพที่ขาดอีกครั้ง';
     const action = button => touch ? button.tap() : button.press('Enter');
@@ -81,9 +81,7 @@ try {
     }, { id: seed, field });
     assert.deepEqual(stored, [cursor, { [cursor + 1]: 'ข' }]);
     if (cursor === 6) {
-      await action(page.getByRole('button', { name: 'ข้อถัดไป' }));
-      await page.getByRole('group', { name: /^ข้อที่ 8 จาก/ }).waitFor();
-      assert.equal(await page.getByText('โหลดภาพครบแล้ว').count(), 0);
+      assert.equal(await page.locator('[data-form-item="8"]').getByText('โหลดภาพครบแล้ว').count(), 0);
     }
     assert.deepEqual(errors, []);
     await page.close();

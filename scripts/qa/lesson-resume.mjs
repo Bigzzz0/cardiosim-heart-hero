@@ -18,8 +18,9 @@ export const lessonResumeCheck = {
         const group = page.getByRole('group', { name: `ข้อที่ ${n} จาก ${total}`, exact: true });
         await group.locator(choices).first().tap();
         await group.locator('[aria-pressed="true"]').waitFor();
-        await button(n === total ? 'ยืนยันและส่ง' : 'ข้อถัดไป').tap();
       }
+      await button('ยืนยันและส่ง').tap();
+      if (total === 10) await button('ไปประเมินความมั่นใจก่อนเรียน').tap();
     }
 
     const library = page.getByRole('region', { name: 'คลังความรู้ประจำวอร์ด' });

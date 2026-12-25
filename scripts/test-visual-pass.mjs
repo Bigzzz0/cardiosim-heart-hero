@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
+import { adoptAsGuest, guestHistory, guestOwner, markGuestTab } from './qa/guest-lobby.mjs';
 const port = 4215;
 const base = 'http://127.0.0.1:' + port;
 const server = spawn(
@@ -40,21 +41,22 @@ try {
   await p.locator('.quiz-choice').first().tap();
   await p.getByText('✓ บันทึกแล้ว', { exact: true }).waitFor();
   await click('.trail-bar button');
-  await click('.resume-cover');
-  await p.fill('#resume-id', 'QA-321');
-  await click('.resume-find');
-  await p.locator('.round-ticket').first().waitFor();
-  assert.match(await p.locator('.round-ticket').first().innerText(), /นักศึกษาทดสอบ/);
+  await p.locator('.illustrated-cover-start').waitFor();
+  assert.equal(await adoptAsGuest(p, 'QA-321'), 1);
+  await markGuestTab(p);
+  await p.goto(base + '/?backend=1');
+  const rows = await guestHistory(p);
+  assert.match(await rows.first().innerText(), /ก่อนเรียน · ข้อ 1/);
   await save('resume');
-  await click('.round-link');
+  await rows.first().getByRole('button', { name: 'เปิดรอบนี้' }).click();
   await p.locator('.quiz-choice[aria-pressed=true]').waitFor();
-  await click('.question-map');
-  await p.locator('.card-index button').nth(2).tap();
-  await p.locator('.card-index').waitFor({ state: 'hidden' });
-  assert.equal(await p.locator('.card-index [aria-current=step]').innerText(), '3');
-  await p.evaluate(async () => {
+  await click('.grouped-item-map summary');
+  await p.locator('.grouped-item-map nav button').nth(2).tap();
+  await p.locator('.grouped-item-map nav').waitFor({ state: 'hidden' });
+  assert.ok(await p.locator('[data-form-item="3"] [data-item-heading]').evaluate(node => node === document.activeElement));
+  await p.evaluate(async guestOwner => {
     const m = await import('/src/course/session.ts');
-    const s = m.start({ studentId: 'qa', name: 'นักศึกษาทดสอบ' });
+    const s = m.start({ studentId: guestOwner, name: 'นักศึกษาทดสอบ' });
     for (const k of m.path) {
       if (k === 'cases') break;
       s.sent[k] = s.created;
@@ -62,7 +64,7 @@ try {
     s.step = 'cases';
     await m.saveRound(s);
     sessionStorage.setItem(m.activeKey, s.id);
-  });
+  }, guestOwner);
   await p.reload();
   await p.locator('.scenario-cta').last().tap();
   await p.locator('.open-case').press('Enter');
@@ -90,7 +92,9 @@ try {
     );
     if (width >= 1120) assert(panel.x > width * 0.59);
     if (width <= 390) {
-      assert(panel.y >= height * 0.3);
+      // The handover is a clipboard held up in front of the room; the title, clock and score above it stay readable.
+      const title = await p.locator('.hud-objective').boundingBox(), score = await p.locator('.hud-score-tag').boundingBox();
+      assert(panel.y >= Math.max(title.y + title.height, score.y + score.height), 'the briefing leaves the top bar clear');
       const cta = await p.locator('.mission-panel .full-primary').boundingBox();
       assert(cta && cta.height >= 44 && cta.y + cta.height <= height && cta.y > panel.y);
     }

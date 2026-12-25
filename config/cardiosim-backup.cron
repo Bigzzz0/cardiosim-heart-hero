@@ -1,0 +1,6 @@
+# Fallback crontab template for hosts without systemd timers.
+# Install under the dedicated non-root service user: crontab -u cardiosim -e
+# Runs every hour at minute 5, writes private 0600 backup + sha256, keeps 48 copies.
+SHELL=/bin/sh
+UMASK=077
+5 * * * * /usr/bin/node /opt/cardiosim/scripts/backup-sqlite.mjs --source /var/lib/cardiosim/cardiosim.sqlite --dest-dir /var/backups/cardiosim --scope live --keep 48 >> /var/log/cardiosim/backup.log 2>&1

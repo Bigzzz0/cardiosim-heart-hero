@@ -6,13 +6,18 @@
  */
 
 import suppliedECGArt from '../game/suppliedECGArt.json';
+import reflectionArt from '../game/reflectionArt.json';
 
 export const ASSETS = {
+  reflection: {
+    labFlask: reflectionArt.assets.find(asset => asset.id === 'lab')!.file,
+    edemaPressure: reflectionArt.assets.find(asset => asset.id === 'pressure')!.file,
+  },
   /**
    * Room and environment backgrounds
    */
   environments: {
-    patientRoom: '/assets/environments/patient-room.webp',
+    patientRoom: '/assets/environments/web/patient-room.webp',
     caseSelectionBg: '/assets/environments/case-selection-bg.webp',
   },
 
@@ -22,7 +27,7 @@ export const ASSETS = {
   patients: {
     patientCharacter: '/assets/patients/patient-character.webp',
     patientCase02: '/assets/patients/patient-case-02.webp',
-    patientCase02Bed: '/assets/patients/patient-case-02-bed.webp',
+    patientCase02Bed: '/assets/patients/web/patient-case-02-bed.webp',
     patientCase02Pillow: '/assets/patients/patient-case-02-pillow.webp',
   },
 
@@ -35,6 +40,7 @@ export const ASSETS = {
     playToolbar: '/assets/clinical-handover/play/equipment-tray.webp',
     sceneOverview: '/assets/clinical-handover/handover-scene-full.webp',
     examMagnifier: '/assets/clinical-handover/exam-magnifier.webp',
+    examPoint: '/assets/clinical-handover/hotspot-exam-magnifier.webp',
     progressTrack: '/assets/clinical-handover/progress-track.webp',
     progressFill: '/assets/clinical-handover/progress-fill.webp',
     actionToolbar: '/assets/clinical-handover/action-toolbar.webp',
@@ -55,6 +61,7 @@ export const ASSETS = {
   ecg: {
     playTorso: '/assets/ecg/play/torso-with-ribs.webp',
     chestLeads: suppliedECGArt.leads,
+    limbLeads: suppliedECGArt.limbLeads,
     minigameBoard: '/assets/ecg/ecg-minigame-board.webp',
     leadCables6: '/assets/ecg/ecg-leads-6cables.webp',
     torsoRibcage: '/assets/ecg/torso-ribcage.webp',
@@ -83,14 +90,14 @@ export const ASSETS = {
    */
   ui: {
     cover: '/assets/ui/cover.webp',
-    coverBackdrop: '/assets/ui/cover-backdrop.webp',
+    coverBackdrop: '/assets/ui/web/cover-backdrop.webp',
     coverLogoHd: '/assets/ui/cover-logo-hd.webp',
-    cardioSimLogoHd: '/assets/ui/cardiosim-logo-hd.webp',
+    cardioSimLogoHd: '/assets/ui/web/cardiosim-logo.webp',
     coverFirstaid: '/assets/ui/cover-asset-firstaid.webp',
     coverBandaid: '/assets/ui/cover-asset-bandaid.webp',
     coverPills: '/assets/ui/cover-asset-pills.webp',
     login: '/assets/ui/login.webp',
-    loginBackdrop: '/assets/ui/login-backdrop.webp',
+    loginBackdrop: '/assets/ui/web/login-backdrop.webp',
     loginClipboard: '/assets/ui/login-clipboard.webp',
     loginHeart: '/assets/ui/login-heart.webp',
     loginLogo: '/assets/ui/login-logo.webp',
@@ -134,47 +141,39 @@ export const ASSETS = {
   },
 
   /**
-   * Background music and audio cues
-   */
-  audio: {
-    /* "Fancy Pop" (Track 1 loop) by 蒲鉾さちこ via OpenTracks / DOVA-SYNDROME */
-    titleBgm: '/assets/audio/fancy-pop.mp3',
-  },
-
-  /**
    * Layered 2D skeletal rig parts for the interactive animated nurse
    */
   nurseRig: {
-    backHair: '/assets/nurse-rig/back_hair.webp',
-    closedLashL: '/assets/nurse-rig/closed_lash_l.webp',
-    closedLashR: '/assets/nurse-rig/closed_lash_r.webp',
-    ears: '/assets/nurse-rig/ears.webp',
-    eyebrowL: '/assets/nurse-rig/eyebrow_l.webp',
-    eyebrowR: '/assets/nurse-rig/eyebrow_r.webp',
-    eyelashL: '/assets/nurse-rig/eyelash_l.webp',
-    eyelashR: '/assets/nurse-rig/eyelash_r.webp',
-    eyewhiteL: '/assets/nurse-rig/eyewhite_l.webp',
-    eyewhiteR: '/assets/nurse-rig/eyewhite_r.webp',
-    face: '/assets/nurse-rig/face.webp',
-    frontHair: '/assets/nurse-rig/front_hair.webp',
-    hairwear: '/assets/nurse-rig/hairwear.webp',
-    handwearL: '/assets/nurse-rig/handwear_l.webp',
-    handwearRForearm: '/assets/nurse-rig/handwear_r_forearm.webp',
-    handwearRHand: '/assets/nurse-rig/handwear_r_hand.webp',
-    handwearRUpper: '/assets/nurse-rig/handwear_r_upper.webp',
-    headwear: '/assets/nurse-rig/headwear.webp',
-    iridesL: '/assets/nurse-rig/irides_l.webp',
-    iridesR: '/assets/nurse-rig/irides_r.webp',
-    mouthClosed: '/assets/nurse-rig/mouth_closed.webp',
-    mouthMid: '/assets/nurse-rig/mouth_mid.webp',
-    mouthO: '/assets/nurse-rig/mouth_o.webp',
-    mouthOpen: '/assets/nurse-rig/mouth_open.webp',
-    neck: '/assets/nurse-rig/neck.webp',
-    nose: '/assets/nurse-rig/nose.webp',
-    topwear: '/assets/nurse-rig/topwear.webp',
-    topwearBadge: '/assets/nurse-rig/topwear_badge.webp',
-    topwearSleeveL: '/assets/nurse-rig/topwear_sleeve_l.webp',
-    topwearSleeveR: '/assets/nurse-rig/topwear_sleeve_r.webp',
+    backHair: '/assets/nurse-rig/web/back_hair.webp',
+    closedLashL: '/assets/nurse-rig/web/closed_lash_l.webp',
+    closedLashR: '/assets/nurse-rig/web/closed_lash_r.webp',
+    ears: '/assets/nurse-rig/web/ears.webp',
+    eyebrowL: '/assets/nurse-rig/web/eyebrow_l.webp',
+    eyebrowR: '/assets/nurse-rig/web/eyebrow_r.webp',
+    eyelashL: '/assets/nurse-rig/web/eyelash_l.webp',
+    eyelashR: '/assets/nurse-rig/web/eyelash_r.webp',
+    eyewhiteL: '/assets/nurse-rig/web/eyewhite_l.webp',
+    eyewhiteR: '/assets/nurse-rig/web/eyewhite_r.webp',
+    face: '/assets/nurse-rig/web/face.webp',
+    frontHair: '/assets/nurse-rig/web/front_hair.webp',
+    hairwear: '/assets/nurse-rig/web/hairwear.webp',
+    handwearL: '/assets/nurse-rig/web/handwear_l.webp',
+    handwearRForearm: '/assets/nurse-rig/web/handwear_r_forearm.webp',
+    handwearRHand: '/assets/nurse-rig/web/handwear_r_hand.webp',
+    handwearRUpper: '/assets/nurse-rig/web/handwear_r_upper.webp',
+    headwear: '/assets/nurse-rig/web/headwear.webp',
+    iridesL: '/assets/nurse-rig/web/irides_l.webp',
+    iridesR: '/assets/nurse-rig/web/irides_r.webp',
+    mouthClosed: '/assets/nurse-rig/web/mouth_closed.webp',
+    mouthMid: '/assets/nurse-rig/web/mouth_mid.webp',
+    mouthO: '/assets/nurse-rig/web/mouth_o.webp',
+    mouthOpen: '/assets/nurse-rig/web/mouth_open.webp',
+    neck: '/assets/nurse-rig/web/neck.webp',
+    nose: '/assets/nurse-rig/web/nose.webp',
+    topwear: '/assets/nurse-rig/web/topwear.webp',
+    topwearBadge: '/assets/nurse-rig/web/topwear_badge.webp',
+    topwearSleeveL: '/assets/nurse-rig/web/topwear_sleeve_l.webp',
+    topwearSleeveR: '/assets/nurse-rig/web/topwear_sleeve_r.webp',
     props: {
       clipboard: '/assets/nurse-rig/props/prop_clipboard.webp',
       edema: '/assets/nurse-rig/props/prop_edema.webp',
@@ -220,7 +219,7 @@ export const ASSETS = {
   },
 
   clinicMotion: {
-    bgSkyClouds: '/assets/clinic-motion/bg_sky_clouds.webp',
+    bgSkyClouds: '/assets/clinic-motion/web/bg_sky_clouds.webp',
     bgCurtainLeft: '/assets/clinic-motion/bg_curtain_left.webp',
     bgCurtainRight: '/assets/clinic-motion/bg_curtain_right.webp',
     edemaHand: '/assets/clinic-motion/edema_hand.webp',
@@ -268,6 +267,11 @@ export const ASSETS = {
     headwear: '/assets/patient-bed/patient_headwear.webp',
     iridesL: '/assets/patient-bed/patient_irides_l.webp',
     iridesR: '/assets/patient-bed/patient_irides_r.webp',
+    maleBackHair: '/assets/patient-bed/patient_male_back_hair.webp',
+    maleEyebrowL: '/assets/patient-bed/patient_male_eyebrow_l.webp',
+    maleEyebrowR: '/assets/patient-bed/patient_male_eyebrow_r.webp',
+    maleFacial: '/assets/patient-bed/patient_male_facial.webp',
+    maleFrontHair: '/assets/patient-bed/patient_male_front_hair.webp',
     mouth: '/assets/patient-bed/patient_mouth.webp',
     neck: '/assets/patient-bed/patient_neck.webp',
     nose: '/assets/patient-bed/patient_nose.webp',
@@ -278,3 +282,6 @@ export const ASSETS = {
 } as const;
 
 export type AssetRegistry = typeof ASSETS;
+
+/** The wide copy is only for large or dense screens; everyone else gets the 1920 px one. */
+export const wardBackdropSet = `${ASSETS.ui.loginBackdrop} 1920w, /assets/ui/web/login-backdrop-wide.webp 2560w`;

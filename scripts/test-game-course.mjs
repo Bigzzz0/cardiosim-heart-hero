@@ -27,7 +27,8 @@ try{
    const save=game.checkpoint();
    save.phaseElapsed=7000;
    save.elapsed=90000;
-   save.score.mistakeCount=index;
+   // The current score policy reads the ledger; the plain count is only a total.
+   save.score.mistakeCount=save.score.breakdown.otherMistakes=index;
    const key=checkpointKey(config.id,student.studentId);
    await page.evaluate(({key,save})=>localStorage.setItem(key,JSON.stringify(save)),{key,save});
    await page.goto(base+'/game.html?from=web&case='+id);

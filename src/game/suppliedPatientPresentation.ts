@@ -24,6 +24,8 @@ export const suppliedPatientTargets: Record<string, Point & { radius: number }> 
   arm: { x: 1500, y: 912, radius: 24 },
   wrist: { x: 1836, y: 1132, radius: 17 },
   finger: { x: 1955, y: 1090, radius: 17 },
+  // Shin through the blanket: this artwork has no uncovered leg layer.
+  leg: { x: 2464, y: 1382, radius: 32 },
 };
 
 export function registerSuppliedPatientHotspots(hotspots: readonly Hotspot[]): Hotspot[] {

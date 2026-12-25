@@ -10,10 +10,11 @@ import './bedside-ux.css';
 
 const compactLabels: Record<string, string> = {
   interview: 'ซักประวัติ',
-  stethoscope: 'หัวฟัง',
+  stethoscope: 'หูฟัง',
   bp: 'ความดัน',
   spo2: 'SpO₂',
   hand: 'ประเมิน',
+  palpate: 'กดบุ๋ม',
 };
 
 // This non-interactive cue mirrors the tray, including its compact localized names.
@@ -26,6 +27,7 @@ export function NurseToolNote({ tool }: { tool: MedicalTool }) {
 
 type MedicalToolTrayProps = {
   onOpenChart: () => void;
+  onOpenLab: () => void;
   engine: CaseEngine;
   findingsCount: number;
   tools: readonly MedicalTool[];
@@ -37,7 +39,7 @@ type MedicalToolTrayProps = {
   onClick: (tool: MedicalTool, event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
-export function MedicalToolTray({ tools, selectedId, dragging, interactive, tutorial, onPointerDown, onClick, onOpenChart, engine, findingsCount }: MedicalToolTrayProps) {
+export function MedicalToolTray({ tools, selectedId, dragging, interactive, tutorial, onPointerDown, onClick, onOpenChart, onOpenLab, engine, findingsCount }: MedicalToolTrayProps) {
 
   const keyboardHelp = React.useId();
   const activeTool = tools.find(tool => selectedId === tool.id);
@@ -112,6 +114,10 @@ export function MedicalToolTray({ tools, selectedId, dragging, interactive, tuto
     )}
     <div className="tray-utilities" role="group" aria-label="ข้อมูลและตัวช่วย (คลิกเปิดดู)">
       <span className="utilities-dock-tag" aria-hidden="true"><BookOpen size={11} /> ข้อมูล & ตัวช่วย</span>
+      <button type="button" className="tray-utility lab-utility" onClick={onOpenLab} aria-label="เปิดผลแล็บ Lab" data-lab-control>
+        <span className="tool-pad"><ToolCustomArt toolId="lab" /></span>
+        <span className="tool-slot-label"><span className="tool-name-full">ผลแล็บ</span><span className="tool-name-compact">Lab</span></span>
+      </button>
       <button type="button" className="tray-utility" onClick={onOpenChart} aria-label="เปิดแฟ้มผู้ป่วย" aria-keyshortcuts="F" title="เปิดแฟ้มผู้ป่วย [F]"><span className="tool-pad"><ToolCustomArt toolId="ehr" />{findingsCount > 0 && <i key={findingsCount} className="tray-count tray-count-pop">{findingsCount}</i>}</span><span className="tool-slot-label"><span className="tool-name-full">แฟ้มผู้ป่วย</span><span className="tool-name-compact">แฟ้ม</span></span><kbd>F</kbd></button>
       <TrayHint engine={engine} />
     </div>

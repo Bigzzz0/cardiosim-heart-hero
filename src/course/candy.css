@@ -1,0 +1,42 @@
+/* Shared candy-frame look, taken from the clipboard, START button and bedside tray. */
+:root {
+  --ward-backdrop: url('/assets/ui/web/login-backdrop.webp');
+  --game-frame: inset 0 0 0 2px #a9d9fa, 0 0 0 2px #88bee9, 0 7px #97c3e5, 0 14px 26px #3273a624;
+  --game-tile: inset 0 0 0 2px #d3ecfd, 0 0 0 2px #88bee9, 0 5px #97c3e5, 0 9px 16px #3273a61f;
+  --game-blue: linear-gradient(#fff, #d8f0ff);
+  --game-blue-edge: 0 4px #79b5e2, 0 0 0 1.5px #86c0e8;
+  --game-pink: linear-gradient(#ff97c9, #ef529c);
+  --game-pink-edge: 0 5px #c63278, 0 0 0 1.5px #f56fab, 0 9px 16px #d3408040;
+}
+@media (min-width: 1921px), (min-width: 1200px) and (min-resolution: 1.5dppx) {
+  :root { --ward-backdrop: url('/assets/ui/web/login-backdrop-wide.webp'); }
+}
+
+.game-ribbon,
+.end-hero h1.game-ribbon { color: #fff; }
+.game-ribbon {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: calc(100% - 64px);
+  margin: 0 auto;
+  padding: 7px clamp(16px, 3vw, 38px) 9px;
+  border: 3px solid #fff;
+  border-radius: 14px;
+  background: linear-gradient(#f56fab, #d23c86);
+  box-shadow: 0 0 0 2px #c63278, 0 6px #a82565, 0 12px 18px #a8256538;
+  text-shadow: 0 2px 2px #86184f;
+  text-align: center;
+  text-wrap: balance;
+}
+.game-ribbon::before, .game-ribbon::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  width: 26px;
+  height: 100%;
+  background: #a82565;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 46% 50%);
+}
+.game-ribbon::before { right: calc(100% + 4px); }
+.game-ribbon::after { left: calc(100% + 4px); transform: scaleX(-1); }

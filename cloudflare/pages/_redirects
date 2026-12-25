@@ -1,0 +1,2 @@
+# Note: Cloudflare Pages _redirects does not branch on query params; root routing
+# for /?backend=1 vs /?research=1 is enforced by functions/_middleware.js when needed.

@@ -31,8 +31,9 @@ export const courseRoomMotionChecks = [{
         const answer = group.locator(choice).first();
         await answer.click();
         await answer.and(page.locator('[aria-pressed="true"]')).waitFor();
-        await button(number === total ? 'ยืนยันและส่ง' : 'ข้อถัดไป').click();
       }
+      await button('ยืนยันและส่ง').click();
+      if (total === 10) await button('ไปประเมินความมั่นใจก่อนเรียน').click();
     }
     await button('เข้าสู่การเลือกสถานการณ์ (เลือกเคส)').press('Enter');
     const active = page.locator('main[data-game-paused="false"][data-mission="PATIENT_INFORMATION"]');

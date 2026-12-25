@@ -74,7 +74,7 @@
   overflow: visible !important;
   text-overflow: clip !important;
   white-space: nowrap !important;
-  font-size: 9.5px !important;
+  font-size: 12px !important;
   letter-spacing: 0.15px !important;
   color: #4f7285 !important;
   font-weight: 700 !important;
@@ -164,7 +164,7 @@
   border: 1.5px solid #96bfd4 !important;
   border-radius: 999px !important;
   box-shadow: none !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 800 !important;
   display: inline-flex !important;
   align-items: center;
@@ -290,7 +290,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .hud-status-group {
     display: none;
   }
@@ -327,7 +327,7 @@
   box-shadow: 0 0 0 2px #ffffff, 0 0 8px rgba(76, 180, 230, 0.45) !important;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .header-center {
     padding: 9px 18px 9px 12px !important;
     min-height: 54px !important;
@@ -379,7 +379,7 @@
   display: none;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .toolbar.supplied-toolbar {
     display: flex !important;
     align-items: center;
@@ -435,7 +435,7 @@
     background: linear-gradient(180deg, #eff8fe 0%, #ccebfa 100%);
     border: 2px solid #3c4b52;
     color: #214a66;
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.2px;
     white-space: nowrap;
@@ -506,7 +506,7 @@
     border: 1.5px solid #75b4d4 !important;
     background: #eef8fe !important;
     color: #1b4460 !important;
-    font-size: 10px !important;
+    font-size: 12px !important;
     font-weight: 800 !important;
     line-height: 1.2 !important;
     z-index: 2;
@@ -536,7 +536,7 @@
   }
 
   .storybook-game .toolbar.supplied-toolbar button>.tool-slot-label {
-    font-size: 11.5px !important;
+    font-size: 12px !important;
     color: #36566b !important;
     font-weight: 800 !important;
     line-height: 1.1 !important;
@@ -561,7 +561,7 @@
     inset 0 2px 0 #ffffff !important;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .monitor {
     left: -4px !important;
     padding: 0 !important;
@@ -707,7 +707,7 @@
   display: none;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .mode-field.mission-collapsed {
     top: 96px !important;
     bottom: auto !important;
@@ -854,7 +854,7 @@
   height: 8px;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .monitor-zoom-btn {
     top: auto;
     bottom: 39.5%;
@@ -928,7 +928,7 @@
   transform: scale(0.6);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .monitor.is-extended .monitor-zoom-btn {
     transform: scale(0.65);
   }
@@ -954,7 +954,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 }
 
-@media (min-width: 761px) and (max-height: 760px) {
+@media (--roomy) and (max-height: 760px) {
   .storybook-game .presentation-field .monitor:before {
     height: 18px !important;
   }
@@ -1053,7 +1053,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 
 .storybook-game .nurse2-vn-bubble span {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.3px;
   color: #3a7799;
@@ -1068,60 +1068,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   color: #294c60;
 }
 
-/* 2d. Crisp Pop-Up Floating Tool Ghost & High-Contrast Interaction Toast */
-.storybook-game .tool-drag-ghost {
-  position: fixed;
-  z-index: 120;
-  pointer-events: none;
-  transform: translate(-50%, -62%);
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 8px 11px 6px;
-  border-radius: 18px;
-  border: 2.5px solid #2b79a6;
-  background: #fffefb;
-  box-shadow:
-    inset 0 0 0 2px #ffffff,
-    0 12px 26px rgba(18, 49, 71, 0.32),
-    0 0 0 4px rgba(149, 211, 239, 0.56);
-  animation: tool-ghost-pop 170ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
-}
-
-.storybook-game .tool-drag-ghost img,
-.storybook-game .tool-drag-ghost .tool-art {
-  width: 50px !important;
-  height: 46px !important;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 5px rgba(20, 52, 74, 0.22));
-}
-
-.storybook-game .tool-drag-ghost>span {
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: #164461;
-  white-space: nowrap;
-}
-
-@keyframes tool-ghost-pop {
-  0% {
-    opacity: 0.6;
-    transform: translate(-50%, -36%) scale(0.62);
-  }
-
-  72% {
-    opacity: 1;
-    transform: translate(-50%, -66%) scale(1.1);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -62%) scale(1);
-  }
-}
-
+/* 2d. High-Contrast Interaction Toast */
 .storybook-game .interaction-toast {
   z-index: 32 !important;
   background: #fffefb !important;
@@ -1302,7 +1249,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   border-color: #5b8fa9;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .mode-briefing {
     top: 102px !important;
     bottom: auto !important;
@@ -1433,7 +1380,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .nurse2-stage-host {
     display: none !important;
   }
@@ -1627,7 +1574,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   overflow-x: hidden;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
     top: 96px !important;
     bottom: auto !important;
@@ -1637,7 +1584,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .mission-panel.mode-field:not(.mission-collapsed) {
     top: 144px !important;
     bottom: auto !important;
@@ -1655,7 +1602,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   gap: 8px;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .mission-panel.mode-field:not(.mission-collapsed) .mission-heading {
     margin: 0 -14px 2px !important;
     padding: 9px 14px !important;
@@ -1667,7 +1614,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   align-items: center;
   gap: 7px;
   color: #1f5373 !important;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.6px;
 }
@@ -1686,7 +1633,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   border: 1.5px solid #6ec798;
   color: #166a3e !important;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.5px;
 }
@@ -1706,7 +1653,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   background: rgba(255, 255, 255, 0.85);
   border: 1.5px solid #8fc2dd;
   color: #1b4b69 !important;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1718,7 +1665,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   background: #eaf5fc;
   border: 1.5px solid #9ecae0;
   color: #1f5c80 !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 800;
   letter-spacing: 0.5px;
 }
@@ -1772,7 +1719,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 
 .storybook-game .action-brief small {
   color: #2f698c !important;
-  font-size: 10.5px !important;
+  font-size: 12px !important;
   font-weight: 800;
   letter-spacing: 0.4px;
 }
@@ -1811,7 +1758,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   justify-content: space-between;
   margin: 0 0 7px !important;
   color: #1f5678 !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 900 !important;
   letter-spacing: 0.8px;
 }
@@ -1822,7 +1769,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   background: #ffffff;
   border: 1.5px solid #89bed9;
   color: #164b6d !important;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1888,7 +1835,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   background: #fff5d6;
   border: 1px solid #e6bf64;
   color: #805404 !important;
-  font-size: 10.5px !important;
+  font-size: 12px !important;
   font-weight: 800;
 }
 
@@ -2011,7 +1958,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 }
 
 /* Compact button width inside desktop bedside action bar */
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .mission-panel .full-primary {
     padding: 8px 16px !important;
   }
@@ -2122,7 +2069,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   line-height: 1.32 !important;
   color: #547589;
   overflow-wrap: break-word;
@@ -2169,7 +2116,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   overflow-wrap: break-word;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) {
     top: auto !important;
     bottom: 16px !important;
@@ -2265,7 +2212,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 }
 
-@media (min-width: 761px) and (max-height: 800px) {
+@media (--roomy) and (max-height: 800px) {
   .storybook-game .surface-content .answer-options {
     gap: 6px !important;
   }
@@ -2287,7 +2234,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .mission-panel:is(.mode-bedside-clipboard, .mode-monitor-response) {
     top: clamp(220px, 27dvh, 256px) !important;
     padding: 8px 9px !important;
@@ -2327,7 +2274,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 
   .storybook-game .surface-content .answer-card-copy small {
-    font-size: 10.5px !important;
+    font-size: 12px !important;
     line-height: 1.2 !important;
     -webkit-line-clamp: 1;
   }
@@ -2338,7 +2285,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 
   .storybook-game .surface-content .answer-slot>span {
-    font-size: 10.5px !important;
+    font-size: 12px !important;
     line-height: 1.2;
   }
 }
@@ -2473,7 +2420,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   border-radius: 999px;
   background: #ffffff;
   border: 1.5px solid #90c1dc;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #2c5b75;
 }
@@ -2503,7 +2450,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 
 .storybook-game .chart-section.is-empty .unknown {
   margin: 0 !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
 }
 
 .storybook-game .chart-section.is-populated {
@@ -2539,7 +2486,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   background: #ffdce8;
   color: #9e2f56;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -2548,7 +2495,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   background: #f2faff !important;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .chart-binder-grid {
     grid-template-columns: 1fr;
   }
@@ -2591,7 +2538,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
     4px 6px 0 rgba(59, 75, 82, 0.24) !important;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .ecg-mobile-map {
     width: 100% !important;
     max-width: 248px !important;
@@ -2756,7 +2703,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 }
 
 .storybook-game .medication-head-row .activity-head span {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.3px;
   color: #2f6c8e;
@@ -2833,7 +2780,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 
 .storybook-game .chart-edema-spotlight strong {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.4px;
   color: #1f5c7e;
@@ -3441,7 +3388,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .storybook-game .patient-bed-badge {
@@ -3465,7 +3412,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   overflow: visible;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .patient-bed-rig {
     flex-direction: row;
     align-items: center;
@@ -3535,7 +3482,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   border: 1.5px solid #96bdd2;
   background: #ffffff;
   color: #214e68;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.1;
   transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
@@ -3578,7 +3525,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 .storybook-game .io-balance-board>.activity-notice {
   padding: 2px 8px !important;
   margin: 0 !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 .storybook-game .io-source-tray,
@@ -3587,7 +3534,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   gap: 3px !important;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .io-source-tray small {
     display: none !important;
   }
@@ -3636,7 +3583,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 }
 
 .storybook-game .io-calculation-panel .activity-field>span {
-  font-size: 11px !important;
+  font-size: 12px !important;
   line-height: 1.15 !important;
 }
 
@@ -3656,7 +3603,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   padding: 3px 8px !important;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .io-fluid-gauge {
     grid-template-columns: 1fr !important;
     gap: 5px !important;
@@ -3719,7 +3666,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 .storybook-game .medication-station-card.has-active-workbench .activity-notice,
 .storybook-game .medication-station-card.is-complete .activity-notice {
   padding: 3px 8px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
 }
 
 .storybook-game .medication-station-card.has-active-workbench .medication-order-card summary,
@@ -3845,7 +3792,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 }
 
 .storybook-game .medication-station-card .station-check-fields .activity-field>span {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   line-height: 1.2 !important;
 }
 
@@ -3858,7 +3805,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 
 .storybook-game .medication-station-card .station-check-fields .field-review-note {
   padding: 3px 6px !important;
-  font-size: 10.5px !important;
+  font-size: 12px !important;
   line-height: 1.2 !important;
 }
 
@@ -3922,7 +3869,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.4px;
   color: #82cfb1;
@@ -3951,7 +3898,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   height: 54px !important;
 }
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .ecg-review-console .ecg-review-record {
     display: grid !important;
     grid-template-columns: auto minmax(0, 1fr) !important;
@@ -3998,7 +3945,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 }
 
 
-@media (min-width: 761px) {
+@media (--roomy) {
   .storybook-game .surface-monitor-response .surface-hardware {
     padding: 5px 10px !important;
     margin-bottom: 4px !important;
@@ -4114,7 +4061,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 }
 
-@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
   /* Reserve the second header row only for the small emergency badge. */
   .storybook-game:has(.presentation-monitor-response) .game-hud {
     padding-inline-end: 146px !important;
@@ -4147,7 +4094,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response) {
     gap: 5px !important;
     padding: 8px !important;
@@ -4160,7 +4107,7 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
 
   .storybook-game .mission-panel:is(.mode-medication-station, .mode-io-board, .mode-ecg-console, .mode-bedside-clipboard, .mode-monitor-response)>.mission-actions button {
     padding: 5px 7px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
     gap: 3px !important;
     white-space: nowrap;
   }
@@ -4238,7 +4185,6 @@ html.course-reduced .storybook-game :is(.monitor, .monitor svg.monitor-wall-moun
   .storybook-game .monitor,
   .storybook-game .monitor svg.monitor-wall-mount,
   .storybook-game .monitor-extend-scrim,
-  .storybook-game .tool-drag-ghost,
   .storybook-game .interaction-toast {
     animation: none !important;
     transition: none !important;

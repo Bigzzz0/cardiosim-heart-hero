@@ -3,6 +3,9 @@ import './fluid-motion.css';
 import { GameArt } from './GameArt';
 import type { ActivityItem } from '../types';
 
+export const fluidKind = (item: ActivityItem) =>
+  item.visual ?? (item.id === 'iv-intake' ? 'iv' : item.id === 'urine-output' ? 'urine' : 'drink');
+
 export function FluidArt({ kind, className }: { kind: NonNullable<ActivityItem['visual']>; className?: string }) {
   const clip = useId();
   const inside = kind === 'iv' ? 'M15 18H49V43Q49 48 44 48H20Q15 48 15 43Z'
@@ -76,6 +79,6 @@ export function FluidDragArt({ item }: { item?: ActivityItem }) {
   }, [item?.id]);
   if (!item) return null;
   return <span className="io-drag-art" ref={host} aria-hidden="true">
-    <FluidArt kind={item.visual ?? (item.id === 'iv-intake' ? 'iv' : item.id === 'urine-output' ? 'urine' : 'drink')}/>
+    <FluidArt kind={fluidKind(item)}/>
   </span>;
 }

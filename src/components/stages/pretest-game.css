@@ -365,7 +365,7 @@
   align-items: center;
   gap: 6px;
   color: #215780;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.5px;
 }
@@ -381,7 +381,7 @@
   border-radius: 999px;
   background: linear-gradient(180deg, #ffe27a 0%, #ffbe3d 100%);
   color: #5b3000;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.4px;
   box-shadow: 0 1.5px 0 #b87800;
@@ -509,7 +509,7 @@
 }
 
 .pretest-pip-choice {
-  font-size: 10px;
+  font-size: 12px;
   padding: 0 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.85);
@@ -549,7 +549,7 @@
   border-radius: 999px;
   background: #eff6fc;
   color: #4f7290;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -684,7 +684,7 @@
   border-radius: 999px;
   background: linear-gradient(180deg, #ff7bb8 0%, #df428c 100%);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   flex-shrink: 0;
   box-shadow: 0 2px 0 #9f1f59;
@@ -816,7 +816,7 @@
   border-radius: 999px;
   background: #ffffff;
   color: #be123c;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 900;
   cursor: pointer;
 }
@@ -866,7 +866,7 @@
     top: -12px;
     left: 14px;
     padding: 2.5px 10px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .pretest-vn-bubble p {

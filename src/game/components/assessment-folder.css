@@ -22,10 +22,10 @@
 }
 .quest-folder-count {
   margin-inline-start:auto; padding:2px 2px 2px 4px;
-  color:#275285; font:800 11px/1 Arial,sans-serif;
+  color:#275285; font:800 12px/1 Arial,sans-serif;
   font-variant-numeric:tabular-nums;
 }
-.quest-result-slots { list-style:none; margin:0; padding:4px 0 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.quest-result-slots { list-style:none; margin:0; padding:4px 0 0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; }
 .quest-result-slot { display:grid; justify-items:center; gap:2px; min-width:0; }
 .quest-slot-pocket {
   position:relative; width:100%; height:29px; display:grid; place-items:center; border-radius:6px;
@@ -37,7 +37,7 @@
   background:#cedff5;
 }
 .quest-result-slot.is-arriving .quest-result-token,.quest-result-slot.is-arriving .quest-slot-check { visibility:hidden; }
-.quest-slot-label { font-size:10px; font-weight:750; line-height:1.2; padding-bottom:1px; white-space:nowrap; }
+.quest-slot-label { font-size:12px; font-weight:750; line-height:1.2; padding-bottom:1px; white-space:nowrap; }
 .quest-slot-check {
   position:absolute; top:2px; right:3px; border-radius:50%; padding:1px;
   color:#fff; background:#3a6398;
@@ -58,8 +58,7 @@
   filter:drop-shadow(0 4px 5px #31598766);
 }
 .quest-token-flight .quest-result-token { width:100%; height:100%; }
-.storybook-game main[data-mission="ASSESSMENT"] .mode-field .quest-submit { min-height:44px; margin:0; }
-@media (max-width:760px) {
+@media (--phone) {
   .quest-folder { padding:2px 5px 3px; }
   .quest-slot-pocket { height:27px; }
   .quest-slot-pocket .quest-result-token { width:22px; height:25px; }
@@ -69,7 +68,6 @@
 /* Keep the last flight's destination steady while reserving room for the closing clip. */
 .quest-folder:not(:has(.quest-result-slot:not(.is-collected))) .quest-result-slots { padding-bottom:10px; }
 .quest-folder.is-sealed { border-bottom-color:#8197bc; background:linear-gradient(#fbf2dd,#f9f5f0 32%,#e3eafa); }
-.storybook-game main[data-mission="ASSESSMENT"] .mode-field .quest-submit { margin-top:-4px; }
 @media (prefers-reduced-motion:no-preference) {
   .quest-folder.is-sealed .quest-folder-clip { animation: quest-clip-snap .27s cubic-bezier(.21,.8,.32,1) both; }
   .quest-folder.is-sealed + .assessment-next-announcement + .quest-submit { animation: quest-submit-settle .25s ease-out both; }
@@ -84,8 +82,20 @@
   }
 }
 .quest-folder:not(.is-sealed) .quest-folder-clip { visibility:hidden; }
-@media (min-width:761px) {
-  .storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed[data-assessment-ready="true"] {
-    padding-top:43px!important;
-  }
+
+/* A closed note with a counter keeps the title clear of it. */
+@media (min-width: 600px) and (min-height: 501px) {
+  .app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed:has(.quest-folder-count) { width: 244px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed:has(.quest-folder-count) > .action-brief { padding-right: 100px !important; }
 }
+/* Short landscape phones: the title stays on one line, the note leaves the tray alone. */
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 640px) {
+  .app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed { width: 204px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed > .action-brief { padding-left: 11px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ABC_ASSESSMENT"] .mode-field.mission-collapsed { width: 222px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ABC_ASSESSMENT"] .mode-field.mission-collapsed .action-brief > span b > em { padding-right: 92px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ABC_ASSESSMENT"] .toolbar.supplied-toolbar { left: 10px !important; right: auto !important; transform: none !important; }
+}
+/* The opened checklist can be taller than the screen: submitting stays in reach. */
+.app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field:not(.mission-collapsed) > .assessment-quest-full { display: contents !important; }
+.app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field:not(.mission-collapsed) .assessment-quest-full > .quest-submit { position: sticky; z-index: 4; bottom: -8px; flex: none; }

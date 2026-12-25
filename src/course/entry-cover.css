@@ -1,0 +1,290 @@
+/* The title screen: layered sky, one nurse group, a chunky START and a cloud floor.
+   Loaded after illustrated-entry.css and opening.css, and scoped to .is-cover so the
+   check-in form that shares those files keeps its own look. */
+section.illustrated-entry.is-cover {
+  align-items: end;
+  padding: 0;
+  overflow: clip; /* hidden would still let focus scroll the art hanging past the edges */
+  background: #bfeafc;
+}
+
+/* Sky */
+.is-cover .illustrated-cover-art { filter: saturate(1.35) contrast(1.04); }
+.cover-sky-light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #58bdf2 0%, #9adcfa 34%, #d9f4ff 66%, #ffe3f1 100%);
+  mix-blend-mode: multiply;
+}
+.cover-rays {
+  position: absolute;
+  left: 73%;
+  top: 46%;
+  width: 190vmax;
+  aspect-ratio: 1;
+  margin: -95vmax 0 0 -95vmax;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#fff0 0 7deg, #58bdf24d 7.6deg 14.4deg, #fff0 15deg);
+  mask-image: radial-gradient(circle, #0000 6%, #000 22%, #0000 62%);
+}
+.is-cover .entry-sky-backdrop { height: 62%; }
+.is-cover .entry-sky-ekg { top: 34%; opacity: .85; }
+
+/* Scene box. Children use percentages of it on wide screens. */
+.is-cover .illustrated-cover { translate: none; }
+.is-cover .cover-logo-wrap { left: 4.4%; top: 7%; width: 48%; }
+.is-cover .cover-logo-art { filter: drop-shadow(0 10px 0 #1b62a01f) drop-shadow(0 16px 22px #13385d40); }
+
+.is-cover .cover-nurse-stage { bottom: 0; height: 92%; }
+.is-cover .cover-nurse-stage .animated-nurse-wrap { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 12px 18px #18446b38); }
+
+/* Speech bubble */
+.cover-bubble {
+  position: absolute;
+  z-index: 2;
+  left: 13%;
+  top: -2%;
+  width: 33%;
+  min-height: 3.7em;
+  margin: 0;
+  padding: .55em .8em;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(13px, min(1.45vw, 2.6dvh), 24px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: #1d4f7c;
+  background: #fff;
+  border: 3px solid #2f86c9;
+  border-radius: 1.3em;
+  box-shadow: 0 5px 0 #2f86c9;
+  pointer-events: none;
+  translate: calc(var(--mx) * 12px) calc(var(--my) * 8px);
+}
+.cover-bubble::after {
+  content: '';
+  position: absolute;
+  right: 13%;
+  bottom: -14px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border: solid #2f86c9;
+  border-width: 0 4px 4px 0;
+  border-radius: 0 0 5px;
+  transform: skewX(28deg) rotate(45deg);
+}
+.cover-bubble span { position: relative; z-index: 1; }
+
+/* Props: real buttons that pop when tapped */
+.is-cover .cover-prop {
+  z-index: 4;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 18px;
+  touch-action: manipulation;
+  pointer-events: auto;
+  animation: none; /* the picture floats; the tap target stays put */
+}
+.is-cover .cover-prop:focus-visible { outline: 3px solid #164e82; outline-offset: 4px; }
+.is-cover .cover-prop img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 8px 8px #18426638); }
+.is-cover .cover-prop--bandaid { left: 13%; top: 20%; width: 17%; }
+.is-cover .cover-prop--pills { left: 9%; top: 34%; width: 21%; }
+.is-cover .cover-prop--firstaid { left: 1%; top: auto; bottom: 12%; width: 23%; }
+/* A gold star marks a prop that has been packed. */
+.is-cover .cover-prop::after {
+  content: '★';
+  position: absolute;
+  right: 0;
+  top: -6%;
+  font-size: clamp(18px, 2.2vw, 32px);
+  line-height: 1;
+  color: #ffc93c;
+  -webkit-text-stroke: 5px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 2px #18426655);
+  scale: 0;
+}
+.is-cover .cover-prop[data-packed]::after { scale: 1; }
+
+.cover-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.cover-burst i,
+.cover-rise {
+  --heart: path('M10 18C4 13 1 10 1 6a4.6 4.6 0 0 1 9-1.6A4.6 4.6 0 0 1 19 6c0 4-3 7-9 12Z');
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background: #ff5fa8;
+  clip-path: var(--heart);
+  opacity: 0;
+}
+.cover-burst i { margin: -10px; }
+.cover-burst i:nth-child(1) { --x: 0px; --y: -78px; }
+.cover-burst i:nth-child(2) { --x: 66px; --y: -40px; background: #ffc93c; }
+.cover-burst i:nth-child(3) { --x: 60px; --y: 38px; background: #4db6f2; }
+.cover-burst i:nth-child(4) { --x: 0px; --y: 70px; }
+.cover-burst i:nth-child(5) { --x: -60px; --y: 38px; background: #ffc93c; }
+.cover-burst i:nth-child(6) { --x: -66px; --y: -40px; background: #b58cf5; }
+
+.cover-rise--1 { left: 6%; }
+.cover-rise--2 { left: 31%; background: #fff; }
+.cover-rise--3 { left: 53%; background: #b58cf5; }
+.cover-rise--4 { left: 94%; }
+
+/* Cloud floor, wider than the scene box so it always reaches both edges */
+.cover-clouds {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: -5.4vw;
+  width: calc(100vw + 40px);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1600 / 240;
+  margin-left: calc(-50vw - 20px);
+  pointer-events: none;
+}
+.cover-clouds-back { fill: #bfe6fb; translate: calc(var(--mx) * -10px) 0; }
+.cover-clouds-front { fill: #fff; translate: calc(var(--mx) * 12px) 0; }
+
+/* START: the supplied capsule sits on a deep pink base and sinks into it when pressed */
+.is-cover .illustrated-cover-start { left: 9%; top: 53%; width: 37%; }
+.is-cover .illustrated-cover-start .illustrated-button {
+  --start-top: #ff3fae;
+  --start-bot: #ff8fd2;
+  overflow: visible;
+  box-shadow: none;
+  filter: drop-shadow(0 12px 14px #a3125f4d);
+  animation: none;
+}
+.is-cover .illustrated-cover-start .illustrated-button::before {
+  content: '';
+  position: absolute;
+  inset: 19% 4.25% -1.5%;
+  border-radius: 999px;
+  background: linear-gradient(#a50f63, #c81f7f);
+}
+.is-cover .illustrated-cover-start .illustrated-start-svg {
+  position: relative;
+  overflow: visible;
+  transition: transform .14s ease-out;
+}
+.is-cover .illustrated-cover-start .illustrated-button::after {
+  inset: 13% 5.7%;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #fff0 42%, #ffffff8c 50%, #fff0 58%) 130% 0 / 260% 100% no-repeat;
+  transform: none;
+  animation: none;
+}
+.is-cover .illustrated-cover-start .illustrated-button:hover {
+  --start-top: #ff1f9f;
+  --start-bot: #ff7ac9;
+  transform: none;
+  box-shadow: none;
+  filter: drop-shadow(0 14px 18px #a3125f66);
+}
+.is-cover .illustrated-cover-start .illustrated-button:hover .illustrated-start-svg { transform: translateY(-3%); }
+.is-cover .illustrated-cover-start .illustrated-button:active {
+  --start-top: #e0138a;
+  --start-bot: #ff6cc2;
+  --start-stroke: #fff;
+  --start-fg: #fff;
+  transform: none;
+  box-shadow: none;
+  animation: none;
+}
+.is-cover .illustrated-cover-start .illustrated-button:active .illustrated-start-svg { transform: translateY(8%); }
+.is-cover .illustrated-cover-start .illustrated-button:active::after { opacity: 0; }
+
+/* Squarer windows (4:3, 5:4): use the whole height instead of a 16:9 strip */
+@media (min-aspect-ratio: 6/5) and (max-aspect-ratio: 8/5) {
+  .is-cover .illustrated-cover-scene { width: 100vw; height: 100dvh; aspect-ratio: auto; }
+  .is-cover .cover-nurse-stage { height: 52vw; }
+}
+
+/* Portrait: logo on top, nurse in the middle, START within thumb reach on the clouds */
+@media (max-aspect-ratio: 6/5) {
+  .is-cover .illustrated-cover-scene {
+    --w: min(100vw, 62dvh);
+    --play: calc(var(--w) * .8);
+    --foot: 36px;
+    width: 100%;
+    height: 100dvh;
+    aspect-ratio: auto;
+  }
+  .is-cover .illustrated-cover .cover-logo-wrap {
+    width: calc(var(--w) * .92);
+    left: calc(50% - var(--w) * .46);
+    top: clamp(50px, 8.6dvh, 100px);
+    rotate: -5deg;
+  }
+  .is-cover .illustrated-cover-start {
+    width: var(--play);
+    left: calc(50% - var(--play) / 2);
+    top: auto;
+    bottom: var(--foot);
+  }
+  .is-cover .cover-nurse-stage {
+    --tall: min(var(--w), 100dvh - var(--foot) - var(--w) * .66 - 50px);
+    height: var(--tall);
+    right: calc(50% - var(--tall) * .53);
+    bottom: calc(var(--foot) + var(--w) * .13);
+  }
+  .is-cover .cover-clouds { bottom: -12px; aspect-ratio: auto; height: calc(var(--foot) + var(--w) * .37); }
+  .is-cover .cover-prop--firstaid { left: 3%; bottom: 13%; width: 23%; }
+  .is-cover .cover-bubble { left: 4%; top: auto; bottom: 84%; width: 42%; font-size: clamp(13px, calc(var(--w) * .038), 22px); }
+  .cover-rays { left: 50%; top: 52%; }
+  .is-cover .entry-sky-ekg { top: 52%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .cover-rays { animation: cover-rays-turn 140s linear infinite; }
+  html:not(.course-reduced) .cover-bubble { animation: cover-bubble-in .45s .55s cubic-bezier(.22, 1.4, .36, 1) both; }
+  html:not(.course-reduced) .cover-bubble span { animation: cover-line-in .22s ease-out; }
+  html:not(.course-reduced) .cover-clouds { animation: cover-clouds-in .7s cubic-bezier(.22, 1, .36, 1) both; }
+  html:not(.course-reduced) .cover-prop img { animation: cover-float 4.6s ease-in-out infinite; }
+  html:not(.course-reduced) .cover-prop--pills img { animation-delay: -1.7s; animation-duration: 5.2s; }
+  html:not(.course-reduced) .cover-prop--firstaid img { animation-delay: -3s; animation-duration: 5.6s; }
+  html:not(.course-reduced) .cover-burst i { animation: cover-burst .7s ease-out both; }
+  html:not(.course-reduced) .cover-prop[data-packed]::after { animation: cover-star .4s cubic-bezier(.22, 1.6, .36, 1); }
+  html:not(.course-reduced) .cover-rise { animation: cover-rise 11s linear infinite; }
+  html:not(.course-reduced) .cover-rise--2 { animation-delay: -4s; animation-duration: 13s; }
+  html:not(.course-reduced) .cover-rise--3 { animation-delay: -7s; }
+  html:not(.course-reduced) .cover-rise--4 { animation-delay: -9s; animation-duration: 14s; }
+  /* START beats like a heart: two quick pulses, then rest */
+  html:not(.course-reduced) .is-cover .illustrated-cover-start .illustrated-button:not(:hover, :active) { animation: cover-heartbeat 1.9s ease-in-out 1s infinite; }
+  html:not(.course-reduced) .is-cover .illustrated-cover-start .illustrated-button::after { animation: cover-shine 3.8s ease-in-out infinite; }
+}
+@keyframes cover-rays-turn { to { transform: rotate(360deg); } }
+@keyframes cover-bubble-in { from { opacity: 0; transform: translateY(12px) scale(.7); } }
+@keyframes cover-line-in { from { opacity: 0; transform: translateY(5px); } }
+@keyframes cover-clouds-in { from { transform: translateY(60%); } }
+@keyframes cover-float { 0%, 100% { translate: 0 3px; rotate: -4deg; } 50% { translate: 0 -7px; rotate: 3deg; } }
+@keyframes cover-star { from { scale: 0; rotate: -120deg; } }
+@keyframes cover-burst {
+  0% { opacity: 1; transform: scale(.3); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.1); }
+}
+@keyframes cover-rise {
+  0% { top: 82%; opacity: 0; transform: rotate(-12deg); }
+  12% { opacity: .85; }
+  50% { transform: translateX(18px) rotate(12deg); }
+  85% { opacity: .6; }
+  100% { top: 6%; opacity: 0; transform: rotate(-12deg); }
+}
+@keyframes cover-heartbeat { 0%, 36%, 100% { scale: 1; } 10% { scale: 1.045; } 18% { scale: 1.005; } 26% { scale: 1.03; } }
+@keyframes cover-shine { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-cover .cover-bubble,
+  .is-cover .cover-clouds path,
+  .is-cover .illustrated-start-svg { translate: none; transition: none; }
+}

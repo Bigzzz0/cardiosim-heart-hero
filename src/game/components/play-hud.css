@@ -1,6 +1,6 @@
 /* Let the mission capsule share the row with the actual width of the
    audio group, including its expanded volume slider. Results have their own HUD. */
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game:has(.presentation-field) .game-hud:not(.result-hud) > .hud-utilities {
     position: static !important;
     flex: none;
@@ -18,7 +18,7 @@
 
   .storybook-game:has(.presentation-field) .game-hud .hud-step-count {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 

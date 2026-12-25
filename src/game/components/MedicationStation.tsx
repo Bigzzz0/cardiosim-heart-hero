@@ -1,6 +1,6 @@
 import {nextWorksheetEntry,worksheetKeyHints} from './worksheetKeys';
 import { ASSETS } from '../../constants/assets';
-import { DocumentArt } from '../../components/ui/DocumentArt';
+import { WorkbenchObjectArt } from './WorkbenchObjectArt';
 import { ObjectWorkbench } from './ObjectWorkbench';
 import {draftFields} from './draftFields';
 import { focusMedicationField, medicationWorkbenchControl } from './MedicationFooterGuide';
@@ -17,6 +17,7 @@ import type { ActivityConfig, ActivityEquipmentIcon, ActivityStepProgress } from
 import type { Decision } from '../types';
 import { ActivityFields } from './ActivityFields';
 import { MissingDataCard } from './MissingDataCard';
+import { SkillArt } from './MissionRewardIllustrations';
 import { SyringeWithdrawalMinigame } from './SyringeWithdrawalMinigame';
 
 interface MedicationStationProps {
@@ -55,9 +56,9 @@ const stepIcons: Record<ActivityEquipmentIcon, LucideIcon> = {
 export function MedicationStation({ activity, readings, onStepAction, decision, decisions, responses, completedSteps, stepProgress, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartStepDrag, onStartSyringeToolDrag, onCompleteStep, onPlaceSyringeTool, onSetSyringeAmount }: MedicationStationProps) {
   const [zoom, setZoom] = useState(false);
   const [overview, setOverview] = useState(false);
-  // Only choose the disclosure's initial layout here. Resizing a split view or
-  // rotating a tablet must not close the order under a reader's focused label.
-  const [roomyAtEntry] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1200 && window.innerHeight >= 780);
+  const order = React.useRef<HTMLDetailsElement>(null);
+  // Both sheets lie over the tray; only one is out at a time, and reaching for a piece puts it away.
+  const putAway = () => { setOverview(false); if (order.current) order.current.open = false; };
   const station=React.useRef<HTMLElement>(null);
   const keyboardHandoff=React.useRef(false);
   const overviewId=React.useId();
@@ -104,14 +105,14 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
   const medBannerTitle = nextStep ? nextStep.label : activity.title;
   return <section ref={station} onClickCapture={event=>{
     keyboardHandoff.current=event.detail===0 && event.target instanceof Element &&
-      !!event.target.closest('.workbench-confirm,.syringe-confirm,.activity-equipment-token');
+      !!event.target.closest('.workbench-confirm,.syringe-confirm,.dose-touch,.hands-on-button,.hands-on-go,.activity-equipment-token');
   }} className={`activity-card medication-station-card ${totalSteps > 0 && !nextStep ? 'is-complete' : ''} ${nextStep?.interaction ? 'has-active-workbench' : ''}`}>
     <div className="medication-head-row">
       <div className="activity-head" role="status" aria-atomic="true"><span>{medBannerEyebrow}</span><b>{medBannerTitle}</b></div>
       <AnimatedClinicProp kind={medPropKind} className="med-prop-spotlight" />
     </div>
     {activity.notice && <div className="activity-notice">{activity.notice}</div>}
-    <details key={totalSteps > 0 ? (nextStep ? 'order-active' : 'order-done') : 'order-static'} className="medication-order-card supplied-order-document" open={roomyAtEntry && Boolean(nextStep)}><summary><DocumentArt kind="order" /><span>ใบคำสั่งยา · สถานการณ์จำลอง</span></summary>
+    <details ref={order} onToggle={event => { if (event.currentTarget.open) setOverview(false); }} key={totalSteps > 0 ? (nextStep ? 'order-active' : 'order-done') : 'order-static'} className="medication-order-card supplied-order-document"><summary><WorkbenchObjectArt visual="order"/><span>ใบคำสั่งยา<span className="order-tab-note"> · สถานการณ์จำลอง</span></span></summary>
       <div className="order-document-body">
         {activity.drugPhoto && <button type="button" className="med-pack" aria-expanded={zoom} onClick={()=>setZoom(!zoom)}>
           <img className="order-photo" src={'/assets/bedside-media/' + activity.drugPhoto + '.jpg'} alt={'ภาพบรรจุภัณฑ์ ' + activity.drugPhoto}/>
@@ -124,6 +125,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
     </details>
     {Boolean(activity.steps?.length) && (
       <div className="med-quest-rail" aria-label="ความคืบหน้าขั้นตอนเตรียมยา">
+        <b className="med-rail-title" aria-hidden="true"><SkillArt skill="medication"/>โต๊ะเตรียมยา</b>
         {activity.steps?.map((step, index) => {
           const done = completedSteps.includes(step.id);
           const current = index === completedSteps.length;
@@ -142,7 +144,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
       </div>
     )}
     {Boolean(activity.steps?.length) && <div className={`medication-procedure ${nextStep?.interaction ? 'has-syringe-activity' : ''} ${!nextStep ? 'is-steps-complete' : ''}`}>
-      <div><button type="button" className="medication-overview" aria-controls={overviewId} aria-expanded={overview} onClick={() => setOverview(value => !value)}>{overview ? 'ย่อรายการ' : 'ดูขั้นตอนทั้งหมด'} · {completedSteps.length}/{activity.steps?.length ?? 0}</button>
+      <div><button type="button" className="medication-overview" aria-controls={overviewId} aria-expanded={overview} onClick={() => { putAway(); setOverview(!overview); }}>{overview ? 'ย่อรายการ' : 'ดูขั้นตอนทั้งหมด'}<span className="order-tab-note"> · {completedSteps.length}/{activity.steps?.length ?? 0}</span></button>
         <div id={overviewId} className={`medication-step-list ${overview ? 'expanded' : ''}`} aria-label="ลำดับเตรียมยา">
           {activity.steps?.map((step, index) => {
             const done = completedSteps.includes(step.id);
@@ -159,7 +161,7 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
             </button>;
           })}
         </div>
-      </div><div className="medication-equipment-tray">
+      </div><div className="medication-equipment-tray" onPointerDownCapture={putAway}>
         <span className="equipment-tray-label">อุปกรณ์ถัดไป</span>
         {nextStep?.interaction?.kind === 'syringe-withdrawal' ? <SyringeWithdrawalMinigame stepId={nextStep.id} equipmentLabel={nextStep.equipmentLabel} interaction={nextStep.interaction} progress={stepProgress[nextStep.id]} confirmed={confirmed} onStartDrag={onStartSyringeToolDrag} onPlaceTool={onPlaceSyringeTool} onSetAmount={onSetSyringeAmount} onComplete={onCompleteStep} /> : nextStep?.interaction ? <ObjectWorkbench key={nextStep.id} step={nextStep} interaction={nextStep.interaction} activity={activity} progress={stepProgress[nextStep.id]} readings={readings} onAction={onStepAction} onComplete={onCompleteStep} /> : nextStep ? <button type="button" className="activity-equipment-token" onPointerDown={event => onStartStepDrag(nextStep.id, event)} onClick={() => onCompleteStep(nextStep.id)} disabled={confirmed} aria-label={`ลาก ${nextStep.equipmentLabel} ไปยังขั้นตอนที่กำลังทำ หรือแตะเพื่อใช้`}>
           <span className="equipment-token-art">{equipmentSprite ? <img src={equipmentSprite} alt="" draggable="false" /> : <NextEquipment size={28} />}</span><b>{nextStep.equipmentLabel}</b><small>กดค้างลากไปขั้นปัจจุบัน · หรือแตะ</small>

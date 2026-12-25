@@ -8,7 +8,8 @@ import { startPrototype } from '../server/backend-demo.mjs';
 import { requireCleanFixtureConfig, useBuiltClient, verifyDownloadedReports } from './qa/check-backend-release-xlsx.mjs';
 
 const releaseXlsx = process.argv.length === 3 && process.argv[2] === '--release-xlsx';
-if (process.argv.length !== 2 && !releaseXlsx) throw new Error('Only optional argument: --release-xlsx');
+const transfer = process.argv.length === 3 && process.argv[2] === '--transfer';
+if (process.argv.length !== 2 && !releaseXlsx && !transfer) throw new Error('Expected --release-xlsx or --transfer');
 
 if (releaseXlsx) requireCleanFixtureConfig();
 
@@ -50,6 +51,9 @@ async function actor(browser, origin, viewport = desktop, existing) {
     window.addEventListener('cardiosim:telemetry', event => window.__observedMoves.push(event.detail));
   });
   await page.goto(origin + '/?backend=1', { waitUntil: 'domcontentloaded' });
+  const cover = page.locator('.illustrated-cover-start button');
+  await cover.or(page.locator('.backend-entry')).first().waitFor();
+  if (await cover.isVisible()) await cover.click();
   return { page, writes, context };
 }
 
@@ -75,18 +79,26 @@ async function eventually(check, message) {
 
 async function submitQuiz(page, choiceIndex) {
   await page.getByRole('heading', { name: 'แบบทดสอบก่อนเรียน' }).waitFor();
-  for (let i = 0; i < 10; i++) {
-    await page.locator('.quiz-choice').nth(choiceIndex).click();
-    await page.locator('.card-nav .primary-course').click();
+  for (let id = 1; id <= 10; id++) await page.locator(`[data-form-item="${id}"] .quiz-choice`).nth(choiceIndex).click();
+  await page.locator('.form-dock .primary-course').click();
+  // The saved score stays on screen until the player continues.
+  await page.locator('.pre-test-result .primary-course').click();
+  await page.locator('.confidence-scale').first().waitFor();
+}
+
+// Every form shows all its items on one page.
+async function answerGroupedForm(root, total, option, beforeSubmit) {
+  for (let id = 1; id <= total; id++) {
+    const choice = root.locator('[data-form-item="' + id + '"] [role=toolbar] button').nth(option(id));
+    await choice.click();
+    await eventually(async () => await choice.getAttribute('aria-pressed') === 'true', 'Answer not selected: ' + id);
   }
-  await page.locator('.confidence-scale').waitFor();
+  await beforeSubmit?.();
+  await root.locator('.form-dock .primary-course').click();
 }
 
 async function enterCase(page, caseNumber = 1) {
-  for (let i = 0; i < 17; i++) {
-    await page.locator('.confidence-scale button').first().click();
-    await page.locator('.card-nav .primary-course').click();
-  }
+  await answerGroupedForm(page, 17, () => 0);
   for (let i = 1; i <= 6; i++) {
     await page.locator('[data-knowledge-topic="' + i + '"]').click();
     await page.getByRole('button', { name: 'บันทึกว่าอ่านหัวข้อนี้แล้ว', exact: true }).click();
@@ -160,6 +172,7 @@ async function performAssessment(page) {
 
 async function login(page, account) {
   await page.locator('[data-backend-fixture="' + account + '"]').click();
+  if (account !== 'admin') await page.locator('[data-name-later]').click();
   await page.locator(account === 'admin' ? '[data-testid=admin-dashboard]' : '[data-backend-restore]').waitFor();
   const { body: { user, demo, google } } = await call(page, '/session');
   assert.equal(demo, true);
@@ -186,9 +199,11 @@ async function checkGuest(browser, origin) {
   const { page, writes, context } = await actor(browser, origin);
   if (releaseXlsx) await useBuiltClient(page);
   await page.locator('[data-backend-local]').click();
+  await page.locator('[data-name-input]').fill('ผู้เยี่ยมชม ทดสอบ');
+  await page.locator('[data-name-confirm]').click();
   await submitQuiz(page, 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('.confidence-scale').waitFor();
+  await page.locator('.confidence-scale').first().waitFor();
   await enterCase(page);
   const moves = await performAssessment(page);
   const local = await page.evaluate(() => Object.keys(localStorage)
@@ -224,10 +239,10 @@ async function checkRestore(browser, origin, account) {
   await page.locator('[data-backend-local]').waitFor();
   await capture(page, '01-entry-mobile');
   const user = await login(page, account.user.accountType);
-  assert.equal(await page.locator('.backend-history li').count(), 0);
-  await page.locator('[data-backend-restore]').click();
+  await page.locator('.backend-history li').waitFor();
+  assert.equal(await page.locator('.backend-history li').count(), 1, 'Sign-in restores the learner’s own round automatically');
   await page.getByRole('button', { name: 'เปิดรอบนี้' }).click();
-  await page.locator('.confidence-scale').waitFor();
+  await page.locator('.confidence-scale').first().waitFor();
   const saved = await savedRound(page, user.id, 'before');
   assert.equal(saved.roundId, account.round.roundId);
   assert.deepEqual(saved.data.preAnswers, account.round.data.preAnswers);
@@ -238,10 +253,12 @@ async function checkRestore(browser, origin, account) {
 async function checkReturnToFirstDevice(gmail, second, exampleMove) {
   const first = gmail.page, other = second.page;
   const route = '**' + api + '/progress';
-  const rating = (page, n) => page.locator('.confidence-scale').getByRole('button', { name: String(n), exact: true });
+  const rating = (page, n) => page.locator('.confidence-scale').first().getByRole('button', { name: String(n), exact: true });
   const check = async (page, n) => page.waitForFunction(n =>
     document.querySelector('.confidence-scale button[aria-label="' + n + '"]')?.getAttribute('aria-pressed') === 'true', n);
   const home = page => page.getByRole('button', { name: 'กลับหน้าหลัก', exact: true }).click();
+  // Mid-stage edits stay local (deferSync) until stage submit, Home, or pagehide/visibilitychange.
+  const flushDraft = page => page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   const restore = page => page.locator('[data-backend-restore]').click();
   const cloud = n => eventually(async () => {
     const { body } = await call(other, '/progress', gmail.user.id);
@@ -268,12 +285,14 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
     first.waitForResponse(r => new URL(r.url()).pathname === api + '/session' && r.status() === 200),
     retryAccount.click(),
   ]);
-  await first.locator('.confidence-scale').waitFor();
+  await first.locator('.confidence-scale').first().waitFor();
   assert.equal((await savedRound(first, gmail.user.id, 'before')).roundId, gmail.round.roundId);
   console.log('PASS unanswered session times out: same-account retry without leaking or switching to Guest');
 
   await home(first);
   await rating(other, 2).click();
+  await check(other, 2);
+  await flushDraft(other);
   const v2 = await cloud(2);
   await restore(first);
   await first.getByText(/โหลดเซฟใหม่จากเซิร์ฟเวอร์ 1 รอบ/).waitFor();
@@ -290,6 +309,8 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
   await check(first, 3);
   await home(first);
   await rating(other, 4).click();
+  await check(other, 4);
+  await flushDraft(other);
   const v4 = await cloud(4);
   assert(v4.revision > v2.revision);
   await restore(first);
@@ -334,11 +355,13 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
     await eventually(() => held.length > 0, 'Expected IndexedDB fallback event to start sending');
     const original = held[0].event;
     await rating(first, 5).click();
+    await check(first, 5);
+    await flushDraft(first);
     await cloud(5);
     assert(!release, 'Progress must reach the server without releasing the receipt');
     const beforeReload = held.length;
     await first.reload({ waitUntil: 'domcontentloaded' });
-    await first.locator('.confidence-scale').waitFor();
+    await first.locator('.confidence-scale').first().waitFor();
     await eventually(() => held.length > beforeReload, 'Browser reload did not recover the gameplay event');
     assert.deepEqual(held.at(-1).event, original);
     const accepted = first.waitForResponse(r => r.url().endsWith('/events') && r.status() === 200 && readStalled(r.request()));
@@ -364,6 +387,8 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
   })), { source: exampleMove, roundId: gmail.round.roundId });
   await rejected;
   await rating(first, 6).click();
+  await check(first, 6);
+  await flushDraft(first);
   await cloud(6);
   await first.getByText(/ส่งบางรายการไม่ได้/).waitFor();
   console.log('PASS a rejected telemetry batch remains visibly unsent without blocking the course');
@@ -383,8 +408,10 @@ async function checkReturnToFirstDevice(gmail, second, exampleMove) {
     await eventually(() => heldBatch, 'Expected first live backlog batch before rating update');
     const progressAck = first.waitForResponse(r => new URL(r.url()).pathname === api + '/progress'
       && r.request().method() === 'PUT'
-      && r.request().postDataJSON()?.data?.confidenceBefore?.[1] === 7 && r.ok(), { timeout: 5500 });
+      && r.request().postDataJSON()?.data?.confidenceBefore?.[1] === 7 && r.ok(), { timeout: 10_000 });
     await rating(first, 7).click();
+    await check(first, 7);
+    await flushDraft(first);
     await progressAck;
     await cloud(7);
     // This successful course write was observed before the event batch had any response.
@@ -408,6 +435,9 @@ async function checkReport(adminPage, kku, gmail, moves, touch = false) {
   assert(!await overflow(), 'Report overflow');
   await capture(adminPage, touch ? '05-overview-mobile' : '03-overview-desktop');
   const selectAccount = async email => {
+    // On a phone the open learner stands in front of the list.
+    const back = adminPage.getByRole('button', { name: 'กลับไปดูภาพรวม' });
+    if (touch && await back.isVisible()) await back.tap();
     const player = adminPage.getByTestId('admin-player').filter({ hasText: email });
     if (touch) await player.tap(); else await player.click();
   };
@@ -497,7 +527,8 @@ async function resumeNearCaseFinish(room, caseId, elapsed) {
     const prior = JSON.parse(localStorage.getItem(key));
     if (!prior?.score) throw Error('Missing prior scenario state');
     localStorage.setItem(key, JSON.stringify({ ...cp, chart: prior.chart, attemptId: prior.attemptId,
-      score: { ...cp.score, mistakeCount: prior.score.mistakeCount, hintCount: prior.score.hintCount, attempts: prior.score.attempts },
+      score: { ...cp.score, scorePolicy: prior.score.scorePolicy,
+        breakdown: prior.score.breakdown, mistakeCount: prior.score.mistakeCount, hintCount: prior.score.hintCount, attempts: prior.score.attempts },
     }));
     sessionStorage.setItem(seed, '1');
   }, checkpoint);
@@ -588,15 +619,17 @@ async function checkCaseFinishAndRestore(browser, origin, room, admin, owner) {
   });
   const privateText = 'QA private comment (synthetic)';
   for (const [step, count, selector] of [
-    ['post', 10, '.quiz-choice'], ['after', 17, '.confidence-scale button'], ['survey', 10, '.quiz-choice'],
+    ['post', 10, '.quiz-choice'], ['after', 17], ['survey', 10],
   ]) {
     const deck = endPage.locator('main[data-course=' + step + ']');
     await deck.waitFor();
-    for (let i = 0; i < count; i++) {
-      await deck.locator(selector).nth(step === 'after' ? (i === 0 ? 0 : 10) : 1).click();
-      if (step === 'survey' && i === 9) await deck.locator('textarea').fill(privateText);
-      await deck.locator('.card-nav .primary-course').click();
+    if (!selector) {
+      await answerGroupedForm(deck, count, id => step === 'after' ? (id === 1 ? 0 : 10) : 1,
+        () => step === 'survey' && deck.locator('textarea').fill(privateText));
+      continue;
     }
+    for (let id = 1; id <= count; id++) await deck.locator(`[data-form-item="${id}"] ${selector}`).nth(1).click();
+    await deck.locator('.form-dock .primary-course').click();
   }
   await endPage.locator('main[data-course=results]').waitFor();
   const done = await savedRound(endPage, owner.id, 'results');
@@ -682,8 +715,7 @@ async function checkCaseTwoRoundIsolation(browser, origin, firstCourse) {
     await assertCaseTwoReport(page);
 
     await login(restored.page, 'kku');
-    assert.equal(await restored.page.locator('.backend-history li').count(), 0);
-    await restored.page.locator('[data-backend-restore]').click();
+    await restored.page.locator('.backend-history li').nth(1).waitFor();
     // The other course is already fully completed under this same account.
     // Open the unfinished Case 2 round and verify its active ID and score.
     const unfinished = restored.page.locator('.backend-history li').filter({ hasText: 'ยังฝึกไม่จบ' });
@@ -716,7 +748,7 @@ async function checkCaseTwoRoundIsolation(browser, origin, firstCourse) {
     await roundPicker.selectOption(roundId);
     const caseLine = caseResult(2)
       .filter({ hasText: 'นับผิดในผลเคส ' + mistakes + ' ครั้ง' })
-      .filter({ hasText: Math.round(result.durationMs / 1000) + ' วินาที · คะแนนฝึก ' });
+      .filter({ hasText: Math.floor(seconds / 60) + ' นาที ' + seconds % 60 + ' วิ · คะแนนฝึก ' });
     await caseLine.waitFor();
     assert.equal(Number((await caseLine.innerText()).match(/คะแนนฝึก ([\d.]+)$/)?.[1]), result.score);
     assert.equal(await caseResult(1).count(), 0);
@@ -857,7 +889,6 @@ async function checkPagedProgress(browser, origin, snapshot) {
   }, { api, owner: user.id, data: snapshot.data });
   await writer.context.close();
   const device = await actor(browser, origin, mobile);
-  await login(device.page, 'gmail');
   const network = [];
   device.page.on('request', r => {
     const url = new URL(r.url());
@@ -874,7 +905,7 @@ async function checkPagedProgress(browser, origin, snapshot) {
     return route.fallback();
   });
   const restore = device.page.locator('[data-backend-restore]');
-  await restore.click();
+  await login(device.page, 'gmail');
   try {
     await eventually(() => heldPage, 'The next page must arrive before server failure is simulated');
     await device.page.getByRole('status').filter({ hasText: 'กำลังโหลดรอบจากเซิร์ฟเวอร์…' }).waitFor();
@@ -903,6 +934,36 @@ async function checkPagedProgress(browser, origin, snapshot) {
   console.log('PASS paged history: second-page failure imports nothing, then retry loads all 54 without cursors in URLs');
 }
 
+async function checkPracticeTransfer(browser, origin) {
+  const source = await checkPlayer(browser, origin, 'kku');
+  await enterCase(source.page);
+  await savedRound(source.page, source.user.id, 'cases');
+  await source.page.goto(origin + '/?backend=1');
+  await source.page.getByRole('button', { name: 'กลับหน้าหลัก', exact: true }).click();
+  await source.page.locator('.be-transfer summary').click();
+  const [download] = await Promise.all([
+    source.page.waitForEvent('download'),
+    source.page.getByRole('button', { name: 'ส่งออกจุดเล่นต่อ' }).click(),
+  ]);
+  const other = await actor(browser, origin, mobile);
+  await login(other.page, 'kku');
+  const transfer = other.page.locator('.be-transfer');
+  await transfer.locator('summary').click();
+  const input = transfer.locator('input[type=file]');
+  await input.setInputFiles(await download.path());
+  await transfer.getByText(/นำเข้าแล้ว/).waitFor();
+  await input.setInputFiles(await download.path());
+  await transfer.getByText(/จึงไม่ได้เขียนทับ/).waitFor();
+  await other.page.getByRole('button', { name: 'เปิดรอบนี้', exact: true }).click();
+  await other.page.getByRole('button', { name: 'เล่นต่อสถานการณ์ที่ 1', exact: true }).click();
+  await other.page.locator('.saved-round-resume').click();
+  await other.page.locator('main[data-mission=ASSESSMENT]').waitFor();
+  await other.context.close();
+  await source.context.close();
+  assert.deepEqual(errors, []);
+  console.log('PASS device transfer: preserved the local copy and resumed the assessment in a fresh mobile browser');
+}
+
 async function runSuite(browser, origin) {
   const guestContext = await checkGuest(browser, origin);
   // The same browser profile signs in. No Guest event or round should be imported.
@@ -915,16 +976,18 @@ async function runSuite(browser, origin) {
 
   await enterCase(kku.page);
   // Drop one real event request without changing the game's code or its data.
-  let interrupted = false;
+  let interruptedCount = 0;
   await kku.page.route('**' + api + '/events', route => {
-    if (!interrupted && route.request().postDataJSON().events.some(e => e.kind === 'wrong_target')) {
-      interrupted = true;
+    if (interruptedCount === 0 && route.request().postDataJSON().events.some(e => e.kind === 'wrong_target')) {
+      interruptedCount++;
       return route.abort('internetdisconnected');
     }
     return route.continue();
   });
   const moves = await performAssessment(kku.page);
-  assert(interrupted, 'Expected one simulated network interruption while recording the errors');
+  // Wait for the real coalesced telemetry batch (eventDelayMs = 10_000) to trigger the single simulated drop.
+  await eventually(() => interruptedCount === 1, 'Expected one simulated network interruption while recording the errors');
+  assert.equal(interruptedCount, 1, 'Expected exactly one simulated network interruption');
   assert(moves.every(m => m.roundId === kku.round.roundId), 'Room linked to wrong round');
   const saved = await savedRound(kku.page, kku.user.id, 'cases');
   assert.equal(Object.keys(saved.data.confidenceBefore).length, 17);
@@ -982,7 +1045,8 @@ try {
     args: ['--disable-webgl'],
     executablePath: process.env.CARDIOSIM_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
-  await runSuite(browser, origin);
+  if (transfer) await checkPracticeTransfer(browser, origin);
+  else await runSuite(browser, origin);
 } finally {
   await browser?.close();
   await harness?.close();

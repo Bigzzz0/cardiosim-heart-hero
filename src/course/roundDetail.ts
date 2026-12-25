@@ -1,5 +1,5 @@
 import { path, type CourseSession } from './session';
-import { names } from './TrailBar';
+import { names } from './stepNames';
 
 // The course and account history must describe the same saved position.
 export function roundDetail(round: CourseSession) {

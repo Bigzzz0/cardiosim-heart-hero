@@ -1,0 +1,23 @@
+# Systemd oneshot service template for online WAL-safe SQLite backups.
+# Copy to /etc/systemd/system/cardiosim-backup.service on the Linux host,
+# adjust User/Group and paths, then enable cardiosim-backup.timer.
+[Unit]
+Description=CardioSim Heart Hero SQLite WAL Online Backup
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=cardiosim
+Group=cardiosim
+UMask=0077
+WorkingDirectory=/opt/cardiosim
+ExecStart=/usr/bin/node /opt/cardiosim/scripts/backup-sqlite.mjs \
+  --source /var/lib/cardiosim/cardiosim.sqlite \
+  --dest-dir /var/backups/cardiosim \
+  --scope live \
+  --keep 48
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadOnlyPaths=/var/lib/cardiosim
+ReadWritePaths=/var/backups/cardiosim

@@ -1,0 +1,30 @@
+.answer-review { display: grid; gap: 14px; margin: 22px 0 34px; }
+.answer-review > h3 { margin: 0; font-size: 19px; font-weight: 700; color: #164676; }
+.answer-review > p { margin: -8px 0 0; font-size: 14px; color: #3f6688; }
+.answer-paper { border: 3px solid #fff; border-radius: 20px; background: linear-gradient(#f5fbff, #e0f2ff); box-shadow: 0 0 0 2px #a5d0ee, 0 4px #a9cfea; }
+.answer-paper > summary { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 16px; border-radius: 17px; list-style: none; cursor: pointer; font-size: 16px; font-weight: 700; color: #1d5a90; }
+.answer-paper > summary::-webkit-details-marker { display: none; }
+.answer-paper > summary span { flex: 1; min-width: 0; }
+.answer-paper > summary b { padding: 3px 12px; border-radius: 14px; background: #1f74bd; color: #fff; font-size: 14px; }
+.answer-paper > summary svg { flex: none; transition: rotate .18s; }
+.answer-paper[open] > summary svg { rotate: 180deg; }
+.answer-paper > summary:focus-visible { outline: 3px solid #1f74bd; outline-offset: 3px; }
+.answer-paper ol { display: grid; gap: 14px; margin: 0; padding: 4px 12px 16px; list-style: none; }
+.answer-paper li { padding: 14px 16px; border: 3px solid #fff; border-radius: 18px; background: #fff; box-shadow: 0 0 0 2px #e79aa0, 0 4px #e79aa0; }
+.answer-paper li[data-correct='true'] { box-shadow: 0 0 0 2px #3faa91, 0 4px #3faa91; }
+.answer-mark { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #164676; }
+.answer-mark span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 11px; border-radius: 13px; background: #ffe9ea; color: #9a2530; font-size: 14px; font-weight: 700; }
+[data-correct='true'] > .answer-mark span { background: #d9f6ec; color: #0c6456; }
+.answer-paper h3 { margin: 10px 0; font-size: 16px; font-weight: 600; line-height: 1.7; color: #164676; overflow-wrap: anywhere; }
+.answer-paper img { display: block; max-width: min(100%, 420px); height: auto; margin: 8px 0; border-radius: 12px; }
+.answer-paper dl { display: grid; gap: 8px; margin: 0; }
+.answer-paper dl div { padding: 8px 12px; border-radius: 12px; background: #fff3f3; }
+.answer-paper dl div[data-key] { background: #e7f8f2; }
+.answer-paper dt { font-size: 13px; font-weight: 700; color: #3f6688; }
+.answer-paper dd { margin: 2px 0 0; font-size: 15px; line-height: 1.6; color: #164676; overflow-wrap: anywhere; }
+.answer-paper li > p { margin: 10px 0 0; font-size: 15px; line-height: 1.75; color: #2b4f70; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .answer-paper ol { padding-inline: 8px; }
+  .answer-paper li { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .answer-paper > summary svg { transition: none; } }

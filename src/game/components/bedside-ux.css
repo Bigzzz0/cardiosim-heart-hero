@@ -104,6 +104,31 @@
 }
 
 .target-keyboard-label { display: none; }
+.examination-plus { display: none; }
+.storybook-game .hotspot-control.has-marker .examination-plus,
+.storybook-game .hotspot-control:focus-visible .examination-plus {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  /* The red plus sits above the middle of the art; keep it on the exam point. */
+  transform: translate(-50%, -43.3%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px #22384880);
+}
+/* Beside the face, still inside the head's own drop area. */
+.storybook-game .hotspot-control[data-patient-hotspot="head"] .examination-plus {
+  left: 14%;
+  top: 26%;
+}
+.examination-plus img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Follow the white outline: the art's own blue rings read as an answer cue. */
+  clip-path: polygon(50% 10.3%, 79.2% 17.8%, 88.6% 44.8%, 77% 64.4%, 84.7% 85%, 81.7% 93.1%, 67.4% 96.3%, 54.9% 75.3%, 35.4% 71.3%, 16.4% 59.2%, 10.8% 39.7%, 26.4% 16.4%);
+}
 .storybook-game .hotspot-control-layer .hotspot-control:focus-visible {
   z-index: 2;
   outline: 3px solid #122c55;
@@ -212,7 +237,7 @@
   transform: none;
 }
 .storybook-game .room-stage .monitor.is-extended .monitor-zoom-btn::before { inset: 0 !important; }
-@media (max-width: 760px) {
+@media (--phone) {
   .storybook-game .room-stage .monitor.is-extended .monitor-zoom-btn {
     min-height: 22px;
     font-size: 8px;
@@ -236,7 +261,7 @@
 
 /* Tablets: give the alarm its own column instead of centring it over the
    mission title or pushing it down on top of the ECG board. */
-@media (min-width: 761px) and (max-width: 1239px) {
+@media (--roomy) and (max-width: 1239px) {
   .storybook-game .game-hud.is-emergency .hud-emergency {
     position: static !important;
     transform: none !important;
@@ -261,7 +286,7 @@
   .storybook-game .game-hud.is-emergency .hud-steps span { min-width: 0; }
   .storybook-game .game-hud.is-emergency .ward-route { display: none; }
 }
-@media (min-width: 761px) and (max-width: 880px) {
+@media (--roomy) and (max-width: 880px) {
   .storybook-game .game-hud.is-emergency { gap: 8px; }
   .storybook-game .game-hud.is-emergency .header-center {
     grid-template-columns: minmax(0, 1fr) auto !important;
@@ -306,3 +331,28 @@
   pointer-events: none;
 }
 .storybook-game .toolbar .tool-selected-flag svg { color: inherit; }
+
+.lab-results-modal {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 20px;
+  border: 2px solid #3c7da6;
+  border-radius: 18px;
+  background: #f8fcff;
+  color: #173d60;
+  font: inherit;
+  line-height: 1.65;
+}
+.lab-results-modal::backdrop { background: #12334a88; }
+.lab-results-modal header { display: flex; align-items: center; gap: 12px; height: auto; padding: 0; }
+.lab-results-modal header img { width: 40px; height: 52px; object-fit: contain; }
+.lab-results-modal h2 { font-size: 20px; flex: 1; }
+.lab-results-modal h3 { font-size: 17px; }
+.lab-results-modal button { min-width: 44px; min-height: 44px; display: flex; align-items: center; gap: 5px; font: inherit; }
+.lab-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 12px; margin: 12px 0 16px; padding: 0; list-style: none; }
+.lab-values li { display: grid; justify-items: center; gap: 1px; padding: 10px 8px 9px; border: 3px solid #fff; border-radius: 18px; background: linear-gradient(#fff, #e3f4ff); box-shadow: 0 0 0 2px #a5d0ee, 0 4px #a5d0ee; line-height: 1.35; }
+.lab-values span { padding: 1px 12px; border-radius: 12px; background: #2a78b4; color: #fff; font-size: 13px; font-weight: 700; }
+.lab-values b { font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; color: #143f66; }
+.lab-results-modal small { display: block; overflow-wrap: anywhere; }
+.lab-results-modal button:focus-visible { outline: 3px solid #154d7b; outline-offset: 3px; }

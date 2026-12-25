@@ -1,0 +1,96 @@
+/* Drawing the dose and clearing the air: one large syringe, handled directly. */
+.dose-stage { position: relative; flex: 1 1 auto; display: grid; place-items: center; box-sizing: border-box; min-height: clamp(150px, 22vh, 330px); padding: 8px 10px 14px; border: 4px solid #fff; border-radius: 24px; overflow: hidden; background: radial-gradient(circle at 50% 38%, #fff, #e3f4ff 60%, #c2e2f6); box-shadow: 0 0 0 2px #88bee9, 0 6px 0 1px #7db3df, inset 0 -16px #a9d4ef; }
+/* Room on the left for the ampoule on the needle. */
+.dose-rig { position: relative; width: 91%; margin-left: 7%; aspect-ratio: 470 / 128; }
+.dose-rig[data-tilted] { margin-left: -5%; }
+.storybook-game .dose-rig .dose-art { display: block; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.dose-shake { height: 100%; }
+.dose-rig[data-tilted] { rotate: 7deg; }
+.dose-rig[data-tilted] > .dose-numbers { opacity: 0; }
+
+.dose-track { position: absolute; border-radius: 8px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.storybook-game .dose-grip { position: absolute; top: 50%; display: grid; place-items: center; width: 48px; height: 100%; min-height: 44px; padding: 0; translate: -50% -50%; border: 0; border-radius: 12px; background: none; box-shadow: none; cursor: ew-resize; touch-action: none; }
+.dose-knob { display: grid; place-items: center; width: 38px; height: 38px; border: 3px solid #fff; border-radius: 50%; background: linear-gradient(#ff97c9, #e2468f); box-shadow: 0 0 0 2px #c63278, 0 3px 0 1.5px #8f2057, 0 6px 6px #1c456640; color: #fff; pointer-events: none; }
+.dose-grip:active .dose-knob { translate: 0 2px; box-shadow: 0 0 0 2px #c63278, 0 1px 0 1.5px #8f2057; }
+.storybook-game .dose-grip:focus-visible { outline: 0; }
+.dose-grip:focus-visible .dose-knob { outline: 3px solid #1872b9; outline-offset: 3px; }
+.dose-flag { position: absolute; bottom: calc(100% + 7px); left: 50%; translate: -50% 0; padding: 3px 11px 4px; border: 2.5px solid #fff; border-radius: 12px; background: linear-gradient(#2d6aa3, #1d4a78); box-shadow: 0 2px 5px #1c456659; color: #cdefff; font-size: 13px; font-weight: 700; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.dose-flag > b { color: #fff; font-size: 17px; font-weight: 800; }
+.dose-flag::after { content: ""; position: absolute; top: 100%; left: 50%; translate: -50% 0; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.storybook-game .dose-numbers { position: absolute; height: 20px; pointer-events: none; }
+.storybook-game .dose-numbers > span { position: absolute; top: 0; height: auto; border: 0; transform: translateX(-50%); color: #1d466d; font-size: 14px; font-weight: 800; line-height: 1.3; }
+
+.storybook-game .dose-touch { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 20px; background: none; cursor: pointer; touch-action: none; }
+.storybook-game .dose-touch:focus-visible { outline: 3px solid #1872b9; outline-offset: -7px; }
+.storybook-game .dose-finger { position: absolute; left: 52%; top: 50%; width: 46px; height: auto; filter: drop-shadow(0 4px 3px #1c456666); }
+.dose-bubble { transition: transform .5s cubic-bezier(.35, .1, .4, 1); }
+.dose-bubble[data-free] { opacity: 0; transition: transform .5s cubic-bezier(.35, .1, .4, 1), opacity .12s .42s; }
+.dose-ampoule { transition: translate .45s ease-in, opacity .3s .1s; }
+.dose-ampoule[data-away] { translate: -110px 40px; opacity: 0; }
+.dose-drop[data-falling] { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .dose-rig { transition: rotate .5s cubic-bezier(.3, 1.4, .5, 1); }
+  html:not(.course-reduced) [data-syringe-phase="draw"] .dose-shake { animation: dose-arrive .45s cubic-bezier(.2, 1, .3, 1); }
+  html:not(.course-reduced) .dose-stream { animation: dose-stream .3s linear infinite; }
+  html:not(.course-reduced) .dose-bubble:not([data-free]) > circle { animation: dose-wobble 1.3s ease-in-out infinite; }
+  html:not(.course-reduced) .dose-finger { animation: dose-finger .9s ease-in-out infinite; }
+  html:not(.course-reduced) .dose-drop { animation: dose-drop .35s cubic-bezier(.2, 1.6, .4, 1); transform-box: fill-box; transform-origin: 50% 0; }
+  html:not(.course-reduced) .dose-drop[data-falling] { animation: dose-fall .55s ease-in both; }
+  html:not(.course-reduced) .dose-grip:not(:active, :focus-visible) .dose-knob { animation: dose-knob 1.5s ease-in-out infinite; }
+}
+@keyframes dose-arrive { from { opacity: 0; translate: 90px -14px; } }
+@keyframes dose-stream { to { stroke-dashoffset: -16; } }
+@keyframes dose-wobble { 50% { transform: translateY(-2px) scale(1.07, .94); } }
+@keyframes dose-finger { 50% { transform: translateY(9px) scale(.94); } }
+@keyframes dose-drop { from { transform: scale(0); } }
+@keyframes dose-fall { from { opacity: 1; } to { opacity: 0; transform: translateY(70px); } }
+@keyframes dose-knob { 50% { transform: scale(1.09); } }
+
+@media (--phone) {
+  .dose-stage { border-width: 3px; border-radius: 19px; }
+  .dose-knob { width: 32px; height: 32px; }
+  .dose-flag { bottom: calc(100% + 4px); padding: 1px 9px 2px; }
+  .dose-flag > b { font-size: 15px; }
+  .storybook-game .dose-numbers > span { font-size: 13px; }
+}
+@media (--phone) and (orientation: portrait) {
+  .dose-stage { min-height: 158px; padding: 4px 4px 12px; }
+  /* The ampoule hangs lower, so the scale can use the whole width. */
+  .dose-rig { width: 100%; margin-left: 0; }
+  .dose-ampoule > g { transform: translate(61px, 70px) rotate(36deg) scale(.76); }
+  .dose-rig[data-tilted] { width: 106%; margin-left: -10%; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction { min-height: 58px; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction small { display: block; }
+  .app-shell.storybook-game .syringe-readout > :is(.hands-on-button, .hands-on-next) { grid-column: 1 / -1; }
+  .app-shell.storybook-game .syringe-readout > .syringe-volume-status { white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  /* Picture on the left, everything to press on the right. */
+  .app-shell.storybook-game .medication-equipment-tray > .syringe-minigame.is-placed { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.75fr) minmax(178px, 1fr); }
+  .syringe-minigame.is-placed > .dose-stage { grid-area: 1 / 1 / 3 / 2; min-height: 118px; padding: 2px 4px 8px; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-icon { display: none; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction small { display: block; font-size: 12px; line-height: 1.35; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-readout { display: flex; align-self: end; flex-wrap: wrap; justify-content: space-between; gap: 7px 8px; margin: 0; padding: 0 2px 4px; background: none; box-shadow: none; }
+  .app-shell.storybook-game .syringe-readout > .syringe-volume-status,
+  .app-shell.storybook-game .syringe-readout > .syringe-adjust > span { display: none; }
+  .app-shell.storybook-game .syringe-readout > .syringe-adjust { width: auto; gap: 8px; }
+  .app-shell.storybook-game .syringe-readout > :is(.syringe-confirm, .hands-on-button, .hands-on-next) { flex: 1 0 100%; min-height: 44px; }
+  .app-shell.storybook-game .syringe-readout > .syringe-volume b { font-size: 22px; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 700px) {
+  .dose-stage { min-height: 124px; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction { min-height: 38px; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction :is(.syringe-game-icon, b) { display: none; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction small { color: #21496a; font-size: 14px; font-weight: 700; line-height: 1.35; }
+  /* The flag over the plunger already reads out the volume. */
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-readout { display: flex; gap: 8px; padding: 0 2px 4px; background: none; box-shadow: none; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-readout > :is(.syringe-volume, .syringe-volume-status) { display: none; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-readout > .syringe-adjust { flex: none; width: auto; gap: 7px; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-readout > .syringe-adjust > span { display: none; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-readout > :is(.syringe-confirm, .hands-on-button, .hands-on-next) { flex: 1; min-width: 0; padding-inline: 8px !important; font-size: 14px; white-space: nowrap; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .dose-stage { min-height: 110px; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction { min-height: 34px; }
+}

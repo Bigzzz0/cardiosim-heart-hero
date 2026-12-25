@@ -56,7 +56,9 @@ export function IOReadiness({ gaps, descriptionId }: { gaps: Gap[]; descriptionI
     const target = targets?.[first.index ?? 0];
     if (!target) return;
     // Show the total's label and any practice-only note, not just the input.
-    (target.closest('.activity-field') ?? target).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // The care choices open from their heading, so as many as fit are in view.
+    const care = target.closest('[data-io-stage="care"]');
+    (care ?? target.closest('.activity-field') ?? target).scrollIntoView({ block: care ? 'start' : 'nearest', inline: 'nearest' });
     target.focus({ preventScroll: true });
   };
   return <>
@@ -64,8 +66,8 @@ export function IOReadiness({ gaps, descriptionId }: { gaps: Gap[]; descriptionI
       ยังต้องทำ: {gaps.map(gap => gap.description).join(' · ')}
     </span>
     <button type="button" className="io-readiness" aria-label="ไปส่วนแรกที่ขาด" aria-describedby={descriptionId} onClick={goToGap}>
-      <span>ยังขาด: {gaps.map(gap => gap.summary).join(' · ')}</span>
-      <strong>ไปส่วนแรกที่ขาด <span aria-hidden="true">↑</span></strong>
+      <span><i>ยังขาด: </i>{gaps[0].summary}</span>
+      <strong>ไปทำต่อ <span aria-hidden="true">➜</span></strong>
     </button>
   </>;
 }

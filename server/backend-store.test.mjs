@@ -27,7 +27,7 @@ const withoutNumbers = ({ roundNumber, attemptNumber, ...other }) => other;
 const round = {
   roundId: 'round-one', revision: 0,
   data: {
-    step: 'post', selectedLesson: 1, cursor: 2, reviewed: [1, 2], version: 'final-1',
+    step: 'post', selectedLesson: 1, cursor: 2, reviewed: [1, 2], version: 'fixture-v1',
     sent: ['pre', 'before', 'lessons'], preAnswers: { 1: 'ก', 3: 'ข' }, preScore: 2,
     postAnswers: { 1: 'ค', 2: 'ง' }, confidenceBefore: { 1: 0, 17: 10 },
     confidenceAfter: {}, surveyScores: { q1: 1, q10: 5 },
@@ -39,6 +39,100 @@ const move = {
   eventId: 'mistake-1', roundId: 'round-one', attemptId: 'try-a', caseId: 'case-01', stageId: 'ASSESSMENT',
   kind: 'wrong_target', itemId: 'stethoscope', targetId: 'head', atMs: 1800000000000,
 };
+
+test('admin learning summary pairs submissions within a round across pages and honors account filters', async t => {
+  const { send } = await fixture(t);
+  await send('kku', progress, { ...round, data: { ...round.data, postScore: 10 } }); // unsent post
+  await send('gmail', progress, { ...round, data: {
+    ...round.data, step: 'results', sent: ['pre', 'post'], preScore: 0, postScore: 8, cases: [],
+  } });
+  await send('gmail', events, { events: [{ ...move, roundId: 'no-save' }] });
+  const read = async query => (await send('admin', admin, query)).body;
+  const { learning, totals } = await read({ limit: 1, offset: 1 });
+  assert.equal(totals.roundCount, 3);
+  assert.deepEqual(learning, {
+    savedRounds: 2, finished: 1, paired: 1, preMean: 0, postMean: 8,
+    cases: [
+      { caseId: 'case-01', attempts: 1, scored: 1, mean: 80 },
+      { caseId: 'case-02', attempts: 1, scored: 0, mean: null },
+    ],
+  });
+  assert.deepEqual((await read({ accountType: 'kku' })).learning,
+    { ...learning, savedRounds: 1, finished: 0, paired: 0, preMean: null, postMean: null });
+  assert.deepEqual((await read({ q: 'GMAIL@' })).learning, { ...learning, savedRounds: 1, cases: [] });
+});
+
+test('Thai first-receipt dates scope roster, daily unique players, stable round numbers, events and exports', async t => {
+  let time = new Date('2026-01-31T16:59:59.999Z');
+  const { send } = await fixture(t, ':memory:', { store: createBackendStore(':memory:', { now: () => time }) });
+  await send('kku', progress, round);
+  await send('gmail', progress, round);
+  time = new Date('2026-01-31T17:00:00.000Z');
+  await send('kku', progress, { ...round, revision: 1, data: { ...round.data, preScore: 8 } });
+  await send('kku', events, { events: [move, { ...move, eventId: 'move-2', roundId: 'two' }] });
+  await send('kku', progress, { ...round, roundId: 'three' });
+  const range = { from: '2026-02-01', to: '2026-02-01' };
+  for (const bad of [{ from: '2026-02-29' }, { to: null }, { from: '2026-02-02', to: '2026-02-01' }]) {
+    assert.equal((await send('admin', admin, bad)).status, 400);
+  }
+  const all = (await send('admin', admin, { limit: 1 })).body;
+  assert.deepEqual(all.daily, [
+    { day: '2026-02-01', players: 1, rounds: 2 }, { day: '2026-01-31', players: 2, rounds: 2 },
+  ]);
+  const filtered = (await send('admin', admin, range)).body;
+  assert.equal(filtered.total, 1);
+  assert.equal(filtered.learning.savedRounds, 1);
+  assert.deepEqual(filtered.totals, { roundCount: 2, eventCount: 1, mistakeCount: 1 });
+  const person = (await send('admin', detail, selection('kku', range))).body;
+  assert.deepEqual(person.player.rounds.map(r => r.roundNumber), [2, 3]);
+  assert.deepEqual(person.player.events.map(e => e.roundNumber), [2]);
+  assert.equal(person.issues[0].count, 1);
+  const xlsx = await send('admin', detail, selection('kku', { ...range, format: 'xlsx' }));
+  assert.match(strFromU8(unzipSync(xlsx.body)['xl/worksheets/sheet1.xml']), /<c r="B2"><v>2<\/v>/);
+  const lookup = { ...range, format: 'xlsx', roundId: round.roundId };
+  assert.equal((await send('admin', detail, selection('kku', lookup))).status, 404);
+  const roster = await send('admin', admin, { ...range, format: 'xlsx' });
+  assert.doesNotMatch(strFromU8(unzipSync(roster.body)['xl/worksheets/sheet1.xml']), /gmail/);
+  assert.equal((await send('admin', admin, { from: '2026-02-02' })).body.total, 0);
+});
+
+test('paired ratings and numeric research export omit unsent values and identifiers, preserve zero and audit access', async t => {
+  const history = [];
+  const { send } = await fixture(t, ':memory:', {
+    auditActorId: () => 'b'.repeat(64),
+    auditAdminAccess: createAdminAuditWriter((line, done) => { history.push(JSON.parse(line)); done(null, line.length); }),
+  });
+  const confidence = value => Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, value]));
+  const data = { ...round.data, sent: ['pre', 'post', 'before', 'after', 'survey'], preScore: 0, postScore: 8,
+    confidenceBefore: confidence(0), confidenceAfter: confidence(7),
+    surveyScores: Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['q' + (i + 1), 4])) };
+  await send('kku', progress, { ...round, data });
+  await send('kku', progress, { ...round, roundId: 'draft', data: { ...data, sent: ['before'], confidenceBefore: confidence(10) } });
+  await send('gmail', progress, { ...round, data: { ...data, confidenceBefore: { 1: 5 }, surveyScores: { q1: 1 } } });
+  const { evaluation } = (await send('admin', admin, { limit: 1 })).body;
+  assert.deepEqual(evaluation, { pairs: 1, beforeMean: 0, afterMean: 7, surveys: 1, satisfaction: 4 });
+  const person = (await send('admin', detail, selection('kku', { roundLimit: 1, roundOffset: 1 }))).body;
+  assert.equal(person.scores.postMean, 8);
+  assert.equal(person.scores.paired, 1);
+  const query = { format: 'research_xlsx', q: 'kku@' };
+  assert.equal((await send('gmail', admin, query)).status, 403);
+  assert.equal((await send('admin', admin, query, { 'X-Cardiosim-Owner': undefined })).status, 403);
+  assert.equal((await send('admin', admin, { ...query, limit: 2 })).status, 400);
+  assert.equal((await send('admin', admin, { ...query, to: '1000-01-01' })).status, 404);
+  const file = await send('admin', admin, query);
+  assert.equal(file.status, 200);
+  assert.equal(history.at(-1).report, 'research_xlsx');
+  const book = unzipSync(file.body);
+  const sheet = strFromU8(book['xl/worksheets/sheet1.xml']);
+  assert.match(sheet, /<c r="E2"><v>0<\/v>/);
+  assert.match(sheet, /<c r="G2"><v>8<\/v>/);
+  assert.match(sheet, /<c r="J2"><v>7<\/v>/);
+  assert.match(sheet, /<c r="K2"><v>4<\/v>/);
+  assert.match(sheet, /<c r="A3"><v>1<\/v>/);
+  assert.doesNotMatch(sheet, /r="(?:E3|K3|N3|A4)"/);
+  assert.match(strFromU8(book['xl/worksheets/sheet2.xml']), /survey_10/);
+  for (const xml of Object.values(book)) assert.doesNotMatch(strFromU8(xml), /example\.invalid|demo:|round-one|draft/);
+});
 
 async function fixture(t, file = ':memory:', config = {}) {
   let origin;
@@ -218,13 +312,15 @@ test('Durable SQLite survives closing and reopening, including retry receipts', 
 test('Wrong-scope and pre-existing unmarked databases are refused without adopting them', t => {
   const dir = mkdtempSync(join(tmpdir(), 'cardio-test-scope-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const scope of ['demo', 'live']) {
+  const supportsLive = typeof process.geteuid === 'function';
+  const liveError = supportsLive ? /store scope/ : /absolute path on POSIX/;
+  for (const scope of supportsLive ? ['demo', 'live'] : ['demo']) {
     const file = join(dir, scope + '.sqlite');
     const store = createBackendStore(file, { scope });
     store.putRound(identities.get('kku'), round);
     store.close();
     const other = scope === 'demo' ? { scope: 'live' } : undefined;
-    assert.throws(() => createBackendStore(file, other), /store scope/);
+    assert.throws(() => createBackendStore(file, other), other ? liveError : /store scope/);
     const reopened = createBackendStore(file, { scope });
     assert.deepEqual(reopened.player({ playerId: 'demo:kku' }).player.rounds[0].data, round.data);
     reopened.close();
@@ -236,8 +332,17 @@ test('Wrong-scope and pre-existing unmarked databases are refused without adopti
   chmodSync(foreign, 0o600); // scope check rather than a live filesystem-mode error
   const before = readFileSync(foreign);
   assert.throws(() => createBackendStore(foreign), /store scope/);
-  assert.throws(() => createBackendStore(foreign, { scope: 'live' }), /store scope/);
+  assert.throws(() => createBackendStore(foreign, { scope: 'live' }), liveError);
   assert.deepEqual(readFileSync(foreign), before);
+  if (!supportsLive) {
+    // Exercise the scope marker even where the live filesystem check runs first.
+    const marked = new DatabaseSync(foreign);
+    marked.exec('PRAGMA application_id=0x43534c31');
+    marked.close();
+    const liveBytes = readFileSync(foreign);
+    assert.throws(() => createBackendStore(foreign), /store scope/);
+    assert.deepEqual(readFileSync(foreign), liveBytes);
+  }
   assert.throws(() => createBackendStore(':memory:', { scope: 'other' }), /store scope/);
 });
 
@@ -260,7 +365,7 @@ test('Optional metadata retains exact round-trip timestamps and version ids (cli
     ...round.data, createdAt, completedAt,
     sentAt: { before: '2026-12-17T06:13:00.000Z', pre: '2026-12-17T06:08:00.000Z' },
     totalTimeSeconds: 195.5,
-    instrumentVersions: { knowledge: 'final-1', confidence: 'rev-2', satisfaction: '1' },
+    instrumentVersions: { knowledge: round.data.version, confidence: 'rev-2', satisfaction: '1' },
     cases: [{ ...round.data.cases[0], completedAt }],
   };
   const saved = await send('gmail', progress, { ...round, data });
@@ -492,7 +597,8 @@ test('Excel export is filtered, scoped to the selected round, numeric, and audit
 test('Excel round summaries identify the recorded instrument editions without filling missing editions', async t => {
   const { send } = await fixture(t);
   const versions = { knowledge: 'final-1', confidence: '02', satisfaction: 'rev-3' };
-  assert.equal((await send('kku', progress, { ...round, data: { ...round.data, instrumentVersions: versions } })).status, 200);
+  const fullPre = { 1: 'ง', 2: 'ค', 3: 'ค', 4: 'ข', 5: 'ค', 6: 'ข', 7: 'ก', 8: 'ก', 9: 'ข', 10: 'ก' };
+  assert.equal((await send('kku', progress, { ...round, data: { ...round.data, version: 'final-1', preAnswers: fullPre, preScore: 10, instrumentVersions: versions } })).status, 200);
   const legacy = { ...round, roundId: 'legacy', data: { ...round.data, version: 'legacy-knowledge' } };
   assert.equal((await send('kku', progress, legacy)).status, 200);
   assert.equal((await send('kku', events, { events: [{ ...move, roundId: 'event-only' }] })).status, 200);
@@ -544,4 +650,8 @@ test('Excel export never returns a partial result when the bound is exceeded', a
   assert.deepEqual([result.status, result.body.error], [413, 'export_too_large']);
   assert.equal(captured.limit, 1_000);
   assert.equal(captured.exportRows, true);
+  const research = await send('admin', admin, { format: 'research_xlsx' });
+  assert.deepEqual([research.status, research.body.error], [413, 'export_too_large']);
+  assert.equal(captured.limit, 500);
+  assert.equal(captured.researchRows, true);
 });

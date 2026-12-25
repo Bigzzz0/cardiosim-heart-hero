@@ -27,7 +27,7 @@
 .storybook-game .hotspot-control-layer:not(.revealed) .hotspot-control:focus-visible .patient-marker {display:block!important;}
 .storybook-game [data-patient-hotspot="head"] .patient-marker {left:50%;top:50%;}
 .storybook-game .mode-briefing {top:140px;bottom:150px;}
-@media(max-width:760px){
+@media(--phone){
  .storybook-game {--game-tray-height:104px;--game-tray-bottom:12px;}
  .storybook-game .game-hud {top:12px;left:10px;right:10px;gap:6px;}
  .storybook-game .header-center {height:58px;flex:1;padding:10px 15px;}
@@ -42,6 +42,10 @@
  .storybook-game .toolbar button>.tool-slot-label {font-size:14px;}
  .storybook-game .tray-utilities {gap:3px;padding-left:6px;margin-left:0;}
  .storybook-game .toolbar .tray-utility {width:44px;flex-basis:44px;}
+ /* Four examination tools share the row with three utilities; keep each one wide enough to touch. */
+ .storybook-game .toolbar.supplied-toolbar.tool-count-4 {padding-inline:5px!important;gap:3px;}
+ .storybook-game .toolbar.tool-count-4 .tray-utilities {gap:1px;padding-left:3px;}
+ .storybook-game .toolbar.tool-count-4 .tool-slot-label {font-size:clamp(11.5px,5vw - 5.5px,14px)!important;letter-spacing:-.2px;white-space:nowrap;overflow:visible;}
  .storybook-game .tray-utility .tool-pad {width:40px;height:40px;}
  .storybook-game .tray-utility .tool-slot-label {font-size:12px;}
  .storybook-game .monitor {top:135px;width:88px;}
@@ -61,7 +65,7 @@
 .storybook-game .syringe-plunger-art {position:absolute;top:42px;width:42%;height:77px;object-fit:fill;pointer-events:none;z-index:1;}
 .storybook-game .syringe-liquid-volume {position:absolute;left:32%;top:70px;height:24px;background:#6fb5e6b0;z-index:3;pointer-events:none;border-radius:3px;}
 .storybook-game .syringe-scale {position:absolute;top:63px;left:32%;width:26%;height:38px;z-index:4;pointer-events:none;}
-.storybook-game .syringe-scale>span {position:absolute;top:0;border-left:1px solid #526e83;height:10px;font-size:10px;line-height:55px;color:#294a62;}
+.storybook-game .syringe-scale>span {position:absolute;top:0;border-left:1px solid #526e83;height:10px;font-size:12px;line-height:55px;color:#294a62;}
 .storybook-game .syringe-direct-grip {position:absolute;top:45px;width:44px;height:75px;transform:translateX(-50%);border:2px solid #79aec9;border-radius:12px;background:#cbeafa35;z-index:5;touch-action:none;cursor:ew-resize;user-select:none;}
 .storybook-game .syringe-direct-grip:hover,.storybook-game .syringe-direct-grip:focus-visible {background:#a6d6ed66;border-color:#3b86b0;}
 .storybook-game .grip-dots {font-size:23px;color:#56829c;}
@@ -101,7 +105,7 @@
 .storybook-game .game-hud.is-emergency .hud-clock {color:#9e5149;}
 .storybook-game .room-alert {background:#fff5ed;color:#a64c3e;border-color:#cf9184;}
 .storybook-game .answer-slot b,.storybook-game .answer-card b,.storybook-game .io-item-token b {font-size:14px;}
-@media(max-width:760px){
+@media(--phone){
  .storybook-game .medication-procedure {grid-template-columns:1fr;}
  .storybook-game .medication-step-list:not(.expanded) .medication-step.current {min-height:70px;}
  .storybook-game .syringe-workbench {min-height:180px;padding:3px;}
@@ -157,11 +161,11 @@
 .storybook-game .io-container-art.item-drink:before {content:'';position:absolute;left:22px;top:4px;width:9px;height:16px;border:2px solid #7d9fb5;border-left:0;border-radius:0 8px 8px 0;}
 .storybook-game .io-container-art.item-urine {width:30px;border-radius:3px;background:linear-gradient(transparent 65%,#dcd4ac 65%);}
 .storybook-game .io-zone-items i {background:#deedf6;}
-@media(min-width:761px){
+@media(--roomy){
  .storybook-game .mission-panel:is(.mode-medication-station,.mode-io-board,.mode-ecg-console,.mode-bedside-clipboard,.mode-monitor-response) {top:auto!important;bottom:16px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(1060px,calc(100% - 36px))!important;height:55vh!important;max-height:520px!important;}
  .storybook-game .surface-content .matching-board {grid-template-columns:1fr 1fr;}
 }
-@media(max-width:760px){
+@media(--phone){
  .storybook-game .medication-station-card {grid-template-columns:1fr;}
  .storybook-game .medication-order-card {max-height:none;}
  .storybook-game .surface-content .answer-card {min-height:48px;}
@@ -180,3 +184,6 @@
 .storybook-game .activity-surface-hardware,.storybook-game .surface-hardware {height:auto;min-height:44px;}
 .storybook-game .medication-order-card .activity-rows {display:block;}
 .storybook-game .medication-order-card .activity-rows>div {display:grid;grid-template-columns:minmax(65px,.35fr) minmax(0,1fr);gap:8px;}
+@media(max-width:350px){
+ .storybook-game .toolbar.tool-count-4 .tray-utility {width:40px;flex-basis:40px;}
+}

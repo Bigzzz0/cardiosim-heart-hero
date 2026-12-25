@@ -1,16 +1,13 @@
+import { ArrowRight } from 'lucide-react';
+import 'eager-styles';
 import './course/feedback';
 import './course/motion.css';
-import { Research } from './course/Research';
-import { CertificateModal } from './components/common/CertificateModal';
-import { Stage15Results } from './components/stages/Stage15Results';
-import { Stage16Survey } from './components/stages/Stage16Survey';
-import { StageReport } from './course/StageReport';
+import { AdminDashboard, BackendEntry, CertificateModal, Confidence, FloatingBits, Guide, Research, ScreenFailed, ScreenPage,
+  Stage0Landing, Stage14PostTest, Stage15Results, Stage16Survey, Stage1PreTest, Stage2LearningHub, Stage3ScenarioSelect,
+  StageReport, TrailBar, useScreen } from './course/screens';
+import { eligible } from './course/eligibility';
+import { accountPlaceholder, guestPlaceholder, readName, roundName, saveName } from './course/playerName';
 import React, { useState, useRef, useEffect } from 'react';
-import { Stage0Landing } from './components/stages/Stage0Landing';
-import { Stage2LearningHub } from './components/stages/Stage2LearningHub';
-import { Stage3ScenarioSelect } from './components/stages/Stage3ScenarioSelect';
-import { Stage1PreTest } from './components/stages/Stage1PreTest';
-import { Stage14PostTest } from './components/stages/Stage14PostTest';
 import {
   advance,
   backup,
@@ -28,29 +25,28 @@ import {
   runKey,
   saveCaseReturn,
   saveRound,
+  skipCases,
   start,
   update,
   type CourseSession,
   type SessionPatch,
 } from './course/session';
-import { Confidence } from './course/Confidence';
-import { TrailBar } from './course/TrailBar';
+import { recordPreTestResult, acknowledgePreTestResult, hasPreTestResult } from './course/preTestResultState';
 import { roundDetail } from './course/roundDetail';
+import { openBonusStars } from './game/bonusStars';
 import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
 import { hasCompletedCase, readResults } from './types/courseProgress';
-import './course/course.css';
-import { BackendEntry } from './backend/BackendEntry';
-import AdminDashboard from './backend/AdminDashboard';
-import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
+import { PlayerLoading } from './course/PlayerTheme';
+import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, enableBackendGuest, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, queueCourseProgress, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
 import { onBackendSessionChange } from './backend/authSignal';
-import { restoredRound, retainLocalDetails } from './backend/restore';
+import { pullAfterUploads, restoredRound, retainLocalDetails } from './backend/restore';
 import type { BackendUser, ProgressRecord } from './backend/sync';
 
 export function App() {
   if (pendingBackendLogout()) return <Course prototype />;
   const params = new URLSearchParams(location.search);
-  if (params.get('backend-admin') === '1') return <AdminDashboard />;
-  if (params.get('research') === '1') return <Research />;
+  if (params.get('backend-admin') === '1') return <ScreenPage screen="admin" wait={<PlayerLoading />}>{() => <AdminDashboard />}</ScreenPage>;
+  if (params.get('research') === '1') return <ScreenPage screen="research" wait={<PlayerLoading />}>{() => <Research />}</ScreenPage>;
   return <Course prototype={backendRoute()} />;
 }
 type PendingHandoff = CardioGameReturn & { pendingResult: NonNullable<CardioGameReturn['pendingResult']> };
@@ -75,10 +71,12 @@ type RoundWriter = {
 type CloudChoice = { record: ProgressRecord; local: CourseSession; serverPosition: string };
 
 function Course({ prototype }: { prototype: boolean }) {
+  const [coverDismissed, setCoverDismissed] = useState(false);
   const [account, setAccount] = useState<BackendUser | null>(null);
   const [historyRows, setHistoryRows] = useState<CourseSession[]>([]);
   const [backendNote, setBackendNote] = useState('');
   const [syncNote, setSyncNote] = useState('');
+  const [syncLabel, setSyncLabel] = useState('');
   const [cloudChoices, setCloudChoices] = useState<CloudChoice[]>([]);
   const [accountIssue, setAccountIssue] = useState<BackendAccountError['reason']>();
   const [bootAttempt, setBootAttempt] = useState(0);
@@ -91,27 +89,46 @@ function Course({ prototype }: { prototype: boolean }) {
   useEffect(() => {
     if (!account) return;
     const client = accountSync(account);
+    const owner = ownerOf(account.id);
+    let active = true;
     function refresh() {
+      if (!active || bootOwner.current !== owner) return;
       const status = client.status();
+      const offline = !navigator.onLine || status.state === 'offline';
+      setSyncLabel(status.conflict ? 'พบเซฟสองฉบับ'
+        : status.state === 'session' ? 'ต้องเข้าระบบอีกครั้ง'
+        : offline ? 'ออฟไลน์'
+        : status.durability === 'confirmed' ? 'ซิงก์แล้ว'
+        : status.state === 'pending' ? 'กำลังซิงก์…' : 'ซิงก์ไม่สำเร็จ');
       setSyncNote(status.conflict ? 'เซิร์ฟเวอร์มีเซฟอีกฉบับ กลับหน้าหลักแล้วเลือกโหลดรอบเพื่อจัดการทั้งสองฉบับ'
         : status.state === 'session' ? 'เซสชันหมดอายุ ข้อมูลในเครื่องยังอยู่ กรุณาเข้าสู่ระบบด้วยบัญชีเดิมอีกครั้ง'
         : status.state === 'invalid' ? 'ส่งบางรายการไม่ได้ เซฟในเครื่องยังอยู่'
         : status.state === 'storage' ? 'พื้นที่ในเครื่องไม่พอที่จะพักข้อมูลรอส่ง'
+        : offline ? 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ระบบจะลองส่งข้อมูลที่ค้างในเครื่องอีกครั้งเมื่อเชื่อมต่อได้'
         : status.pending ? 'มีข้อมูลเก็บไว้ในเครื่อง รอส่งขึ้นเซิร์ฟเวอร์' : '');
     }
+    refresh();
     void client.flush().then(refresh).catch(refresh);
+    window.addEventListener('online', refresh);
+    window.addEventListener('offline', refresh);
     const interval = window.setInterval(refresh, 1200);
-    return () => window.clearInterval(interval);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('online', refresh);
+      window.removeEventListener('offline', refresh);
+    };
   }, [account]);
   async function refreshHistory(owner: string) {
     const list = await rounds(owner);
     if (bootOwner.current === owner) setHistoryRows(list);
   }
   async function restore() {
-    if (!account) return;
+    if (!account || bootOwner.current !== ownerOf(account.id)) return;
     const owner = ownerOf(account.id);
     const sync = accountSync(account);
-    const saved = await sync.pull();
+    const saved = await pullAfterUploads(sync);
+    if (bootOwner.current !== owner) return;
     let imported = 0, current = 0, skipped = 0, pendingCase = 0;
     const conflicts: CloudChoice[] = [];
     for (const record of saved) {
@@ -171,7 +188,12 @@ function Course({ prototype }: { prototype: boolean }) {
   const courseContent = useRef<HTMLElement | null>(null);
   const previousStep = useRef<CourseSession['step']>();
   const courseWasReady = useRef(false);
-  const [ready, setReady] = useState(false);
+  const [booted, setReady] = useState(false);
+  const showCover = prototype && !coverDismissed && !account && !accountIssue && !backendNote &&
+    !logoutState && !history.state?.skipCourseResume;
+  const screen = useScreen(round ? round.step : showCover ? 'landing' : prototype ? 'entry'
+    : new URLSearchParams(location.search).has('stage') ? 'legacy' : 'landing');
+  const ready = booted && screen.ready;
   const [status, setStatus] = useState<'saving' | 'saved' | 'error' | 'conflict' | 'pending' | 'backup-only'>('saved');
   const [autoResume, setAutoResume] = useState(true);
   const live = useRef<CourseSession>();
@@ -184,7 +206,10 @@ function Course({ prototype }: { prototype: boolean }) {
   useEffect(() => {
     const visibility = () => {
       if (document.hidden) {
-        if (!away.current && !writer.current?.returnDraft && live.current && live.current.step !== 'results') void commit(live.current);
+        if (!away.current && !writer.current?.returnDraft && live.current && live.current.step !== 'results') {
+          // Persist elapsed time locally; only push to the cloud when an unsaved draft exists.
+          void commit(live.current, { deferSync: !live.current.cloud?.dirty });
+        }
       } else clock.current = Date.now();
     };
     document.addEventListener('visibilitychange', visibility);
@@ -205,6 +230,7 @@ function Course({ prototype }: { prototype: boolean }) {
     setCloudChoices([]);
     setBackendNote('');
     setSyncNote('');
+    setSyncLabel('');
     setLogoutDraft(undefined);
   }
   function retryAccountCheck() {
@@ -230,9 +256,12 @@ function Course({ prototype }: { prototype: boolean }) {
     writer.current = { id: next.id, expected: exists ? roundVersion(next) : null, stale: false };
     clock.current = Date.now();
     live.current = next;
+    openBonusStars(runKey(next.gameStorageId ?? next.id));
     show(next);
     setReloadFailed(false);
     setLaunchBlocked(false);
+    // The dashboard note describes one load ("no rounds on the server yet"). Playing makes it stale.
+    setBackendNote('');
     if (exists) remember(next.id);
     setStatus('saved');
   }
@@ -311,7 +340,23 @@ function Course({ prototype }: { prototype: boolean }) {
       savingPending.current = false;
     }
   }
-  function commit(next: CourseSession) {
+  function flushDeferredDraft() {
+    const current = live.current;
+    if (!current || !account || !current.cloud?.dirty || current.cloud.forceLocal) return;
+    try { queueCourseProgress(current, true); } catch { /* retried on next sign-in */ }
+  }
+  useEffect(() => {
+    if (!prototype || !account) return;
+    const onHide = () => { if (document.hidden) flushDeferredDraft(); };
+    const onLeave = () => flushDeferredDraft();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onLeave);
+    };
+  }, [prototype, account]);
+  function commit(next: CourseSession, options?: { deferSync?: boolean }) {
     const token = ++revision.current;
     const active = writer.current;
     if (live.current?.id === next.id && live.current.step !== 'results') {
@@ -327,10 +372,18 @@ function Course({ prototype }: { prototype: boolean }) {
     if (!active?.stale) setStatus('saving');
     const write = queued.current.then(async () => {
       if (!active || active.id !== next.id || active.stale) throw new RoundConflict();
-      const saved = await saveRound(next, active.expected);
+      const saved = await saveRound(next, active.expected, { deferSync: options?.deferSync });
       active.expected = roundVersion(saved);
       if (revision.current === token) {
+        live.current = saved;
         remember(saved.id);
+        if (account && !saved.cloud?.forceLocal) {
+          setSyncLabel(
+            !navigator.onLine ? 'ออฟไลน์'
+              : options?.deferSync ? 'บันทึกในเครื่องแล้ว · รอส่งจบชุด'
+                : 'กำลังซิงก์…',
+          );
+        }
         setStatus('saved');
       }
       return saved;
@@ -368,13 +421,28 @@ function Course({ prototype }: { prototype: boolean }) {
   }
   function patch(changes: SessionPatch) {
     if (writer.current?.returnDraft) return;
-    if (live.current?.step === round?.step && live.current) void commit(update(live.current, changes));
+    // Save every answer locally in IndexedDB; upload once as a batch on stage submit or page hide.
+    if (live.current?.step === round?.step && live.current) void commit(update(live.current, changes), { deferSync: true });
   }
   function finish(changes: SessionPatch['telemetry'] = {}) {
     if (writer.current?.returnDraft) return;
-    if (live.current && live.current.step === round?.step) void commit(advance(live.current, changes));
+    if (!live.current || live.current.step !== round?.step) return;
+    if (live.current.step === 'pre') {
+      // Ignore a second activation from the pre-submit render. Only the saved
+      // result screen may acknowledge the receipt; storage errors use retry.
+      if (status !== 'saved' || live.current.sent.pre !== round.sent.pre) return;
+      const next = hasPreTestResult(live.current)
+        ? acknowledgePreTestResult(live.current)
+        : changes.preTestScore === undefined ? live.current : recordPreTestResult(live.current, changes.preTestScore);
+      if (next !== live.current) void commit(next);
+    } else void commit(advance(live.current, changes));
+  }
+  function skipCasesStep() {
+    if (writer.current?.returnDraft) return;
+    if (live.current && live.current.step === 'cases') void commit(skipCases(live.current));
   }
   function home() {
+    flushDeferredDraft();
     ++revision.current;
     const forgotten = forgetActiveRound();
     const handoff = readGameReturn();
@@ -412,6 +480,7 @@ function Course({ prototype }: { prototype: boolean }) {
   }
   async function requestLogout() {
     if (!account || logoutFlight.current || bootOwner.current !== ownerOf(account.id)) return;
+    flushDeferredDraft();
     const handoff = readGameReturn();
     if (handoff?.pendingResult && handoff.student.studentId === ownerOf(account.id)) {
       setLogoutDraft({ ...handoff, pendingResult: handoff.pendingResult });
@@ -475,8 +544,7 @@ function Course({ prototype }: { prototype: boolean }) {
         } else bootOwner.current = guestOwner;
         await refreshHistory(bootOwner.current);
         const authError = new URLSearchParams(location.search).get('authError');
-        if (authError && !cancelled) setBackendNote(authError === 'blocked'
-          ? 'บัญชีนี้ไม่ใช่ KKU Mail หรือ Gmail ที่รองรับ' : 'ล็อกอิน Google ไม่สำเร็จ ลองใหม่อีกครั้ง');
+        if (authError && !cancelled && !user) setBackendNote(googleSignInMessage(authError));
       }
       await queued.current;
       if (history.state?.skipCourseResume) return;
@@ -522,10 +590,14 @@ function Course({ prototype }: { prototype: boolean }) {
       heading.scrollIntoView({ block: 'center' });
     }
   }, [ready, round?.step]);
-  if (!ready) return <div className="course-loading">กำลังเปิดแฟ้ม…</div>;
+  if (screen.failed) return <ScreenFailed retry={screen.retry} />;
+  if (!ready) return <PlayerLoading />;
   if (!round) {
+    if (showCover) {
+      return <Stage0Landing onPlay={() => setCoverDismissed(true)} />;
+    }
     if (prototype) return <BackendEntry
-      user={account} rounds={historyRows} syncNote={syncNote} cloudChoices={cloudChoices}
+      key={account?.id ?? 'guest'} user={account} rounds={historyRows} syncNote={syncNote} syncLabel={syncLabel} cloudChoices={cloudChoices}
       logoutState={logoutState}
       onRetryLogout={() => { const actor = pendingBackendLogout(); if (actor) void attemptLogout(actor); }}
       onGuestAfterMismatch={() => {
@@ -542,15 +614,16 @@ function Course({ prototype }: { prototype: boolean }) {
       onResolveCloud={resolveCloud}
       onRetryAccount={accountIssue === 'unavailable' ? retryAccountCheck : undefined}
       note={status === 'error' ? 'เปิดแฟ้มไม่ได้ โปรดตรวจสิทธิ์เก็บข้อมูลของเบราว์เซอร์' : backendNote}
-      onStart={() => {
+      onStart={(name, institution) => {
         if (!account) {
           enableBackendGuest();
           bootOwner.current = guestOwner;
           setAccountIssue(undefined); setBackendNote('');
         }
-        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: account ? 'ผู้เล่น' : 'Guest' });
+        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: name || (account ? accountPlaceholder : guestPlaceholder),
+          ...(institution && { institution }) });
         openRound(next, false);
-        void commit(next);
+        void commit(next, { deferSync: true });
       }}
       onResume={saved => void resumeLatest(saved)}
       onRestore={restore}
@@ -584,7 +657,6 @@ function Course({ prototype }: { prototype: boolean }) {
           </p>
         )}
         <Stage0Landing
-          onResume={saved => void resumeLatest(saved)}
           onStartGame={(profile) => {
             const next = start(profile);
             openRound(next, false);
@@ -595,6 +667,7 @@ function Course({ prototype }: { prototype: boolean }) {
     );
   }
   const { step, telemetry: t } = round;
+  const playerName = roundName(round, readName(round.owner), !!account);
   async function launch(key: string, retryStage?: number) {
     const context = writer.current;
     const current = live.current;
@@ -604,7 +677,7 @@ function Course({ prototype }: { prototype: boolean }) {
     setLaunchBlocked(false);
     if (readGameReturn()?.pendingResult) { setLaunchBlocked(true); return false; }
     try {
-      const saved = await commit(current);
+      const saved = await commit(current, { deferSync: !current.cloud?.dirty });
       if (!stillSelected() || context.stale) return false;
       // Another unfinished case may have returned while this round was saving.
       const handoff = prepareFreshGameReturn({ student: saved.telemetry.student, telemetry: saved.telemetry,
@@ -623,9 +696,11 @@ function Course({ prototype }: { prototype: boolean }) {
   }
   return (
     <div className="course-shell">
+      <FloatingBits />
       <TrailBar
         step={step}
-        student={t.student.name}
+        student={playerName || t.student.name}
+        cloudStatus={account ? round.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel : undefined}
         home={home}
         status={status}
       />
@@ -671,14 +746,14 @@ function Course({ prototype }: { prototype: boolean }) {
       )}
       {status === 'saved' && !autoResume && (
         <p className="course-alert" role="status">
-          บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้ เลือก “เล่นต่อ · ประวัติ” จากหน้าหลัก แล้วกรอกรหัสเดิม
+          บันทึกรอบแล้ว แต่เปิดต่ออัตโนมัติไม่ได้ อย่าปิดแท็บนี้จนกว่าจะจบรอบ
         </p>
       )}
       <main key={step} data-course={step} ref={node => {
         courseContent.current = node;
         if (node) node.inert = Boolean(writer.current?.returnDraft);
       }}>
-        {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} />}
+        {step === 'pre' && <Stage1PreTest round={round} patch={patch} finish={finish} busy={status !== 'saved'} />}
         {step === 'post' && <Stage14PostTest round={round} patch={patch} finish={finish} />}
         {step === 'lessons' && (
           <Stage2LearningHub
@@ -693,32 +768,43 @@ function Course({ prototype }: { prototype: boolean }) {
             results={t.caseResults}
             studentId={runKey(round.gameStorageId ?? round.id)}
             onSelectScenario={launch}
+            onSkip={skipCasesStep}
           />
         )}
         {(step === 'before' || step === 'after') && (
-          <Confidence round={round} patch={patch} finish={finish} />
+          <Confidence round={round} patch={patch} finish={finish} busy={status !== 'saved'} />
         )}
         {step === 'report' && (
+          <div className="card-stage"><Guide happy text="ดูแลผู้ป่วยจบแล้วค่ะ ทบทวนแต่ละด่านได้เลย แล้วไปทำแบบทดสอบหลังเรียนต่อนะคะ" />
           <section className="course-sheet report-sheet">
-            <StageReport results={t.caseResults ?? {}} playOptional={launch} />
-            <button className="primary-course" onClick={() => finish()}>
-              ไปแบบทดสอบหลังเรียน
-            </button>
-          </section>
+            <StageReport results={t.caseResults ?? {}} round={round} playOptional={launch} />
+            <div className="report-dock">
+              <button className="primary-course" onClick={() => finish()}>
+                ไปแบบทดสอบหลังเรียน<ArrowRight size={19} aria-hidden="true" />
+              </button>
+            </div>
+          </section></div>
         )}
-        {step === 'survey' && <Stage16Survey round={round} patch={patch} finish={finish} />}
+        {step === 'survey' && <Stage16Survey round={round} patch={patch} finish={finish} busy={status !== 'saved'} />}
         {step === 'results' && (
           <Stage15Results round={round} retry={launch} playOptional={launch}>
             <div className="end-actions">
-              {!prototype && <CertificateModal
+              <CertificateModal
                 round={round}
+                name={playerName}
                 saved={status === 'saved'}
-                issue={(date) =>
-                  commit(
-                    update(round, { telemetry: { certificateDates: [...(t.certificateDates ?? []), date] } }),
-                  ).then(() => {})
-                }
-              />}
+                issue={async (date, name) => {
+                  const current = live.current;
+                  if (!current || current.id !== round.id || status !== 'saved' || !eligible(current))
+                    throw new Error('Certificate requirements not met');
+                  const dates = current.telemetry.certificateDates ?? [];
+                  await commit(update(current, { telemetry: {
+                    student: { ...current.telemetry.student, name },
+                    certificateDates: dates.includes(date) ? dates : [...dates, date],
+                  } }));
+                  saveName(current.owner, name);
+                }}
+              />
             </div>
           </Stage15Results>
         )}

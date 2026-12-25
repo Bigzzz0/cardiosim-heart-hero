@@ -13,4 +13,4 @@
 .storybook-game .syringe-scale>span {line-height:32px;font-size:12px;transform:translateX(-50%);}
 .storybook-game .syringe-direct-grip {top:0;height:44px;min-height:44px;background:#dceef9;}
 .storybook-game .syringe-workbench {min-height:248px;}
-@media(max-width:760px) {.storybook-game .tool-text-symbol {font-size:15px;}}
+@media(--phone) {.storybook-game .tool-text-symbol {font-size:15px;}}

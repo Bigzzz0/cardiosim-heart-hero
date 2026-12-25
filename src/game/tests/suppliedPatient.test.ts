@@ -27,12 +27,12 @@ test('supplied patient targets are distinct, reachable and preserve ungraded Cas
   game.update(1000);
   for(const n of [1,2,4,6,7])game.askPatient('ask-'+n);
   game.next();
-  for (const [tool, id] of [['stethoscope', 'chest'], ['bp', 'arm'], ['spo2', 'finger']]) {
+  for (const [tool, id] of [['stethoscope', 'chest'], ['bp', 'arm'], ['spo2', 'finger'], ['palpate', 'leg']]) {
     game.selectTool(tool);
     game.useAt(case02.hotspots.find(target => target.id === id)!);
     game.update(2000);
   }
-  assert.equal(game.mission.completed.size, 4, 'history and all three assessment actions are retained');
+  assert.equal(game.mission.completed.size, 5, 'history and all four assessment actions are retained');
   assert.equal(game.score.data.mistakeCount, 0);
   assert.deepEqual(game.vitals.current, { hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90 });
   assert(game.chart.every(finding => !finding.vitals || finding.vitals.spo2 === 90));
@@ -40,6 +40,6 @@ test('supplied patient targets are distinct, reachable and preserve ungraded Cas
   const checkpoint = parseCheckpoint(JSON.stringify(game.checkpoint()), case02);
   assert(checkpoint);
   restored.restore(checkpoint);
-  assert.equal(restored.mission.completed.size, 4);
+  assert.equal(restored.mission.completed.size, 5);
   assert.deepEqual(restored.hotspots.definitions, case02.hotspots);
 });

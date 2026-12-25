@@ -35,9 +35,9 @@ try {
     await page.goto(`http://127.0.0.1:${address.port}/game.html?case=${id}`);
     await page.locator('.saved-round-resume').click();
     const panel = page.locator('.ecg-review-console');
-    const answer = panel.getByRole('combobox');
-    await answer.selectOption({ index: 1 });
-    const draft = await answer.inputValue();
+    const answer = panel.getByRole('radio').first();
+    await answer.check();
+    const draft = await answer.isChecked();
     const monitor = panel.getByRole('dialog', { name: 'จอทบทวนคลื่น ECG' });
     await monitor.getByRole('button', { name: 'ขยายจอ ECG' }).press('Enter');
     const expanded = page.locator('dialog.ecg-monitor-unit:modal');
@@ -108,7 +108,7 @@ try {
 
     await page.keyboard.press('Escape');
     await expanded.waitFor({ state: 'hidden' });
-    assert.equal(await answer.inputValue(), draft);
+    assert.equal(await answer.isChecked(), draft);
     assert.equal(await page.locator('main').getAttribute('data-attempts'), '0');
     assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0');
     assert.deepEqual(errors, []);

@@ -6,7 +6,7 @@ export function createAdminAuditWriter(append) {
   return ({ actor, report, status, at }) => {
     if (inFlight) return Promise.reject(new Error('Admin audit sink is busy'));
     if ((actor !== null && (typeof actor !== 'string' || !/^[0-9a-f]{64}$/.test(actor))) ||
-        !['player', 'players', 'player_xlsx', 'players_xlsx'].includes(report) || !Number.isInteger(status) || status < 100 || status > 599 ||
+        !['player', 'players', 'player_xlsx', 'players_xlsx', 'research_xlsx', 'admin_revoke'].includes(report) || !Number.isInteger(status) || status < 100 || status > 599 ||
         typeof at !== 'string' || at.length !== 24 || !Number.isFinite(Date.parse(at))) {
       return Promise.reject(new Error('Invalid admin audit record'));
     }

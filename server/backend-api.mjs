@@ -1,6 +1,7 @@
 import { performance } from 'node:perf_hooks';
-import { WriteConflict } from './backend-store.mjs';
-import { buildAdminWorkbook, workbookType } from './admin-workbook.mjs';
+import { KNOWLEDGE_ANSWER_KEYS, WriteConflict } from './backend-store.mjs';
+import { rosterSorts, rosterStatuses, rosterSteps } from './admin-overview.mjs';
+import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from './admin-workbook.mjs';
 
 const base = '/api/cardiosim/v1';
 const routes = new Map([
@@ -8,6 +9,7 @@ const routes = new Map([
   [base + '/events', ['POST']],
   [base + '/admin/players', ['POST']],
   [base + '/admin/player', ['POST']],
+  [base + '/admin/revoke', ['POST']],
 ]);
 const steps = ['pre', 'before', 'lessons', 'cases', 'report', 'post', 'after', 'survey', 'results'];
 const cases = ['case-01', 'case-02'];
@@ -64,6 +66,28 @@ function validProgress(body) {
     new Set(d.cases.map(c => c.caseId)).size === d.cases.length;
 }
 
+// Recompute knowledge test scores authoritatively on the server for known editions
+// so client-tampered preScore/postScore values can never be stored.
+function authoritativeProgressData(d) {
+  const keySet = KNOWLEDGE_ANSWER_KEYS[d.version];
+  if (!keySet) return d;
+  const next = { ...d };
+  for (const [step, answerField, scoreField] of [['pre', 'preAnswers', 'preScore'], ['post', 'postAnswers', 'postScore']]) {
+    const submitted = d.sent.includes(step);
+    const hasScore = d[scoreField] !== undefined;
+    if (!submitted && !hasScore) continue;
+    const map = d[answerField];
+    let score = 0;
+    for (let i = 1; i <= 10; i++) {
+      const answer = map[String(i)];
+      if (!['ก', 'ข', 'ค', 'ง'].includes(answer)) return null;
+      if (answer === keySet[step][String(i)]) score++;
+    }
+    next[scoreField] = score;
+  }
+  return next;
+}
+
 function validEvent(e) {
   return shape(e, ['eventId', 'roundId', 'caseId', 'stageId', 'kind', 'atMs'], ['attemptId', 'itemId', 'targetId', 'reason']) &&
     slug(e.eventId) && slug(e.roundId) && (e.attemptId === undefined || slug(e.attemptId)) &&
@@ -75,18 +99,29 @@ function validEvent(e) {
     integer(e.atMs, 8_640_000_000_000_000, 1);
 }
 
+function validDay(day) {
+  if (typeof day !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(day)) return false;
+  const parsed = new Date(day + 'T00:00:00Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
+}
 function reportQuery(body, detail) {
-  const allowed = ['caseId', 'stageId', 'issueLimit', 'issueOffset',
+  const allowed = ['from', 'to', 'caseId', 'stageId', 'issueLimit', 'issueOffset',
     ...(detail ? ['roundId', 'roundLimit', 'roundOffset', 'eventLimit', 'eventOffset']
-      : ['q', 'accountType', 'limit', 'offset'])];
+      : ['q', 'accountType', 'status', 'step', 'sort', 'dir', 'limit', 'offset'])];
   if (!shape(body, detail ? ['playerId'] : [], allowed)) return null;
   const v = { ...body };
+  if ((v.from !== undefined && !validDay(v.from)) || (v.to !== undefined && !validDay(v.to)) ||
+      (v.from && v.to && v.from > v.to)) return null;
   if (v.accountType === '') delete v.accountType;
+  if (v.status === '') delete v.status;
+  if (v.step === '') delete v.step;
   if (v.caseId === '') delete v.caseId;
   if (v.stageId === '') delete v.stageId;
   if (v.roundId === '') delete v.roundId;
   if ((v.q !== undefined && (typeof v.q !== 'string' || v.q.length > 254 || /[\p{C}]/u.test(v.q))) ||
       (v.accountType !== undefined && !['kku', 'gmail'].includes(v.accountType)) ||
+      (v.status !== undefined && !rosterStatuses.includes(v.status)) || (v.step !== undefined && !rosterSteps.includes(v.step)) ||
+      (v.sort !== undefined && !rosterSorts.includes(v.sort)) || (v.dir !== undefined && !['asc', 'desc'].includes(v.dir)) ||
       (detail && !slug(v.playerId, 262)) || (v.roundId !== undefined && !slug(v.roundId)) ||
       (v.caseId !== undefined && !cases.includes(v.caseId)) || (v.stageId !== undefined && !slug(v.stageId))) return null;
   const paging = detail ? ['round', 'event', 'issue'] : ['', 'issue'];
@@ -152,6 +187,19 @@ export function createAdminReportLimiter({
   };
 }
 
+// Verified-account rate limiter for learner save/load endpoints (/progress, /events).
+// Keyed by verified account ID (never IP) so 100+ students sharing one classroom
+// Wi-Fi NAT IP receive independent quotas while single-account loops remain bounded.
+export function createLearnerApiLimiter({
+  limit = 120, globalLimit = 6_000, windowMs = 60_000, maxActors = 2_000,
+  now = () => performance.now(),
+} = {}) {
+  if (![limit, globalLimit, windowMs, maxActors].every(n => Number.isSafeInteger(n) && n > 0)) {
+    throw new TypeError('Invalid learner API limits');
+  }
+  return createAdminReportLimiter({ limit, globalLimit, windowMs, maxActors, now });
+}
+
 async function waitForAudit(write, timeoutMs) {
   let timer;
   try {
@@ -193,7 +241,7 @@ async function readJson(req, limit = maxBytes) {
 // The owner header is an additional guard against account changes between tabs.
 export async function handleBackendRequest(req, res, {
   store, authenticate, origin, auditAdminAccess, auditActorId,
-  auditTimeoutMs = defaultAuditTimeoutMs, limitAdminReport,
+  auditTimeoutMs = defaultAuditTimeoutMs, limitAdminReport, limitLearnerApi, onRevokeAdmin,
 }) {
   const split = req.url.indexOf('?');
   const path = split < 0 ? req.url : req.url.slice(0, split);
@@ -201,16 +249,19 @@ export async function handleBackendRequest(req, res, {
   if (!methods) return false;
   const admin = path.startsWith(base + '/admin/');
   const detail = path === base + '/admin/player';
+  const revoke = path === base + '/admin/revoke';
   const expected = req.headers['x-cardiosim-owner'];
   let auditUser = null;
   let exportWorkbook = false;
+  let research = false;
   async function writeAudit(status) {
     const actor = auditUser ? auditActorId(auditUser.id) : null;
     // Never include the path URL, filter values, returned rows or raw subject.
     if (auditUser && (typeof actor !== 'string' || !/^[0-9a-f]{64}$/.test(actor))) {
       throw new Error('Missing audit pseudonym');
     }
-    await auditAdminAccess({ actor, report: exportWorkbook ? (detail ? 'player_xlsx' : 'players_xlsx') : (detail ? 'player' : 'players'), status, at: new Date().toISOString() });
+    const report = revoke ? 'admin_revoke' : research ? 'research_xlsx' : exportWorkbook ? (detail ? 'player_xlsx' : 'players_xlsx') : (detail ? 'player' : 'players');
+    await auditAdminAccess({ actor, report, status, at: new Date().toISOString() });
   }
   function respond(status, body, audit = true) {
     if (admin && audit && auditAdminAccess) {
@@ -258,6 +309,13 @@ export async function handleBackendRequest(req, res, {
       return respond(403, { error: 'owner_mismatch' });
     }
     if (admin && user.role !== 'admin') return respond(403, { error: 'admin_required' });
+    if (!admin && limitLearnerApi) {
+      const retryAfter = limitLearnerApi(user.id);
+      if (retryAfter > 0) {
+        res.setHeader('Retry-After', String(retryAfter));
+        return respond(429, { error: 'rate_limited' });
+      }
+    }
     if (req.method === 'GET') {
       // Cursors are only ordering hints; ownership comes from the signed session.
       // Keep the cursor outside the URL and use the stable, immutable round ID.
@@ -276,9 +334,36 @@ export async function handleBackendRequest(req, res, {
     if (current.id !== user.id) return respond(403, { error: 'owner_mismatch' });
     if (admin) {
       if (current.role !== 'admin') return respond(403, { error: 'admin_required' });
-      exportWorkbook = record(body) && body.format === 'xlsx';
+      if (revoke) {
+        if (expected !== current.id) return respond(403, { error: 'owner_mismatch' });
+        if (!shape(body, ['subject']) || typeof body.subject !== 'string' ||
+            !/^(?:google:)?[A-Za-z0-9._-]{1,255}$/.test(body.subject.trim())) {
+          return respond(400, { error: 'invalid_revoke_request' });
+        }
+        const retryAfter = limitAdminReport?.(current.id);
+        if (retryAfter > 0) {
+          res.setHeader('Retry-After', String(retryAfter));
+          return respond(429, { error: 'report_rate_limited' });
+        }
+        if (auditAdminAccess) {
+          try {
+            await waitForAudit(writeAudit(200), auditTimeoutMs);
+          } catch {
+            return respond(503, { error: 'audit_unavailable' }, false);
+          }
+          const final = await sessionUser();
+          if (!final) return respond(401, { error: 'authentication_required' });
+          if (final.id !== current.id) return respond(403, { error: 'owner_mismatch' });
+          if (final.role !== 'admin') return respond(403, { error: 'admin_required' });
+        }
+        const result = store.revokeAdminSubject(body.subject);
+        onRevokeAdmin?.(result.subject);
+        return respond(200, { revoked: true, ...result }, false);
+      }
+      research = !detail && record(body) && body.format === 'research_xlsx';
+      exportWorkbook = research || (record(body) && body.format === 'xlsx');
       if (exportWorkbook && (!shape(body, detail ? ['format', 'playerId'] : ['format'],
-          detail ? ['roundId'] : ['q', 'accountType']) || expected !== current.id)) {
+          ['from', 'to', ...(detail ? ['roundId'] : ['q', 'accountType', ...(research ? [] : ['status', 'step', 'sort', 'dir'])])]) || expected !== current.id)) {
         return respond(expected !== current.id ? 403 : 400, { error: 'invalid_export_request' });
       }
       const query = reportQuery(exportWorkbook ? Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'format')) : body, detail);
@@ -290,18 +375,19 @@ export async function handleBackendRequest(req, res, {
       }
       // One bounded, consistent report snapshot; never silently emit a truncated file.
       const maxPlayers = 1_000, maxRounds = 500;
-      if (exportWorkbook) Object.assign(query, detail
+      if (research) Object.assign(query, { limit: maxRounds, researchRows: true });
+      else if (exportWorkbook) Object.assign(query, detail
         ? { roundLimit: query.roundId ? 1 : maxRounds + 1, exportRows: true }
         : { limit: maxPlayers, exportRows: true });
       const report = detail ? store.player(query) : store.players(query);
       if (!report) return respond(404, { error: 'player_not_found' });
-      if (exportWorkbook && (detail ? report.player.rounds.length > maxRounds : report.total > maxPlayers)) {
+      if (exportWorkbook && (detail ? report.player.rounds.length > maxRounds : report.total > (research ? maxRounds : maxPlayers))) {
         return respond(413, { error: 'export_too_large' });
       }
       if (exportWorkbook && (detail ? !report.player.rounds.length : !report.total)) {
         return respond(404, { error: 'export_no_rows' });
       }
-      const bytes = exportWorkbook ? buildAdminWorkbook(report, detail) : undefined;
+      const bytes = research ? buildResearchWorkbook(report.rows) : exportWorkbook ? buildAdminWorkbook(report, detail) : undefined;
       if (auditAdminAccess) {
         try {
           await waitForAudit(writeAudit(200), auditTimeoutMs);
@@ -315,7 +401,7 @@ export async function handleBackendRequest(req, res, {
         if (final.role !== 'admin') return respond(403, { error: 'admin_required' });
       }
       if (bytes) {
-        const name = detail ? 'rounds' : 'players';
+        const name = research ? 'research' : detail ? 'rounds' : 'players';
         res.writeHead(200, {
           'Content-Type': workbookType,
           'Content-Disposition': `attachment; filename="cardiosim-${name}.xlsx"`,
@@ -331,7 +417,9 @@ export async function handleBackendRequest(req, res, {
     }
     if (req.method === 'PUT') {
       if (!validProgress(body)) return respond(400, { error: 'invalid_progress' });
-      return respond(200, store.putRound(current, body));
+      const data = authoritativeProgressData(body.data);
+      if (!data) return respond(400, { error: 'invalid_progress' });
+      return respond(200, store.putRound(current, { ...body, data }));
     }
     if (!shape(body, ['events']) || !Array.isArray(body.events) ||
         !integer(body.events.length, 200, 1) || !body.events.every(validEvent)) {

@@ -17,6 +17,6 @@ export function primaryActionFor(mission: MissionDefinition, confirmed: boolean,
   const owner = mission.kind === 'summary' ? 'none' : mission.id === 'PATIENT_STABILIZED' ? 'recovery' : presentation === 'procedure' ? 'procedure' : 'panel';
   const label = mission.kind === 'decision'
     ? confirmed ? 'ต่อไป' : mission.activity?.allowMissingDataAcknowledgement ? 'บันทึกข้อมูลที่ขาด' : mission.activity?.presentation === 'medication-station' ? 'บันทึกการเตรียมยา' : mission.activity?.presentation === 'ecg-console' ? 'บันทึกการอ่าน ECG' : mission.activity?.kind === 'medication' || mission.activity?.kind === 'text-response' ? 'ยืนยันและบันทึก' : 'ยืนยันคำตอบ'
-    : mission.kind === 'placement' ? ecgConfirmed ? (mission.button ?? 'บันทึก ECG') : 'ยืนยัน ECG' : mission.button ?? 'ต่อไป';
+    : mission.kind === 'placement' ? ecgConfirmed ? 'บันทึก ECG' : 'ยืนยัน ECG' : mission.button ?? 'ต่อไป';
   return { owner, label } as const;
 }

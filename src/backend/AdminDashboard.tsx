@@ -1,8 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  Activity, ArrowLeft, ChevronRight, ClipboardList, Download, HeartPulse, History, Layers3, Monitor, RefreshCw, Search, ShieldCheck,
-  TriangleAlert, UserRound, UsersRound,
+  Activity, ArrowLeft, ChartNoAxesColumn, ChevronLeft, ChevronRight, ClipboardList, Download, FileDown, History, Layers3, Printer, RefreshCw, Search, SearchX, ShieldCheck,
+  TrendingUp, TriangleAlert, UsersRound, X,
 } from 'lucide-react';
+import { confidenceItems } from '../data/confidence';
+import { knowledgeQuestions } from '../data/knowledgeVersions';
+import { ALL_SURVEY_ITEMS } from '../data/surveyData';
+import { Advice, ClassSummary, Nurse, DailyChart, HardQuestions, LearningCards, StatusChip, StepChart, signed, type DayStat, type Evaluation, type Learning } from './AdminOverview';
+import { Email, RosterTable, SortSelect, providerName, type Account, type Learner } from './AdminRoster';
+import {
+  agoText, daysSince, periodPreset, periodPresets, presetPeriod, readView, statuses, statusHelp, statusNames, stepIds, stepNames as steps, viewHash,
+  type ChoiceCount, type Period, type Progress, type Status, type View,
+} from './adminView';
 import { onBackendSessionChange } from './authSignal';
 import type { GameplayEvent, ProgressRecord } from './sync';
 import './admin.css';
@@ -17,7 +26,6 @@ type Action = Omit<GameplayEvent, 'itemId' | 'targetId'> & {
   roundNumber?: number;
   attemptNumber?: number;
 };
-type Account = { id: string; email: string; accountType: 'kku' | 'gmail' };
 type Totals = { roundCount: number; eventCount: number; mistakeCount: number };
 type IssueKey = Pick<Action, 'caseId' | 'stageId' | 'kind' | 'itemId' | 'targetId' | 'reason'>;
 type FrequentMistake = { caseId: string; stageId: string; count: number };
@@ -32,13 +40,21 @@ type IssuesReport = {
   totals: Totals;
 };
 type Roster = IssuesReport & {
-  players: (Account & Totals)[];
+  daily?: DayStat[];
+  evaluation?: Evaluation;
+  learning?: Learning;
+  progress?: Progress[];
+  choices?: ChoiceCount[];
+  /** Everyone who matches the search, whatever the roster's own status and step filter. */
+  accounts?: number;
+  players: Learner[];
   total: number;
   offset: number;
   limit: number;
 };
 type CaseVisits = { roundId: string; caseId: string; identifiedVisits: number; unidentifiedEvents: number };
 type PlayerReport = IssuesReport & {
+  scores?: Pick<Learning, 'paired' | 'preMean' | 'postMean'>;
   player: Account & { rounds: Round[]; events: Action[]; caseVisits?: CaseVisits[] };
   eventLimit: number;
   eventOffset: number;
@@ -206,12 +222,12 @@ function useAdminQuery<T>(request: ReportRequest | null, reportFault: (state: Fa
 // Only the successful list's pager can move pages. Keep its offset (not its
 // report data) so a failed move can return to the exact cached request, even
 // when the failed move was Back. Filter/owner changes start a new scope.
-function useReportPage() {
-  const [page, setPage] = useState<{ offset: number; previous?: number }>({ offset: 0 });
+function useReportPage(first = 0) {
+  const [page, setPage] = useState<{ offset: number; previous?: number }>({ offset: first });
   return {
     offset: page.offset,
     move: (offset: number) => setPage(current => ({ offset, previous: current.offset })),
-    reset: () => setPage({ offset: 0 }),
+    reset: (offset = 0) => setPage({ offset }),
     restore: page.previous === undefined ? undefined : () => setPage(current =>
       current.previous === undefined ? current : { offset: current.previous }),
   };
@@ -243,10 +259,6 @@ function Pager({ label, offset, limit, total, onPage }: {
     <button type="button" className="ca-btn" disabled={offset + limit >= total} onClick={() => onPage(offset + limit)}>ถัดไป</button>
   </div>;
 }
-const steps = new Map(Object.entries({
-  pre: 'ทดสอบก่อนเรียน', before: 'ประเมินก่อนเรียน', lessons: 'บทเรียน', cases: 'ฝึกในเกม',
-  report: 'สรุปผลเคส', post: 'ทดสอบหลังเรียน', after: 'ประเมินหลังเรียน', survey: 'แบบสอบถาม', results: 'สรุปผล',
-}));
 const stages = new Map(Object.entries({
   PATIENT_INFORMATION: 'ซักประวัติ', ASSESSMENT: 'ตรวจประเมิน', DIAGNOSIS: 'ข้อวินิจฉัย',
   NURSING_INTERVENTION: 'แผนการพยาบาล', MEDICATION: 'บริหารยา', IO_BALANCE: 'สมดุลสารน้ำ',
@@ -254,8 +266,8 @@ const stages = new Map(Object.entries({
   EMERGENCY_TREATMENT: 'การพยาบาลฉุกเฉิน',
 }));
 const points = new Map(Object.entries({
-  head: 'ศีรษะ', chest: 'ทรวงอก', arm: 'ต้นแขน', wrist: 'ข้อมือ', finger: 'ปลายนิ้ว',
-  bp: 'เครื่องวัดความดัน', spo2: 'SpO₂', interview: 'ซักประวัติ', stethoscope: 'หูฟังแพทย์', hand: 'ประเมิน ABC',
+  head: 'ศีรษะ', chest: 'ทรวงอก', arm: 'ต้นแขน', wrist: 'ข้อมือ', finger: 'ปลายนิ้ว', leg: 'หน้าแข้ง',
+  bp: 'เครื่องวัดความดัน', spo2: 'SpO₂', interview: 'ซักประวัติ', stethoscope: 'หูฟังแพทย์', hand: 'ประเมิน ABC', palpate: 'กดบุ๋ม',
   'iv-intake': 'สารน้ำ IV', 'oral-intake': 'น้ำดื่ม', 'urine-output': 'ปัสสาวะ', intake: 'สารน้ำเข้า', output: 'สารน้ำออก',
   'intake-total': 'ยอดสารน้ำเข้า', 'output-total': 'ยอดสารน้ำออก', 'balance-total': 'สมดุลสุทธิ',
   care: 'การพยาบาล', selection: 'ตัวเลือก', positive: 'สมดุลบวก', negative: 'สมดุลลบ', decision: 'ผลที่เลือก',
@@ -314,23 +326,6 @@ const providers = [
 const caseFilters = [
   { id: '', label: 'ทุกเคส' }, { id: 'case-01', label: 'เคส 1' }, { id: 'case-02', label: 'เคส 2' },
 ] as const;
-const ecgWave = 'M0 52H42L48 45H56L63 52H78L83 57L91 16L99 68L105 52H119L128 40H138L149 52H190'
-  + 'L196 45H204L211 52H226L231 57L239 16L247 68L253 52H267L276 40H286L297 52H340'
-  + 'L346 45H354L361 52H376L381 57L389 16L397 68L403 52H417L426 40H436L447 52H480';
-
-function Echo() {
-  return <aside className="ca-echo" aria-hidden="true">
-    <div><HeartPulse size={17} /> <span>ECG</span><small>ภาพประกอบ</small></div>
-    <svg viewBox="0 0 480 80" preserveAspectRatio="none" focusable="false">
-      <path d={ecgWave} className="ca-echo-glow" />
-      <path d={ecgWave} className="ca-echo-trace" />
-    </svg>
-    <svg className="ca-echo-mini" viewBox="22 7 146 71" preserveAspectRatio="none" focusable="false">
-      <path d={ecgWave} className="ca-echo-trace" />
-    </svg>
-  </aside>;
-}
-
 // The API expands confirmed errors in its per-point rollup. The timeline
 // keeps the original action together, even when one confirmation had many points.
 function pointPair(item?: string | null, target?: string | null) {
@@ -427,12 +422,24 @@ function Issues({ base, path, params, reportFault, navigation }: {
   );
 }
 
-function Responses({ title, values, submitted }: { title: string; values?: Answers; submitted: boolean }) {
+// The same words as the learner's own case report.
+const spentTime = (ms: number) => `${Math.floor(Math.round(ms / 1000) / 60)} นาที ${Math.round(ms / 1000) % 60} วิ`;
+const surveyText = new Map<string, string>(ALL_SURVEY_ITEMS.map(item => [String(item.id), item.text]));
+const confidenceText = new Map<string, string>(confidenceItems.map(item => [String(item.id), item.text]));
+function Responses({ title, values, submitted, bank, items }: {
+  title: string; values?: Answers; submitted: boolean; bank?: ReturnType<typeof knowledgeQuestions>; items?: Map<string, string>;
+}) {
   if (!values || !Object.keys(values).length) return null;
+  const mark = (key: string, value: string | number) => {
+    if (items?.has(key)) return { title: `${items.get(key)} · ให้ ${value} คะแนน` };
+    const asked = submitted ? bank?.find(question => question.id === Number(key)) : undefined;
+    return asked && { 'data-mark': asked.correctAnswer === value ? 'right' : 'wrong',
+      title: `${asked.question} · ตอบ ${value}${asked.correctAnswer === value ? ' ถูก' : ` คำตอบที่ถูก ${asked.correctAnswer}`}` };
+  };
   return <div className="ca-answers">
     <div className="ca-answer-heading"><strong>{title}</strong>
       <small>{submitted ? 'ส่งแล้ว' : 'ยังไม่มีบันทึกการส่ง'}</small></div>
-    {Object.entries(values).map(([key, value]) => <span key={key}>{key}: {value}</span>)}
+    {Object.entries(values).map(([key, value]) => <span key={key} {...mark(key, value)}>{key.replace(/^q/, '')}: {value}</span>)}
   </div>;
 }
 
@@ -463,15 +470,15 @@ function RoundData({ data }: { data: NonNullable<Round['data']> }) {
     <p className="ca-meta">บทเรียนที่ทบทวน: {data.reviewed.join(', ') || 'ยังไม่มี'} · รุ่นแบบทดสอบ {data.version}</p>
     {!!data.sent.length && <p className="ca-meta">ส่งแล้ว: {data.sent.map(step => steps.get(step) ?? step).join(', ')}</p>}
     <p>คะแนนก่อนเรียน <b>{data.preScore ?? 'ยังไม่มีผล'}</b> · หลังเรียน <b>{data.postScore ?? 'ยังไม่มีผล'}</b></p>
-    {data.cases?.map(c => <p key={c.caseId}>
-      {caseName(c.caseId)} · การกระทำในผลเคส {c.attempts} ครั้ง · นับผิดในผลเคส {c.mistakes} ครั้ง · ใช้คำใบ้ {c.hints} ครั้ง
-      {' · '}{Math.round(c.durationMs / 1000)} วินาที · {c.score == null ? 'ไม่คิดคะแนน' : `คะแนนฝึก ${c.score}`}
+    {data.cases?.map(c => <p key={c.caseId} className="ca-case-line">
+      <b>{caseName(c.caseId)}</b> · การกระทำในผลเคส {c.attempts} ครั้ง · นับผิดในผลเคส {c.mistakes} ครั้ง · ใช้คำใบ้ {c.hints} ครั้ง
+      {' · '}{spentTime(c.durationMs)} · {c.score == null ? 'ไม่คิดคะแนน' : <b>คะแนนฝึก {c.score}</b>}
     </p>)}
-    <Responses title="คำตอบก่อนเรียน" values={data.preAnswers} submitted={data.sent.includes('pre')} />
-    <Responses title="คำตอบหลังเรียน" values={data.postAnswers} submitted={data.sent.includes('post')} />
-    <Responses title="ความมั่นใจก่อนเรียน" values={data.confidenceBefore} submitted={data.sent.includes('before')} />
-    <Responses title="ความมั่นใจหลังเรียน" values={data.confidenceAfter} submitted={data.sent.includes('after')} />
-    <Responses title="แบบสอบถาม" values={data.surveyScores} submitted={data.sent.includes('survey')} />
+    <Responses title="คำตอบก่อนเรียน" values={data.preAnswers} submitted={data.sent.includes('pre')} bank={knowledgeQuestions('pre', data.version)} />
+    <Responses title="คำตอบหลังเรียน" values={data.postAnswers} submitted={data.sent.includes('post')} bank={knowledgeQuestions('post', data.version)} />
+    <Responses title="ความมั่นใจก่อนเรียน" values={data.confidenceBefore} submitted={data.sent.includes('before')} items={confidenceText} />
+    <Responses title="ความมั่นใจหลังเรียน" values={data.confidenceAfter} submitted={data.sent.includes('after')} items={confidenceText} />
+    <Responses title="แบบสอบถาม" values={data.surveyScores} submitted={data.sent.includes('survey')} items={surveyText} />
   </>;
 }
 
@@ -506,8 +513,8 @@ function Timeline({ base, params, reportFault }: {
   </details>;
 }
 
-function ExportExcel({ request, detail, single = false, reportFault }: {
-  request: ReportRequest; detail: boolean; single?: boolean; reportFault: (state: Fault) => void;
+function ExportExcel({ request, detail, single = false, research = false, reportFault }: {
+  request: ReportRequest; detail: boolean; single?: boolean; research?: boolean; reportFault: (state: Fault) => void;
 }) {
   const { owner, status } = useContext(AccessContext);
   const { remaining, blocked, limit } = useContext(ReportCooldownContext);
@@ -547,7 +554,8 @@ function ExportExcel({ request, detail, single = false, reportFault }: {
         return;
       }
       if (res.status === 404 || res.status === 413) {
-        setNotice(res.status === 404 ? 'ไม่พบข้อมูลสำหรับดาวน์โหลด' : detail
+        setNotice(res.status === 404 ? 'ไม่พบข้อมูลสำหรับดาวน์โหลด' : research
+          ? 'ข้อมูลเกิน 500 รอบ กรุณาลดช่วงวันที่หรือเพิ่มตัวกรอง' : detail
           ? 'ข้อมูลเกิน 500 รอบ กรุณาเลือกรอบที่ต้องการ'
           : 'ผลค้นหาเกิน 1,000 บัญชี กรุณาเพิ่มตัวกรอง');
         return;
@@ -561,7 +569,7 @@ function ExportExcel({ request, detail, single = false, reportFault }: {
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
-      link.download = detail ? 'cardiosim-rounds.xlsx' : 'cardiosim-players.xlsx';
+      link.download = research ? 'cardiosim-research.xlsx' : detail ? 'cardiosim-rounds.xlsx' : 'cardiosim-players.xlsx';
       try { document.body.append(link); link.click(); }
       finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30_000); }
       setNotice('สร้างไฟล์ Excel แล้ว');
@@ -576,21 +584,23 @@ function ExportExcel({ request, detail, single = false, reportFault }: {
   return <div className="ca-export">
     <button type="button" className="ca-btn" disabled={status !== 'ready' || running || remaining > 0} onClick={() => void download()}>
       <Download size={17} aria-hidden="true" />
-      {running ? 'กำลังเตรียมไฟล์…' : detail ? (single ? 'ดาวน์โหลดรอบนี้ (.xlsx)' : 'ดาวน์โหลดทุกรอบ (.xlsx)') : 'ดาวน์โหลดรายชื่อผู้เล่น (.xlsx)'}
+      {running ? 'กำลังเตรียมไฟล์…' : research ? 'ดาวน์โหลดสำหรับ SPSS (.xlsx)' : detail ? (single ? 'ดาวน์โหลดรอบนี้ (.xlsx)' : 'ดาวน์โหลดทุกรอบ (.xlsx)') : 'ดาวน์โหลดรายชื่อผู้เล่น (.xlsx)'}
     </button>
-    <p className="ca-note">{detail ? 'ผลการฝึก คะแนน และคำตอบ · ไม่รวมลำดับเหตุการณ์'
+    <p className="ca-note">{research ? 'ทุกบัญชีตามตัวกรอง · ใช้รหัสแทนอีเมลในไฟล์นี้ · สูงสุด 500 รอบที่บันทึกความคืบหน้า'
+      : detail ? 'ผลการฝึก คะแนน และคำตอบ · ไม่รวมลำดับเหตุการณ์'
       : 'สรุปผู้เล่นทุกหน้าตามตัวกรอง · มีอีเมลในไฟล์'}</p>
     {notice && <p className="ca-note" role="status">{notice}</p>}
   </div>;
 }
 
-function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issueNavigation, focusPlayer }: {
+function PlayerDetail({ playerId, period, reportFault, round, setRound, roundPage, issueNavigation, focusPlayer }: {
+  period: Period;
   playerId: string; reportFault: (state: Fault) => void; round: string; setRound: (round: string) => void;
   roundPage: ReturnType<typeof useReportPage>; issueNavigation: ReturnType<typeof useIssueNavigation>; focusPlayer: () => void;
 }) {
   const { offset: roundOffset, move: setRoundOffset, restore: restoreRoundPage } = roundPage;
   const roundPicker = useRef<HTMLSelectElement>(null);
-  const selection = { playerId, roundLimit: pageSize, roundOffset, eventLimit: pageSize, eventOffset: 0, issueLimit: issuePageSize };
+  const selection = { playerId, ...period, roundLimit: pageSize, roundOffset, eventLimit: pageSize, eventOffset: 0, issueLimit: issuePageSize };
   // The round picker is tied to a page of all rounds, regardless of which
   // single round is being examined in the independent report below.
   const listing = useAdminQuery<PlayerReport>(endpoint('player', selection), reportFault);
@@ -621,13 +631,14 @@ function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issue
     <Pager label="หน้ารอบการเล่น" offset={roundOffset} limit={base.roundLimit} total={base.totals.roundCount}
       onPage={n => { focusPlayer(); setRound(''); setRoundOffset(n); }} />
     {report ? <>
+      <PersonalProgress report={report} single={!!round} />
       <Issues key={'points-' + round} navigation={issueNavigation} base={report} path="player" params={{ ...selection, roundId: round }} reportFault={reportFault} />
       {report.totals.eventCount > 0 && <Timeline key={'log-' + round} base={report} params={{ ...selection, roundId: round }} reportFault={reportFault} />}
       <section className="ca-card ca-scores" aria-labelledby="ca-scores-title">
         <div className="ca-panel-top"><span className="ca-icon"><ClipboardList size={21} aria-hidden="true" /></span>
           <h2 id="ca-scores-title">ผลการฝึกและคำตอบ</h2></div>
         <p className="ca-note">คะแนนจากเกมจำลอง ไม่ใช่ผลรับรองอย่างเป็นทางการ</p>
-        {scoreRounds.length > 0 && <ExportExcel request={endpoint('player', { playerId, roundId: round, format: 'xlsx' })}
+        {scoreRounds.length > 0 && <ExportExcel request={endpoint('player', { playerId, ...period, roundId: round, format: 'xlsx' })}
           detail single={Boolean(round)} reportFault={reportFault} />}
         {scoreRounds.some(r => r.data && r.data.cases.length > 0) &&
           <p className="ca-note">ผลเคสอาจนับผิดน้อยกว่าจำนวนครั้งที่พลาด เพราะบางกิจกรรมให้ลองใหม่โดยไม่หักคะแนน</p>}
@@ -645,110 +656,293 @@ function PlayerDetail({ playerId, reportFault, round, setRound, roundPage, issue
   </>;
 }
 
-function ReportView({ reportFault, onBusy, refresh }: {
-  reportFault: (state: Fault) => void; onBusy: (busy: boolean) => void; refresh: number;
+const mean = (value: number | null) => value == null ? '–' : value.toFixed(1);
+
+function PeriodFilter({ period, apply }: { period: Period; apply: (value: Period) => void }) {
+  const [custom, setCustom] = useState(false);
+  const [draft, setDraft] = useState(period);
+  const { from, to } = period;
+  useEffect(() => { setDraft({ from, to }); }, [from, to]);
+  const preset = custom ? 'custom' : periodPreset(period);
+  const backwards = !!(draft.from && draft.to && draft.from > draft.to);
+  function edit(patch: Partial<Period>, valid: boolean) {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    // A year is typed one digit at a time. Wait for a whole, sensible date before asking the server.
+    if (valid && !(next.from && next.to && next.from > next.to)) apply(next);
+  }
+  return <div className="ca-period">
+    <select aria-label="ช่วงวันที่" title="นับจากวันที่ซิงก์รอบครั้งแรก เวลาไทย" value={preset} onChange={event => {
+      const choice = event.target.value;
+      setCustom(choice === 'custom');
+      if (choice !== 'custom') apply(presetPeriod(choice));
+    }}>{periodPresets.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+    {preset === 'custom' && <div className="ca-dates">
+      <label>ตั้งแต่<input type="date" min="2020-01-01" max="2100-12-31" value={draft.from}
+        onChange={e => edit({ from: e.target.value }, e.target.validity.valid)} /></label>
+      <label>ถึง<input type="date" min="2020-01-01" max="2100-12-31" value={draft.to}
+        onChange={e => edit({ to: e.target.value }, e.target.validity.valid)} /></label>
+      <p className="ca-note" role="status">{backwards ? 'วันที่เริ่มต้นต้องไม่เกินวันสิ้นสุด' : 'นับจากวันที่ซิงก์รอบครั้งแรก เวลาไทย'}</p>
+    </div>}
+  </div>;
+}
+
+function PersonalProgress({ report, single }: { report: PlayerReport; single: boolean }) {
+  const scores = report.scores;
+  const rounds = report.player.rounds;
+  if (!rounds.length) return null;
+  return <section className="ca-card ca-progress">
+    <div className="ca-panel-top"><span className="ca-icon"><TrendingUp size={19} aria-hidden="true" /></span><h2>พัฒนาการรายรอบ</h2></div>
+    {!single && scores && <p className="ca-note">{scores.paired && scores.preMean != null && scores.postMean != null
+      ? `เฉลี่ยทุกหน้า · ส่งครบ ${scores.paired} รอบ · ก่อนเรียน ${mean(scores.preMean)} → หลังเรียน ${mean(scores.postMean)} (${signed(Math.round((scores.postMean - scores.preMean) * 10) / 10)})`
+      : 'ยังไม่มีรอบที่ส่งแบบทดสอบครบทั้งสองครั้ง'}</p>}
+    <table><caption>คะแนนเต็ม 10 · แสดงเฉพาะผลที่ส่งแล้วในหน้านี้</caption>
+      <thead><tr><th>รอบ</th><th>ก่อนเรียน</th><th>หลังเรียน</th><th>ผลต่าง</th></tr></thead>
+      <tbody>{rounds.map(({ roundId, roundNumber, data }) => {
+        const pre = data?.sent.includes('pre') ? data.preScore : null;
+        const post = data?.sent.includes('post') ? data.postScore : null;
+        return <tr key={roundId}><th scope="row">{roundNumber}</th><td>{pre ?? '–'}</td><td>{post ?? '–'}</td>
+          <td>{pre != null && post != null ? signed(post - pre) : '–'}</td></tr>;
+      })}</tbody>
+    </table>
+  </section>;
+}
+
+function PersonCard({ learner, children }: { learner: Learner; children: React.ReactNode }) {
+  const { status, step, pre, post, case1, case2, updatedAt } = learner;
+  const at = step ? stepIds.indexOf(step) : -1;
+  return <section className="ca-card ca-person" aria-labelledby="ca-inspect">
+    <div className="ca-person-top">
+      <span className={`ca-avatar ca-avatar-${learner.accountType}`} aria-hidden="true">{learner.email.slice(0, 1).toUpperCase()}</span>
+      <div>{children}
+        <p><em className={`ca-badge ca-${learner.accountType}`}>{providerName(learner.accountType)}</em>
+          {status && <StatusChip status={status} days={daysSince(updatedAt)} />}
+          {updatedAt && <span className="ca-note" title={date(updatedAt)}>เล่นล่าสุด {agoText(updatedAt)}</span>}</p></div>
+    </div>
+    {at >= 0 && <ol className="ca-path" aria-label={`ขั้นล่าสุด ${steps.get(step!)} ขั้นที่ ${at + 1} จาก ${stepIds.length}`}>{stepIds.map((id, i) =>
+      <li key={id} className={i < at ? 'ca-done' : i === at ? `ca-now ca-${status}` : ''} aria-current={i === at ? 'step' : undefined}>
+        <span aria-hidden="true">{i + 1}</span><small>{steps.get(id)}</small></li>)}</ol>}
+    {status === 'unsynced' && <p className="ca-note">{statusHelp.unsynced}</p>}
+    {at >= 0 && <dl className="ca-facts">
+      <div><dt>ก่อน → หลังเรียน</dt><dd>{pre ?? '–'} → {post ?? '–'}<small>/10</small></dd></div>
+      <div><dt>เคส 1</dt><dd>{case1 ?? '–'}<small>/100</small></dd></div>
+      <div><dt>เคส 2</dt><dd>{case2 ?? '–'}<small>/100</small></dd></div>
+      <div><dt>พลาดทุกรอบ</dt><dd>{learner.mistakeCount}<small> ครั้ง</small></dd></div>
+    </dl>}
+  </section>;
+}
+
+/** An upright phone: there the section links stick under the top edge and take their own room (see admin.css). */
+const phoneQuery = '(max-width: 760px) and (min-height: 481px)';
+const watchPhone = (changed: () => void) => {
+  const media = window.matchMedia(phoneQuery);
+  media.addEventListener('change', changed);
+  return () => media.removeEventListener('change', changed);
+};
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function goTo(id: string) {
+  const target = document.getElementById(id);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+}
+const sections = [['ca-inspect', 'ภาพรวม', ChartNoAxesColumn], ['ca-players-title', 'ผู้เรียน', UsersRound],
+  ['ca-issues-title', 'จุดที่พลาด', TriangleAlert], ['ca-export-title', 'ส่งออก', FileDown]] as const;
+/** Marks the history entry made by opening a learner. The learner's id is never written there or in the address. */
+const detailMark = 'caDetail';
+const onDetail = () => !!(window.history.state as Record<string, unknown> | null)?.[detailMark];
+const markDetail = (on: boolean) => ({ ...(window.history.state as object | null), [detailMark]: on || undefined });
+
+function ReportView({ reportFault, onBusy, onLoaded, refresh }: {
+  reportFault: (state: Fault) => void; onBusy: (busy: boolean) => void; onLoaded: (at: number) => void; refresh: number;
 }) {
+  const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(phoneQuery).matches);
+  // What is typed is an address of a person, so it stays out of the URL. Every other filter lives there.
   const [query, setQuery] = useState('');
-  const [provider, setProvider] = useState('');
-  const { offset, move: setOffset, reset: resetPage, restore: restorePage } = useReportPage();
+  const [view, setView] = useState<View>(() => readView(window.location.hash));
+  const { offset, move: setOffset, reset: resetPage, restore: restorePage } = useReportPage((view.page - 1) * pageSize);
   const [selected, setSelected] = useState('');
   // Hold navigation, not report data, across a user-requested refresh. The
   // player panel is unmounted until fresh results confirm this row still exists.
   const [round, setRound] = useState('');
   const roundPage = useReportPage();
   const issueNavigation = useIssueNavigation();
-  function selectPlayer(id: string) {
-    if (id !== selected) { setRound(''); roundPage.reset(); }
-    setSelected(id);
-  }
   const inspect = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const selectedRow = useRef<HTMLButtonElement>(null);
-  const wasReady = useRef(false);
-  const params = { q: query.trim(), accountType: provider, limit: pageSize, offset, issueLimit: issuePageSize };
-  const response = useAdminQuery<Roster>(endpoint('players', params), reportFault, query.trim() ? 250 : 0, refresh);
+  const firstRow = useRef<HTMLButtonElement>(null);
+  const period = { from: view.from, to: view.to };
+  const { status, step, sort, dir, type } = view;
+  const word = query.trim();
+  const filters = { q: word, accountType: type, ...period };
+  const rosterFilters = { ...filters, status, step, sort, dir };
+  const response = useAdminQuery<Roster>(endpoint('players', { ...rosterFilters, limit: pageSize, offset, issueLimit: issuePageSize }),
+    reportFault, word ? 250 : 0, refresh);
   const data = response.status === 'ok' ? response.data : null;
+  // Sorting, paging and the roster's own filters do not change the class totals, so those stay on screen meanwhile.
+  const classKey = JSON.stringify([filters, refresh]);
+  const lastClass = useRef<{ key: string; data: Roster }>();
+  if (data) lastClass.current = { key: classKey, data };
+  const overview = lastClass.current?.key === classKey ? lastClass.current.data : null;
   useEffect(() => {
     onBusy(response.status === 'loading');
-    if (data) wasReady.current = true;
-  }, [data, response.status, onBusy]);
-  const player = data?.players.find(p => p.id === selected);
-  // If newly synced accounts moved this row off the page, drop its drill-down
-  // before showing the refreshed overview. Never carry one player's round forward.
-  if (data && selected && !player) { selectPlayer(''); issueNavigation.clear(); }
+    if (data) onLoaded(Date.now());
+  }, [data, response.status, onBusy, onLoaded]);
+
+  const address = viewHash({ ...view, page: offset / pageSize + 1 });
+  useEffect(() => {
+    const { hash, pathname, search: params } = window.location;
+    if (hash !== address) window.history.replaceState(window.history.state, '', pathname + params + address);
+  }, [address]);
+
+  function selectPlayer(id: string) {
+    if (id !== selected) { setRound(''); roundPage.reset(); }
+    if (id && !selected && !onDetail()) window.history.pushState(markDetail(true), '');
+    if (!id && selected && onDetail()) window.history.replaceState(markDetail(false), '');
+    setSelected(id);
+  }
   function choose(id: string, returnTo?: HTMLButtonElement | null) {
     if (id !== selected) issueNavigation.clear();
     selectPlayer(id);
     requestAnimationFrame(() => {
+      if (id) selectedRow.current?.scrollIntoView({ block: 'nearest' });
       const target = id ? inspect.current : returnTo?.isConnected ? returnTo : search.current;
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: id && window.matchMedia('(max-width: 760px)').matches ? 'start' : 'nearest' });
+      target?.scrollIntoView({ block: id && window.matchMedia('(max-width: 900px)').matches ? 'start' : 'nearest' });
     });
   }
-  if (!data && !wasReady.current) return <section className="ca-card">
-    <RequestState status={response.status === 'ok' ? 'loading' : response.status} retry={response.retry} />
-  </section>;
-  if (data && !data.total && !query && !provider && !offset) {
-    return <p className="ca-card ca-message" role="status">ยังไม่มีผู้เล่นที่ส่งข้อมูล</p>;
+  /** Status, step and order describe the roster only. The rest asks about a different class. */
+  function change(patch: Partial<View>) {
+    if (selected || 'type' in patch || 'from' in patch) issueNavigation.clear();
+    setView(current => ({ ...current, ...patch }));
+    selectPlayer('');
+    resetPage();
   }
+  function list(patch: Partial<View>) {
+    change(patch);
+    if (patch.status || patch.step) requestAnimationFrame(() => goTo('ca-players-title'));
+  }
+  const pop = useRef<() => void>();
+  const follow = useRef<() => void>();
+  pop.current = () => { if (selected && !onDetail()) choose('', selectedRow.current); };
+  follow.current = () => {
+    const next = readView(window.location.hash);
+    if (viewHash(next) === address) return;
+    change(next);
+    resetPage((next.page - 1) * pageSize);
+  };
+  useEffect(() => {
+    const back = () => pop.current?.(), hash = () => follow.current?.();
+    window.addEventListener('popstate', back);
+    window.addEventListener('hashchange', hash);
+    return () => { window.removeEventListener('popstate', back); window.removeEventListener('hashchange', hash); };
+  }, []);
+
+  const near = data?.players ?? [];
+  const at = near.findIndex(p => p.id === selected), player = near[at];
+  // If newly synced accounts moved this row off the page, drop its drill-down
+  // before showing the refreshed overview. Never carry one player's round forward.
+  const lost = !!data && !!selected && !player;
+  useEffect(() => { if (lost) { selectPlayer(''); issueNavigation.clear(); } });
+  const accounts = overview ? overview.accounts ?? overview.total : 0;
+  const rosterFiltered = !!(status || step), classFiltered = !!(word || type || period.from || period.to);
+  if (overview && !accounts && !rosterFiltered && !classFiltered) {
+    return <section className="ca-card ca-message ca-empty"><Nurse />
+      <p role="status"><strong>ยังไม่มีผู้เล่นที่ส่งข้อมูล</strong></p>
+      <p>เมื่อผู้เรียนเข้าสู่ระบบด้วย KKU Mail หรือ Gmail แล้วเล่นขณะต่ออินเทอร์เน็ต รายชื่อและคะแนนจะขึ้นที่หน้านี้ กด “โหลดใหม่” เพื่อตรวจอีกครั้ง</p></section>;
+  }
+  const mistake = overview?.frequentMistakes[0];
+  const searching = !!word, home = !selected && !searching;
+  const jump = home && <nav className="ca-jump" aria-label="ไปยังส่วนของหน้า">{sections.map(([id, label, Icon]) =>
+    <button type="button" key={id} onClick={() => goTo(id)}><Icon size={19} aria-hidden="true" />{label}</button>)}</nav>;
   return <>
-    <section className="ca-summary" aria-labelledby="ca-monitor-title" aria-busy={response.status === 'loading'}>
-      <div className="ca-monitor">
-        <div className="ca-monitor-label" id="ca-monitor-title"><Monitor size={17} aria-hidden="true" /> สรุปผลการเล่น <small>รวมทุกหน้าตามตัวกรอง</small></div>
-        <div className="ca-summary-stats">
-          <div><span><UsersRound size={16} aria-hidden="true" />ผู้เล่นที่พบ</span><b>{data?.total ?? '–'}</b></div>
-          <div><span><Layers3 size={16} aria-hidden="true" />รอบการเล่น</span><b>{data?.totals.roundCount ?? '–'}</b></div>
-          <div><span><TriangleAlert size={16} aria-hidden="true" />ครั้งที่พลาด</span><b>{data?.totals.mistakeCount ?? '–'}</b></div>
-        </div>
-        <Echo />
+    <div className="ca-toolbar">
+      <label className="ca-input">
+        <Search size={19} aria-hidden="true" />
+        <input ref={search} type="search" autoComplete="off" spellCheck={false} aria-label="ค้นหาอีเมล" placeholder="ค้นหาอีเมล"
+          maxLength={128} value={query} onChange={e => { setQuery(e.target.value); selectPlayer(''); resetPage(); issueNavigation.clear(); }}
+          onKeyDown={e => { if ((e.key === 'ArrowDown' || e.key === 'Enter') && firstRow.current) { e.preventDefault(); firstRow.current.focus(); } }} />
+      </label>
+      <div className="ca-chips ca-provider" role="group" aria-label="ประเภทบัญชี">
+        {providers.map(({ id, label }) => <button key={id} type="button" aria-pressed={type === id} onClick={() => change({ type: id })}>{label}</button>)}
       </div>
-    </section>
-    <div className="ca-columns">
-      <section className="ca-card ca-roster" aria-labelledby="ca-players-title">
+      <PeriodFilter period={period} apply={change} />
+      {!phone && jump}
+    </div>
+    {phone && jump}
+    {!selected && <h2 ref={inspect} tabIndex={-1} id="ca-inspect">{searching || type ? 'ภาพรวมผลค้นหา' : 'ภาพรวมทุกบัญชี'}</h2>}
+    {home && !overview && response.status === 'loading' && <div className="ca-skeleton ca-overview" aria-hidden="true"><i /><i /></div>}
+    {home && overview && <>
+      <div className="ca-overview">
+        <ClassSummary accounts={accounts} rounds={overview.totals.roundCount} mistakes={overview.totals.mistakeCount}
+          learning={overview.learning} progress={overview.progress} status={status} pick={id => list({ status: id })} />
+        {accounts > 0 && <Advice progress={overview.progress} weakest={mistake && { name: stageName(mistake), count: mistake.count, total: overview.totals.mistakeCount }}
+          openStuck={() => list({ status: 'idle', step: '', sort: 'activity', dir: 'asc' })} openMistakes={() => goTo('ca-issues-title')} />}
+      </div>
+      {accounts > 0 && <div className="ca-charts">
+        {overview.progress && <StepChart progress={overview.progress} step={step} pick={id => list({ step: id })} />}
+        {overview.learning && <LearningCards learning={overview.learning} evaluation={overview.evaluation} />}
+        {overview.daily && <DailyChart days={overview.daily} from={period.from} />}
+      </div>}
+    </>}
+    <div className="ca-columns" data-open={!!selected} data-person={!!player}>
+      <section className="ca-card ca-roster" aria-labelledby="ca-players-title" aria-busy={!data}>
         <div className="ca-panel-top">
           <span className="ca-icon"><UsersRound size={21} aria-hidden="true" /></span>
-          <div><h2 id="ca-players-title">ผู้เล่น</h2><p className="ca-note">เลือกบัญชีเพื่อดูรายรอบ</p></div>
+          <div><h2 id="ca-players-title" tabIndex={-1}>ผู้เรียน</h2>
+            <p className="ca-note" role="status">{!data ? 'เลือกบัญชีเพื่อดูรายรอบ' : data.total ? `พบ ${data.total} บัญชี กดชื่อเพื่อดูรายละเอียด` : 'ไม่พบผู้เล่นที่ตรงกับตัวกรอง'}</p></div>
+          {!selected && overview?.progress && <div className="ca-roster-tools">
+            <select aria-label="กรองสถานะ" value={status} onChange={e => change({ status: e.target.value as Status | '' })}>
+              <option value="">ทุกสถานะ</option>{statuses.map(id => <option key={id} value={id}>{statusNames[id]}</option>)}</select>
+            <select aria-label="กรองขั้นล่าสุด" value={step} onChange={e => change({ step: e.target.value })}>
+              <option value="">ทุกขั้น</option>{stepIds.map(id => <option key={id} value={id}>{steps.get(id)}</option>)}</select>
+            <SortSelect order={{ sort, dir }} change={change} />
+          </div>}
         </div>
-        <label className="ca-input">
-          <Search size={19} aria-hidden="true" />
-          <input ref={search} type="search" autoComplete="off" spellCheck={false} aria-label="ค้นหาอีเมล" placeholder="ค้นหาอีเมล"
-            maxLength={128} value={query} onChange={e => { setQuery(e.target.value); selectPlayer(''); resetPage(); issueNavigation.clear(); }} />
-        </label>
-        <div className="ca-chips ca-provider" role="group" aria-label="ประเภทบัญชี">
-          {providers.map(({ id, label }) => <button key={id} type="button" aria-pressed={provider === id} onClick={() => {
-            setProvider(id); selectPlayer(''); resetPage(); issueNavigation.clear();
-          }}>{label}</button>)}
+        {!selected && rosterFiltered && <div className="ca-filter-note">
+          <p>{[status && statusHelp[status], step && `ขั้นล่าสุดคือ${steps.get(step)}`].filter(Boolean).join(' · ')}</p>
+          <button type="button" className="ca-btn" onClick={() => change({ status: '', step: '' })}><X size={16} aria-hidden="true" />ดูทุกคน</button></div>}
+        {data && data.players.length > 0 && <RosterTable ref={selectedRow} first={firstRow} learners={data.players} selected={selected}
+          order={{ sort, dir }} change={change} choose={id => choose(id)} />}
+        {data && !data.total && <div className="ca-message"><SearchX size={40} aria-hidden="true" />
+          <p>ลองพิมพ์อีเมลให้สั้นลง หรือล้างตัวกรอง</p>
+          <button type="button" className="ca-btn" onClick={() => { setQuery(''); change({ type: '', from: '', to: '', status: '', step: '' }); search.current?.focus(); }}>ล้างตัวกรองทั้งหมด</button></div>}
+        {data && <Pager label="หน้ารายชื่อผู้เล่น" offset={offset} limit={data.limit} total={data.total}
+          onPage={n => { if (selected) issueNavigation.clear(); selectPlayer(''); setOffset(n); requestAnimationFrame(() => goTo('ca-players-title')); }} />}
+        {!data && <><RequestState status={response.status === 'ok' ? 'loading' : response.status} retry={response.retry}
+          backToPage={restorePage && (() => { restorePage(); choose(''); })} />
+          {response.status === 'loading' && <div className="ca-skeleton ca-skeleton-rows" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>}</>}
+      </section>
+      {player && <section className="ca-focus" aria-label="รายละเอียดผู้เรียน">
+        <div className="ca-walk">
+          <button type="button" className="ca-return" onClick={() => {
+            const row = selectedRow.current, back = onDetail();
+            choose('', row);
+            if (back) window.history.back();
+          }}><ArrowLeft size={17} aria-hidden="true" />กลับไปดูภาพรวม</button>
+          <span role="group" aria-label="ผู้เรียนคนอื่นในหน้านี้">
+            <button type="button" className="ca-btn" aria-label="ผู้เรียนคนก่อนหน้า" disabled={!at} onClick={() => choose(near[at - 1].id)}><ChevronLeft size={18} aria-hidden="true" /></button>
+            <small aria-label={`คนที่ ${at + 1} จาก ${near.length} ในหน้านี้`}>{at + 1}/{near.length}</small>
+            <button type="button" className="ca-btn" aria-label="ผู้เรียนคนถัดไป" disabled={at + 1 >= near.length} onClick={() => choose(near[at + 1].id)}><ChevronRight size={18} aria-hidden="true" /></button>
+          </span>
         </div>
-        {data && <>
-          <p className="ca-note" role="status">{data.total ? `พบ ${data.total} บัญชี` : 'ไม่พบผู้เล่นที่ตรงกับตัวกรอง'}</p>
-          {data.total > 0 && <ExportExcel request={endpoint('players', { q: query.trim(), accountType: provider, format: 'xlsx' })}
-            detail={false} reportFault={reportFault} />}
-          <div className="ca-list">
-            {data.players.map(p => <button type="button" key={p.id} data-testid="admin-player"
-              ref={p.id === player?.id ? selectedRow : undefined} aria-pressed={p.id === player?.id} onClick={() => choose(p.id)}>
-              <span className={`ca-avatar ca-avatar-${p.accountType}`} aria-hidden="true"><UserRound size={18} /></span>
-              <span className="ca-player-info">
-                <strong>{p.email}</strong>
-                <span className="ca-meta"><em className={`ca-badge ca-${p.accountType}`}>{p.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}</em>
-                  {p.roundCount} รอบ · พลาด {p.mistakeCount} ครั้ง</span>
-              </span>
-              <ChevronRight aria-hidden="true" size={17} />
-            </button>)}
-          </div>
-          <Pager label="หน้ารายชื่อผู้เล่น" offset={offset} limit={data.limit} total={data.total}
-            onPage={n => { choose(''); setOffset(n); issueNavigation.clear(); }} />
-        </>}
-        {!data && <RequestState status={response.status === 'ok' ? 'loading' : response.status} retry={response.retry}
-          backToPage={restorePage && (() => { restorePage(); choose(''); })} />}
-      </section>
-      <section className="ca-focus" aria-labelledby="ca-inspect">
-        {player && <button type="button" className="ca-return" onClick={() => choose('', selectedRow.current)}><ArrowLeft size={17} aria-hidden="true" />กลับไปดูภาพรวม</button>}
-        <h2 ref={inspect} tabIndex={-1} id="ca-inspect">{player?.email ?? (query.trim() || provider ? 'ภาพรวมผลค้นหา' : 'ภาพรวมทุกบัญชี')}</h2>
-        {player ? <PlayerDetail key={player.id} playerId={player.id} reportFault={reportFault}
-            round={round} setRound={id => { setRound(id); issueNavigation.clear(); }} roundPage={roundPage} issueNavigation={issueNavigation} focusPlayer={() => inspect.current?.focus()} />
-          : data && <Issues key={query.trim() + '|' + provider} navigation={issueNavigation} base={data} path="players" params={params} reportFault={reportFault} />}
-      </section>
+        <PersonCard learner={player}><h2 ref={inspect} tabIndex={-1} id="ca-inspect"><Email of={player.email} /></h2></PersonCard>
+        <PlayerDetail key={player.id} playerId={player.id} period={period} reportFault={reportFault}
+          round={round} setRound={id => { setRound(id); issueNavigation.clear(); }} roundPage={roundPage} issueNavigation={issueNavigation} focusPlayer={() => inspect.current?.focus()} />
+      </section>}
     </div>
+    {!selected && overview && <div className="ca-lessons">
+      <Issues key={classKey} navigation={issueNavigation} base={overview} path="players" params={{ ...filters, issueLimit: issuePageSize }} reportFault={reportFault} />
+      {overview.choices && accounts > 0 && <HardQuestions key={'hard' + classKey} choices={overview.choices} />}
+    </div>}
+    {data && accounts > 0 && <section className="ca-card ca-downloads" aria-labelledby="ca-export-title">
+      <div className="ca-panel-top"><span className="ca-icon"><FileDown size={20} aria-hidden="true" /></span>
+        <div><h2 id="ca-export-title" tabIndex={-1}>นำข้อมูลไปใช้ต่อ</h2><p className="ca-note">ไฟล์ใช้ตัวกรองเดียวกับที่เลือกไว้ตอนนี้</p></div></div>
+      {data.total > 0 && <ExportExcel request={endpoint('players', { ...rosterFilters, format: 'xlsx' })} detail={false} reportFault={reportFault} />}
+      {!!overview?.learning?.savedRounds && <ExportExcel request={endpoint('players', { ...filters, format: 'research_xlsx' })}
+        detail={false} research reportFault={reportFault} />}
+      <div className="ca-export"><button type="button" className="ca-btn" onClick={() => window.print()}><Printer size={17} aria-hidden="true" />พิมพ์หรือบันทึกเป็น PDF</button>
+        <p className="ca-note">เฉพาะข้อมูลที่แสดงอยู่บนหน้านี้</p></div>
+    </section>}
   </>;
 }
 
@@ -862,10 +1056,12 @@ function useAdminAccess() {
   return { access, recheck, deny };
 }
 
+const clock = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
 export default function AdminDashboard() {
   const { access, recheck, deny } = useAdminAccess();
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(true);
+  const [loadedAt, setLoadedAt] = useState(0);
   const cooldown = useReportCooldown(access.owner);
   const refresh = () => {
     if (access.status === 'ready' && access.owner && cooldown.blocked(access.owner)) return;
@@ -873,22 +1069,24 @@ export default function AdminDashboard() {
   };
   return <main className="ca-admin" data-testid="admin-dashboard">
     <div className="ca-wrap">
-      <nav className="ca-nav" aria-label="หน้าผู้ดูแล">
-        <span className="ca-brand"><span className="ca-logo"><HeartPulse size={24} aria-hidden="true" /></span><span>CardioSim <small>HEART HERO</small></span></span>
-        <a className="ca-btn" href="/?backend=1"><ArrowLeft size={17} aria-hidden="true" /> กลับหน้าเกม</a>
-      </nav>
-      <div className="ca-title">
-        <p className="ca-eyebrow"><ShieldCheck size={17} aria-hidden="true" /> สำหรับผู้ดูแล</p>
-        <h1>ผลการเล่น</h1>
-        <p className="ca-note">รวม KKU Mail และ Gmail ที่ซิงก์แล้ว · ไม่รวม Guest</p>
+      <header className="ca-bar">
+        <img className="ca-brand" src="/assets/ui/web/cardiosim-logo.webp" alt="CardioSim Heart Hero Simulation" />
+        <div className="ca-title"><h1>ภาพรวมการฝึก</h1>
+          <p className="ca-eyebrow"><ShieldCheck size={15} aria-hidden="true" /> สำหรับผู้ดูแล{access.owner === 'demo:admin' && ' · ข้อมูลจำลอง'}</p></div>
+        {access.status === 'ready' && loadedAt > 0 && <p className="ca-note ca-updated">ข้อมูลเมื่อ {clock.format(loadedAt)} น.</p>}
         <button type="button" className="ca-btn" disabled={access.status === 'checking' || (access.status === 'ready' && (busy || cooldown.remaining > 0))} onClick={refresh}>
           <RefreshCw aria-hidden="true" size={17} /> โหลดใหม่
         </button>
-      </div>
-      {access.status !== 'ready' && <section className="ca-card ca-message">
+        <a className="ca-btn" href="/?backend=1"><ArrowLeft size={17} aria-hidden="true" /> กลับหน้าเกม</a>
+      </header>
+      {access.status !== 'ready' && <section className="ca-card ca-message ca-empty">
+        <Nurse />
         <RequestState status={access.status === 'checking' ? 'loading' : access.status}
           message={access.status === 'error' ? 'ตรวจสอบสิทธิ์ผู้ดูแลไม่สำเร็จ จึงซ่อนรายงานไว้' : undefined}
           retry={recheck} />
+        {(access.status === 'signedOut' || access.status === 'forbidden') && <>
+          <p>{access.status === 'signedOut' ? 'เข้าสู่ระบบที่หน้าเกมก่อน แล้วกด “หน้าผู้ดูแล” ที่แถบด้านบน' : 'ถ้าควรเห็นหน้านี้ ให้ออกจากระบบแล้วเข้าใหม่ด้วยบัญชีที่ได้รับสิทธิ์'}</p>
+          <a className="ca-btn ca-btn-main" href="/?backend=1">ไปหน้าเข้าสู่ระบบ</a></>}
       </section>}
       {access.owner && <div hidden={access.status !== 'ready'}>
         {cooldown.remaining > 0 && <div className="ca-card ca-report-cooldown" data-testid="admin-report-cooldown" role="status">
@@ -898,7 +1096,7 @@ export default function AdminDashboard() {
         </div>}
         <AccessContext.Provider value={access}>
           <ReportCooldownContext.Provider value={cooldown}>
-            <ReportView key={access.owner} reportFault={deny} onBusy={setBusy} refresh={reload} />
+            <ReportView key={access.owner} reportFault={deny} onBusy={setBusy} onLoaded={setLoadedAt} refresh={reload} />
           </ReportCooldownContext.Provider>
         </AccessContext.Provider>
       </div>}

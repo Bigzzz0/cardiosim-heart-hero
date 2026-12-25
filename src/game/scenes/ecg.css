@@ -1,0 +1,1103 @@
+/* The three ECG steps: getting the skin ready, clipping on the ten leads, reading the strip. */
+
+/* ---------- One candy frame for all of them. ---------- */
+.app-shell.storybook-game .skin-prep-panel.ecg-preparation-panel,
+.app-shell.storybook-game .ecg-mobile-procedure:not(.ecg-keyboard-procedure),
+.app-shell.storybook-game .mission-panel.mode-procedure,
+.app-shell.storybook-game .mission-panel.mode-ecg-console {
+  box-sizing: border-box;
+  padding: 0 !important;
+  border: 4px solid #fff !important;
+  border-radius: 28px !important;
+  background: linear-gradient(#fff, #e9f5ff) !important;
+  box-shadow: var(--game-frame) !important;
+  color: #24496b;
+}
+.app-shell.storybook-game .ecg-band {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 10px;
+  padding: 7px 16px 10px;
+  border-radius: 23px 23px 0 0;
+  background: linear-gradient(#66bcf5, #2f86d8);
+  box-shadow: inset 0 2px #b6e1ff, inset 0 -3px #2570bb;
+  color: #fff;
+}
+.heart-line-art { display: block; width: 40px; height: 37px; filter: drop-shadow(0 2px 0 #1f5f9f66); }
+.app-shell.storybook-game .ecg-band h2 { margin: 0; color: #fff; font-size: 19px; font-weight: 800; line-height: 1.35; text-align: left; text-shadow: 0 2px 1px #1a568f8a; text-wrap: balance; }
+.ecg-band-count { color: #eaf6ff; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 2px 1px #1a568f8a; white-space: nowrap; }
+.ecg-band-count b { color: #fff; font-size: 27px; font-weight: 800; }
+.ecg-band-pips { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 5px; }
+.ecg-band-pips i { flex: 1; height: 9px; border-radius: 99px; background: #1f66ab; box-shadow: inset 0 2px #184f87; }
+.ecg-band-pips i[data-done] { background: linear-gradient(#ffb7d8, #f3559f); box-shadow: 0 1px 0 #a82565; }
+
+/* The trace that grows with every lead. */
+.ecg-live {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 48px;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 2.5px solid #dff2ff;
+  border-radius: 14px;
+  background: #03090d;
+  box-shadow: 0 2px 0 #1f65a9;
+}
+.ecg-live :is(video, img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 59%; }
+.ecg-live img { clip-path: inset(0 calc(100% - var(--share) * 100%) 0 0); }
+.ecg-live[data-asleep] video { opacity: .5; }
+.ecg-live > span { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 10px; background: #03090d8c; color: #bdf5ee; font-size: 13.5px; font-weight: 700; text-align: center; }
+[data-complete] > .ecg-live { border-color: #ffd1e6; box-shadow: 0 2px 0 #1f65a9, 0 0 0 2px #ff8fc6; }
+
+/* Buttons shared by the three steps. */
+.app-shell.storybook-game :is(.ecg-mobile-actions, .mode-procedure > .mission-actions, .mode-ecg-console > .mission-actions) > button:not(.primary, .mini-invite) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-width: 46px;
+  min-height: 46px;
+  margin: 0;
+  padding: 4px 13px 6px;
+  overflow: visible;
+  border: 3px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(#fff, #d8f0ff) !important;
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2 !important;
+  color: #1b4f82 !important;
+  font-size: 15px !important;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.app-shell.storybook-game :is(.ecg-mobile-actions > button:first-child, .mode-procedure .hint-button, .mode-ecg-console .hint-button):not(.primary) {
+  background: linear-gradient(#fff7d1, #ffdb70) !important;
+  box-shadow: 0 0 0 1.5px #dba53a, 0 4px 0 1px #d0942a !important;
+  color: #6b4304 !important;
+}
+.app-shell.storybook-game :is(.ecg-mobile-actions, .mode-procedure > .mission-actions, .mode-ecg-console > .mission-actions) > button:active { translate: 0 3px; }
+.app-shell.storybook-game :is(.ecg-mobile-actions .primary, .mode-procedure > .primary, .mode-ecg-console > .full-primary) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 50px;
+  margin: 0;
+  padding: 5px 20px 7px !important;
+  border: 4px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(#eff7fd, #d3e6f5) !important;
+  box-shadow: 0 0 0 2px #b4d0e6, 0 4px 0 2px #a3c4dd !important;
+  color: #557996 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  white-space: nowrap;
+}
+.app-shell.storybook-game :is(.ecg-mobile-actions .primary, .mode-procedure > .primary, .mode-ecg-console > .full-primary):enabled {
+  background: linear-gradient(#ff86c0, #e43f8e) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565, 0 12px 13px #1b2e6a2b !important;
+  color: #fff !important;
+  text-shadow: 0 2px 2px #86184f73 !important;
+}
+.app-shell.storybook-game :is(.ecg-mobile-actions .primary, .mode-procedure > .primary, .mode-ecg-console > .full-primary):enabled:active { translate: 0 4px; box-shadow: 0 0 0 2px #c63278, 0 1px 0 2px #a82565 !important; }
+.app-shell.storybook-game :is(.skin-prep-panel, .ecg-mobile-procedure, .mode-procedure, .mode-ecg-console) button:focus-visible { outline: 3px solid #075889 !important; outline-offset: 3px; }
+
+/* ---------- 1. Skin preparation ---------- */
+.app-shell.storybook-game .skin-prep-panel.ecg-preparation-panel {
+  position: fixed;
+  z-index: 32;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: 340px;
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.skin-prep-controls { display: grid; gap: 10px; padding: 12px 16px 14px; }
+.skin-prep-tip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-height: 42px; }
+.app-shell.storybook-game .skin-prep-tip > p { grid-area: 1 / 1; margin: 0; color: #24496b; font-size: 14.5px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+.app-shell.storybook-game .skin-prep-tip > .ecg-preparation-feedback { color: #a02445; }
+.skin-prep-tip > p:empty { display: none; }
+.skin-prep-tip[data-refused] > p:first-child { visibility: hidden; }
+.skin-prep-count { grid-area: 1 / 2; color: #3b6184; font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.skin-prep-count b { color: #c63278; font-size: 23px; font-weight: 800; }
+.skin-prep-count[data-idle] { visibility: hidden; }
+.skin-prep-meter { height: 15px; overflow: hidden; border: 2.5px solid #fff; border-radius: 99px; background: #cfe5f6; box-shadow: 0 0 0 1.5px #86c0e8, inset 0 2px 2px #7fabcb80; }
+.skin-prep-meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(#ffa9d1, #ee4f9a); transition: width .15s; }
+.app-shell.storybook-game .ecg-preparation-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-top: 3px; }
+.app-shell.storybook-game .ecg-preparation-tools button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 1px;
+  min-width: 0;
+  min-height: 124px;
+  padding: 6px 2px 9px;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(#fff, #dcf0ff);
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 5px 0 1px #79b5e2;
+  color: #164676;
+  cursor: grab;
+  touch-action: none;
+  opacity: 1;
+}
+.app-shell.storybook-game .ecg-preparation-tools img { width: 68px; height: 68px; margin: 0; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 2px #1c456640); }
+.app-shell.storybook-game .ecg-preparation-tools b { font-size: 15px; font-weight: 800; line-height: 1.3; }
+.app-shell.storybook-game .ecg-preparation-tools small { color: #51748f; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.skin-prep-number {
+  position: absolute;
+  top: -9px;
+  left: -6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(#66bcf5, #2f86d8);
+  box-shadow: 0 0 0 1.5px #2468ab;
+  color: #fff;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+/* The one to pick up next, the one in the hand, and the ones already used. */
+.app-shell.storybook-game .ecg-preparation-tools button[data-preparation-current="true"] { background: linear-gradient(#fff, #ffe3f0); box-shadow: 0 0 0 3px #ef529c, 0 6px 0 3px #c63278; }
+.app-shell.storybook-game .ecg-preparation-tools [data-preparation-current="true"] small { padding: 0 11px 1px; border-radius: 99px; background: linear-gradient(#ff86c0, #e0388a); color: #fff; }
+.app-shell.storybook-game .ecg-preparation-tools [data-preparation-current="true"] .skin-prep-number { background: linear-gradient(#ff97c9, #e2468f); box-shadow: 0 0 0 1.5px #a82565; }
+.app-shell.storybook-game .ecg-preparation-tools button[aria-pressed="true"] img { opacity: .32; }
+.app-shell.storybook-game .ecg-preparation-tools button:disabled { background: linear-gradient(#fff, #d5f5e8); box-shadow: 0 0 0 1.5px #58bd9e, 0 4px 0 1px #45a587; color: #14503f; cursor: default; opacity: 1; }
+.app-shell.storybook-game .ecg-preparation-tools button:disabled small { color: #1b7a5e; }
+.app-shell.storybook-game .ecg-preparation-tools button:disabled .skin-prep-number { background: linear-gradient(#7fdcbd, #27a184); box-shadow: 0 0 0 1.5px #23866f; }
+.app-shell.storybook-game .ecg-preparation-tools button:not(:disabled, [data-preparation-current="true"]) :is(img, b, small) { opacity: .74; }
+.app-shell.storybook-game .skin-prep-panel [data-ecg-apply] {
+  justify-self: center;
+  min-width: 210px;
+  min-height: 46px;
+  margin-top: 5px;
+  padding: 4px 20px 6px;
+  border: 3px solid #fff;
+  border-radius: 99px;
+  background: linear-gradient(#fff, #d8f0ff);
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2;
+  color: #1b4f82;
+  font-size: 15px;
+  font-weight: 800;
+}
+.app-shell.storybook-game .skin-prep-panel [data-ecg-apply]:disabled { border-color: transparent; background: none; box-shadow: none; color: #41688a; opacity: 1; }
+.app-shell.storybook-game .skin-prep-panel [data-ecg-apply]:active:enabled { translate: 0 3px; }
+
+/* On the chest. */
+.skin-prep-sweat { transition: opacity .2s; }
+.skin-prep-ring { stroke-width: 9; }
+.skin-prep-ring.amount { stroke: #ef529c; stroke-width: 10; }
+.skin-prep-fly { fill: #fff; stroke: #7cc5ef; stroke-width: 3; opacity: 0; }
+[data-prep-step="alcohol"] .skin-prep-fly { fill: #c9edff; }
+.skin-prep-cheer,
+.skin-prep-drying {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  padding: 5px 24px 8px;
+  border: 4px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#ffd977, #f5a63a);
+  box-shadow: 0 0 0 2px #c9811e, 0 5px 0 2px #ad6a11, 0 12px 14px #17345540;
+  color: #5b3200;
+  font-size: 21px;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.skin-prep-drying { background: linear-gradient(#66bcf5, #2f86d8); box-shadow: 0 0 0 2px #2468ab, 0 5px 0 2px #1f5b99, 0 12px 14px #17345540; color: #fff; font-size: 18px; }
+/* The jars painted on the big board answer too. */
+.app-shell.storybook-game .skin-prep-shelf { border: 0; border-radius: 17px; }
+.app-shell.storybook-game .skin-prep-shelf[data-current] { box-shadow: 0 0 0 4px #ef529c; }
+.app-shell.storybook-game .skin-prep-shelf[data-held] { background: #ffd9ec8c; box-shadow: 0 0 0 4px #ef529c; }
+.app-shell.storybook-game .skin-prep-shelf > svg { width: 27px; height: 27px; padding: 4px; border: 2.5px solid #fff; background: linear-gradient(#7fdcbd, #27a184); box-shadow: 0 0 0 1.5px #23866f; }
+
+/* ---------- 2. The ten leads ---------- */
+.app-shell.storybook-game .ecg-mobile-map { position: relative; box-sizing: border-box; min-height: 0; max-height: none; border: 0 !important; border-radius: 0; background: none; }
+.app-shell.storybook-game .ecg-mobile-map > img { display: block; width: 100%; height: 100%; object-fit: fill; user-select: none; }
+.ecg-map-note { position: absolute; z-index: 1; bottom: 2px; left: 50%; padding: 0 9px 1px; border-radius: 99px; background: #ffffffd9; color: #41627e; font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.app-shell.storybook-game .ecg-target-anchor {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2.5px solid #1f6fb4;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #ffffffb8;
+}
+.app-shell.storybook-game [data-holding] .ecg-target-anchor:not(.complete) { border-color: #c63278; box-shadow: 0 0 0 1.5px #fff, 0 0 0 4px #ff8fc680; }
+.app-shell.storybook-game .ecg-target-anchor.complete { border-color: #27a184; }
+.app-shell.storybook-game .ecg-mobile-target {
+  z-index: 3;
+  width: 46px;
+  height: 46px;
+  min-width: 44px;
+  min-height: 44px;
+  align-content: center;
+  gap: 0;
+  border: 3px solid #fff !important;
+  background: linear-gradient(#fff, #d5edff) !important;
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 3px 0 1.5px #79b5e2, 0 6px 6px #2152792e;
+  color: #1b4f82 !important;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+.app-shell.storybook-game [data-holding] .ecg-mobile-target:not(.complete) { box-shadow: 0 0 0 2.5px #ef529c, 0 3px 0 2.5px #c63278, 0 6px 6px #2152792e; }
+.app-shell.storybook-game .ecg-mobile-target[data-occupied]:not(.complete) { box-shadow: 0 0 0 3px var(--lead, #376997), 0 4px 0 3px #21456180; font-size: 13px; }
+.app-shell.storybook-game .ecg-mobile-target[data-occupied] small { color: #164676; font-size: 15px; font-weight: 800; line-height: 1.05; }
+.app-shell.storybook-game .ecg-mobile-target[data-replacing]:not(.complete) { background: linear-gradient(#fff, #ffe9b8) !important; }
+.app-shell.storybook-game .ecg-mobile-target.complete { background: linear-gradient(#7fdcbd, #27a184) !important; box-shadow: 0 0 0 1.5px #23866f, 0 3px 0 1.5px #1d7560; color: #fff !important; opacity: 1; }
+.ecg-connection-wires path { opacity: 1; }
+/* A free site keeps its ring; under an electrode only a dot stays, for the keyboard focus. */
+.app-shell.storybook-game .ecg-target-anchor:has(+ .ecg-mobile-target[data-occupied]) { width: 6px; height: 6px; border-width: 1px; box-shadow: none; }
+.app-shell.storybook-game .ecg-attached-lead { z-index: 4; display: grid; place-items: center; height: auto; min-width: 0; min-height: 0; aspect-ratio: 1; clip-path: circle(50%); }
+.ecg-attached-lead > img { height: auto; }
+/* Its letter already carries the name; a second one would only cover its neighbours. */
+.ecg-attached-lead > b { display: none; }
+
+/* Clips in the tray: the chest set and the arm and leg set. */
+.app-shell.storybook-game .ecg-mobile-tray {
+  display: grid !important;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) !important;
+  gap: 9px !important;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+.ecg-lead-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 8px; min-width: 0; padding: 2px 8px 12px; border-radius: 20px; background: #cfe8fb; }
+.ecg-lead-group[data-group="limb"] { grid-template-columns: repeat(2, minmax(0, 1fr)); background: #ffe7ad; }
+.ecg-group-name { grid-column: 1 / -1; margin-bottom: -6px; color: #1c5486; font-size: 13.5px; font-weight: 800; line-height: 1.55; text-align: center; }
+[data-group="limb"] > .ecg-group-name { color: #774b06; }
+.app-shell.storybook-game .ecg-mobile-lead {
+  position: relative;
+  display: grid !important;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 62px !important;
+  padding: 2px 0 1px !important;
+  border: 2.5px solid #fff !important;
+  border-radius: 16px;
+  background: linear-gradient(#fff, #e5f4ff) !important;
+  box-shadow: 0 0 0 1.5px #86bbe2, 0 4px 0 1px #6da9d6;
+  color: #164676;
+  line-height: 1.15;
+  touch-action: none;
+  user-select: none;
+  opacity: 1 !important;
+  outline: 0;
+}
+.app-shell.storybook-game .ecg-mobile-lead img { width: 34px; height: 38px; margin-bottom: -2px; scale: 1; rotate: none; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 1px #1c456633); }
+.app-shell.storybook-game .ecg-mobile-lead > span { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 15px; font-weight: 800; line-height: 1.15; }
+.app-shell.storybook-game .ecg-mobile-lead.selected { background: linear-gradient(#fff6fa, #ffd6e8) !important; box-shadow: 0 0 0 3px #ef529c, 0 5px 0 3px #c63278; color: #8d2459; translate: none; }
+.app-shell.storybook-game .ecg-mobile-lead.placed:not(.selected) { background: #eaf4fb !important; box-shadow: 0 0 0 1.5px #a9c8de; color: #44677f; }
+.app-shell.storybook-game .ecg-mobile-lead.placed img { width: 34px; height: 22px; }
+.app-shell.storybook-game .ecg-mobile-lead:disabled { background: linear-gradient(#f3fffa, #c9f1e1) !important; box-shadow: 0 0 0 1.5px #58bd9e; color: #14503f; }
+
+/* What to do next, and what to do with the clip in the hand. */
+.app-shell.storybook-game .ecg-mobile-procedure .lead-status { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 9px; min-width: 0; min-height: 44px; margin: 0; }
+.app-shell.storybook-game .ecg-mobile-feedback,
+.app-shell.storybook-game .mission-panel.mode-procedure > .feedback {
+  flex: 1 1 0;
+  box-sizing: border-box;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #24496b !important;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+.app-shell.storybook-game :is(.ecg-mobile-feedback, .mode-procedure > .feedback).success { color: #0f6650 !important; }
+.app-shell.storybook-game :is(.ecg-clear-selection, .ecg-return-lead) {
+  flex: none;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 3px 15px 5px;
+  border: 3px solid #fff !important;
+  border-radius: 99px !important;
+  background: linear-gradient(#fff, #d8f0ff) !important;
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 3px 0 1px #79b5e2 !important;
+  color: #1b4f82 !important;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.app-shell.storybook-game .ecg-mobile-actions { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 13px; }
+
+/* Phones: one board from the band to the button. */
+@media (--phone) {
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure {
+    --gap: 9px;
+    --band: 104px;
+    --tray: 173px;
+    --note: 44px;
+    position: fixed;
+    z-index: 35;
+    inset: auto max(8px, env(safe-area-inset-right)) calc(8px + var(--game-safe-bottom)) max(8px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    width: auto;
+    max-width: 470px;
+    height: auto;
+    max-height: calc(100dvh - 148px);
+    margin: 0 auto;
+    padding-bottom: 14px !important;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > * { flex: none; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > :not(.ecg-band, .ecg-mobile-map) { margin-inline: 13px; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-mobile-map {
+    width: min(100vw - 96px, 350px, (100dvh - 148px - 8px - 22px - var(--band) - var(--tray) - var(--note) - 56px - var(--gap) * 4) * 1.16) !important;
+    max-width: none !important;
+    height: auto;
+    margin: 0 auto !important;
+  }
+}
+/* Shorter ones: what to do next is written in the band, and the clips lie flatter. */
+@media (--phone) and (orientation: portrait) and (max-height: 780px) {
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --gap: 8px; --band: 52px; --note: -8px; --tray: 141px; padding-bottom: 11px !important; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-band { grid-template-columns: minmax(0, 1fr) 92px auto; gap: 0 9px; height: 52px; padding: 0 13px 3px 0; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > :is(.heart-line-art, h2, .ecg-live > span) { display: none; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-live { grid-area: 1 / 2; height: 32px; margin: 0; border-radius: 11px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-live > span { display: none; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-band-count { grid-area: 1 / 3; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .lead-status {
+    position: absolute;
+    z-index: 8;
+    top: 0;
+    right: 160px;
+    left: 0;
+    justify-content: flex-start;
+    gap: 8px;
+    height: 48px;
+    margin: 0 0 0 11px;
+  }
+  .app-shell.storybook-game .ecg-mobile-procedure > .lead-status > .ecg-mobile-feedback { color: #fff !important; font-size: 13.5px; line-height: 1.32; text-align: left; text-shadow: 0 1px 1px #1a568f; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .lead-status > .ecg-mobile-feedback.error { align-self: flex-start; padding-top: 5px !important; text-shadow: none; }
+  /* A clip in the hand, or a reason to read, takes the place of the little screen. */
+  .app-shell.storybook-game .ecg-mobile-procedure:is([data-holding], :has(.ecg-mobile-feedback.error)) > .ecg-band > .ecg-live { visibility: hidden; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure:is([data-holding], :has(.ecg-mobile-feedback.error)) > .lead-status { right: 66px; }
+  /* So does a hint, which is three lines long. */
+  .app-shell.storybook-game .ecg-mobile-procedure:has(.ecg-mobile-feedback[data-long]) > .ecg-band > .ecg-live { visibility: hidden; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure:has(.ecg-mobile-feedback[data-long]) > .lead-status { right: 66px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .lead-status > .ecg-mobile-feedback[data-long]:not(.error) { font-size: 12px; line-height: 1.24; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-return-lead ~ .ecg-mobile-feedback { display: none; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead { min-height: 50px !important; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead img { width: 26px; height: 29px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead.placed img { width: 28px; height: 18px; }
+  .ecg-lead-group { gap: 8px 7px; padding: 1px 7px 10px; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-mobile-map { width: min((100vw - 84px) / 1.26, 350px, (100dvh - 148px - 8px - 22px - var(--band) - var(--tray) - var(--note) - 56px - var(--gap) * 4) * 1.16) !important; }
+  .ecg-map-note { display: none; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --gap: 5px; --chest: min(100vw - 70px, (100dvh - 391px) / .83 * 1.179); bottom: calc(5px + var(--game-safe-bottom)); padding-bottom: 9px !important; }
+  /* As wide as the panel: the neck goes under the band, and every electrode stays where it is on the chest. */
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-mobile-map { width: var(--chest) !important; margin-top: calc(var(--chest) / 1.179 * -.17 - var(--gap)) !important; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-band { position: relative; z-index: 6; grid-template-columns: minmax(0, 1fr) 58px 58px; gap: 0 8px; height: 48px; padding-right: 11px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-band-count { justify-self: end; font-size: 14px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-band-count b { font-size: 22px; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .lead-status { right: 143px; height: 45px; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure:has(.ecg-mobile-feedback[data-long]) > .lead-status { top: 1px; right: 68px; }
+  /* With no lead on, the little screen is empty, and the first instruction takes its room. */
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-live[data-asleep] { display: none; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure:has(.ecg-live[data-asleep]) > .lead-status { right: 74px; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > :is(.ecg-mobile-tray, .ecg-mobile-actions) { margin-inline: 9px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-tray { gap: 6px !important; }
+  .ecg-lead-group { gap: 8px 6px; padding: 5px 5px 9px; border-radius: 17px; }
+  .ecg-group-name { display: none; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead { min-height: 44px !important; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead img { height: 25px; }
+  .app-shell.storybook-game .ecg-mobile-target { width: 44px; height: 44px; }
+  .app-shell.storybook-game .ecg-mobile-actions { gap: 10px; }
+  .app-shell.storybook-game .ecg-mobile-actions .primary { padding-inline: 8px !important; font-size: 16px !important; }
+  .app-shell.storybook-game .ecg-mobile-actions .primary > svg { display: none; }
+}
+/* A phone on its side: the chest on the left, clips and buttons beside it. */
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 1119px) {
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure {
+    --top: 90px;
+    --band: 40px;
+    --side: 262px;
+    --high: calc(100dvh - var(--top) - 8px - 8px - var(--band) - 16px);
+    --chest: min(var(--high) * 1.16, (100vw - 48px - var(--side) - 60px) / 1.26, 330px);
+    top: var(--top);
+    bottom: max(8px, var(--game-safe-bottom));
+    display: grid;
+    grid-template-columns: calc(var(--chest) * 1.26 + 60px) minmax(0, 1fr);
+    grid-template-rows: var(--band) auto minmax(0, 1fr) auto;
+    grid-template-areas: "band band" "map tray" "map note" "map buttons";
+    align-items: center;
+    gap: 0 10px;
+    max-width: 860px;
+    max-height: none;
+    padding-bottom: 8px !important;
+  }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > :not(.ecg-band, .ecg-mobile-map) { margin-inline: 0 11px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band { grid-area: band; align-self: stretch; grid-template-columns: auto auto minmax(0, 1fr) auto; height: 40px; box-sizing: border-box; padding: 0 16px 3px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .heart-line-art { width: 32px; height: 30px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-band h2 { font-size: 17px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-live { grid-area: 1 / 3; height: 30px; margin: 0; border-radius: 10px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-live > span { font-size: 13px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-band-count { grid-area: 1 / 4; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-mobile-map { grid-area: map; justify-self: center; width: var(--chest) !important; }
+  .ecg-map-note { display: none; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-tray { grid-area: tray; justify-self: stretch; gap: 7px !important; margin-top: 8px; }
+  .ecg-lead-group { gap: 8px 6px; padding: 1px 6px 9px; border-radius: 17px; }
+  .ecg-group-name { margin-bottom: -7px; font-size: 13px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead { min-height: 47px !important; border-radius: 14px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead img { width: 25px; height: 27px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead.placed img { width: 27px; height: 17px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .lead-status { grid-area: note; }
+  .app-shell.storybook-game .ecg-mobile-feedback { font-size: 13.5px; line-height: 1.35; }
+  .app-shell.storybook-game .ecg-mobile-actions { grid-area: buttons; gap: 10px; }
+  .app-shell.storybook-game .ecg-mobile-actions > button:not(.primary) { min-height: 44px; }
+  .app-shell.storybook-game .ecg-mobile-actions .hint-cost { position: absolute; top: -8px; right: -4px; }
+  .app-shell.storybook-game .ecg-mobile-actions .primary { min-height: 46px; padding-inline: 10px !important; font-size: 16px !important; }
+  .app-shell.storybook-game .ecg-mobile-target { width: 44px; height: 44px; }
+  .app-shell.storybook-game .ecg-target-anchor { width: 12px; height: 12px; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --top: 84px; }
+  /* Two buttons fill the line, and one of them names the lead in the hand. */
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-return-lead ~ .ecg-mobile-feedback { display: none; }
+  .app-shell.storybook-game .ecg-mobile-actions > button:not(.primary) { padding-inline: 10px; }
+  .app-shell.storybook-game .ecg-mobile-actions .primary > svg { display: none; }
+}
+@media (orientation: landscape) and (max-height: 380px) and (max-width: 1119px) {
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --band: 34px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band { height: 34px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-live { height: 26px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead { min-height: 44px !important; }
+  .ecg-lead-group { padding: 5px 6px 8px; }
+  .ecg-group-name { display: none; }
+}
+/* The shortest have no height for a title; the clips and both rows of buttons come first. */
+@media (orientation: landscape) and (max-height: 340px) and (max-width: 1119px) {
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure {
+    --side: 246px;
+    --chest: min(100vw - 16px - 8px - 8px - var(--side) - 46px, (100dvh - var(--top) - 26px) * 1.179);
+    grid-template-columns: calc(var(--chest) + 46px) minmax(0, 1fr);
+    grid-template-rows: 0 auto minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding-bottom: 5px !important;
+    border-radius: 22px !important;
+  }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band { display: none; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-tray { grid-template-columns: minmax(0, 142fr) minmax(0, 96fr) !important; gap: 4px !important; margin: 5px 4px 0 0 !important; }
+  .ecg-lead-group { gap: 6px 3px; padding: 4px 2px 6px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead:not(.placed) img { width: 22px; height: 23px; }
+  .app-shell.storybook-game .ecg-mobile-feedback { font-size: 12.5px; line-height: 1.28; }
+  .app-shell.storybook-game .ecg-mobile-feedback .nurse-says .nurse-says-words { padding-block: 2px 3px; font-size: 12px; line-height: 1.28; }
+  .app-shell.storybook-game .ecg-mobile-actions { gap: 8px; }
+  .app-shell.storybook-game .ecg-mobile-actions > button:not(.primary) { padding-inline: 10px; }
+  .app-shell.storybook-game .ecg-mobile-actions > button:not(.primary) > svg { display: none; }
+  .app-shell.storybook-game .ecg-mobile-actions .primary { padding-inline: 4px !important; font-size: 15px !important; }
+}
+@media (orientation: landscape) and (max-height: 300px) and (max-width: 1119px) {
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --top: 74px; bottom: 4px; padding-bottom: 2px !important; border-width: 2px !important; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-tray { margin-top: 1px; }
+  .ecg-lead-group { gap: 2px 5px; padding: 2px 4px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead { box-shadow: 0 0 0 1.5px #86bbe2; }
+  .app-shell.storybook-game .ecg-mobile-actions .primary { min-height: 44px; }
+  .app-shell.storybook-game .ecg-mobile-actions { gap: 8px; }
+}
+
+/* A chest drawn small puts V3 to V5 a few pixels apart: smaller marks and thinner wires keep them countable. */
+@media (orientation: landscape) and (max-height: 380px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 620px) {
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-target-anchor { width: 8px; height: 8px; border-width: 1.5px; box-shadow: 0 0 0 1px #ffffffb8; }
+}
+@media (orientation: landscape) and (max-height: 340px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 620px) {
+}
+
+/* A glass beside the finger, for a chest drawn small. */
+.chest-lens {
+  position: fixed;
+  z-index: 131;
+  top: 0;
+  left: 0;
+  width: 118px;
+  height: 118px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: #dff1fd;
+  box-shadow: 0 0 0 2px #4b9fdc, 0 5px 0 2px #3f8bc6, 0 14px 20px #0d365c4d;
+  pointer-events: none;
+  visibility: hidden;
+}
+.chest-lens[data-open] { visibility: visible; }
+.chest-lens svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.chest-lens g circle { fill: #ffffffd9; stroke: #1f6fb4; stroke-width: 1.5; }
+.chest-lens g path { fill: none; stroke: #1f6fb4; stroke-width: 1.4; stroke-linecap: round; }
+.chest-lens g[data-caught] circle { fill: #ffd9ec; stroke: #e43f8e; stroke-width: 3; }
+.chest-lens g[data-caught] path { stroke: #c63278; }
+/* Where the clip would touch the skin. */
+.chest-lens > i { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; box-sizing: border-box; border: 3px solid #ef529c; border-radius: 50%; box-shadow: 0 0 0 2px #fff, inset 0 0 0 1.5px #fff; transform: translate(-50%, -50%); }
+
+/* ---------- 2b. Beside the big board on a tablet or a computer ---------- */
+@media (--roomy) {
+  .app-shell.storybook-game .mission-panel.mode-procedure {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(22px, env(safe-area-inset-bottom));
+    left: auto;
+    width: 312px;
+    min-width: 0;
+    height: auto;
+    max-height: none;
+    padding-bottom: 17px !important;
+    overflow: visible;
+    transform: none;
+  }
+  .app-shell.storybook-game .mission-panel.mode-procedure > :not(.ecg-band) { margin-inline: 17px !important; }
+  .app-shell.storybook-game .mission-panel.mode-procedure > .feedback { display: grid; align-items: center; flex: none; min-height: 42px; }
+  .app-shell.storybook-game .mission-panel.mode-procedure > .feedback.error { padding-top: 3px; }
+  .app-shell.storybook-game .mission-panel.mode-procedure > .ecg-return-lead { align-self: center; }
+  .app-shell.storybook-game .mission-panel.mode-procedure > .mission-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0; }
+  .app-shell.storybook-game .mission-panel.mode-procedure > .primary { display: inline-flex !important; width: auto; min-height: 54px; }
+  .app-shell.storybook-game .ecg-keyboard-launch { padding: 5px 17px 7px; border: 3px solid #fff; border-radius: 99px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2; color: #1b4f82; font-size: 14px; }
+}
+.app-shell.storybook-game .ecg-mobile-tray .ecg-mobile-lead.selected { outline: 0; }
+
+/* A narrow top bar has no room for "10 ELECTRODES" beside the step count, so the count sits at the end of the progress bar. */
+@media (--roomy) and (max-width: 1119px) {
+  .storybook-game:has(main[data-mission="ECG_PLACEMENT"]) .game-hud.is-emergency .hud-phase { grid-column-end: -1 !important; overflow: visible !important; }
+  .storybook-game:has(main[data-mission="ECG_PLACEMENT"]) .game-hud.is-emergency .hud-steps { grid-column-end: -2 !important; grid-row: 3; }
+  .storybook-game:has(main[data-mission="ECG_PLACEMENT"]) .game-hud.is-emergency .hud-step-count { grid-row: 3; align-self: center; line-height: 1; }
+}
+
+/* The same board for a keyboard, in a dialog. */
+.app-shell.storybook-game .ecg-keyboard-dialog { width: min(560px, calc(100vw - 24px)); padding: 14px 18px 18px; border: 4px solid #fff; border-radius: 28px; background: linear-gradient(#fff, #e9f5ff); box-shadow: var(--game-frame); color: #24496b; }
+.app-shell.storybook-game .ecg-keyboard-dialog > header { height: auto; padding: 0; border: 0; background: none; }
+.app-shell.storybook-game .ecg-keyboard-dialog h2 { color: #164676; font-size: 20px; font-weight: 800; }
+.app-shell.storybook-game .ecg-keyboard-dialog > header span { display: none; }
+.app-shell.storybook-game .ecg-keyboard-dialog header > button { border: 3px solid #fff; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 3px 0 1px #79b5e2; color: #1b4f82; }
+.app-shell.storybook-game .ecg-keyboard-dialog .ecg-mobile-actions { grid-template-columns: auto minmax(0, 1fr); }
+.app-shell.storybook-game .ecg-keyboard-dialog .ecg-mobile-map { width: min(270px, 100%); }
+.app-shell.storybook-game .ecg-keyboard-dialog .ecg-mobile-lead { min-height: 54px !important; }
+.app-shell.storybook-game .ecg-keyboard-dialog .ecg-mobile-lead img { width: 28px; height: 31px; }
+.app-shell.storybook-game .ecg-keyboard-dialog .ecg-mobile-lead.placed img { width: 30px; height: 19px; }
+
+/* ---------- 1b. Preparation on a phone: the band, the chest, then the tools ---------- */
+@media (--phone) {
+  .app-shell.storybook-game .skin-prep-panel.ecg-preparation-panel {
+    --controls: 274px;
+    right: auto;
+    bottom: calc(8px + var(--game-safe-bottom));
+    left: 50%;
+    width: min(430px, 100vw - 16px);
+    max-height: calc(100dvh - 148px);
+    transform: translateX(-50%);
+  }
+  .app-shell.storybook-game .skin-prep-panel .skin-prep-chest { width: min(100% - 20px, (100dvh - 148px - 16px - 64px - 14px - var(--controls)) * 1.16); margin: 8px auto 0; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 780px) {
+  .app-shell.storybook-game .skin-prep-panel.ecg-preparation-panel { --controls: 210px; }
+  .app-shell.storybook-game .skin-prep-panel > .ecg-band { padding: 3px 13px 7px; }
+  .app-shell.storybook-game .skin-prep-panel .heart-line-art { width: 32px; height: 30px; }
+  .app-shell.storybook-game .skin-prep-panel .ecg-band h2 { font-size: 17px; }
+  .app-shell.storybook-game .skin-prep-panel .ecg-band-pips { margin-top: 2px; }
+  .skin-prep-controls { gap: 5px; padding: 5px 13px 8px; }
+  .skin-prep-tip { min-height: 38px; }
+  .app-shell.storybook-game .skin-prep-tip > p { font-size: 14px; line-height: 1.35; }
+  .skin-prep-meter { height: 12px; }
+  .app-shell.storybook-game .ecg-preparation-tools { gap: 12px; margin-top: 6px; }
+  .app-shell.storybook-game .ecg-preparation-tools button { min-height: 92px; padding: 3px 2px 5px; border-radius: 17px; }
+  .app-shell.storybook-game .ecg-preparation-tools img { width: 48px; height: 48px; }
+  .app-shell.storybook-game .skin-prep-panel [data-ecg-apply] { min-height: 44px; margin-top: 4px; padding-block: 2px 4px; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .app-shell.storybook-game .skin-prep-panel.ecg-preparation-panel { --controls: 178px; }
+  .skin-prep-meter { display: none; }
+  .app-shell.storybook-game .skin-prep-panel .skin-prep-chest { margin-top: 5px; }
+  .app-shell.storybook-game .ecg-preparation-tools button { min-height: 78px; }
+  .app-shell.storybook-game .ecg-preparation-tools img { width: 38px; height: 38px; }
+  .app-shell.storybook-game .ecg-preparation-tools b { font-size: 14px; line-height: 1.2; }
+  .skin-prep-number { width: 25px; height: 25px; font-size: 14px; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 1119px) {
+  .app-shell.storybook-game .skin-prep-panel.ecg-preparation-panel {
+    --chest: calc(100dvh - 82px - 8px - 8px - 40px - 12px);
+    display: grid;
+    grid-template-columns: calc(var(--chest) * 1.16) minmax(0, 1fr);
+    align-items: center;
+    width: min(740px, 100vw - 16px);
+    max-height: calc(100dvh - 90px);
+  }
+  .app-shell.storybook-game .skin-prep-panel > .ecg-band { grid-column: 1 / -1; grid-template-columns: auto auto minmax(0, 1fr) auto; height: 40px; box-sizing: border-box; padding: 0 16px 3px; }
+  .app-shell.storybook-game .skin-prep-panel .heart-line-art { width: 32px; height: 30px; }
+  .app-shell.storybook-game .skin-prep-panel .ecg-band h2 { font-size: 17px; }
+  .app-shell.storybook-game .skin-prep-panel .ecg-band-pips { grid-area: 1 / 3; margin: 0; }
+  .app-shell.storybook-game .skin-prep-panel .ecg-band-count { grid-area: 1 / 4; }
+  .app-shell.storybook-game .skin-prep-panel .skin-prep-chest { width: 100%; max-height: var(--chest); margin: 0 0 0 8px; }
+  .skin-prep-controls { gap: 6px; padding: 6px 14px 6px 18px; }
+  .skin-prep-tip { min-height: 38px; }
+  .app-shell.storybook-game .skin-prep-tip > p { font-size: 14px; line-height: 1.35; }
+  .skin-prep-meter { height: 11px; }
+  .app-shell.storybook-game .ecg-preparation-tools { margin-top: 5px; }
+  .app-shell.storybook-game .ecg-preparation-tools button { min-height: 80px; padding: 2px 2px 4px; border-radius: 17px; }
+  .app-shell.storybook-game .ecg-preparation-tools img { width: 40px; height: 40px; }
+  .app-shell.storybook-game .ecg-preparation-tools b { font-size: 14px; line-height: 1.2; }
+  .app-shell.storybook-game .skin-prep-panel [data-ecg-apply] { min-height: 44px; margin-top: 3px; padding-block: 2px 4px; }
+}
+@media (orientation: landscape) and (max-height: 380px) and (max-width: 1119px) {
+  .app-shell.storybook-game .skin-prep-panel.ecg-preparation-panel { --chest: calc(100dvh - 74px - 8px - 8px - 34px - 12px); max-height: calc(100dvh - 82px); }
+  .app-shell.storybook-game .skin-prep-panel > .ecg-band { height: 34px; }
+  .skin-prep-meter { display: none; }
+}
+@media (orientation: landscape) and (max-height: 340px) and (max-width: 1119px) {
+  .skin-prep-controls { gap: 3px; padding-block: 3px; }
+  .app-shell.storybook-game .ecg-preparation-tools button { min-height: 58px; }
+  .app-shell.storybook-game .ecg-preparation-tools img { width: 26px; height: 26px; }
+  .app-shell.storybook-game .ecg-preparation-tools small { display: none; }
+  .app-shell.storybook-game .skin-prep-tip > p { font-size: 13px; line-height: 1.3; }
+}
+
+/* ---------- 3. Reading the strip: the panel is the monitor ---------- */
+.app-shell.storybook-game .mission-panel.mode-ecg-console {
+  --inset: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  gap: 0 !important;
+  height: auto !important;
+  overflow: hidden;
+}
+.app-shell.storybook-game .mode-ecg-console > .activity-surface-ecg-console {
+  grid-area: 1 / 1 / auto / -1;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden auto;
+  border: 0 !important;
+  border-radius: 23px 23px 0 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+.app-shell.storybook-game .mode-ecg-console .activity-surface-ecg-console > .activity-surface-instruction {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px var(--inset) 7px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(#66bcf5, #2f86d8);
+  box-shadow: inset 0 2px #b6e1ff, inset 0 -3px #2570bb;
+}
+.app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > b { gap: 10px; color: #fff; font-size: 19px; font-weight: 800; line-height: 1.3; text-shadow: 0 2px 1px #1a568f8a; }
+.app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > b::before {
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 37px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44' fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 41C4 28 1 18 5 10 9 1 20 2 24 11 28 2 39 1 43 10 47 18 44 28 24 41Z' fill='%23ff6fa9' stroke-width='3'/%3E%3Cpath d='M9 14c1-4 4-6 7-6' stroke='%23ffd3e5' stroke-width='3'/%3E%3Cpath d='M5 24h9l4-8 6 17 5-14 3 5h11' stroke-width='3.4'/%3E%3C/svg%3E") center / contain no-repeat;
+  clip-path: none;
+  filter: drop-shadow(0 2px 0 #1f5f9f66);
+}
+.app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > span { display: none; }
+.app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding: 14px var(--inset) 10px; border: 0; background: none; }
+.app-shell.storybook-game .mode-ecg-console .activity-card.ecg-review-console { grid-template-rows: auto auto; gap: 14px; }
+
+/* The set itself: a pale case, a dark screen, big keys. */
+.app-shell.storybook-game .ecg-review-console .ecg-monitor-unit {
+  padding: 7px;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(#fdfeff, #c9dff0);
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #7fb1d8, 0 6px 0 2px #6da0c8, 0 13px 16px #2152792b;
+  color: #164676;
+}
+.app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-screen-print {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 0 !important;
+  padding: 5px 14px 1px;
+  border-radius: 18px 18px 0 0;
+  background: #03090d;
+  color: #a8f3ea;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ecg-screen-print b { color: #5ff0de; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ecg-screen-print span { margin-left: auto; color: #ffd46b; font-size: 15px; font-weight: 800; }
+.app-shell.storybook-game .ecg-monitor-unit:modal .ecg-screen-print { display: none; }
+.app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-viewport { box-shadow: none; }
+/* The view stays with the pen, so a small screen can still draw every beat large. */
+.app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport {
+  --zoom: 1.5;
+  position: relative;
+  height: var(--view, 164px);
+  overflow: hidden;
+  border-radius: 0 0 18px 18px;
+}
+.app-shell.storybook-game .mode-ecg-console .ecg-review-console .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport .rhythm-review {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: calc(100% * var(--zoom));
+  max-width: none !important;
+  height: auto;
+  max-height: none !important;
+  border-radius: 0;
+  animation: none;
+  transform: translate(calc(-100% * clamp(0, var(--at) - .74 / var(--zoom), 1 - 1 / var(--zoom))), -57.5%);
+}
+html:not(.course-reduced) .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport .rhythm-review { transition: transform .3s linear; }
+.app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck { gap: 11px; margin: 9px 4px 5px; }
+.app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck button {
+  gap: 6px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 14px 2px;
+  border: 3px solid #fff;
+  border-radius: 99px;
+  background: linear-gradient(#fff, #d8f0ff);
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2;
+  color: #1b4f82;
+  font-size: 15px;
+  font-weight: 800;
+}
+.app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck button svg { width: 21px; height: 21px; }
+.app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck button:first-child {
+  min-width: 58px;
+  height: 54px;
+  border-color: #fff;
+  background: linear-gradient(#66bcf5, #2b7fd0);
+  box-shadow: 0 0 0 2px #2468ab, 0 4px 0 2px #1f5b99;
+  color: #fff;
+}
+.app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck button:first-child svg { width: 25px; height: 25px; }
+.app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck button:active:enabled { translate: 0 3px; box-shadow: 0 0 0 1.5px #86c0e8, 0 1px 0 1px #79b5e2; }
+.app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck input[type="range"] { appearance: none; height: 48px; margin: 0; background: none; }
+.ecg-monitor-deck input[type="range"]::-webkit-slider-runnable-track { height: 14px; border: 2.5px solid #fff; border-radius: 99px; background: #9fc9e8; box-shadow: 0 0 0 1.5px #6da0c8, inset 0 2px 1px #6d9cc080; }
+.ecg-monitor-deck input[type="range"]::-moz-range-track { height: 9px; border: 2.5px solid #fff; border-radius: 99px; background: #9fc9e8; box-shadow: 0 0 0 1.5px #6da0c8; }
+.ecg-monitor-deck input[type="range"]::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -11px; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(#ff97c9, #e43f8e); box-shadow: 0 0 0 2px #c63278, 0 3px 0 2px #a82565; }
+.ecg-monitor-deck input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 4px solid #fff; border-radius: 50%; background: #ee5fa4; box-shadow: 0 0 0 2px #c63278; }
+.app-shell.storybook-game .ecg-monitor-clock { padding: 0; color: #3b6184; font: inherit; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.app-shell.storybook-game .ecg-monitor-still { padding: 0 0 0 6px; color: #24496b; font-size: 14px; font-weight: 700; }
+.app-shell.storybook-game .ecg-monitor-unit .ecg-pan-tip { margin: 2px 8px 7px; color: #24496b; font-size: 14px; font-weight: 600; }
+.app-shell.storybook-game .ecg-monitor-unit:modal .ecg-monitor-viewport { border-radius: 18px; }
+
+/* Three answers, one card each. */
+.app-shell.storybook-game .mode-ecg-console .ecg-review-console .ecg-answer-dock { padding: 0; border: 0; border-radius: 0; background: none; }
+.app-shell.storybook-game .rhythm-cards legend { margin-bottom: 8px; color: #164676; font-size: 16px; font-weight: 800; }
+.app-shell.storybook-game .rhythm-cards > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 2px 2px 6px; }
+.app-shell.storybook-game .rhythm-cards label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 70px;
+  padding: 8px 14px;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(#fff, #dcf0ff);
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 5px 0 1px #79b5e2;
+  color: #164676;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+.app-shell.storybook-game .rhythm-cards input,
+.app-shell.storybook-game .rhythm-cards input:checked { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; }
+.rhythm-cards label > i { position: absolute; top: -9px; right: -5px; display: none; place-items: center; width: 30px; height: 30px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: linear-gradient(#ff97c9, #e2468f); box-shadow: 0 0 0 1.5px #a82565; color: #fff; }
+.app-shell.storybook-game .rhythm-cards label:has(:checked) { background: linear-gradient(#fff6fa, #ffd9ea); box-shadow: 0 0 0 3px #ef529c, 0 6px 0 3px #c63278; color: #8d2459; }
+.rhythm-cards label:has(:checked) > i { display: grid; }
+.app-shell.storybook-game .rhythm-cards label[data-kept] { background: linear-gradient(#fff, #cdf3e4); box-shadow: 0 0 0 2.5px #35a884, 0 5px 0 2.5px #23866f; color: #14503f; opacity: 1; }
+.rhythm-cards label[data-kept] > i { background: linear-gradient(#7fdcbd, #27a184); box-shadow: 0 0 0 1.5px #23866f; }
+.app-shell.storybook-game .rhythm-cards label:has(:disabled):not([data-kept]) { opacity: .5; }
+@media (hover: hover) {
+  .app-shell.storybook-game .rhythm-cards label:not(:has(:disabled), :has(:checked)):hover { background: linear-gradient(#fff, #cbe8ff); box-shadow: 0 0 0 2.5px #4aa6e6, 0 6px 0 2px #6da9d6; }
+}
+.app-shell.storybook-game .rhythm-cards label:active:not(:has(:disabled)) { translate: 0 3px; }
+
+/* Verdict and buttons. */
+.app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback { grid-area: 2 / 1 / auto / -1; margin: 2px var(--inset) 4px !important; padding: 7px 14px !important; border: 2.5px solid #fff; border-radius: 17px; background: #eaf5ff; box-shadow: 0 0 0 1.5px #96c6e8; color: #1c4166; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+.app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback.error { padding: 0 !important; border: 0; background: none; box-shadow: none; }
+.app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback.success { background: #e2f8ee; box-shadow: 0 0 0 2px #58bd9e; color: #0d5a49; }
+.app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions { grid-area: 3 / 1; display: flex; align-items: center; gap: 13px; min-width: 0; padding: 9px 0 9px var(--inset); }
+.app-shell.storybook-game .mission-panel.mode-ecg-console > .full-primary { grid-area: 3 / 2; align-self: center; justify-self: end; width: max-content !important; max-width: none !important; margin: 9px var(--inset) 13px 10px !important; }
+.app-shell.storybook-game .mission-panel.mode-ecg-console > .clinical-pending { grid-area: 4 / 1 / auto / -1; margin: -4px var(--inset) 11px; padding: 0; color: #4a6c89; font-size: 13px; line-height: 1.4; }
+/* The time since it happened belongs in the title band. */
+.app-shell.storybook-game .mission-panel.mode-ecg-console > .response-timer {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  right: var(--inset);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 13px 4px;
+  border: 2.5px solid #fff;
+  border-radius: 99px;
+  background: linear-gradient(#ee6871, #cb384e);
+  box-shadow: 0 0 0 1.5px #1f65a9;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (--roomy) {
+  .app-shell.storybook-game .mission-panel.mode-ecg-console.mode-ecg-console { top: auto !important; bottom: max(22px, env(safe-area-inset-bottom)) !important; max-height: calc(100dvh - 112px) !important; }
+}
+@media (--roomy) and (max-height: 760px) {
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: 140px; }
+}
+/* A low laptop window: the strip and the margins give up height, so the answers stay above the buttons. */
+@media (--roomy) and (max-height: 700px) {
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: clamp(64px, 100dvh - 526px, 140px); }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-ecg-console > .activity-surface-instruction { min-height: 46px; padding-block: 2px 5px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 10px 6px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-card.ecg-review-console { gap: 13px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-deck { margin-block: 6px 3px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-deck :is(button, button:first-child) { height: 46px; }
+  .app-shell.storybook-game .rhythm-cards legend { margin-bottom: 4px; font-size: 15px; }
+  .app-shell.storybook-game .rhythm-cards label { min-height: 56px; padding-block: 4px 6px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions { padding-block: 6px 8px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .full-primary { margin-block: 6px 11px !important; }
+  /* A reason to read takes the place of the small print and the label, as on a phone. */
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) > .clinical-pending { display: none; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .rhythm-cards legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Upright phones. */
+@media (--phone) and (min-height: 451px) {
+  .app-shell.storybook-game .mission-panel.mode-ecg-console.mode-ecg-console {
+    --inset: 14px;
+    top: auto !important;
+    right: 8px;
+    bottom: calc(8px + var(--game-safe-bottom)) !important;
+    left: 8px;
+    width: auto;
+    max-height: calc(100dvh - 152px) !important;
+    transform: none;
+  }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .response-timer { display: none; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 12px 4px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --zoom: 2; --view: 122px; }
+  .app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck { gap: 10px; margin: 8px 3px 4px; }
+  .app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck button { padding: 0 9px 2px; }
+  .app-shell.storybook-game .rhythm-cards > div { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .app-shell.storybook-game .rhythm-cards label { min-height: 50px; padding: 5px 16px 7px; }
+  /* The small keys carry their picture above the word, so the pink one keeps its room. */
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions:has(> *) { gap: 10px !important; }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions > button:not(.primary, .mini-invite) {
+    flex: none;
+    flex-direction: column;
+    gap: 0;
+    width: 52px;
+    height: 52px;
+    padding: 1px 0 4px;
+    border-radius: 18px !important;
+    font-size: 13px !important;
+    line-height: 1.25;
+  }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions > button:not(.mini-invite) svg { width: 21px; height: 21px; }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions .chart-button > span { position: absolute; top: -8px; right: -5px; display: grid; place-items: center; min-width: 21px; height: 21px; margin: 0; padding: 0 5px; border: 2px solid #fff; border-radius: 99px; background: #2f86d8; color: #fff; font-size: 13px; line-height: 1; }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions > .mini-invite.mini-invite.mini-invite { width: 50px; height: 50px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console:has(> .mission-actions) > .full-primary { max-width: 178px !important; padding-inline: 13px !important; font-size: 15.5px !important; }
+}
+@media (--phone) and (min-height: 781px) {
+  /* A reason to read takes the place of the small print, so the panel stays below the monitor. */
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) :is(.clinical-pending, .rhythm-cards legend) { display: none; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: 108px; }
+}
+@media (--phone) and (min-height: 451px) and (max-height: 780px) {
+  /* The strip on this panel is the monitor now; the small one on the wall would only sit in the way. */
+  .app-shell.storybook-game main.presentation-ecg-console .monitor:not(.is-extended) { display: none; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-ecg-console > .activity-surface-instruction { min-height: 44px; padding-block: 1px 4px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > b { font-size: 17px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > b::before { width: 32px; height: 30px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 9px 0; }
+  .app-shell.storybook-game .mode-ecg-console .activity-card.ecg-review-console { gap: 11px; }
+  .app-shell.storybook-game .rhythm-cards legend { margin-bottom: 5px; font-size: 15px; }
+  .app-shell.storybook-game .rhythm-cards > div { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .app-shell.storybook-game .rhythm-cards label { min-height: 66px; padding: 5px 2px 7px; border-radius: 17px; font-size: 14px; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) > .clinical-pending { display: none; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: 100px; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .rhythm-cards legend { display: none; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .rhythm-cards label { min-height: 58px; }
+}
+@media (--phone) and (min-height: 451px) and (max-height: 620px) {
+  .app-shell.storybook-game .mission-panel.mode-ecg-console.mode-ecg-console { --inset: 11px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: 86px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-screen-print { padding-top: 2px; }
+  .ecg-screen-print b { font-size: 18px; }
+  .app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck { gap: 8px; margin-top: 6px; }
+  .app-shell.storybook-game .rhythm-cards label { min-height: 56px; font-size: 13px; line-height: 1.2; }
+  /* A smaller tick, so it does not sit on the word. */
+  .rhythm-cards label > i { top: -10px; right: -4px; width: 23px; height: 23px; border-width: 2px; }
+  .rhythm-cards label > i > svg { width: 12px; height: 12px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions:has(> *) { gap: 8px !important; padding-block: 7px 8px; }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions > button:not(.primary, .mini-invite) { width: 46px; min-width: 46px; height: 46px; border-radius: 16px !important; }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions > button:not(.mini-invite) svg { width: 18px; height: 18px; }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions > .mini-invite.mini-invite.mini-invite { width: 46px; height: 46px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console:has(> .mission-actions) > .full-primary { width: 114px !important; min-height: 48px; margin-block: 7px 10px !important; padding-inline: 6px !important; font-size: 14px !important; line-height: 1.2; white-space: normal; }
+  .app-shell.storybook-game .mode-ecg-console > .full-primary > svg { display: none; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .clinical-pending { margin-bottom: 6px; }
+  /* The title already asks for it. */
+  .app-shell.storybook-game .rhythm-cards legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .rhythm-cards label { min-height: 56px; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: 86px; }
+}
+
+/* Upright phones: the small keys keep their places and the save button takes only the room that is left, so the minigame sticker never touches it. */
+@media (--phone) and (orientation: portrait) and (min-height: 451px) {
+  .app-shell.storybook-game .mission-panel.mode-ecg-console:has(> .mission-actions > .mini-invite) { grid-template-columns: auto minmax(0, 1fr); }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions:has(> .mini-invite) { gap: 6px !important; }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions:has(> .mini-invite) > button:not(.primary, .mini-invite) { width: 46px; min-width: 46px; height: 46px; }
+  .app-shell.storybook-game .mode-ecg-console > .mission-actions > .mini-invite.mini-invite.mini-invite { width: 46px; height: 46px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console:has(> .mission-actions > .mini-invite) > .full-primary { justify-self: stretch; width: auto !important; min-width: 0 !important; max-width: none !important; margin-left: 16px !important; padding-inline: 6px !important; font-size: 14px !important; line-height: 1.25; white-space: normal; }
+}
+
+/* On the smallest screens the verdict is written in the title band, as on the lead board. */
+@media (--phone) and (min-height: 451px) and (max-height: 620px), (orientation: landscape) and (max-height: 450px) {
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback.feedback.feedback {
+    --face: 34px;
+    position: absolute;
+    z-index: 4;
+    /* Out of the button row, or "top" would be measured from that row and lie over the buttons. */
+    grid-area: auto;
+    inset: 0 0 auto;
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    height: 54px;
+    max-height: none;
+    margin: 0 !important;
+    padding: 0 10px 4px !important;
+    overflow: visible;
+    border: 0;
+    border-radius: 23px 23px 0 0;
+    background: linear-gradient(#66bcf5, #2f86d8) !important;
+    box-shadow: inset 0 2px #b6e1ff, inset 0 -3px #2570bb;
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback.feedback.success { grid-template-columns: auto minmax(0, 1fr); gap: 9px; background: linear-gradient(#63d0ad, #238b71) !important; box-shadow: inset 0 2px #b5f1dd, inset 0 -3px #1a705a; font-size: 14px; font-weight: 700; text-shadow: 0 1px 1px #0d4a3a; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback.feedback:not(.success, .error) { grid-template-columns: auto minmax(0, 1fr); gap: 9px; font-weight: 700; text-shadow: 0 1px 1px #1a568f; }
+  .app-shell.storybook-game .mode-ecg-console > .feedback .nurse-says.is-short { gap: 10px; }
+  .app-shell.storybook-game .mode-ecg-console > .feedback .nurse-says.is-short .nurse-says-face { width: var(--face); height: var(--face); }
+  .app-shell.storybook-game .mode-ecg-console > .feedback .nurse-says.is-short .nurse-says-words { padding: 3px 10px 4px; border-width: 1px; border-radius: 13px; box-shadow: 0 0 0 1.5px #ef7fb3, 0 2px 0 1px #d85f97; font-size: 13px; line-height: 1.32; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .activity-surface-ecg-console > .activity-surface-instruction { min-height: 54px; }
+}
+
+/* A phone on its side: the set on the left, the three answers on the right. */
+@media (orientation: landscape) and (max-height: 450px) {
+  .app-shell.storybook-game .mission-panel.mode-ecg-console.mode-ecg-console { --inset: 13px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto !important; overflow: hidden; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-ecg-console > .activity-surface-instruction { flex-wrap: nowrap; min-height: 34px; padding: 0 var(--inset) 3px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > b { font-size: 16px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > b::before { width: 28px; height: 26px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding: 8px var(--inset) 4px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-card.ecg-review-console { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-rows: auto; align-items: center; gap: 15px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --zoom: 1.55; --view: clamp(60px, 100dvh - 292px, 104px); }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-screen-print { padding: 1px 12px 0; font-size: 13px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-screen-print b { font-size: 17px; }
+  .app-shell.storybook-game .ecg-screen-print span { font-size: 14px; }
+  .app-shell.storybook-game .ecg-review-console .ecg-monitor-unit:not(:modal) { padding: 5px; border-radius: 20px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-deck { gap: 9px; margin: 5px 3px 2px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-deck :is(button, button:first-child) { height: 44px; min-height: 44px; padding: 0 9px 2px; }
+  .app-shell.storybook-game .rhythm-cards legend { margin-bottom: 3px; font-size: 14px; }
+  .app-shell.storybook-game .rhythm-cards > div { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 4px; }
+  .app-shell.storybook-game .rhythm-cards label { min-height: 44px; padding: 2px 12px 4px; border-radius: 16px; font-size: 14.5px; }
+  .app-shell.storybook-game .rhythm-cards label:has(:checked):not([data-kept]) { box-shadow: 0 0 0 2.5px #ef529c, 0 4px 0 2.5px #c63278; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions { grid-area: 2 / 1; gap: 10px; padding: 3px 0 8px var(--inset); }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .full-primary { grid-area: 2 / 3; min-height: 44px; margin: 3px var(--inset) 9px 8px !important; padding: 2px 15px 4px !important; font-size: 15px !important; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback.feedback.feedback { --face: 28px; height: 36px; padding: 0 14px 3px !important; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .activity-surface-ecg-console > .activity-surface-instruction { min-height: 36px; }
+  .app-shell.storybook-game .mode-ecg-console > .feedback .nurse-says.is-short .nurse-says-words { flex: none; padding-block: 1px 2px; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) > .clinical-pending { display: none; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .response-timer { display: none; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .clinical-pending { position: absolute; z-index: 3; top: 6px; right: 18px; margin: 0; color: #fff; font-weight: 600; }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  /* The title already asks for it. */
+  .app-shell.storybook-game .rhythm-cards legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-ecg-console > .activity-surface-instruction { min-height: 28px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > b::before { width: 24px; height: 22px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .clinical-pending { top: 3px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 5px 1px; }
+  .app-shell.storybook-game .rhythm-cards > div { gap: 2px; padding-block: 1px 0; }
+  .app-shell.storybook-game .rhythm-cards label { font-size: 13px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-screen-print { display: none; }
+  /* No scrolling to reach the play button or the third answer: the strip, the margins and the button row give up a little height. */
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: 64px; border-radius: 15px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 1px 0; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions { padding-block: 0 5px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .full-primary { margin-block: 1px 5px !important; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .activity-surface-ecg-console > .activity-surface-instruction { min-height: 28px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback.feedback.feedback { --face: 26px; height: 32px; min-height: 32px !important; padding-bottom: 2px !important; }
+}
+
+/* Expanded review: the clip carries a sliver of the next lead's label along its foot. */
+.app-shell.storybook-game .ecg-review-console .ecg-monitor-unit:modal .rhythm-review { clip-path: inset(0 0 5% 0); }
+
+/* A small live strip shows a stretched window on the latest few beats, not the whole clip at once. */
+.app-shell.storybook-game .ecg-live :is(video, img) {
+  inset: auto;
+  top: calc(50% - 54px);
+  left: calc(-1 * clamp(0px, var(--share) * 1500px - 85%, 1500px - 100%));
+  width: 1500px;
+  max-width: none;
+  height: 92px;
+  object-fit: fill;
+}
+.app-shell.storybook-game [data-complete] > .ecg-live :is(video, img) { left: 0; }
+
+/* Keyboard placement on a large screen: leads beside a chest big enough to read, title and close always in view. */
+.app-shell.storybook-game .ecg-keyboard-dialog > header { position: sticky; z-index: 8; top: -14px; margin: -14px -18px 0; padding: 14px 18px 4px; background: #fff; }
+@media (min-width: 900px) {
+  .app-shell.storybook-game .ecg-keyboard-dialog { width: min(940px, calc(100vw - 32px)); }
+  .app-shell.storybook-game .ecg-keyboard-dialog .ecg-keyboard-procedure { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; gap: 8px 16px; }
+  .app-shell.storybook-game .ecg-keyboard-dialog .ecg-keyboard-procedure > :not(.ecg-mobile-map) { grid-column: 1; }
+  .app-shell.storybook-game .ecg-keyboard-dialog .ecg-mobile-map { grid-area: 1 / 2 / -1 / 3; width: min(100%, (100dvh - 170px) * 1.1); }
+}

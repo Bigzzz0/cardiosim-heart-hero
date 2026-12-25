@@ -1,0 +1,46 @@
+.storybook-game .stage-score-notice {
+  position: fixed;
+  z-index: 34;
+  top: max(92px, calc(env(safe-area-inset-top) + 92px));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 8px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.stage-score-notice p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 8px 9px 8px 14px;
+  border: 2px solid #285376;
+  border-radius: 999px;
+  background: linear-gradient(#fff 12%, #edf8ff);
+  box-shadow: inset 0 -3px #cfebfa, 0 4px 0 #5483a8, 0 8px 14px #19476d30;
+  color: #193e61;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  animation: stage-score-in .32s cubic-bezier(.22, 1.16, .36, 1) both;
+}
+.stage-score-notice svg { flex: none; color: #1f7ab0; }
+.stage-score-notice span { min-width: 0; }
+.stage-score-notice b {
+  flex: none;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #1f6fa3;
+  color: #fff;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes stage-score-in { from { opacity: 0; transform: translateY(-14px); } }
+/* Where the screen is full the notice takes two lines, then becomes a small chip (see useToastLane). */
+.stage-score-notice[data-size="compact"] p { gap: 6px; max-width: 210px; padding: 4px 6px 5px 9px; border-radius: 16px; font-size: 12.5px; }
+.stage-score-notice[data-size="compact"] b { padding-inline: 8px; font-size: 14px; }
+.stage-score-notice[data-size="chip"] p { gap: 3px; padding: 0 2px 0 5px; border-width: 1px; box-shadow: 0 2px 6px #19476d40; font-size: 11.5px; line-height: 1.3; white-space: nowrap; }
+.stage-score-notice[data-size="chip"] svg { width: 12px; height: 12px; }
+.stage-score-notice[data-size="chip"] b { padding: 0 5px; font-size: 11.5px; }
+.stage-score-notice[data-size="chip"] .stage-score-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) { .stage-score-notice p { animation: none; } }

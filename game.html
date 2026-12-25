@@ -10,8 +10,8 @@
     <meta name="theme-color" content="#101f2a" />
     <title>CardioSim | Patient Room</title>
     <!-- Both cases use these same layers. Start them before the game bundle boots. -->
-    <link rel="preload" as="image" href="/assets/environments/patient-room.webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="/assets/patients/patient-case-02-bed.webp" />
+    <link rel="preload" as="image" href="/assets/environments/web/patient-room.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/patients/web/patient-case-02-bed.webp" />
     <link rel="preload" as="image" href="/assets/patients/patient-case-02-pillow.webp" />
     <link rel="preload" as="image" href="/assets/patients/patient-case-02.webp" />
     <!-- A slow optional font service must not block the room or its recovery controls. -->
@@ -36,7 +36,7 @@
         content: "";
         position: fixed;
         inset: -12px;
-        background: #e1efee url("/assets/environments/patient-room.webp") center / cover no-repeat;
+        background: #e1efee url("/assets/environments/web/patient-room.webp") center / cover no-repeat;
         filter: blur(4px);
       }
       /* The loader must work before React, Phaser or the game's font CSS arrives. */
@@ -54,43 +54,60 @@
       }
       #room-boot > div {
         box-sizing: border-box;
-        width: min(100%, 330px);
+        width: min(100%, 20.625rem);
         margin: auto;
-        padding: 24px 22px;
-        background: #f7fcff;
-        border: 2px solid #fff;
-        border-radius: 22px;
-        box-shadow: 0 5px 0 #92b8cd, 0 16px 44px #18355044;
+        padding: 1.25rem 1.375rem 1.5rem;
+        background: linear-gradient(#fff, #eaf7ff);
+        border: 0.25rem solid #fff;
+        border-radius: 1.75rem;
+        box-shadow: inset 0 0 0 2px #a9d9fa, 0 0 0 2px #88bee9, 0 7px #97c3e5, 0 14px 26px #3273a624;
       }
+      #room-boot .boot-heart { display: block; width: 4rem; margin: 0 auto 0.25rem; }
       #room-boot strong {
         display: block;
         color: #165484;
-        font: 800 24px/1.3 system-ui, sans-serif;
+        font: 800 1.5rem/1.3 system-ui, sans-serif;
         letter-spacing: -.7px;
       }
-      #room-boot strong span { color: #08736f; }
+      #room-boot strong span { color: #d02f78; }
       #room-boot p { margin: 8px 0 0; }
+      #room-boot .boot-detail { margin-top: 6px; font-size: 13px; color: #365f7a; }
       #room-boot .boot-track {
+        box-sizing: border-box;
         width: 100%;
-        height: 6px;
-        margin-top: 18px;
+        height: 1.125rem;
+        margin-top: 0.875rem;
+        padding: 0.1875rem;
         overflow: hidden;
-        background: #d2e8f1;
-        border-radius: 8px;
+        background: #cfe6f5;
+        border: 0.125rem solid #fff;
+        border-radius: 1rem;
+        box-shadow: 0 0 0 2px #88bee9, inset 0 2px 3px #3273a633;
       }
+      /* A sweep until the first file arrives. After that the bar shows the real share. */
       #room-boot .boot-track::before {
         content: "";
         display: block;
         margin-inline: auto;
         width: 40%;
         height: 100%;
-        background: #087f87;
-        border-radius: inherit;
+        background: linear-gradient(#ff9cc4, #ee4f93 55%, #d93a80);
+        border-radius: 1rem;
+      }
+      #room-boot .boot-track[data-mode="determinate"]::before {
+        margin-inline: 0;
+        width: var(--boot-progress, 0%);
+        animation: none !important;
+        transition: width 120ms ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #room-boot .boot-track[data-mode="determinate"]::before { transition: none; }
       }
       @media (prefers-reduced-motion: no-preference) {
-        html:not(.course-reduced) #room-boot .boot-track::before {
+        html:not(.course-reduced) #room-boot .boot-track:not([data-mode="determinate"])::before {
           animation: boot-sweep 1.4s ease-in-out infinite alternate;
         }
+        html:not(.course-reduced) #room-boot .boot-heart { animation: boot-beat 1.1s ease-in-out infinite; }
       }
       #room-boot [hidden] { display: none; }
       #boot-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
@@ -109,6 +126,7 @@
       #boot-actions button { background: #146398; color: white; }
       #boot-actions a { color: #145681; background: #e4f4fc; text-decoration: none; }
       #boot-actions :focus-visible { outline: 3px solid #094868; outline-offset: 3px; }
+      @keyframes boot-beat { 0%, 45%, 100% { transform: none; } 15% { transform: scale(1.1); } 30% { transform: scale(1.02); } }
       @keyframes boot-sweep { from { transform: translateX(-75%); } to { transform: translateX(75%); } }
     </style>
     <noscript><style>#room-boot .boot-wait { display: none; }</style></noscript>
@@ -117,9 +135,16 @@
     <div id="root" inert></div>
     <div id="room-boot">
       <div>
+        <svg class="boot-heart" viewBox="0 0 64 60" aria-hidden="true" fill="none">
+          <path d="M32 55C8 39 4 27 5 18 7 4 24 1 32 14 40 1 57 4 59 18c1 9-3 21-27 37Z" fill="#f4649f" stroke="#fff" stroke-width="5" stroke-linejoin="round" />
+          <path d="M32 55C8 39 4 27 5 18 7 4 24 1 32 14 40 1 57 4 59 18c1 9-3 21-27 37Z" fill="#f4649f" stroke="#b5285f" stroke-width="2" stroke-linejoin="round" />
+          <path d="M12 18c1-6 6-9 11-8" stroke="#ffd3e4" stroke-width="4" stroke-linecap="round" />
+          <path d="M12 31h10l4-8 6 16 5-11 3 3h12" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
         <strong>Cardio<span>Sim</span></strong>
         <div class="boot-wait">
-          <p role="status">กำลังเตรียมห้องผู้ป่วย…</p>
+          <p role="status" aria-live="polite">กำลังเตรียมห้องผู้ป่วย…</p>
+          <p id="boot-detail" class="boot-detail" aria-live="polite" hidden></p>
           <div id="boot-local" hidden>
             <p>แตก ZIP ทั้งหมดบนคอมพิวเตอร์ เปิดเทอร์มินัลในโฟลเดอร์ที่แตก แล้วใช้คำสั่งสำหรับเครื่องของคุณ</p>
             <p>Windows<br /><code>py -3 play-trial.py</code></p>
@@ -141,7 +166,10 @@
         const root = document.getElementById('root');
         const actions = document.getElementById('boot-actions');
         const notice = document.querySelector('#room-boot [role=status]');
+        const detail = document.getElementById('boot-detail');
         const track = document.querySelector('#room-boot .boot-track');
+        const homeLink = actions.querySelector('a');
+        const retryBtn = actions.querySelector('button');
         // A file URL cannot resolve the built modules. Retrying or following
         // the root-relative home link would only reload this file or open the disk root.
         if (location.protocol === 'file:') {
@@ -150,21 +178,77 @@
           track.hidden = true;
           return;
         }
+        const isBackend = new URLSearchParams(location.search).get('backend') === '1';
+        if (isBackend) {
+          notice.textContent = 'กำลังตรวจสอบบัญชี…';
+          homeLink.href = '/?backend=1';
+        } else {
+          notice.textContent = 'กำลังโหลดเกม…';
+        }
+        let fatal = false;
+        const setIndeterminate = (text) => {
+          if (!root.hasAttribute('inert') || fatal) return;
+          notice.textContent = text;
+          detail.hidden = true;
+          detail.textContent = '';
+          delete track.dataset.mode;
+          track.style.removeProperty('--boot-progress');
+        };
         const retry = () => location.reload();
-        const offer = text => {
+        const offer = (text, opts = {}) => {
           if (!root.hasAttribute('inert')) return;
-          clearTimeout(timer);
+          if (opts.fatal) {
+            fatal = true;
+            clearTimeout(timer);
+            track.hidden = true;
+            detail.hidden = true;
+          }
           notice.textContent = text;
           actions.hidden = false;
-          track.hidden = true;
+          if (opts.sessionExpired) {
+            retryBtn.hidden = true;
+            homeLink.textContent = 'เข้าสู่ระบบใหม่';
+            homeLink.href = '/?backend=1';
+          }
         };
-        const offline = () => offer('การเชื่อมต่อขาดหาย ลองอีกครั้งเมื่อกลับมาออนไลน์');
-        const moduleFailed = () => offer('โหลดเกมไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง');
+        const onStage = (event) => {
+          const stage = event.detail?.stage;
+          if (stage === 'auth') setIndeterminate('กำลังตรวจสอบบัญชี…');
+          else if (stage === 'bundle') setIndeterminate('กำลังโหลดเกม…');
+          else if (stage === 'room') setIndeterminate('กำลังเตรียมห้องผู้ป่วย…');
+          else if (stage === 'ready') {
+            clearTimeout(timer);
+            notice.textContent = 'พร้อมเล่น';
+            detail.hidden = true;
+          } else if (stage === 'session-expired') {
+            offer('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง', { fatal: true, sessionExpired: true });
+          } else if (stage === 'asset-failed') {
+            offer('โหลดไฟล์จำเป็นของห้องผู้ป่วยไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง', { fatal: true });
+          }
+        };
+        const onProgress = (event) => {
+          if (!root.hasAttribute('inert') || fatal) return;
+          const raw = Number(event.detail?.value ?? 0);
+          if (!Number.isFinite(raw)) return;
+          // Never report 100% before the first playable room frame has rendered.
+          const pct = Math.max(0, Math.min(99, Math.floor(raw * 100)));
+          notice.textContent = 'กำลังเตรียมห้องผู้ป่วย…';
+          detail.hidden = false;
+          detail.textContent = 'กำลังโหลดภาพจำเป็นของห้องผู้ป่วย (' + pct + '%)';
+          track.hidden = false;
+          track.dataset.mode = 'determinate';
+          track.style.setProperty('--boot-progress', pct + '%');
+        };
+        const offline = () => offer('การเชื่อมต่อขาดหาย ลองอีกครั้งเมื่อกลับมาออนไลน์', { fatal: true });
+        const moduleFailed = () => offer('โหลดเกมไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง', { fatal: true });
         const failed = event => {
           if (event.target instanceof HTMLScriptElement && event.target.type === 'module')
             moduleFailed();
         };
-        const timer = setTimeout(() => offer('การโหลดใช้เวลานานกว่าปกติ รอต่อได้หรือลองอีกครั้ง'), 15000);
+        const timer = setTimeout(() => {
+          // Keep the progress track visible so learners can still wait without auto-reloading.
+          offer('การโหลดใช้เวลานานกว่าปกติ รอต่อได้หรือลองอีกครั้ง', { fatal: false });
+        }, 15000);
         const ready = new MutationObserver(() => {
           if (root.hasAttribute('inert')) return;
           clearTimeout(timer);
@@ -172,13 +256,17 @@
           removeEventListener('error', failed, true);
           removeEventListener('offline', offline);
           removeEventListener('cardiosim:room-load-failed', moduleFailed);
-          actions.querySelector('button').removeEventListener('click', retry);
+          removeEventListener('cardiosim:boot-stage', onStage);
+          removeEventListener('cardiosim:room-preload-progress', onProgress);
+          retryBtn.removeEventListener('click', retry);
         });
         ready.observe(root, { attributes: true, attributeFilter: ['inert'] });
         addEventListener('error', failed, true);
         addEventListener('offline', offline);
         addEventListener('cardiosim:room-load-failed', moduleFailed);
-        actions.querySelector('button').addEventListener('click', retry);
+        addEventListener('cardiosim:boot-stage', onStage);
+        addEventListener('cardiosim:room-preload-progress', onProgress);
+        retryBtn.addEventListener('click', retry);
       })();
     </script>
     <script type="module" src="/src/game/entry.ts"></script>

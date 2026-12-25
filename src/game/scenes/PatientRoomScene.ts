@@ -1,21 +1,28 @@
-import { electrodeArt, leadSocketArt } from '../electrodeArt';
+import { warmPanels, whenIdle } from '../../late';
+import { isPhone, lengthPx, uiScale } from '../screen';
+import { electrodeArt, leadSocketArt, placedArtSize, placedElectrodeArt } from '../electrodeArt';
 import { toolIllustrationTexture } from '../toolIllustrationTexture';
 import {reducedMotion} from '../../course/preferences';
 import { AmbientMotion, BedsideMotion, blinkAt, PatientReplyMotion } from '../bedsideMotion';
+import { gaspPose, idleGlance, refusalPose, reliefPose } from '../patientActing';
+import { MeshFigure, meshSupported } from '../../rig/meshStage';
+import { paintMouthGap, PATIENT_BOUNDS, PATIENT_PARTS, PatientFigure, type PatientPose } from '../../rig/patient';
+import { PatientFx } from '../patientFx';
 import Phaser from 'phaser';
-import { examCenterY, stationFrame } from '../roomFraming';
+import { examCenterY, fitTargetsX, fitTargetsIn, liftAboveTray, stationFrame } from '../roomFraming';
 import { instrumentPose, returnArc } from '../toolVisuals';
-import { createCables, createECGStation, leadTagOffsets, paintLeadGuides } from '../ecgVisuals';
-import { paintDrop, paintDwell, paintHint } from '../hintVisuals';
+import { boardTagOffsets, createCables, createECGStation, leadDock, paintLeadGuides } from '../ecgVisuals';
+import { paintDwell, paintHint } from '../hintVisuals';
 import { createDaylight, createRoomMatte, groundBed, needsRoomMatte } from '../roomVisuals';
 import { ASSETS } from '../../constants/assets';
 import { clientToWorld, worldToClient, ROOM_UI_OCCLUDERS } from '../presentationCoordinates';
 import { suppliedPatientFrame, suppliedPatientPoint } from '../suppliedPatientPresentation';
 import type { AudioSystem } from '../systems/AudioSystem';
+import { playCue } from '../systems/sfx';
+import { fingerLift, leanFor, pullTowards, stepSpring, type Spring } from '../dragFeel';
 import type { CaseEngine } from '../core/CaseEngine';
 import type { InteractionEventData, PatientState, Point } from '../types';
 import { ecgPreparationArt } from '../suppliedECGLayout';
-import { MALE_FACIAL_BOX, MALE_HAIR_BOX, registerMalePatientTextures } from '../patientMaleOverlays';
 
 export class PatientRoomScene extends Phaser.Scene {
   private patient?: Phaser.GameObjects.Image;
@@ -42,12 +49,30 @@ export class PatientRoomScene extends Phaser.Scene {
   private toolShadow?: Phaser.GameObjects.Image;
   private toolGhostLabel?: Phaser.GameObjects.Text;
   private toolDragPoint: Point | null | undefined;
+  /** Set while the page itself flies the dropped tool back to the tray. */
+  toolReturnsInPage = false;
   private patientBaseScale = { x: 1, y: 1 };
   private patientAnimation: PatientState['animation'] = 'dyspnea';
   private patientResponseAt = Number.NEGATIVE_INFINITY;
+  private refusedAt = Number.NEGATIVE_INFINITY;
+  private relievedAt = Number.NEGATIVE_INFINITY;
+  private gaspAt = Number.NEGATIVE_INFINITY;
+  private nextGaspAt = 5200;
+  private patientFx?: PatientFx;
+  private patientMeshHead?: Phaser.GameObjects.Container;
+  private patientMesh?: { figure: PatientFigure; mesh: MeshFigure; image: Phaser.GameObjects.Image; density: number; drawn: string };
   private graphics?: Phaser.GameObjects.Graphics;
   private label?: Phaser.GameObjects.Text;
   private hotspotLabels = new Map<string, Phaser.GameObjects.Text>();
+  private leadShadow?: Phaser.GameObjects.Ellipse;
+  /** Where the lead in the hand would land. */
+  private leadDrop?: Point;
+  private leadCatch?: { site?: string };
+  private leadSwing = 0;
+  private leadMovedAt = 0;
+  private leadLean: Spring = { value: 0, speed: 0 };
+  private leadLift: Spring = { value: 0, speed: 0 };
+  private cancelledLead?: string;
   private lastDragPoint?: Point;
   private lastDraggedTool?: string;
   private lastKind = '';
@@ -71,56 +96,176 @@ export class PatientRoomScene extends Phaser.Scene {
   private roomMatte?: Phaser.GameObjects.Image;
   private daylight?: ReturnType<typeof createDaylight>;
   private dustMotes: Array<{ shape: Phaser.GameObjects.Arc; baseX: number; baseY: number; speed: number; phase: number }> = [];
+  private deferredPhase: 'idle' | 'loading' | 'done' = 'idle';
+  private ecgPhase: 'idle' | 'queued' | 'loading' | 'done' = 'idle';
+  private onDeferredLoadComplete?: () => void;
+  private onECGLoadComplete?: () => void;
 
   constructor(readonly engine: CaseEngine, readonly gameAudio: AudioSystem, readonly debug: boolean) { super('PatientRoomScene'); }
 
+  private isMalePatient() {
+    return this.engine.config.id.includes('case-02');
+  }
+
+  private queuePatientRigImages() {
+    const pb = ASSETS.patientBed;
+    const entries: Array<[string, string]> = [
+      ['pb-neck', pb.neck],
+      ['pb-topwear', pb.topwear],
+      ['pb-blanket', pb.blanket],
+      ['pb-handwear', pb.handwear],
+      ['pb-ears', pb.ears],
+      ['pb-face', pb.face],
+      ['pb-eyewhite-r', pb.eyewhiteR],
+      ['pb-eyewhite-l', pb.eyewhiteL],
+      ['pb-irides-r', pb.iridesR],
+      ['pb-irides-l', pb.iridesL],
+      ['pb-eyelash-r', pb.eyelashR],
+      ['pb-eyelash-l', pb.eyelashL],
+      ['pb-nose', pb.nose],
+      ['pb-mouth', pb.mouth],
+    ];
+    if (this.isMalePatient()) {
+      entries.push(
+        ['pb-back-hair', pb.maleBackHair],
+        ['pb-eyebrow-r', pb.maleEyebrowR],
+        ['pb-eyebrow-l', pb.maleEyebrowL],
+        ['pb-facial', pb.maleFacial],
+        ['pb-front-hair', pb.maleFrontHair],
+      );
+    } else {
+      entries.push(
+        ['pb-back-hair', pb.backHair],
+        ['pb-eyebrow-r', pb.eyebrowR],
+        ['pb-eyebrow-l', pb.eyebrowL],
+        ['pb-front-hair', pb.frontHair],
+        ['pb-headwear', pb.headwear],
+      );
+    }
+    for (const [key, url] of entries) {
+      if (!this.textures.exists(key)) this.load.image(key, url);
+    }
+  }
+
   preload() {
+    window.dispatchEvent(new CustomEvent('cardiosim:boot-stage', { detail: { stage: 'room' } }));
     // Reuse the page's image preloads instead of requesting each asset as an XHR blob.
     this.load.imageLoadType = 'HTMLImageElement';
     const assets = this.engine.config.assets;
+    // Report real Phaser loader progress ONLY for initial essential room/patient images.
+    const onProgress = (value: number) => {
+      window.dispatchEvent(new CustomEvent('cardiosim:room-preload-progress', { detail: { value } }));
+    };
+    const onLoadError = (file: { key?: string }) => {
+      if (file?.key === 'room' || file?.key === 'patient') {
+        window.dispatchEvent(new CustomEvent('cardiosim:boot-stage', { detail: { stage: 'asset-failed' } }));
+      }
+    };
+    const cleanupPreloadListeners = () => {
+      this.load.off(Phaser.Loader.Events.PROGRESS, onProgress);
+      this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
+    };
+    this.load.on(Phaser.Loader.Events.PROGRESS, onProgress);
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
+    this.load.once(Phaser.Loader.Events.COMPLETE, cleanupPreloadListeners);
+    // Only block first render on the preloaded base room and patient layers.
     this.load.image('room', assets.room);
-    this.load.image('clinic-sky', ASSETS.clinicMotion.bgSkyClouds);
-    this.load.image('clinic-curtain-l', ASSETS.clinicMotion.bgCurtainLeft);
-    this.load.image('clinic-curtain-r', ASSETS.clinicMotion.bgCurtainRight);
     this.load.image('patient', assets.patient);
-    this.load.image('patient-critical', assets.patientCritical);
+    if (assets.patientCritical && assets.patientCritical !== assets.patient) {
+      this.load.image('patient-critical', assets.patientCritical);
+    }
     if (assets.patientSupport) {
       this.load.image('patient-bed', assets.patientSupport.bed);
       this.load.image('patient-pillow', assets.patientSupport.pillow);
-      const pb = ASSETS.patientBed;
-      this.load.image('pb-neck', pb.neck);
-      this.load.image('pb-topwear', pb.topwear);
-      this.load.image('pb-blanket', pb.blanket);
-      this.load.image('pb-handwear', pb.handwear);
-      this.load.image('pb-back-hair', pb.backHair);
-      this.load.image('pb-ears', pb.ears);
-      this.load.image('pb-face', pb.face);
-      this.load.image('pb-eyewhite-r', pb.eyewhiteR);
-      this.load.image('pb-eyewhite-l', pb.eyewhiteL);
-      this.load.image('pb-irides-r', pb.iridesR);
-      this.load.image('pb-irides-l', pb.iridesL);
-      this.load.image('pb-eyelash-r', pb.eyelashR);
-      this.load.image('pb-eyelash-l', pb.eyelashL);
-      this.load.image('pb-nose', pb.nose);
-      this.load.image('pb-mouth', pb.mouth);
-      this.load.image('pb-eyebrow-r', pb.eyebrowR);
-      this.load.image('pb-eyebrow-l', pb.eyebrowL);
-      this.load.image('pb-front-hair', pb.frontHair);
-      this.load.image('pb-headwear', pb.headwear);
+      // Case 2 renders the male rig over the shared base portrait; preload its
+      // compact parts so frame 1 already shows the male patient.
+      if (this.isMalePatient()) this.queuePatientRigImages();
     }
-    this.load.image('ecg-leads', assets.ecgLeads);
-    this.load.image('ecg-chest', assets.ecgChest);
-    for (const target of this.engine.config.ecg.targets) {
-      if (target.art) this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
-      this.load.image(`ecg-socket-${target.id}`, leadSocketArt(target.art?.color));
-    }
-    for (const item of ecgPreparationArt) this.load.image(`ecg-prep-${item.id}`, item.sprite);
+  }
+
+  private loadDeferredRoomAssets() {
+    if (this.deferredPhase !== 'idle' || !this.sys.isActive()) return;
+    this.deferredPhase = 'loading';
+    const assets = this.engine.config.assets;
+    if (!this.textures.exists('clinic-sky')) this.load.image('clinic-sky', ASSETS.clinicMotion.bgSkyClouds);
+    if (!this.textures.exists('clinic-curtain-l')) this.load.image('clinic-curtain-l', ASSETS.clinicMotion.bgCurtainLeft);
+    if (!this.textures.exists('clinic-curtain-r')) this.load.image('clinic-curtain-r', ASSETS.clinicMotion.bgCurtainRight);
+    if (assets.patientSupport && !this.patientRigActive) this.queuePatientRigImages();
     for (const tool of this.engine.config.tools) {
       const illustration = toolIllustrationTexture(tool.id);
-      if (illustration) this.load.image(`tool-illustrated-${tool.id}`, illustration);
-      if (tool.sprite) this.load.image(`tool-${tool.id}`, tool.sprite);
-      if (tool.visual?.contactSprite) this.load.image(`tool-contact-${tool.id}`, tool.visual.contactSprite);
+      if (illustration && !this.textures.exists(`tool-illustrated-${tool.id}`)) {
+        this.load.image(`tool-illustrated-${tool.id}`, illustration);
+      }
+      if (tool.sprite && !this.textures.exists(`tool-${tool.id}`)) {
+        this.load.image(`tool-${tool.id}`, tool.sprite);
+      }
+      if (tool.visual?.contactSprite && !this.textures.exists(`tool-contact-${tool.id}`)) {
+        this.load.image(`tool-contact-${tool.id}`, tool.visual.contactSprite);
+      }
     }
+    const finish = () => {
+      this.onDeferredLoadComplete = undefined;
+      this.deferredPhase = 'done';
+      if (!this.sys.isActive()) return;
+      if (!this.daylight) this.daylight = createDaylight(this, this.engine.config.presentation!.background);
+      if (assets.patientSupport && !this.patientRigActive && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
+        this.buildSeparatedPatientRig();
+      }
+      if (this.ecgPhase === 'queued' || (this.engine.mission.current.kind === 'placement' && window.innerWidth > 760)) {
+        this.startECGLoad();
+      }
+    };
+    if (this.load.totalToLoad === 0) {
+      finish();
+      return;
+    }
+    this.onDeferredLoadComplete = finish;
+    this.load.once(Phaser.Loader.Events.COMPLETE, finish);
+    this.load.start();
+  }
+
+  private startECGLoad() {
+    if (this.ecgPhase === 'loading' || this.ecgPhase === 'done' || !this.sys.isActive()) return;
+    if (this.deferredPhase === 'loading' || this.load.isLoading()) {
+      this.ecgPhase = 'queued';
+      return;
+    }
+    this.ecgPhase = 'loading';
+    const assets = this.engine.config.assets;
+    if (!this.textures.exists('ecg-leads')) this.load.image('ecg-leads', assets.ecgLeads);
+    if (!this.textures.exists('ecg-chest')) this.load.image('ecg-chest', assets.ecgChest);
+    for (const target of this.engine.config.ecg.targets) {
+      if (target.art && !this.textures.exists(`ecg-electrode-${target.id}`)) {
+        this.load.image(`ecg-electrode-${target.id}`, electrodeArt(target.art.color));
+        this.load.image(`ecg-placed-${target.id}`, placedElectrodeArt(target.art.color));
+      }
+      if (!this.textures.exists(`ecg-socket-${target.id}`)) {
+        this.load.image(`ecg-socket-${target.id}`, leadSocketArt(target.art?.color));
+      }
+    }
+    for (const item of ecgPreparationArt) {
+      if (!this.textures.exists(`ecg-prep-${item.id}`)) this.load.image(`ecg-prep-${item.id}`, item.sprite);
+    }
+    const finish = () => {
+      this.onECGLoadComplete = undefined;
+      this.ecgPhase = 'done';
+      if (this.sys.isActive() && this.engine.mission.current.kind === 'placement' && window.innerWidth > 760 && !this.ecgBoard) {
+        this.makeECGBoard();
+      }
+    };
+    if (this.load.totalToLoad === 0) {
+      finish();
+      return;
+    }
+    this.onECGLoadComplete = finish;
+    this.load.once(Phaser.Loader.Events.COMPLETE, finish);
+    this.load.start();
+  }
+
+  private ensureECGBoard() {
+    if (this.ecgBoard) return;
+    if (this.ecgPhase === 'done') this.makeECGBoard();
+    else this.startECGLoad();
   }
 
   create() {
@@ -130,7 +275,7 @@ export class PatientRoomScene extends Phaser.Scene {
     // exposes empty canvas edges on wide or portrait displays.
     const layout = this.engine.config.presentation!;
     this.add.image(layout.background.x, layout.background.y, 'room').setDisplaySize(layout.background.width, layout.background.height);
-    this.daylight = createDaylight(this, layout.background);
+    if (this.textures.exists('clinic-sky')) this.daylight = createDaylight(this, layout.background);
     this.dustMotes = [];
     for (let i = 0; i < 8; i += 1) {
       const bx = 360 + i * 74;
@@ -147,14 +292,14 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     this.patient = this.add.image(body.x, body.y, 'patient').setDisplaySize(body.width, body.height).setDepth(5);
     this.patientBaseScale = { x: this.patient.scaleX, y: this.patient.scaleY };
-    this.criticalPatient = this.add.image(body.x, body.y, 'patient-critical').setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
+    const criticalKey = this.textures.exists('patient-critical') ? 'patient-critical' : 'patient';
+    this.criticalPatient = this.add.image(body.x, body.y, criticalKey).setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
     if (assets.patient === assets.patientCritical) this.criticalPatient.setTint(0xe4b5a8);
     if (assets.patientSupport && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
-      registerMalePatientTextures(this);
       this.buildSeparatedPatientRig();
     }
     this.graphics = this.add.graphics().setDepth(10);
-    this.toolGhost = this.add.image(0, 0, 'ecg-leads').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
+    this.toolGhost = this.add.image(0, 0, '__WHITE').setDisplaySize(54, 54).setAlpha(.85).setDepth(30).setVisible(false);
     if (this.textures.exists('bedside-contact-shadow')) {
       this.toolShadow = this.add.image(0, 0, 'bedside-contact-shadow').setDepth(29).setVisible(false);
     }
@@ -171,7 +316,7 @@ export class PatientRoomScene extends Phaser.Scene {
       this.showInteractionFeedback(event.interaction);
       if (event.interaction?.phase === 'completed' && this.engine.mission.current.id === 'ABC_ASSESSMENT') {
         const { width, height } = this.game.canvas;
-        if (width > height && width <= 760 && height <= 390) this.queueResize();
+        if (width > height && isPhone(width, height) && height <= 390) this.queueResize();
       }
       if (!this.reduceMotion && event.type === 'ASSESSMENT_RECORDED' && event.detail === 'history') {
         this.replyMotion.start(this.motion.time, this.engine.config.id.includes('case-02') ? 2100 : 4050);
@@ -192,9 +337,12 @@ export class PatientRoomScene extends Phaser.Scene {
       }
       if (event.type === 'MISSION_CHANGED') {
         if (this.engine.mission.current.id !== 'PATIENT_INFORMATION') this.replyMotion.clear();
+        if (event.detail === 'PATIENT_STABILIZED' && !this.reduceMotion) {
+          this.comfort();
+        }
         this.syncMissionView();
       }
-      if (['ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED','ECG_DROP_CANCELLED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED');
+      if (['ECG_PREPARATION_COMPLETED','ECG_CONFIRMED','ECG_LEAD_REMOVED','ECG_LEAD_PLACED','ECG_DROP_CANCELLED'].includes(event.type) || event.type==='WRONG_ACTION' && this.engine.mission.current.kind==='placement') this.syncLeadPositions(event.type !== 'ECG_CONFIRMED', event.type === 'WRONG_ACTION');
     });
     const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.reduceMotion = reducedMotion();
@@ -213,23 +361,32 @@ export class PatientRoomScene extends Phaser.Scene {
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (this.engine.mission.current.kind === 'placement' && pointer.getDistance() < 12 && over.length === 0 && this.engine.ecg.selected && this.cameraMatchesCanvas()) this.place(this.engine.ecg.selected, this.gamePointToWorld(pointer.x, pointer.y));
     });
-    this.input.on('drag', (_pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container, x: number, y: number) => {
-      if (!this.engine.paused) {
+    this.input.on('drag', (pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container, x: number, y: number) => {
+      if (!this.engine.paused && this.pressedOnCanvas(pointer) && this.cancelledLead !== object.name) {
         if (this.heldLead !== object.name) {
           this.tweens.killTweensOf(object);
           this.leadPorts.get(object.name)?.setVisible(true);
-          (object.getAt(0) as Phaser.GameObjects.Image).setY(0);
+          this.dressLead(object, true);
           (object.getByName('lead-label') as Phaser.GameObjects.Text).setPosition(0, -22);
         }
         this.heldLead = object.name;
-        object.setPosition(x, y);
+        this.carryLead(pointer, object, x, y);
         this.leadLayer?.bringToTop(object);
       }
     });
+    this.input.on('dragstart', () => { this.cancelledLead = undefined; });
     this.input.on('dragend', (pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container) => {
+      if (this.cancelledLead === object.name) { this.cancelledLead = undefined; this.queueResize(); return; }
+      const at = this.leadDrop ?? this.gamePointToWorld(pointer.x, pointer.y);
       this.heldLead = undefined;
-      if (this.cameraMatchesCanvas()) this.place(object.name, this.gamePointToWorld(pointer.x, pointer.y));
-      else this.syncLeadPositions(false);
+      this.leadDrop = undefined;
+      this.leadCatch = undefined;
+      this.leadShadow?.setVisible(false);
+      object.setRotation(0);
+      if (this.pressedOnCanvas(pointer) && this.cameraMatchesCanvas()) {
+        this.place(object.name, at);
+        if (!this.engine.ecg.placed.has(object.name) && !this.engine.paused) playCue('return');
+      } else this.syncLeadPositions(false);
       this.queueResize();
     });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.frameFromCanvas);
@@ -246,6 +403,8 @@ export class PatientRoomScene extends Phaser.Scene {
       this.resizeObserver = undefined;
       window.removeEventListener('resize', this.queueResize);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.frameFromCanvas);
+      if (this.onDeferredLoadComplete) this.load.off(Phaser.Loader.Events.COMPLETE, this.onDeferredLoadComplete);
+      if (this.onECGLoadComplete) this.load.off(Phaser.Loader.Events.COMPLETE, this.onECGLoadComplete);
       if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame);
       this.resizeFrame = 0;
     });
@@ -254,8 +413,17 @@ export class PatientRoomScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.CREATE, () => this.applyCameraFrame());
     // Only the first fully drawn room may expose the HUD, monitor and start controls.
     this.events.once(Phaser.Scenes.Events.RENDER, () => {
+      window.dispatchEvent(new CustomEvent('cardiosim:boot-stage', { detail: { stage: 'ready' } }));
       this.game.canvas.closest('#root')?.removeAttribute('inert');
+      window.dispatchEvent(new Event('cardiosim:room-ready'));
+      whenIdle(() => void warmPanels(), 1200);
+      this.loadDeferredRoomAssets();
     });
+  }
+
+  /** Phaser also hears presses on the HTML panels above the room; those must not reach the leads underneath. */
+  private pressedOnCanvas(pointer: Phaser.Input.Pointer) {
+    return pointer.downElement === this.game.canvas;
   }
 
   /**
@@ -335,6 +503,14 @@ export class PatientRoomScene extends Phaser.Scene {
         .setDepth(5);
     }
 
+    if (meshSupported()) {
+      this.buildBendingPatient(rmlToWorld);
+      this.patient?.setAlpha(0);
+      this.criticalPatient?.setAlpha(0);
+      this.patientRigActive = true;
+      return;
+    }
+
     // 2) Chest + both arms + hands pivoted together at lower sternum (rx 810, ry 495)
     const chestPivot = suppliedPatientPoint({ x: 810 * 2, y: 495 * 2 });
     const chestContainer = this.add.container(chestPivot.x, chestPivot.y).setDepth(5);
@@ -376,10 +552,9 @@ export class PatientRoomScene extends Phaser.Scene {
       if (tintable) this.patientTintableParts.push(img);
       return img;
     };
-    const isMalePatient = this.engine.config.id.includes('case-02');
-    if (!isMalePatient) {
-      makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
-    }
+    const isMalePatient = this.isMalePatient();
+    if (isMalePatient) makeHeadPart('pb-back-hair', -76, -66, 50, 94);
+    else makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
     makeHeadPart('pb-ears', -50, -20, 31, 45, true);
     makeHeadPart('pb-face', -68, -104, 141, 159, true);
     const whiteR = makeHeadPart('pb-eyewhite-r', -4, -22, 28, 13);
@@ -397,22 +572,76 @@ export class PatientRoomScene extends Phaser.Scene {
     makeHeadPart('pb-nose', 36, -33, 19, 42, true);
     const mouthImg = makeHeadPart('pb-mouth', 12, 11, 47, 19);
     this.patientMouthLayer = { img: mouthImg, baseScaleX: mouthImg.scaleX, baseScaleY: mouthImg.scaleY, baseY: mouthImg.y };
-    if (isMalePatient) {
-      makeHeadPart('pb-male-facial', MALE_FACIAL_BOX.dx, MALE_FACIAL_BOX.dy, MALE_FACIAL_BOX.width, MALE_FACIAL_BOX.height);
-      makeHeadPart('pb-male-hair', MALE_HAIR_BOX.dx, MALE_HAIR_BOX.dy, MALE_HAIR_BOX.width, MALE_HAIR_BOX.height);
-    } else {
-      const browR = makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
-      const browL = makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
-      this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
+    if (isMalePatient) makeHeadPart('pb-facial', -44, -12, 118, 72);
+    const browR = isMalePatient ? makeHeadPart('pb-eyebrow-r', -16, -48, 46, 26) : makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
+    const browL = isMalePatient ? makeHeadPart('pb-eyebrow-l', 37, -52, 32, 24) : makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
+    this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
+    if (isMalePatient) makeHeadPart('pb-front-hair', -80, -120, 152, 130);
+    else {
       makeHeadPart('pb-front-hair', -50, -105, 118, 102, false);
       makeHeadPart('pb-headwear', -45, -101, 112, 96, false);
     }
     this.patientHeadGroup = headContainer;
     this.patientHeadBase = { x: headPivot.x, y: headPivot.y };
+    this.patientFx = new PatientFx(this, headContainer, rmlToWorld);
 
     this.patient?.setAlpha(0);
     this.criticalPatient?.setAlpha(0);
     this.patientRigActive = true;
+  }
+
+  /**
+   * The patient as bending art. It is drawn into a canvas texture so the room's own camera,
+   * depth and tools treat it like any other picture.
+   */
+  private buildBendingPatient(rmlToWorld: number) {
+    const parts = PATIENT_PARTS[this.isMalePatient() ? 'male' : 'female'].map(part => ({
+      ...part,
+      image: part.id === 'mouth-gap' ? paintMouthGap() : this.textures.get(`pb-${part.id}`).getSourceImage() as HTMLImageElement,
+    }));
+    const { x, y, width, height } = PATIENT_BOUNDS;
+    const topLeft = suppliedPatientPoint({ x: x * 2, y: y * 2 });
+    if (this.textures.exists('patient-mesh')) this.textures.remove('patient-mesh');
+    // Phaser would ask for a canvas it can read back; this one is only ever drawn, so it may stay on the graphics chip.
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    canvas.getContext('2d');
+    this.textures.addCanvas('patient-mesh', canvas);
+    const image = this.add.image(topLeft.x, topLeft.y, 'patient-mesh').setOrigin(0).setDisplaySize(width * rmlToWorld, height * rmlToWorld).setDepth(5);
+    const mesh = new MeshFigure(parts);
+    this.patientMesh = { figure: new PatientFigure(), mesh, image, density: 0, drawn: '' };
+    // Sweat and breath hang on an empty container that follows the drawn head.
+    const headPivot = suppliedPatientPoint({ x: 776 * 2, y: 326 * 2 });
+    const head = this.add.container(headPivot.x, headPivot.y).setDepth(5);
+    this.patientHeadBase = { x: headPivot.x, y: headPivot.y };
+    this.patientFx = new PatientFx(this, head, rmlToWorld);
+    this.patientMeshHead = head;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { mesh.destroy(); this.patientMesh = undefined; this.patientMeshHead = undefined; });
+  }
+
+  private drawBendingPatient(pose: PatientPose) {
+    const bending = this.patientMesh;
+    if (!bending) return;
+    const { figure, mesh, image } = bending;
+    const rmlToWorld = (800 / suppliedPatientFrame.width) * 2;
+    // Half again as sharp as the screen shows it, in steps, so a slow camera move does not resize it every frame.
+    const density = Math.min(2, Math.max(.75, Math.ceil(rmlToWorld * this.cameras.main.zoom * 6) / 4));
+    const state = this.reduceMotion ? `${density}/${pose.distress}/${pose.skin}` : '';
+    if (state && state === bending.drawn) return;
+    figure.set(pose, this.reduceMotion);
+    const texture = this.textures.get('patient-mesh') as Phaser.Textures.CanvasTexture;
+    if (density !== bending.density) {
+      bending.density = density;
+      texture.setSize(Math.round(PATIENT_BOUNDS.width * density), Math.round(PATIENT_BOUNDS.height * density));
+      image.setTexture('patient-mesh').setDisplaySize(PATIENT_BOUNDS.width * rmlToWorld, PATIENT_BOUNDS.height * rmlToWorld);
+    }
+    // A lost graphics context leaves the last picture up until it returns.
+    if (!mesh.draw(texture.context, figure, PATIENT_BOUNDS)) return;
+    texture.refresh();
+    bending.drawn = state;
+    const [x, y] = figure.headPoint(0, -30), [bx] = figure.headPoint(0, -90);
+    this.patientMeshHead?.setPosition(this.patientHeadBase.x + (x - 776) * rmlToWorld, this.patientHeadBase.y + (y - 296) * rmlToWorld)
+      .setRotation(Math.atan2(bx - x, 60));
   }
 
   /**
@@ -572,7 +801,7 @@ export class PatientRoomScene extends Phaser.Scene {
     width = Math.max(1, width);
     height = Math.max(1, height);
     const kind = this.engine.mission.current.kind;
-    const portrait = width <= 760;
+    const portrait = isPhone(width, height);
     // Portrait uses a vertical bedside close-up; desktop keeps the patient,
     // monitor and entire bed base/wheels inside one camera frame.
     const zoom = portrait
@@ -587,44 +816,106 @@ export class PatientRoomScene extends Phaser.Scene {
     let centerY = center.y + (!portrait && kind !== 'placement' ? 38 : 0);
     const crisis = this.engine.mission.current.id==='EMERGENCY_TRANSITION' && !this.reduceMotion
       ? Math.sin(Math.PI * Math.min(1,this.engine.mission.phaseElapsed/5000)) : 0;
-    let appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35) * (1 + this.talkZoom * (portrait ? .12 : .36) + crisis * .1);
+    let appliedZoom = Phaser.Math.Clamp(zoom, .55, 1.35 * uiScale()) * (1 + this.talkZoom * (portrait ? .12 : .36) + crisis * .1);
     const root = this.game.canvas.closest('.storybook-game');
     if (root && !portrait && kind === 'placement') {
-      const panel = root.querySelector('.mission-panel.mode-procedure')?.getBoundingClientRect();
+      const panel = (root.querySelector('.ecg-preparation-panel') ?? root.querySelector('.mission-panel.mode-procedure'))?.getBoundingClientRect();
       const monitor = root.querySelector('.monitor:not(.is-extended)')?.getBoundingClientRect();
       const canvas = this.game.canvas.getBoundingClientRect();
       if (canvas.width && panel?.width && monitor?.width) {
         const toCanvas = (value: number) => (value - canvas.left) * width / canvas.width;
         const fit = stationFrame(this.engine.config.ecg.layout.board, width, centerX, appliedZoom,
-          toCanvas(monitor.right), toCanvas(panel.left));
+          // A tall tablet keeps the panel under the board, not beside it.
+          toCanvas(monitor.right), height > width * 1.2 ? width - 12 : toCanvas(panel.left));
         centerX = fit.centerX;
         appliedZoom = fit.zoom;
+        if (canvas.height && height > width * 1.2) {
+          // There the board rises until its lower tray clears the panel, with room for the tallest one (400px).
+          const scale = height / canvas.height, { board } = this.engine.config.ecg.layout;
+          const onScreen = (y: number) => (y - centerY) * appliedZoom + height / 2;
+          const free = (Math.min(panel.top, panel.bottom - 400) - canvas.top - 10) * scale;
+          centerY += liftAboveTray(Math.max(0, onScreen(board.y + board.height + 10) - free),
+            onScreen(board.y - 9), (monitor.top - canvas.top) * scale) / appliedZoom;
+        }
       }
     }
     if (root && kind === 'interaction') {
+      const current = this.engine.mission.current;
       const style = getComputedStyle(root);
-      const trayReserve = (parseFloat(style.getPropertyValue('--game-tray-height')) || 0)
-        + (parseFloat(style.getPropertyValue('--game-tray-bottom')) || 0)
-        + (parseFloat(style.getPropertyValue('--game-safe-bottom')) || 0)
-        + (parseFloat(style.getPropertyValue('--game-field-reserve')) || 0);
+      const trayReserve = lengthPx(style.getPropertyValue('--game-tray-height'))
+        + lengthPx(style.getPropertyValue('--game-tray-bottom'))
+        + lengthPx(style.getPropertyValue('--game-safe-bottom'))
+        + lengthPx(style.getPropertyValue('--game-field-reserve'));
       const targets = this.engine.hotspots.definitions.filter(target => this.engine.mission.current.objectives?.some(objective => objective.target === target.id));
       if (portrait && !this.talkZoom) {
+        const fit = fitTargetsX(centerX, appliedZoom, width, targets);
+        centerX = fit.centerX;
+        appliedZoom = fit.zoom;
         const panel = root.querySelector('.mission-panel.mode-field')?.getBoundingClientRect();
         const monitor = root.querySelector('.monitor:not(.is-extended)')?.getBoundingClientRect();
         const canvas = this.game.canvas.getBoundingClientRect();
         if (panel?.height && monitor?.height && canvas.height && panel.top > monitor.bottom) {
           const toCanvas = (value: number) => (value - canvas.top) * height / canvas.height;
-          centerY = examCenterY(centerY, appliedZoom, height, targets,
-            toCanvas(monitor.bottom), toCanvas(panel.top));
+          const top = toCanvas(monitor.bottom), bottom = toCanvas(panel.top);
+          centerY = examCenterY(centerY, appliedZoom, height, targets, top, bottom);
+          // The whole face counts as a point to keep in view, between the vitals and the notes.
+          const head = this.engine.hotspots.definitions.find(target => target.id === 'head');
+          const face = head && { ...head, y: head.y - head.radius };
+          const view = centerY, scaleNow = appliedZoom;
+          const onScreen = (y: number) => (y - view) * scaleNow + height / 2;
+          const covered = targets.some(target => onScreen(target.y) + 22 > bottom || onScreen(target.y) - 22 < top)
+            || (face && onScreen(face.y) < top);
+          const room = { left: 6, top, right: width - 6, bottom };
+          const whole = covered && face ? fitTargetsIn(room, width, height, appliedZoom, [...targets, face]) : null;
+          const open = whole && whole.zoom >= .42 ? whole : covered && fitTargetsIn(room, width, height, appliedZoom, targets);
+          if (open) {
+            centerX = open.centerX;
+            centerY = open.centerY;
+            appliedZoom = open.zoom;
+          }
         }
       }
       const lowestTarget = Math.max(...targets.map(target => target.y + target.radius));
       const projectedBottom = (lowestTarget - centerY) * appliedZoom + height / 2;
       const safeBottom = height - trayReserve - 14;
-      if (Number.isFinite(lowestTarget) && projectedBottom > safeBottom) centerY += (projectedBottom - safeBottom) / appliedZoom;
+      if (Number.isFinite(lowestTarget) && projectedBottom > safeBottom) {
+        const hud = root.querySelector('.game-hud')?.getBoundingClientRect();
+        const canvas = this.game.canvas.getBoundingClientRect();
+        const highest = Math.min(...targets.map(target => (target.y - centerY) * appliedZoom + height / 2 - Math.max(22, target.radius * appliedZoom)));
+        const shift = portrait || !hud?.height || !canvas.height ? projectedBottom - safeBottom
+          : liftAboveTray(projectedBottom - safeBottom, highest, (hud.bottom - canvas.top) * height / canvas.height);
+        centerY += shift / appliedZoom;
+      }
 
-      const current = this.engine.mission.current;
-      const shortAbc = current.id === 'ABC_ASSESSMENT' && width <= 760 && height <= 390;
+      const shortAbc = current.id === 'ABC_ASSESSMENT' && portrait && width > height && height < 340;
+      if (portrait && width > height && !shortAbc && current.id !== 'PATIENT_INFORMATION' && !this.talkZoom) {
+        const canvas = this.game.canvas.getBoundingClientRect();
+        const box = (selector: string) => root.querySelector(selector)?.getBoundingClientRect();
+        const monitor = box('.monitor:not(.is-extended)'), hud = box('.game-hud .header-center');
+        const tray = box('.toolbar'), notes = box('.mission-panel.mode-field');
+        if (canvas.width && tray?.height) {
+          const scale = width / canvas.width;
+          const right = notes?.width ? (notes.left - canvas.left) * scale : width - 8;
+          const bottom = (tray.top - canvas.top) * scale, hudBottom = ((hud?.bottom ?? 0) - canvas.top) * scale;
+          const open = [{ left: 8, top: hudBottom, right, bottom }];
+          // Below the vitals or beside them, whichever shows the patient larger.
+          if (monitor?.width) {
+            open[0].top = Math.max(hudBottom, (monitor.bottom - canvas.top) * scale);
+            open.push({ left: (monitor.right - canvas.left) * scale, top: hudBottom, right, bottom });
+          }
+          const best = (shown: typeof targets) => open.map(room => fitTargetsIn(room, width, height, Math.max(.8, appliedZoom), shown))
+            .reduce((kept, view) => view && (!kept || view.zoom > kept.zoom) ? view : kept, null);
+          // Keep the patient's face in view while neighbouring points stay a finger apart.
+          const face = this.engine.hotspots.definitions.filter(target => target.id === 'head');
+          const whole = best([...targets, ...face]);
+          const fit = whole && whole.zoom >= .5 ? whole : best(targets);
+          if (fit) {
+            centerX = fit.centerX;
+            centerY = fit.centerY;
+            appliedZoom = fit.zoom;
+          }
+        }
+      }
       if ((current.id === 'PATIENT_INFORMATION' || shortAbc) && width > height && height <= 450 && !this.talkZoom) {
         // ABC is ordered. Keep the next required point (or the last recorded one)
         // in the bedside opening without moving any hotspot in world space.
@@ -657,6 +948,14 @@ export class PatientRoomScene extends Phaser.Scene {
           }
         }
       }
+    }
+    // A tablet board covers the lower room, so the patient's face moves up above it.
+    const board = !portrait && window.innerWidth < 1120 && kind === 'decision' && root?.querySelector('.mission-panel')?.getBoundingClientRect();
+    if (board && board.height && frame.contextFocus) {
+      const { point, radius } = frame.contextFocus;
+      const canvas = this.game.canvas.getBoundingClientRect();
+      const safeBottom = (board.top - canvas.top) * height / Math.max(1, canvas.height) - 10;
+      centerY += Math.max(0, (point.y + radius - centerY) * appliedZoom + height / 2 - safeBottom) / appliedZoom;
     }
     if (portrait && (kind === 'decision' || kind === 'placement') && frame.contextFocus) {
       const focus = frame.contextFocus;
@@ -707,6 +1006,7 @@ export class PatientRoomScene extends Phaser.Scene {
     if (!interaction.point) return;
     const success = interaction.phase === 'completed';
     if (success) this.patientResponseAt = this.motion.time;
+    else this.refusedAt = this.motion.time;
     const point = interaction.point;
     const color = success ? 0x4cb8eb : 0xf17d70;
     const ring = this.add.circle(point.x, point.y, 16, color, .12).setStrokeStyle(2.5, color, .82).setDepth(28);
@@ -731,7 +1031,7 @@ export class PatientRoomScene extends Phaser.Scene {
   }
 
   private returnTool(id: string, point: Point) {
-    if (this.reduceMotion) return;
+    if (this.reduceMotion || this.toolReturnsInPage) return;
     const token = document.querySelector<HTMLElement>(`[data-tool-id="${id}"] .tool-pad`);
     const illustrated = this.textures.exists(`tool-illustrated-${id}`);
     const texture = illustrated ? `tool-illustrated-${id}` : `tool-${id}`;
@@ -884,7 +1184,7 @@ export class PatientRoomScene extends Phaser.Scene {
     this.reduceMotion = reduced;
     // Don't replay a half-finished reaction when motion is enabled again.
     this.replyMotion.clear();
-    this.patientResponseAt = this.blinkStart = Number.NEGATIVE_INFINITY;
+    this.patientResponseAt = this.blinkStart = this.refusedAt = this.relievedAt = this.gaspAt = Number.NEGATIVE_INFINITY;
     if (reduced) {
       this.talkZoom = 0;
       this.cameras.main.shakeEffect.reset();
@@ -907,37 +1207,105 @@ export class PatientRoomScene extends Phaser.Scene {
     else this.engine.placeLead(id, point);
   }
 
+  /** The lead in the hand: above a fingertip, leaning into its swing, and drawn to any site it is close to. */
+  private carryLead(pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Container, x: number, y: number) {
+    const finger = this.gamePointToWorld(pointer.x, pointer.y);
+    const lift = pointer.wasTouch ? fingerLift / Math.max(.1, this.cameras.main.zoom) : 0;
+    const free = (at: Point) => this.engine.ecg.targets.find(site => !this.engine.ecg.validated.has(site.id)
+      && Math.hypot(at.x - site.x, at.y - site.y) <= site.snapRadius);
+    let at = lift ? { x: finger.x, y: finger.y - lift } : finger;
+    let site = free(at);
+    if (!site && lift) { site = free(finger); if (site) at = finger; }
+    const now = this.motion.time;
+    // A lead lifted off a site starts inside it. That is not a catch.
+    if (!this.leadCatch) { this.leadCatch = { site: site?.id }; playCue('tool-pickup'); }
+    else if (this.leadCatch.site !== site?.id) {
+      if (site) playCue('snap');
+      this.leadCatch = { site: site?.id };
+    }
+    const speed = (at.x - (this.leadDrop?.x ?? at.x)) / Math.max(.008, (now - this.leadMovedAt) / 1000);
+    this.leadSwing = this.leadSwing * .6 + speed * .4;
+    this.leadMovedAt = now;
+    this.leadDrop = at;
+    const own = lift ? at : { x, y };
+    const pull = site ? pullTowards(own, site, true) : { x: 0, y: 0 };
+    object.setPosition(own.x + pull.x, own.y + pull.y);
+  }
+
+  /** Escape, or the game losing focus: the lead goes back and the rest of the press does nothing. */
+  cancelLead() {
+    const lead = this.heldLead ? this.leads.get(this.heldLead) : undefined;
+    if (!lead) return;
+    this.cancelledLead = this.heldLead;
+    this.heldLead = this.leadDrop = this.leadCatch = undefined;
+    this.leadShadow?.setVisible(false);
+    lead.setRotation(0);
+    this.engine.ecg.selected = null;
+    this.engine.refresh();
+    playCue('return');
+    this.syncLeadPositions(true);
+  }
+
+  private swingLead(delta: number) {
+    const lead = this.heldLead ? this.leads.get(this.heldLead) : undefined;
+    if (!lead) { this.leadLean = { value: 0, speed: 0 }; this.leadLift = { value: 0, speed: 0 }; return; }
+    if (this.motion.time - this.leadMovedAt > 50) this.leadSwing *= .8;
+    const lean = this.reduceMotion ? 0 : leanFor(this.leadSwing), lift = this.leadCatch?.site ? .5 : 1;
+    this.leadLean = this.reduceMotion ? { value: 0, speed: 0 } : stepSpring(this.leadLean, lean, delta / 1000, 170, 13);
+    this.leadLift = this.reduceMotion ? { value: lift, speed: 0 } : stepSpring(this.leadLift, lift, delta / 1000, 420, 22);
+    lead.setAngle(this.leadLean.value).setScale(1.08 + this.leadLift.value * .24);
+    this.leadShadow?.setPosition(lead.x + 3, lead.y + 10 + this.leadLift.value * 9)
+      .setScale(1 - this.leadLift.value * .18).setAlpha(.34 - this.leadLift.value * .12).setVisible(true);
+  }
+
   private makeECGBoard() {
     const station = createECGStation(this, this.engine.config.ecg.layout, this.engine.ecg.targets.length);
     this.ecgBoard = station.panel;
     this.leadTally = station.tally;
     this.leadLayer = this.add.container(0, 0).setDepth(13);
+    this.leadShadow = this.add.ellipse(0, 0, 27, 12, 0x12395c).setDepth(12.9).setVisible(false);
     this.leadGuides = this.add.graphics().setDepth(11.5);
-    this.leadWires = createCables(this, this.engine.ecg, this.engine.config.ecg.layout.tray);
+    this.leadWires = createCables(this, this.engine.ecg, this.engine.config.ecg.layout);
     this.engine.ecg.targets.forEach((target, index) => {
       const placed = this.engine.ecg.placed.has(target.id);
-      const tray = this.engine.config.ecg.layout.tray;
-      const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18);
+      const well = leadDock(this.engine.config.ecg.layout.tray, index);
+      const socket = this.add.image(0, -4, `ecg-socket-${target.id}`).setDisplaySize(30, 18).setAlpha(.5);
       const socketId = this.add.text(0, 10, target.label, {
-        fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#234768', resolution: 2,
+        fontFamily: getComputedStyle(document.body).fontFamily, fontSize: '13px', fontStyle: 'bold', color: '#164676', resolution: 2,
       }).setOrigin(.5);
-      const port = this.add.container(tray.x + index * tray.spacing, tray.y, [socket, socketId]).setVisible(false);
+      const port = this.add.container(well.x, well.y, [socket, socketId]).setVisible(false);
       this.leadPorts.set(target.id, port);
       this.leadLayer?.addAt(port, 0);
       const disc = this.add.image(0, 0, target.art ? `ecg-electrode-${target.id}` : 'ecg-leads').setDisplaySize(24, 27);
-      const label = this.add.text(0, 15, target.label, {fontFamily:'sans-serif',fontSize:'12px',fontStyle:'bold',color:'#173e60',stroke:'#ffffff',strokeThickness:3,resolution:2}).setName('lead-label').setOrigin(.5);
-      const lead = this.add.container(placed ? target.x : tray.x + index * tray.spacing, placed ? target.y : tray.y, [disc, label]);
+      const label = this.add.text(0, 15, target.label, {fontFamily:getComputedStyle(document.body).fontFamily,fontSize:'13px',fontStyle:'bold',color:'#164676',stroke:'#ffffff',strokeThickness:3.5,resolution:2}).setName('lead-label').setOrigin(.5);
+      const lead = this.add.container(placed ? target.x : well.x, placed ? target.y : well.y, [disc, label]);
       lead.setName(target.id).setSize(26, 28);
       if (!this.engine.ecg.validated.has(target.id)) {
         lead.setInteractive({ useHandCursor: true }); this.input.setDraggable(lead);
-        lead.on('pointerdown', () => { if (!this.engine.paused) { this.engine.ecg.selected = target.id; this.engine.refresh(); } });
+        lead.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (this.pressedOnCanvas(pointer) && !this.engine.paused && this.engine.ecg.preparationReady) { this.engine.ecg.selected = target.id; this.engine.refresh(); } });
       }
       this.leads.set(target.id, lead); this.leadLayer?.add(lead);
     });
     this.syncLeadPositions();
   }
 
-  private syncLeadPositions(animate=false) {
+  /** In its well a lead stands upright. On its cable it is the round drawing, whose plug `turnPlug` keeps on the cable. */
+  private dressLead(lead: Phaser.GameObjects.Container, wired: boolean) {
+    const disc = lead.getAt(0) as Phaser.GameObjects.Image, art = `ecg-${wired ? 'placed' : 'electrode'}-${lead.name}`;
+    if (this.textures.exists(art)) disc.setTexture(art);
+    const size = placedArtSize * this.engine.config.ecg.layout.image.width;
+    if (wired) disc.setY(0).setDisplaySize(size, size);
+    else disc.setY(-7).setRotation(0).setDisplaySize(30, 34);
+  }
+
+  private readonly turnPlug = (id: string, angle: number) => {
+    const lead = this.leads.get(id);
+    // The lead itself may lean in the hand; its plug stays on the cable.
+    if (lead) (lead.getAt(0) as Phaser.GameObjects.Image).setRotation(angle - lead.rotation);
+  };
+
+  private syncLeadPositions(animate=false, refused=false) {
+    let sentBack = 0;
     this.leadTally?.setText(`${this.engine.ecg.placed.size}/${this.engine.ecg.targets.length}`);
     const tray=this.engine.config.ecg.layout.tray;
     this.engine.ecg.targets.forEach((lead,index)=>{
@@ -952,13 +1320,13 @@ export class PatientRoomScene extends Phaser.Scene {
         hit.setTo((object.width - extent) / 2, (object.height - extent) / 2, extent, extent);
       }
       const label = object.getByName('lead-label') as Phaser.GameObjects.Text;
-      const disc = object.getAt(0) as Phaser.GameObjects.Image;
       if (!target) {
-        label.setPosition(0, 15);
-        disc.setY(-5);
+        // A clip waiting in its well has room to be drawn larger than one on the ribs.
+        label.setPosition(0, 13);
+        this.dressLead(object, false);
       } else {
-        disc.setY(0);
-        const [lx, ly] = leadTagOffsets[target.id] ?? [0, -21];
+        this.dressLead(object, true);
+        const [lx, ly] = boardTagOffsets[target.id] ?? [0, -21];
         label.setPosition(lx, ly);
       }
       if (port && port.visible !== !!target) {
@@ -970,17 +1338,27 @@ export class PatientRoomScene extends Phaser.Scene {
         }
       }
       this.tweens.killTweensOf(object);
-      const x=target?.x??tray.x+index*tray.spacing,y=target?.y??tray.y;
+      object.setAngle(0);
+      const well=leadDock(tray,index);
+      const x=target?.x??well.x,y=target?.y??well.y;
       if (animate && !this.reduceMotion && (object.x !== x || object.y !== y)) {
-        this.tweens.add({targets:object, x, y, duration:180, ease:'Cubic.Out'});
+        // A lead sent back to its well travels slowly enough to be followed.
+        // A wrong one shakes its head first, like every other refused piece.
+        const wait = refused && !target ? 220 + 80 * sentBack++ : 0;
+        if (wait) this.tweens.add({targets:object, angle:{from:-16, to:16}, delay:wait - 220, duration:55, yoyo:true, repeat:1, onComplete:() => object.setAngle(0)});
+        this.tweens.add({targets:object, x, y, delay:wait, duration:target ? 180 : 400, ease:target ? 'Cubic.Out' : 'Back.Out', easeParams:[1.2]});
       } else object.setPosition(x,y);
-      if(this.engine.ecg.validated.has(lead.id))object.disableInteractive();
+      if(this.engine.ecg.validated.has(lead.id) || !this.engine.ecg.preparationReady)object.disableInteractive();
+      else object.setInteractive({ useHandCursor: true });
     });
   }
 
   private clearECGBoard() {
     this.ecgBoard?.destroy(true);
     this.leadLayer?.destroy(true);
+    this.leadShadow?.destroy();
+    this.leadShadow = undefined;
+    this.leadDrop = this.leadCatch = this.cancelledLead = undefined;
     this.leadGuides?.destroy();
     this.leadGuides = undefined;
     this.leadWires?.destroy();
@@ -994,13 +1372,19 @@ export class PatientRoomScene extends Phaser.Scene {
   }
 
   /** Keep Phaser's camera and ECG hit targets in step with React mission UI. */
+  /** The patient sighs with relief and smiles. */
+  comfort() {
+    if (this.reduceMotion) return;
+    this.relievedAt = this.motion.time;
+    this.patientFx?.relief();
+  }
   private syncMissionView() {
     const kind = this.engine.mission.current.kind;
     const missionId = this.engine.mission.current.id;
     if (this.lastKind !== kind) {
       this.hotspotLabels.forEach(name => name.setVisible(false));
       this.clearECGBoard();
-      if (kind === 'placement' && window.innerWidth > 760) this.makeECGBoard();
+      if (kind === 'placement' && !isPhone()) this.ensureECGBoard();
       this.lastKind = kind;
     }
     if (this.lastMissionId !== missionId) {
@@ -1008,8 +1392,8 @@ export class PatientRoomScene extends Phaser.Scene {
       this.lastMissionId = missionId;
       this.queueResize();
     }
-    if (kind === 'placement' && window.innerWidth > 760 && !this.ecgBoard) this.makeECGBoard();
-    if (kind === 'placement' && window.innerWidth <= 760 && this.ecgBoard) this.clearECGBoard();
+    if (kind === 'placement' && !isPhone() && !this.ecgBoard) this.ensureECGBoard();
+    if (kind === 'placement' && isPhone() && this.ecgBoard) this.clearECGBoard();
   }
 
   update(_clock: number, delta: number) {
@@ -1078,8 +1462,21 @@ export class PatientRoomScene extends Phaser.Scene {
     const responsePulse = this.reduceMotion || responseAge >= 1 ? 0 : Math.sin(Math.PI * responseAge) ** 2;
     if (this.patientRigActive) {
       for (const part of this.patientTintableParts) part.setTint(skinTint);
-      const liftY = breathing * 1.55;
-      const scaleDelta = breathing * .005;
+      const laboured = patient.breathing !== 'normal' && patient.animation !== 'recovering';
+      if (laboured && !this.reduceMotion && !talking && time >= this.nextGaspAt) {
+        this.gaspAt = time;
+        this.nextGaspAt = time + (patient.breathing === 'severe' ? 3600 : 7400) + Math.random() * 2600;
+      }
+      const gasp = this.reduceMotion ? 0 : gaspPose(time - this.gaspAt);
+      const relief = this.reduceMotion ? 0 : reliefPose(time - this.relievedAt);
+      const { shake, wince } = this.reduceMotion ? { shake: 0, wince: 0 } : refusalPose(time - this.refusedAt);
+      const critical = patient.condition === 'critical' && patient.animation !== 'recovering';
+      this.patientFx?.update(time, delta, {
+        sweat: this.reduceMotion || patient.animation === 'recovering' || patient.condition === 'stable' ? 0 : critical ? 1 : .34,
+        panting: this.reduceMotion || !laboured || talking ? 0 : critical ? 1 : .45,
+      }, this.motion.phase >= .4);
+      const liftY = breathing * 2.7 + gasp * 2.6 + relief * 1.6;
+      const scaleDelta = breathing * .0095 + gasp * .012 + relief * .008;
       if (this.patientChestGroup) {
         this.patientChestGroup.setPosition(
           this.patientChestBase.x,
@@ -1093,32 +1490,43 @@ export class PatientRoomScene extends Phaser.Scene {
       if (this.patientHeadGroup) {
         const tremor = patient.animation === 'critical' && !this.reduceMotion ? Math.sin(time / 160) * .35 : 0;
         this.patientHeadGroup.setPosition(
-          this.patientHeadBase.x + tremor,
-          this.patientHeadBase.y - neck * .58 + responsePulse * 1.4 + nod * 2.5,
+          this.patientHeadBase.x + tremor + shake * 2.6,
+          this.patientHeadBase.y - neck * 1.15 - gasp * 2.2 + responsePulse * 1.4 + nod * 2.5 + relief * 1.8,
         );
-        this.patientHeadGroup.setRotation(neck * .005 + responsePulse * .018 + nod * .029);
+        this.patientHeadGroup.setRotation(neck * .011 - gasp * .03 + responsePulse * .018 + nod * .029 + shake * .035 + relief * .045);
       }
       const browLift = patient.condition === 'critical' ? -2.2 : patient.breathing !== 'normal' ? -0.9 : 0;
       const inCrisisExpression = patient.condition === 'critical' && patient.animation !== 'recovering';
+      // Breathless but not yet in crisis: worried, and never the resting smile.
+      const uneasy = !inCrisisExpression && patient.condition !== 'stable' && patient.animation !== 'recovering';
       this.patientBrowLayers.forEach((brow, idx) => {
-        brow.img.setY(brow.baseY + browLift - Math.abs(nod) * 1.8 - responsePulse * 1.1);
-        brow.img.setRotation(inCrisisExpression ? (idx === 0 ? -0.075 : 0.085) : 0);
+        brow.img.setY(brow.baseY + browLift - Math.abs(nod) * 1.8 - responsePulse * 1.1 - gasp * 2 + wince * 1.8);
+        brow.img.setRotation(inCrisisExpression ? (idx === 0 ? -0.075 : 0.085) : uneasy ? (idx === 0 ? -0.045 : 0.05) : 0);
       });
       if (this.patientMouthLayer) {
-        this.patientMouthLayer.img.setFlipY(inCrisisExpression);
+        this.patientMouthLayer.img.setFlipY(inCrisisExpression || uneasy);
         this.patientMouthLayer.img.setScale(
           this.patientMouthLayer.baseScaleX * (1 - Math.max(0, mouth) * .085),
-          this.patientMouthLayer.baseScaleY * (inCrisisExpression ? .68 : 1 + mouth + Math.max(0, breathing) * .035),
+          this.patientMouthLayer.baseScaleY * (inCrisisExpression ? .68 : (uneasy ? .72 : 1) + mouth + Math.max(0, breathing) * .035 + gasp * .55 + relief * .25),
         );
-        this.patientMouthLayer.img.setY(this.patientMouthLayer.baseY + (inCrisisExpression ? 1.8 : mouth * 1.2));
+        this.patientMouthLayer.img.setY(this.patientMouthLayer.baseY + (inCrisisExpression ? 1.8 : (uneasy ? 1.6 : 0) + mouth * 1.2));
       }
       if (!this.reduceMotion && time >= this.nextBlinkAt) {
         this.blinkStart = time;
         this.nextBlinkAt = time + (inCrisisExpression ? 1850 : 3200) + Math.random() * 1900;
       }
-      const blink = this.reduceMotion ? 0 : blinkAt(time - this.blinkStart);
+      const blink = this.reduceMotion ? 0 : Math.max(blinkAt(time - this.blinkStart), wince * .8, relief * .95);
+      const looking = Phaser.Math.Clamp(attention + (this.reduceMotion || attention ? 0 : idleGlance(time) * 1.5), -1.5, 1.5);
+      this.drawBendingPatient({
+        time, breath: breathing, follow: neck, gasp, relief, nod, shake, wince, response: responsePulse, glance: looking,
+        tremor: patient.animation === 'critical' && !this.reduceMotion ? Math.sin(time / 160) * .5 : 0,
+        blink: this.reduceMotion ? 0 : blinkAt(time - this.blinkStart), talk: Math.max(0, mouth),
+        distress: inCrisisExpression ? 2 : uneasy ? 1 : 0,
+        // Half strength: the neck now shares the colour, so the face no longer needs to carry it alone.
+        skin: [16, 8, 0].map(shift => .5 + (skinTint >> shift & 255) / 510) as [number, number, number],
+      });
       for (const eye of this.patientEyeLayers) {
-        eye.img.setX(eye.x + eye.glance * attention * (1 - blink))
+        eye.img.setX(eye.x + eye.glance * looking * (1 - blink))
           .setScale(eye.img.scaleX, eye.baseScaleY * (1 - blink)).setAlpha(1 - blink ** 3);
       }
       for (const lash of this.patientEyelashLayers) lash.img.setScale(lash.img.scaleX, lash.baseScaleY * (1 - blink * .78));
@@ -1137,7 +1545,7 @@ export class PatientRoomScene extends Phaser.Scene {
         const waveCycle = (breathing / 2 + 1) * .5;
         const waveColor = patient.breathing === 'severe' ? 0xe88f75 : 0x7bc2e8;
         const cx = chest.x;
-        const cy = chest.y - breathing * 1.55;
+        const cy = chest.y - breathing * 2.7;
         for (let ringIdx = 0; ringIdx < 2; ringIdx += 1) {
           const drift = ringIdx * 10 + waveCycle * 8;
           const alpha = (0.42 - ringIdx * 0.14) * (0.55 + waveCycle * 0.45);
@@ -1183,34 +1591,14 @@ export class PatientRoomScene extends Phaser.Scene {
       else this.toolGhostLabel?.setVisible(false);
     }
     if (kind === 'interaction') {
-      const pointerPreview = this.engine.tools.dragging && dragPoint ? this.engine.previewAt(dragPoint) : null;
-      const nextObjective = this.engine.mission.current.objectives?.find(objective => !this.engine.mission.completed.has(objective.id));
-      const firstInteraction = this.engine.config.missions.find(mission => mission.kind === 'interaction' && mission.objectives?.length);
-      const onboardingObjective = firstInteraction?.objectives?.[0];
-      const onboardingActive = firstInteraction?.id === this.engine.mission.current.id
-        && Boolean(onboardingObjective && !this.engine.mission.completed.has(onboardingObjective.id));
+      // The DOM layer owns neutral + markers and keyboard focus. Do not
+      // advertise tool correctness with canvas rings before an action occurs.
       for (const hotspot of this.engine.hotspots.definitions) {
-        const pending = this.engine.interaction.pending?.objective.target === hotspot.id;
-        const isNextTarget = nextObjective?.target === hotspot.id;
-        const candidate = this.engine.previewAt({ x: hotspot.x, y: hotspot.y });
-        const validDrop = (this.engine.tools.dragging || Boolean(this.engine.tools.selected)) && candidate.outcome === 'valid';
-        const hinted = this.engine.hints.visible && Boolean(this.engine.tools.selected) && candidate.outcome === 'valid';
-        const hovered = Boolean(this.engine.tools.dragging && pointerPreview?.targetId === hotspot.id);
-        // PatientHotspotLayer owns the interview target until the timed interaction begins.
-        const talkTarget = validDrop && actionToolId === 'interview';
         const name = this.hotspotLabels.get(hotspot.id);
-        const focused = this.engine.tools.dragging || Boolean(this.engine.tools.selected) || this.engine.hints.visible || (onboardingActive && onboardingObjective?.target === hotspot.id);
-        const showFocus = this.debug || validDrop || pending || hinted || hovered || (isNextTarget && focused);
-        if (name && (this.debug || (hinted && !pending))) {
-          name.setText(isNextTarget && !pending && focused ? `ถัดไป · ${hotspot.label}` : hotspot.label);
+        if (name && this.debug) {
+          name.setText(hotspot.label);
           paintHint(graphics, name, this.cameraWorldView, this.cameras.main.zoom, hotspot, this.engine.hotspots.definitions);
         } else name?.setVisible(false);
-        if (hovered && pointerPreview && !talkTarget && !pending) {
-          paintDrop(graphics, hotspot, this.cameras.main.zoom, pointerPreview.outcome);
-        } else if (!pending && (this.debug || (this.engine.tools.dragging && showFocus && !talkTarget))) {
-          const pulse = this.reduceMotion ? 0 : Math.sin(time / 250) * 1.5;
-          graphics.lineStyle(validDrop ? 3 : 2, 0x3282b6, .82).strokeCircle(hotspot.x, hotspot.y, hotspot.radius + pulse);
-        }
       }
       const currentPending = this.engine.interaction.pending;
       if (currentPending) {
@@ -1227,10 +1615,11 @@ export class PatientRoomScene extends Phaser.Scene {
     }
     if (this.leadGuides) {
       paintLeadGuides(this.leadGuides, this.engine.ecg, this.engine.config.ecg.layout.tray,
-        this.gamePointToWorld(pointer.x, pointer.y), this.engine.hints.visible || this.debug);
+        this.leadDrop ?? this.gamePointToWorld(pointer.x, pointer.y), this.engine.hints.visible || this.debug);
       this.leads.forEach((lead, id) => lead.setScale(this.engine.ecg.selected === id ? 1.08 : 1));
+      this.swingLead(delta);
     }
-    this.leadWires?.draw(this.leads, this.heldLead);
+    this.leadWires?.draw(this.leads, this.heldLead, this.turnPlug);
     this.game.canvas.style.cursor = this.engine.tools.dragging ? 'grabbing' : 'default';
   }
 }

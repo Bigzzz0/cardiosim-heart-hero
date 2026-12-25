@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { finishFixture } from './course-results-fixture.mjs';
 
+// A certificate needs both cases at 70 or more, so the learner here has just passed each one.
+const bothPassed = { 'case-01': 70, 'case-02': 70 };
+
 async function issuedDates(page, id) {
   const state = await page.context().storageState({ indexedDB: true });
   const db = state.origins.find(o => o.origin === new URL(page.url()).origin).indexedDB.find(db => db.name === 'cardiosim.course');
@@ -19,14 +22,25 @@ async function holdRetry(page, files) {
 }
 
 export const certificateChecks = [{
+  name: 'Course certificate • one point short in either case offers that case, not the certificate',
+  options: { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' },
+  async run(page) {
+    await finishFixture(page, [], { 'case-01': 100, 'case-02': 69 });
+    await page.reload();
+    await page.getByRole('button', { name: 'เล่นซ้ำเคส 2 เพื่อผ่านเกณฑ์เกียรติบัตร' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'รับเกียรติบัตร', exact: true }).count(), 0,
+      'a high average does not replace a pass in each case');
+  },
+}, {
   name: 'Course certificate • retry missing artwork, print one issuance and regain keyboard focus',
   options: { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' },
   async run(page, files) {
-    const id = await finishFixture(page);
+    const id = await finishFixture(page, [], bothPassed);
     await page.route('**/assets/achievement-*.jpg', route => route.abort(), { times: 1 });
     await page.reload();
     await page.getByRole('button', { name: 'รับเกียรติบัตร', exact: true }).press('Enter');
     const dialog = page.getByRole('dialog', { name: 'เกียรติบัตร CardioSim' });
+    await dialog.locator('[data-name-confirm]').press('Enter');
     const print = dialog.getByRole('button', { name: 'พิมพ์ / บันทึก PDF' });
     await dialog.getByRole('alert').waitFor();
     assert.ok(await print.isDisabled(), 'No printing a blank certificate');
@@ -88,11 +102,12 @@ export const certificateChecks = [{
   name: 'Course certificate • delayed artwork recovery does not steal the learner’s new focus',
   options: { viewport: { width: 1280, height: 720 } },
   async run(page, files) {
-    await finishFixture(page);
+    await finishFixture(page, [], bothPassed);
     await page.route('**/assets/achievement-*.jpg', route => route.abort(), { times: 1 });
     await page.reload();
     await page.getByRole('button', { name: 'รับเกียรติบัตร', exact: true }).press('Enter');
     const dialog = page.getByRole('dialog', { name: 'เกียรติบัตร CardioSim' });
+    await dialog.locator('[data-name-confirm]').press('Enter');
     const retry = dialog.getByRole('button', { name: 'โหลดภาพอีกครั้ง' });
     const close = dialog.getByRole('button', { name: 'ปิด', exact: true });
     const recover = await holdRetry(page, files);

@@ -14,7 +14,7 @@ try {
   await page.addInitScript('window.__name = fn => fn');
   await page.goto(`http://127.0.0.1:${port}/game.html?case=${caseId}`);
   await page.evaluate(save=>{localStorage.clear();localStorage.setItem(`cardiosim.phaser.checkpoint.${save.caseId}.v2`,JSON.stringify(save));},engine.checkpoint());
-  await page.reload();await page.locator('.resume-banner button').first().click();await page.locator('.result-card').waitFor();
+  await page.reload();await page.locator('.saved-round-resume').first().click();await page.locator('.result-card').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.equal(await page.locator('.result-details').getAttribute('open'),null);
   const ratios=await page.locator('.result-success,.result-status,.result-metrics b,.result-metrics span').evaluateAll(elements=>elements.filter(el=>el.getBoundingClientRect().height>0).map(el=>{

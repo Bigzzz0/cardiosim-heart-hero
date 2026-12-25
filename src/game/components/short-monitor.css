@@ -1,6 +1,26 @@
+/* The assessment checklist grows to 203px when a hint is open; the monitor starts below it. */
+@media (--roomy) and (orientation: landscape) {
+  .storybook-game main.presentation-field[data-mission="ASSESSMENT"] .monitor:not(.is-extended) { top: clamp(306px, 37.5vh, 320px) !important; }
+}
+
+/* Keep the assessment clipboard from covering the tablet's expand control. */
+@media (--roomy) and (max-width: 1199px) {
+  .storybook-game main[data-mission="ASSESSMENT"] .room-stage .monitor:not(.is-extended) .monitor-zoom-btn {
+    top: auto;
+    right: -38px;
+    bottom: 8px;
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 6px;
+  }
+  .storybook-game main[data-mission="ASSESSMENT"] .room-stage .monitor:not(.is-extended) .monitor-zoom-btn span { display: none; }
+  .storybook-game main[data-mission="ASSESSMENT"] .room-stage .monitor:not(.is-extended) .monitor-zoom-btn svg { width: 20px; height: 20px; }
+}
+
 /* The illustrated arm takes more vertical space than the readings. For a
    shallow landscape viewport, keep the same live glass in a wider bezel. */
-@media (orientation: landscape) and (max-width: 760px) and (max-height: 430px) {
+@media (orientation: landscape) and (--phone) and (max-height: 430px) {
   .storybook-game main.presentation-field .room-stage .monitor.is-extended {
     position: fixed !important;
     inset: 82px max(12px, env(safe-area-inset-right)) auto max(12px, env(safe-area-inset-left)) !important;

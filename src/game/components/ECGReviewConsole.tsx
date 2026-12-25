@@ -1,9 +1,9 @@
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react';
-import { Playback, RhythmVideo } from './RhythmVideo';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Check, Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react';
+import { clipPrint, Playback, RhythmVideo } from './RhythmVideo';
 import type { ActivityConfig } from '../types';
-import { ActivityFields } from './ActivityFields';
 import { observeReducedMotion, reducedMotion } from '../../course/preferences';
+import { playCue } from '../systems/sfx';
 import './ecg-review-monitor.css';
 
 interface ECGReviewConsoleProps {
@@ -21,7 +21,7 @@ function timestamp(seconds: number) {
 }
 
 function ReviewMonitor() {
-  const { paused } = useContext(Playback);
+  const { paused, clip } = useContext(Playback);
   const display = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -170,7 +170,8 @@ function ReviewMonitor() {
     aria-label="จอทบทวนคลื่น ECG" onKeyDown={event => { if (expanded) event.stopPropagation(); }}
     onCancel={event => { event.preventDefault(); expand(false); }}>
     {expanded && canPan && <p className="ecg-pan-tip" id={panTip}>ปัดซ้าย–ขวา หรือใช้ลูกศรเพื่อเลื่อนดูคลื่นที่ขยาย</p>}
-    <div ref={viewport} className="ecg-monitor-viewport" tabIndex={expanded && canPan ? 0 : undefined}
+    {clip && <p className="ecg-screen-print"><b>HR {clipPrint[clip].rate}</b> bpm <span>Lead {clipPrint[clip].lead}</span></p>}
+    <div ref={viewport} className="ecg-monitor-viewport" style={{ '--at': duration ? time / duration : 0 } as CSSProperties} tabIndex={expanded && canPan ? 0 : undefined}
       role={expanded && canPan ? 'region' : undefined} aria-label={expanded && canPan ? 'คลื่น ECG แบบเลื่อนดูได้' : undefined}
       aria-describedby={expanded && canPan ? panTip : undefined}
       onKeyDown={event => {
@@ -224,7 +225,20 @@ export function ECGReviewConsole({ activity, responses, confirmed, onSetResponse
   return <section className="activity-card ecg-review-console">
     {clip && <ReviewMonitor key={clip}/>}
     <div className="ecg-answer-dock">
-      <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>
+      {activity.fields?.map(field => <RhythmCards key={field.id} field={field} value={responses[field.id]} confirmed={confirmed} onChoose={value => onSetResponse(field.id, value)}/>)}
     </div>
   </section>;
+}
+
+type RhythmField = NonNullable<ActivityConfig['fields']>[number];
+function RhythmCards({ field, value, confirmed, onChoose }: { field: RhythmField; value?: string; confirmed: boolean; onChoose: (value: string) => void }) {
+  return <fieldset className="rhythm-cards" disabled={confirmed}>
+    {/* The case text is pinned to the clinical review, so its one English word is set in Thai here. */}
+    <legend>{field.label.replace(/\s*Case\b/, 'เคส')}</legend>
+    <div>{field.options?.map(option => <label key={option} data-kept={confirmed && value === option || undefined}>
+      <input type="radio" name={field.id} value={option} checked={value === option} onChange={() => { playCue('pick'); onChoose(option); }}/>
+      <span>{option}</span>
+      <i aria-hidden="true"><Check size={16} strokeWidth={4}/></i>
+    </label>)}</div>
+  </fieldset>;
 }

@@ -48,7 +48,7 @@ await checkStagingSourceBuild(entries);
 // Do not walk server/ or package a local demo, database, tests, .env or node_modules.
 // Resolve static imports of the allowlisted service. New dependencies require deliberate review.
 const allowed = new Set(['backend-serve', 'backend-store', 'backend-auth', 'backend-auth-config', 'backend-api',
-  'admin-workbook', 'backend-audit-writer'].map(s => 'server/' + s + '.mjs'));
+  'admin-workbook', 'admin-overview', 'backend-audit-writer'].map(s => 'server/' + s + '.mjs'));
 const pending = new Set(['server/backend-serve.mjs']);
 const packages = new Set();
 for (const path of pending) {
@@ -92,7 +92,13 @@ const engines = { node: '24.x' };
 add('package.json', json({ name, version, private: true, type: 'module', engines, scripts: { start: 'node server/backend-serve.mjs' }, dependencies }));
 add('package-lock.json', json({ name, version, lockfileVersion: 3, requires: true, packages: { '': { name, version, engines, dependencies }, ...leafEntries } }));
 for (const path of ['scripts/test-backend-startup.mjs', 'scripts/test-backend-restore.mjs', 'scripts/verify-backend-staging.mjs',
-  'docs/backend-staging.md', 'docs/backend-operations.md', 'docs/backend-prototype.md', 'config/backend-staging.env.example']) addSource(path);
+  'scripts/backup-sqlite.mjs', 'scripts/audit-research-data.mjs', 'scripts/manage-admins.mjs',
+  'scripts/setup-staging-linux.sh', 'scripts/verify-staging-live.mjs',
+  'docs/backend-staging.md', 'docs/backend-operations.md', 'docs/backend-prototype.md',
+  'docs/backend-security-runbook.md', 'docs/phase5-readiness-report.md', 'docs/phase5d-oracle-free-staging-guide.md',
+  'config/backend-staging.env.example', 'config/cardiosim.service', 'config/Caddyfile.example',
+  'config/cardiosim-logrotate.conf', 'config/cardiosim-backup.service',
+  'config/cardiosim-backup.timer', 'config/cardiosim-backup.cron']) addSource(path);
 // When the release uses shared Google config validation, ship the matching offline operator tool.
 if (pending.has('server/backend-auth-config.mjs')) {
   addSource('scripts/check-google-registration.mjs');

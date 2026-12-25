@@ -1,0 +1,116 @@
+/* The way in: a shelf on the course pages and one sticker inside a stage. */
+.mini-shelf { margin-top: 18px; color: #24496b; text-align: left; }
+.mini-shelf h3 { margin: 0 0 10px; color: #164676; font-size: 20px; font-weight: 800; letter-spacing: 0; }
+.mini-shelf h3 small { margin-left: 6px; color: #3f6688; font-size: 14px; font-weight: 600; }
+.mini-shelf ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.mini-shelf li { display: flex; margin: 0; padding: 0; }
+.mini-shelf li button {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px 12px 10px;
+  border: 4px solid #fff;
+  border-radius: 24px;
+  background: linear-gradient(#fff, #e2f2ff);
+  box-shadow: var(--game-tile);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: translate .16s, box-shadow .16s;
+}
+.mini-shelf li:nth-child(2) button { background: linear-gradient(#fff, #ece9ff); }
+.mini-shelf li:nth-child(3) button { background: linear-gradient(#fff, #ffeaf0); }
+.mini-shelf li button > svg { width: 74px; height: 74px; filter: drop-shadow(0 4px 3px #21507a33); }
+.mini-shelf li b { display: block; color: #164676; font-size: 17px; font-weight: 800; line-height: 1.3; }
+.mini-shelf li small { display: block; margin: 3px 0 5px; color: #3f6688; font-size: 14px; line-height: 1.45; }
+.mini-shelf > p { margin: 10px 0 0; color: #9a2530; font-weight: 600; }
+.mini-best { display: inline-flex; gap: 2px; }
+.mini-best svg { width: 22px; height: 22px; }
+.mini-shelf[data-compact] { margin-top: 0; padding-bottom: 14px; }
+.mini-shelf[data-compact] ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
+.mini-shelf[data-compact] li button { grid-template-columns: 50px 1fr; padding: 6px 12px 6px 8px; border-radius: 20px; }
+.mini-shelf[data-compact] li button > svg { width: 50px; height: 50px; }
+/* A phone on its side keeps the three side by side: picture, name and stars. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .mini-shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px; }
+  .mini-shelf li button { grid-template-columns: 50px 1fr; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 20px; }
+  .mini-shelf li button > svg { width: 50px; height: 50px; }
+  .mini-shelf li b { font-size: 15px; }
+  .mini-shelf li button small { display: none; }
+}
+
+/* An upright phone: three tiles in one row, so the shelf takes one look instead of a scroll. */
+@media (max-width: 600px) {
+  .mini-shelf h3 { font-size: 17px; }
+  .mini-shelf h3 small { font-size: 13px; }
+  .mini-shelf ul, .mini-shelf[data-compact] ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .mini-shelf li button, .mini-shelf[data-compact] li button { grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: 2px; padding: 6px 3px 9px; border-radius: 20px; text-align: center; }
+  .mini-shelf li button > svg, .mini-shelf[data-compact] li button > svg { width: 54px; height: 54px; }
+  .mini-shelf li button > span { display: grid; align-content: space-between; justify-items: center; gap: 3px; height: 100%; }
+  .mini-shelf li b { font-size: 13.5px; }
+  .mini-shelf li button small { display: none; }
+}
+
+/* A round sticker as tall as the hint and the chart beside it. The panel paints its own buttons with !important, so this one has to as well. */
+.storybook-game .mini-invite.mini-invite.mini-invite {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  overflow: visible;
+  box-sizing: border-box;
+  width: 48px;
+  min-width: 0;
+  height: 48px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 !important;
+  border: 3px solid #fff !important;
+  border-radius: 999px !important;
+  background: radial-gradient(circle at 50% 25%, #fff8d6, #ffd25c) !important;
+  box-shadow: 0 0 0 1.5px #e0a63a, 0 4px 0 1px #d9962b !important;
+  color: #6b4208 !important;
+  cursor: pointer;
+  transition: translate .16s;
+}
+.storybook-game .mini-invite.mini-invite.mini-invite > svg { flex: none; width: 36px !important; height: 36px !important; margin: 0; }
+.mini-invite b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mini-invite .mini-best { position: absolute; left: 50%; bottom: -8px; gap: 0; padding: 0 3px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px #e0a63a; translate: -50%; }
+.storybook-game .mini-invite .mini-best svg { width: 13px !important; height: 13px !important; margin: 0; }
+.storybook-game .action-brief > .mini-invite.mini-invite.mini-invite { margin: -7px 2px 7px auto; }
+/* On its side the card is only as wide as its fold button, which stands right above. */
+@media (--phone) and (orientation: landscape) {
+  .storybook-game .action-brief > .mini-invite.mini-invite.mini-invite { width: 44px; height: 44px; margin: 8px 0 6px auto; }
+}
+/* The reading desk has room for the word. */
+@media (--roomy) {
+  .storybook-game .mode-ecg-console .mini-invite.mini-invite.mini-invite { width: auto; padding: 0 14px 0 4px !important; }
+  .mode-ecg-console .mini-invite > span { display: grid; justify-items: center; gap: 1px; }
+  .mode-ecg-console .mini-invite b { position: static; width: auto; height: auto; clip-path: none; color: inherit; font-size: 15px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+  .mode-ecg-console .mini-invite .mini-best { position: static; padding: 0; background: none; box-shadow: none; translate: none; }
+}
+/* The narrowest phones: four buttons in one line, none over another. */
+@media (max-width: 360px) {
+  .storybook-game .mission-panel.mode-ecg-console > .mission-actions:has(> .mini-invite) { gap: 5px !important; }
+  .storybook-game .mode-ecg-console .mini-invite.mini-invite.mini-invite { width: 44px; height: 44px; }
+  .storybook-game .mission-panel.mode-ecg-console:has(> .mission-actions > .mini-invite) > .full-primary { max-width: 132px !important; min-width: 0 !important; }
+}
+/* On an upright phone the sticker shares the line that says what is left, so the save button keeps its width. */
+@media (--phone) and (orientation: portrait) {
+  .storybook-game .mission-panel.mode-medication-station > .mission-actions:has(> .medication-footer-guide) > .medication-footer-guide { order: -2; }
+  .storybook-game .mission-panel.mode-medication-station > .mission-actions:has(> .medication-footer-guide) > .mini-invite.mini-invite { order: -1; margin-bottom: 5px !important; }
+  .storybook-game .mission-panel.mode-medication-station[data-preparing="false"] > .mission-actions > .mini-invite ~ .medication-footer-guide { flex: 1 1 calc(100% - 70px) !important; width: auto !important; }
+}
+@media (hover: hover) {
+  .mini-shelf li button:hover, .mini-invite:hover { translate: 0 -3px; }
+}
+.mini-shelf li button:focus-visible, .mini-invite:focus-visible { outline: 4px solid #ef529c; outline-offset: 3px; }
+.mini-loading { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: #cfe9fbd9; color: #164676; font-size: 18px; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .mini-invite > svg { animation: invite-nudge 4.5s ease-in-out infinite; }
+  @keyframes invite-nudge { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -9deg; } 90% { rotate: 8deg; } 94% { rotate: -4deg; } }
+}

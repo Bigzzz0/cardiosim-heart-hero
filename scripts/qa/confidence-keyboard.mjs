@@ -16,10 +16,12 @@ export const confidenceKeyboardCheck = {
       const choice = group(n, 10).locator('.quiz-choice').first();
       await choice.press('Enter');
       await group(n, 10).locator('[aria-pressed=true]').waitFor();
-      await button(n === 10 ? 'ยืนยันและส่ง' : 'ข้อถัดไป').press('Enter');
     }
+    await button('ยืนยันและส่ง').press('Enter');
+    await button('ไปประเมินความมั่นใจก่อนเรียน').press('Enter');
 
-    const scale = page.getByRole('toolbar', { name: 'ระดับความมั่นใจ 0 ถึง 10' });
+    const scaleOf = n => page.getByRole('toolbar', { name: `ข้อ ${n} ระดับความมั่นใจ 0 ถึง 10`, exact: true });
+    const scale = scaleOf(1), second = scaleOf(2);
     const level = n => scale.getByRole('button', { name: String(n), exact: true });
     const pressed = scale.getByRole('button', { pressed: true });
     const focused = page.locator(':focus');
@@ -27,54 +29,7 @@ export const confidenceKeyboardCheck = {
     const count = async n => assert.equal(await answered.getAttribute('value'), String(n));
 
     await page.getByRole('heading', { name: 'ความมั่นใจก่อนเรียน', exact: true }).waitFor();
-    const map = page.locator('.question-map');
-    const tile = n => page.locator('[data-question-tile="' + n + '"]');
-    await map.press('Enter');
-    let selected;
-    for (const [width, height] of [[390, 844], [568, 320], [768, 1024], [1280, 800]]) {
-      await page.setViewportSize({ width, height });
-      await tile(1).focus();
-      const rows = await page.locator('[data-question-tile]').evaluateAll(nodes => {
-        const groups = new Map();
-        for (const el of nodes) {
-          const row = groups.get(el.offsetTop) ?? [];
-          row.push({ n: Number(el.dataset.questionTile), x: el.offsetLeft + el.offsetWidth / 2 });
-          groups.set(el.offsetTop, row);
-        }
-        return [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row);
-      });
-      assert.ok(rows.length > 1, 'confidence map wraps at ' + width);
-      const nearest = (row, x) => row.reduce((best, next) =>
-        Math.abs(next.x - x) < Math.abs(best.x - x) ? next : best);
-      const first = rows[0][0];
-      const down = nearest(rows[1], first.x);
-      await page.keyboard.press('ArrowUp');
-      await tile(first.n).and(focused).waitFor(); // No wrap above the first row.
-      await page.keyboard.press('ArrowDown');
-      await tile(down.n).and(focused).waitFor();
-      await page.keyboard.press('ArrowUp');
-      await tile(nearest(rows[0], down.x).n).and(focused).waitFor();
-      await page.keyboard.press('End');
-      const last = rows.at(-1).at(-1);
-      await page.keyboard.press('ArrowDown');
-      await tile(last.n).and(focused).waitFor(); // No wrap below the short final row.
-      await page.keyboard.press('ArrowUp');
-      selected = nearest(rows.at(-2), last.x).n;
-      await tile(selected).and(focused).waitFor();
-      assert.equal(await tile(1).getAttribute('aria-current'), 'step');
-      await count(0);
-    }
-    await page.keyboard.press('Enter');
-    await group(selected, 17).and(focused).waitFor();
-    assert.equal(await map.getAttribute('aria-expanded'), 'false');
-    await count(0);
-    await map.press('Enter');
-    await tile(selected).press('Home');
-    await tile(1).and(focused).press('Enter');
-    await group(1, 17).and(focused).waitFor();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('button', { name: /^เลือกข้อ · เหลือ/ }).press('Tab');
-    await level(0).and(focused).waitFor();
+    await level(0).focus();
     const top = await level(0).evaluate(el => el.offsetTop);
     await page.keyboard.press('ArrowDown');
     const lowerRow = scale.getByRole('button').and(focused);
@@ -90,28 +45,19 @@ export const confidenceKeyboardCheck = {
     assert.equal(await pressed.getAttribute('aria-label'), '0');
     await count(1);
     await page.keyboard.press('Tab');
-    await button('ข้อถัดไป').and(focused).press('Enter');
-    await group(2, 17).and(focused).waitFor();
-    await page.keyboard.press('Tab');
-    await level(0).and(focused).waitFor();
-    assert.equal(await pressed.count(), 0, 'the next question is blank, not zero');
+    await second.getByRole('button', { name: '0', exact: true }).and(focused).waitFor();
+    assert.equal(await second.getByRole('button', { pressed: true }).count(), 0, 'the next question is blank, not zero');
     await page.keyboard.press('End');
     await page.keyboard.press('Space');
-    assert.equal(await pressed.getAttribute('aria-label'), '10');
+    assert.equal(await second.getByRole('button', { pressed: true }).getAttribute('aria-label'), '10');
     await count(2);
 
-    await button('ย้อนกลับ').press('Enter');
-    await group(1, 17).and(focused).waitFor();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
     await level(0).and(focused).waitFor();
-    assert.equal(await pressed.getAttribute('aria-label'), '0', 'revisiting retains the explicit zero');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
     assert.equal(await pressed.getAttribute('aria-label'), '1');
-    await count(2);
-    await button('ข้อถัดไป').press('Enter');
-    await group(2, 17).waitFor();
-    assert.equal(await pressed.getAttribute('aria-label'), '10', 'editing the first rating leaves the second intact');
+    assert.equal(await second.getByRole('button', { pressed: true }).getAttribute('aria-label'), '10', 'editing the first rating leaves the second intact');
     await count(2);
   },
 };

@@ -23,6 +23,8 @@
     "test:game:browser": "node scripts/test-game-browser.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "preview:admin": "node scripts/preview-admin.mjs",
+    "preview:player": "node scripts/preview-admin.mjs --player",
     "test:game:workbench": "tsx scripts/test-game-bedside.ts",
     "test:game:ecg": "tsx scripts/test-game-ecg.ts",
     "test:game:layout": "tsx scripts/test-game-layout.ts",
@@ -35,8 +37,18 @@
     "test:game:case2": "node scripts/test-game-case2.mjs",
     "backend:demo": "node server/backend-demo.mjs",
     "backend:serve": "node server/backend-serve.mjs",
+    "backend:backup": "node scripts/backup-sqlite.mjs",
+    "backend:audit": "node scripts/audit-research-data.mjs",
+    "backend:admins": "node scripts/manage-admins.mjs",
+    "backend:verify-staging": "node scripts/verify-staging-live.mjs",
+    "cf:prepare": "npm run build && node scripts/prepare-cloudflare-pages.mjs",
+    "cf:backup:d1": "node scripts/backup-d1.mjs",
+    "test:cf:miniflare": "node --test server/cloudflare-miniflare.test.mjs",
+    "test:cf:load": "node scripts/test-cloudflare-load-100.mjs",
     "test:backend": "node --test server/*.test.mjs",
-    "test:backend:browser": "node scripts/test-backend-prototype.mjs"
+    "test:backend:load": "node scripts/load-test-100.mjs",
+    "test:backend:browser": "node scripts/test-backend-prototype.mjs",
+    "test:backend:login": "node scripts/test-google-entry.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
@@ -59,11 +71,13 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",
+    "miniflare": "^5.20261217.1",
     "playwright": "^1.62.1",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
     "tsx": "^4.23.15",
     "typescript": "^5.6.3",
-    "vite": "^5.4.10"
+    "vite": "^5.4.10",
+    "wrangler": "^4.177.0"
   }
 }

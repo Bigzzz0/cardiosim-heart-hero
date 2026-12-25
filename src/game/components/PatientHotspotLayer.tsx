@@ -1,8 +1,10 @@
+import { ASSETS } from '../../constants/assets';
 import { nextControl } from './bedsideUx';
 import './bedside-ux.css';
 import {worldToClient} from '../presentationCoordinates';
-import { ASSETS } from '../../constants/assets';
 import React, { useEffect, useState } from 'react';
+import './comfort-touch.css';
+import { burstFrom } from '../../course/effects';
 import type { Hotspot, MedicalTool, Point } from '../types';
 
 interface PositionedHotspot extends Hotspot { left: number; top: number; width: number; height: number }
@@ -20,28 +22,9 @@ interface PatientHotspotLayerProps {
   onActivate: (point: Point) => void;
 }
 
-export function PatientHotspotLayer({ completedSpot, hotspots, active, dragging, debug, tutorialTargetId, selectedTool, pendingProgress, onActivate, visibleTargetIds, validTargetIds }: PatientHotspotLayerProps) {
+/** Follows the camera, so controls stay on the same place of the patient. */
+function useHotspotPositions(hotspots: readonly Hotspot[]) {
   const [positions, setPositions] = useState<PositionedHotspot[]>([]);
-  const guideId = React.useId();
-
-  function navigateTargets(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (dragging || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    const layer = event.currentTarget;
-    if (event.key === 'Escape') {
-      // Let the existing game-level Escape handler clear the selected tool.
-      const tray = layer.closest('main')?.querySelector('.tray-tools-group');
-      const tool = tray?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
-        ?? tray?.querySelector<HTMLButtonElement>('button:enabled');
-      tool?.focus({ preventScroll: true });
-      return;
-    }
-    const buttons = [...layer.querySelectorAll<HTMLButtonElement>('[data-patient-hotspot][tabindex="0"]')];
-    const next = nextControl(event.key, buttons.indexOf(event.target as HTMLButtonElement), buttons.length, 'both');
-    if (next === undefined) return;
-    event.preventDefault();
-    buttons[next].focus({ preventScroll: true });
-  }
-
   useEffect(() => {
     const stage = document.querySelector<HTMLElement>('.room-stage');
     if (!stage) return;
@@ -102,6 +85,56 @@ export function PatientHotspotLayer({ completedSpot, hotspots, active, dragging,
       window.removeEventListener('resize', update);
     };
   }, [hotspots]);
+  return positions;
+}
+
+/** While the patient recovers, the player can hold their hand. Optional and never scored. */
+export function ComfortTouch({ hotspots, onComfort }: { hotspots: readonly Hotspot[]; onComfort: () => void }) {
+  const hand = useHotspotPositions(hotspots).find(spot => spot.id === 'wrist');
+  const [touches, setTouches] = useState(0);
+  const [lift, setLift] = useState(0);
+  const button = React.useRef<HTMLButtonElement>(null);
+  const place = hand && `${hand.left},${hand.top}`;
+  // On small screens the camera can bring the hand under the reading that continues the case. Move clear of it.
+  React.useLayoutEffect(() => {
+    const plaque = document.querySelector('.recovery-plaque__card')?.getBoundingClientRect(), node = button.current;
+    if (!plaque || !node) return;
+    const own = node.getBoundingClientRect(), top = own.top - (parseFloat(node.style.marginTop) || 0), height = own.height;
+    const apart = own.right < plaque.left || own.left > plaque.right || top + height + 8 < plaque.top || top > plaque.bottom + 8;
+    setLift(apart ? 0 : top + height / 2 < plaque.top + plaque.height / 2 ? plaque.top - 12 - top - height : plaque.bottom + 12 - top);
+  }, [place]);
+  return hand ? <button type="button" ref={button} className="comfort-touch" style={{ left: hand.left, top: hand.top, marginTop: lift }} onClick={event => {
+    setTouches(touches + 1);
+    burstFrom(event.currentTarget, 'heart', { count: 8, spread: 60, lift: 46 });
+    onComfort();
+  }}>
+    <span key={touches} className={touches ? 'is-touched' : ''}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42C-2 25 7 6 24 16 41 6 50 25 24 42Z" fill="#ff7fa8" stroke="#a62f5b" strokeWidth="3" strokeLinejoin="round"/></svg></span>
+    <b>จับมือให้กำลังใจ</b>
+  </button> : null;
+}
+
+export function PatientHotspotLayer({ completedSpot, hotspots, active, dragging, debug, tutorialTargetId, selectedTool, pendingProgress, onActivate, visibleTargetIds }: PatientHotspotLayerProps) {
+  const positions = useHotspotPositions(hotspots);
+  const guideId = React.useId();
+
+  function navigateTargets(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (dragging || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const layer = event.currentTarget;
+    if (event.key === 'Escape') {
+      // Let the existing game-level Escape handler clear the selected tool.
+      const tray = layer.closest('main')?.querySelector('.tray-tools-group');
+      const tool = tray?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
+        ?? tray?.querySelector<HTMLButtonElement>('button:enabled');
+      tool?.focus({ preventScroll: true });
+      return;
+    }
+    const buttons = [...layer.querySelectorAll<HTMLButtonElement>('[data-patient-hotspot][tabindex="0"]')];
+    const next = nextControl(event.key, buttons.indexOf(event.target as HTMLButtonElement), buttons.length, 'both');
+    if (next === undefined) return;
+    event.preventDefault();
+    buttons[next].focus({ preventScroll: true });
+  }
+
 
   React.useLayoutEffect(() => {
     // The completed target remains mounted for the checkmark, but has left
@@ -120,24 +153,19 @@ export function PatientHotspotLayer({ completedSpot, hotspots, active, dragging,
   });
 
   if (!active) return null;
-  const guideTarget=positions.find(target=>target.id===tutorialTargetId);
-  const guideTool=document.querySelector<HTMLElement>('.tutorial-tool')?.getBoundingClientRect();
-  const roomBounds=document.querySelector('.room-stage')?.getBoundingClientRect();
-  const guideStart=guideTool&&roomBounds?{x:guideTool.x+guideTool.width/2-roomBounds.x,y:guideTool.y-roomBounds.y}:null;
   const pendingSpot = pendingProgress ? positions.find(target => target.id === pendingProgress.targetId) : undefined;
   const completed = positions.find(t=>t.id===completedSpot);
-  const action = pendingSpot && ({chest:'ฟังเสียงปอด',arm:'วัดความดัน',finger:'อ่านค่า SpO₂'} as Record<string,string>)[pendingSpot.id];
+  const action = pendingSpot && ({chest:'ฟังเสียงปอด',arm:'วัดความดัน',finger:'อ่านค่า SpO₂',leg:'กดประเมินบวม'} as Record<string,string>)[pendingSpot.id];
   const progressLabel = selectedTool?.id === 'hand' ? 'ประเมิน ABC' : action ?? 'กำลังตรวจ';
   const pendingPercent = pendingProgress ? Math.round(pendingProgress.progress * 100) : 0;
   return <div data-tool={selectedTool?.id} className={`hotspot-control-layer ${dragging ? 'is-dragging' : ''} ${dragging || selectedTool || debug || tutorialTargetId ? 'revealed' : ''}`} role="group" aria-label="จุดตรวจผู้ป่วย" onKeyDown={navigateTargets}>
     <span hidden id={guideId}>กดลูกศรเปลี่ยนจุดตรวจ กด Enter เพื่อใช้เครื่องมือ หรือกด Escape เพื่อกลับถาด</span>
-    {guideTarget&&guideStart&&!selectedTool&&!dragging&&<svg className="drag-onboarding-path" aria-hidden="true"><path id="onboarding-route" d={`M ${guideStart.x} ${guideStart.y} Q ${guideStart.x-60} ${guideTarget.top+80} ${guideTarget.left} ${guideTarget.top+35}`}/><circle r="7"><animateMotion dur="2.4s" repeatCount="2"><mpath href="#onboarding-route"/></animateMotion></circle></svg>}
     {completed && !pendingSpot && <div key={completed.id} aria-hidden="true" className="ward-check"
       style={{left:completed.left,top:completed.top}}>✓</div>}
     {positions.map(hotspot => <button
       key={hotspot.id}
       type="button"
-      className={`hotspot-control ${tutorialTargetId === hotspot.id ? 'tutorial-target' : ''} ${debug ? 'debug-target' : ''} ${visibleTargetIds.includes(hotspot.id)?'has-marker':''} ${validTargetIds.includes(hotspot.id)?'valid-marker':''}`}
+      className={`hotspot-control ${debug ? 'debug-target' : ''} ${visibleTargetIds.includes(hotspot.id)?'has-marker':''}`}
       tabIndex={visibleTargetIds.includes(hotspot.id)?0:-1}
       data-patient-hotspot={hotspot.id}
       data-label={hotspot.label}
@@ -149,11 +177,12 @@ export function PatientHotspotLayer({ completedSpot, hotspots, active, dragging,
       onClick={() => onActivate({ x: hotspot.x, y: hotspot.y })}
     >
       <span className="target-keyboard-label" aria-hidden="true">{hotspot.label}</span>
-      {selectedTool?.id === 'interview' && validTargetIds.includes(hotspot.id) && <span className="talk-target">พูดคุย</span>}<span className="drop-zone-ring" aria-hidden="true" /><span className="patient-marker" aria-hidden="true"><i className="marker-halo-outer" /><i className="marker-halo-inner" /><img className="supplied-hotspot-art" src={ASSETS.handover.examMagnifier} alt=""/></span></button>)}
+      <span className="examination-plus" aria-hidden="true"><img src={ASSETS.handover.examPoint} alt="" draggable={false}/></span></button>)}
     {pendingSpot && pendingProgress && (
       <div
         className="pending-progress-pill"
-        style={{ left: pendingSpot.left, top: pendingSpot.top + pendingSpot.height / 2 + 12 }}
+        // Centred under the spot, but never past either side of the room.
+        style={{ left: `clamp(112px, ${pendingSpot.left}px, calc(100% - 112px))`, top: pendingSpot.top + pendingSpot.height / 2 + 12 }}
         role="progressbar"
         aria-label={`${progressLabel} · ${pendingSpot.label}`}
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={pendingPercent}

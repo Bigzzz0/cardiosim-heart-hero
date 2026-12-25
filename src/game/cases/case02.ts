@@ -32,6 +32,7 @@ case02.findings = case02.findings.map(finding => {
     case 'labs': return { ...finding, text:'K⁺ 3.2 mEq, Na⁺ 133 mEq/L, BNP 850 pg/mL', source: case02.sources[3] };
     case 'bp': return { ...finding, text: 'ช่วงประเมินผู้ป่วย BP 148/88 mmHg, HR 144 ครั้ง/นาที ตามหน้า 3', source: case02.sources[3] };
     case 'oxygen': return { ...finding, text: 'ช่วงประเมินผู้ป่วย SpO₂ 90% ขณะหายใจ Room air และ RR 26 ครั้ง/นาที ตามหน้า 3', source: case02.sources[3] };
+    case 'edema': return { ...finding, text: 'ขาบวมทั้งสองข้าง กดบุ๋ม (pitting edema) ระดับ 2+', source: case02.sources[3] };
     case 'airway': return { ...finding, text: 'ประเมินทางเดินหายใจในฉากฉุกเฉิน · ผู้ป่วยหอบเหนื่อยมากขึ้น', source: case02.sources[1] };
     case 'breathing': return { ...finding, text: 'RR 32 ครั้ง/นาที · SpO₂ 88% ขณะใช้ O₂ cannula 3 L/min', source: case02.sources[1] };
     case 'circulation': return { ...finding, text: 'ชีพจรเร็ว HR 168 ครั้ง/นาที · BP 86/54 mmHg ตามช่วงประเมินในเอกสาร', source: case02.sources[1] };
@@ -51,11 +52,11 @@ case02.missions = case02.missions.map(mission => {
   if (mission.id === 'PATIENT_INFORMATION') return { ...mission, title: 'ฟังอาการจากผู้ป่วย', description: 'ลากหรือแตะซักประวัติที่ศีรษะผู้ป่วยเพื่อเปิดข้อมูลประวัติใน Chart', hint: 'Heart Failure 3 ปี และ Hypertension ประมาณ 10 ปี มีใจสั่น เหนื่อยหอบ นอนราบไม่ได้และขาบวม' };
   if (mission.id === 'ASSESSMENT') return {
     ...mission, title: 'ประเมินผู้ป่วย\nจากข้อมูลที่มี',
-    description: 'ตรวจหน้าอก ความดัน และ SpO₂ โดยใช้ข้อมูลช่วงประเมินผู้ป่วยตามเอกสารหน้า 3–4',
+    description: 'ตรวจหน้าอก ความดัน SpO₂ และอาการบวมที่ขา โดยใช้ข้อมูลช่วงประเมินผู้ป่วยตามเอกสารหน้า 3–4',
     hint: 'BP 148/88 mmHg, HR 144 ครั้ง/นาที, RR 26 ครั้ง/นาที, SpO₂ 90% Room air และ fine crackles',
     dataStatus: 'demo-derived', gradable: true,
     onEnter: { duration: 0, vitals: { hr: 144, bpSystolic: 148, bpDiastolic: 88, rr: 26, spo2: 90 } },
-    objectives: mission.objectives?.map(objective => ({ ...objective, sound: undefined, feedback: objective.tool === 'stethoscope' ? 'ตรวจหน้าอกพบ fine crackles' : objective.tool === 'bp' ? 'บันทึก BP 148/88 mmHg แล้ว' : 'บันทึก SpO₂ 90% Room air แล้ว' })),
+    objectives: mission.objectives?.map(objective => ({ ...objective, sound: undefined, feedback: objective.tool === 'stethoscope' ? 'ตรวจหน้าอกพบ fine crackles' : objective.tool === 'bp' ? 'บันทึก BP 148/88 mmHg แล้ว' : objective.tool === 'palpate' ? 'พบ pitting edema 2+ ทั้งสองข้าง · บันทึกผลแล้ว' : 'บันทึก SpO₂ 90% Room air แล้ว' })),
   };
   if (mission.id === 'DIAGNOSIS' || mission.id === 'NURSING_INTERVENTION') return carePlan(true).find(item => item.id === mission.id)!;
   if (mission.id === 'MEDICATION') return {
@@ -93,7 +94,8 @@ case02.missions = case02.missions.map(mission => {
         { id: 'urine-output', label: 'ปัสสาวะ · 600 mL', zoneId: 'output' },
       ],
       fields: mission.activity.fields?.map(field => ({...field,assessmentMode:undefined})), allowMissingDataAcknowledgement: false,
-      notice: 'ข้อมูล I/O 24 ชั่วโมง · เคส 2',
+      notice: 'ข้อมูล I/O 24 ชั่วโมง · เคส 2 · กรอกขนาดผลต่าง แล้วเลือกทิศทางแยกกัน',
+      calculation: { expectedResponses: { 'intake-total': '1300', 'output-total': '600', 'balance-total': '700' }, direction: 'positive', explanation: 'เข้า 1,300 − ออก 600 = +700 mL ดังนั้นขนาดผลต่าง 700 mL และ Positive' },
       rows: [{ label: 'INTAKE', value: 'น้ำดื่ม 1,000 mL + IV 300 mL' }, { label: 'OUTPUT', value: 'ปัสสาวะ 600 mL' }],
       success: 'บันทึกคำตอบแล้ว · ตามเอกสาร สารน้ำเข้า 1,300 − ออก 600 = +700 mL เป็น Positive fluid balance',
     } : undefined,

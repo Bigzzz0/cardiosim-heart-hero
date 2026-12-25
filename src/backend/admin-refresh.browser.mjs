@@ -75,10 +75,12 @@ try {
     assert.equal(await rows.count(), 0);
     assert.equal(await count.count(), 0);
     await page.getByRole('button', { name: 'ลองอีกครั้ง', exact: true }).click();
-    await rows.first().waitFor();
+    // On a small screen the open learner stands in front of the list, so only a desk shows both.
+    const wide = width > 960;
+    await rows.first().waitFor({ state: wide ? 'visible' : 'attached' });
     assert.equal(await search.inputValue(), 'room-');
     assert.equal(await provider.getAttribute('aria-pressed'), 'true');
-    await rosterPage.getByText('26–30 จาก 30').waitFor();
+    if (wide) await rosterPage.getByText('26–30 จาก 30').waitFor();
     await page.getByRole('heading', { name: chosen.email }).waitFor();
     await roundPage.getByText('26–28 จาก 28').waitFor();
     assert.equal(await round.inputValue(), 'round-26');
@@ -89,6 +91,10 @@ try {
       await mkdir(process.env.CARDIOSIM_ADMIN_SHOTS, { recursive: true });
       const focus = page.locator('.ca-focus');
       await focus.screenshot({ path: join(process.env.CARDIOSIM_ADMIN_SHOTS, 'admin-refresh-' + width + '.png'), animations: 'disabled' });
+    }
+    if (!wide) {
+      await page.getByRole('button', { name: 'กลับไปดูภาพรวม' }).click();
+      await rosterPage.getByText('26–30 จาก 30').waitFor();
     }
     await rows.filter({ hasText: fixture(26).email }).click();
     await case2.waitFor();

@@ -1,6 +1,8 @@
+import { courseStageUrl } from '../../backend/session';
 import { useId, useLayoutEffect, useRef } from 'react';
 import { BedsideVolumeRange } from './BedsideVolumeRange';
-import { ArrowLeft, Clock3, Pause, Play } from 'lucide-react';
+import { ArrowLeft, Clock3, Play, Volume2 } from 'lucide-react';
+import { GameArt } from './GameArt';
 
 interface PauseDialogProps {
   opener: HTMLButtonElement | null;
@@ -12,6 +14,24 @@ interface PauseDialogProps {
   onVolumeChange: (volume: number) => void;
   onVolumeCommit: (volume: number) => void;
   onResume: () => void;
+}
+
+/** The patient's heart naps in a nurse cap while the game is on hold. */
+function NappingHeart() {
+  return <GameArt className="pause-art" viewBox="0 0 132 100">{({ pearl, pink }) => <>
+    <g className="pause-heart">
+      <path d="M62 93Q18 66 18 42Q18 22 38 22Q54 22 62 36Q70 22 86 22Q106 22 106 42Q106 66 62 93Z" fill={pink}/>
+      <path d="M28 38Q30 31 38 30" stroke="#fff" strokeWidth="5"/>
+      <path d="M41 51Q47 57 53 51M71 51Q77 57 83 51" stroke="#6d1743" strokeWidth="4"/>
+      <path d="M57 62Q62 66 67 62" stroke="#6d1743" strokeWidth="3.6"/>
+      <path d="M34 61H42M82 61H90" stroke="#ffd3df" strokeWidth="6"/>
+      <path d="M40 23Q38 5 62 4T84 23Q62 14 40 23Z" fill={pearl}/>
+      <path d="M62 7V16M57.5 11.500H66.500" stroke="#e34576" strokeWidth="3.6"/>
+    </g>
+    <g className="pause-zzz" stroke="#2f78b8" strokeWidth="4.4">
+      <path d="M100 24H110L100 35H110"/><path d="M114 8H122L114 17H122" strokeWidth="3.8"/>
+    </g>
+  </>}</GameArt>;
 }
 
 export function PauseDialog({
@@ -53,28 +73,27 @@ export function PauseDialog({
       }}
     >
       <div className="pause-card">
-        <div className="pause-heading">
-          <Pause size={20} aria-hidden="true" />
-          <span className="eyebrow">SIMULATION PAUSED</span>
-        </div>
-        <h2 id={title}>พักภารกิจชั่วคราว</h2>
+        <h2 className="game-ribbon" id={title}>พักภารกิจชั่วคราว</h2>
+        <NappingHeart/>
         <p id={description}>ผู้ป่วยและเวลาในภารกิจหยุดไว้แล้ว</p>
         <div className="pause-progress" id={progress}>
           <span>{caseLabel}</span>
           <span>ขั้น {step}/{total}</span>
           <span><Clock3 size={15} role="img" aria-label="เวลาในภารกิจ" /> {elapsedLabel}</span>
         </div>
+        <div className="pause-route" aria-hidden="true"><i style={{ width: `${step / Math.max(1, total) * 100}%` }}/></div>
         <label className="pause-volume">
-          ระดับเสียง
+          <Volume2 size={22} strokeWidth={2.6} aria-hidden="true"/>
+          <b>ระดับเสียง</b>
           <BedsideVolumeRange {...{ volume, onVolumeChange, onVolumeCommit }}/>
           <span className="hud-audio-percent" aria-hidden="true">{percent}</span>
         </label>
         <div className="pause-actions">
           <button ref={resume} type="button" className="primary" onClick={onResume}>
-            <Play size={16} aria-hidden="true" /> กลับไปเล่น
+            <Play size={20} fill="currentColor" aria-hidden="true" /> กลับไปเล่น
           </button>
-          <a className="pause-change-case" href="/?stage=SCENARIO_SELECT">
-            <ArrowLeft size={15} aria-hidden="true" /> เปลี่ยนเคส
+          <a className="pause-change-case" href={courseStageUrl('SCENARIO_SELECT')}>
+            <ArrowLeft size={18} strokeWidth={3} aria-hidden="true" /> เปลี่ยนเคส
           </a>
         </div>
       </div>

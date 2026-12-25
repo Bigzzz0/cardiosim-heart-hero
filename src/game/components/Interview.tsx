@@ -79,21 +79,13 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   }
   const [moreBelow, setMoreBelow] = useState(false);
   const syncCue = React.useCallback(() => {
+    // Measure the last question, not the scroller: its bottom padding holds nothing to read.
     const el = list.current;
-    if (el) setMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 3);
+    const last = el?.lastElementChild;
+    if (el && last) setMoreBelow(last.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 2);
   }, []);
-  React.useEffect(() => {
-    const el = list.current;
-    if (!el) return;
-    const observer = new ResizeObserver(syncCue);
-    observer.observe(el);
-    for (const row of el.children) observer.observe(row);
-    syncCue();
-    return () => observer.disconnect();
-  }, [engine.config, questions.length, syncCue]);
-  React.useLayoutEffect(() => {
-    // The reply and final CTA can shrink this scroller after a choice. Keep
-    // that row readable without moving the room or changing keyboard focus.
+  // The reply, the final button and the cue all resize the list after a choice.
+  const reveal = React.useCallback(() => {
     const panel = list.current;
     const row = panel?.querySelector<HTMLElement>('[aria-current="true"]');
     if (!panel || !row) return;
@@ -104,7 +96,20 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
     } else if (area.bottom > bounds.bottom - 4) {
       panel.scrollTop += area.bottom - bounds.bottom + 4;
     }
-  }, [current?.id]);
+  }, []);
+  React.useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => { reveal(); syncCue(); });
+    observer.observe(el);
+    for (const row of el.children) observer.observe(row);
+    syncCue();
+    return () => observer.disconnect();
+  }, [engine.config, questions.length, syncCue, reveal]);
+  React.useLayoutEffect(() => {
+    // Keep that row readable without moving the room or changing keyboard focus.
+    reveal();
+  }, [current?.id, reveal]);
   if (!questions.length) return null;
   return <section {...gestures} className="interview-sheet" style={paused ? {visibility:'hidden'} : undefined} aria-hidden={paused} aria-label="ซักประวัติผู้ป่วย">
     <header>
@@ -121,7 +126,7 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
       {current && `ผู้ป่วยตอบ: ${current.text}`}
     </span>
     <Reply key={current?.id ?? 'welcome'} second={engine.config.id.includes('case-02')}
-      question={questions.findIndex(q => q.id === current?.id) + 1} text={current?.text} relevant={current?.interview === 'relevant'}/>
+      question={questions.findIndex(q => q.id === current?.id) + 1} text={current?.text} relevant={current?.interview === 'relevant'} cost={engine.config.gradable ? engine.config.scoring.mistakePenalty : 0}/>
     <div className="interview-choices" ref={list} onScroll={syncCue} onKeyDown={moveQuestion} role="region" aria-label="รายการคำถาม" aria-describedby={moreBelow ? cue : undefined}>{questions.map((q, index) => {
       const answered = asked.some(entry => entry.id === q.id);
       const Marker = q.interview === 'other' ? RotateCcw : Check;
@@ -141,7 +146,7 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   </section>;
 }
 
-function Reply({second,text,relevant,question}:{second:boolean;text?:string;relevant:boolean;question:number}) {
+function Reply({second,text,relevant,question,cost}:{second:boolean;text?:string;relevant:boolean;question:number;cost:number}) {
   const {paused} = React.useContext(Playback);
   const [count,setCount]=useState(0);
   const speakerId=React.useId();
@@ -171,9 +176,10 @@ function Reply({second,text,relevant,question}:{second:boolean;text?:string;rele
         </span>
       </button>
     </div>
-    {text && <small>
+    {!text && cost > 0 && <small><NotebookPen size={15} aria-hidden="true"/><span>คำถามที่ไม่ตรงกับอาการหลัก หักข้อละ {cost} คะแนน</span></small>}
+    {text && <small data-penalty={!relevant && cost > 0 || undefined}>
       <NotebookPen size={15} aria-hidden="true"/>
-      <span>{relevant?'บันทึกลงแฟ้มแล้ว':'ยังไม่ตรงกับอาการหลัก ลองถามเรื่องอื่น'}</span>
+      <span>{relevant?'บันทึกลงแฟ้มแล้ว':`ยังไม่ตรงกับอาการหลัก${cost ? ` · −${cost} คะแนน` : ' ลองถามเรื่องอื่น'}`}</span>
       {typing && <span className="interview-skip">แตะเพื่ออ่านทันที</span>}
     </small>}
   </div>;

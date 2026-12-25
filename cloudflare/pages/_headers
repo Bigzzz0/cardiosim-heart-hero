@@ -1,0 +1,21 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000
+  Cache-Control: no-store
+
+# Pages joins the values of every rule that matches, and no-store then wins. "!" drops the earlier value first.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+/game/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+/icons/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600

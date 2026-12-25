@@ -83,6 +83,8 @@ type Options = {
   requestTimeoutMs?: number;
   restoreTimeoutMs?: number;
   lockTimeoutMs?: number;
+  eventDelayMs?: number;
+  progressDelayMs?: number;
   lockManager?: LockManager;
   eventJournal?: EventJournal;
 };
@@ -90,6 +92,7 @@ type RoundQueue = {
   revision: number;
   request?: ProgressData;
   requestLocal?: number;
+  requestSent?: boolean;
   latest?: ProgressData;
   latestLocal?: number;
   acknowledgedLocal?: number;
@@ -298,7 +301,10 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
       [row.requestLocal, row.latestLocal, row.acknowledgedLocal].every(n => n === undefined || integer(n)));
     return {
       revision: row.revision, request: row.request && projectData(row.request),
-      requestLocal: row.requestLocal, latest: row.latest && projectData(row.latest),
+      requestLocal: row.requestLocal,
+      // Conservative default: legacy queue rows without `requestSent` may already have been sent.
+      requestSent: row.request ? row.requestSent !== false : undefined,
+      latest: row.latest && projectData(row.latest),
       latestLocal: row.latestLocal, acknowledgedLocal: row.acknowledgedLocal,
       conflict: row.conflict === true,
     };
@@ -403,11 +409,13 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
       void run(runner);
     }, delay);
   }
+  const eventDelay = options.eventDelayMs ?? 120;
+  const progressDelay = options.progressDelayMs ?? 120;
   function queued(runner: Runner) {
     if (!owner || disposed()) return;
     if (runner.running) runner.again = true;
     else if (flushResult) void run(runner);
-    else schedule(runner);
+    else schedule(runner, runner === eventRunner ? eventDelay : progressDelay);
   }
   function persistEvent(event: GameplayEvent) {
     const key = events + event.eventId;
@@ -484,11 +492,12 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
           if (!row.request && !row.conflict && record.revision > row.revision) row.revision = record.revision;
         } else if (record.revision !== row.revision || row.conflict) return false;
         const data = projectData(record.data);
-        // An ambiguous HTTP outcome needs an exact replay. Subsequent edits
-        // replace only the coalesced snapshot, never the in-flight payload.
-        if (!row.request) {
+        // Only coalesce into `request` when the stored row explicitly proves it
+        // has never been dispatched (`requestSent === false` and no `latest`).
+        if (!row.request || (row.requestSent === false && !row.latest)) {
           row.request = data;
           row.requestLocal = localRevision;
+          row.requestSent = false;
         } else {
           row.latest = data;
           row.latestLocal = localRevision;
@@ -538,10 +547,12 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
         // Its former base cannot win server CAS against the confirmed snapshot.
         const keepLatest = row.latest && (row.latestLocal ?? -1) > receipt.localRevision;
         const keepRequest = row.request && (row.requestLocal ?? -1) > receipt.localRevision;
+        const nextRequest = keepLatest ? row.latest : keepRequest ? row.request : undefined;
         writeRound(roundId, {
           revision: receipt.serverRevision, acknowledgedLocal: receipt.localRevision,
-          request: keepLatest ? row.latest : keepRequest ? row.request : undefined,
+          request: nextRequest,
           requestLocal: keepLatest ? row.latestLocal : keepRequest ? row.requestLocal : undefined,
+          requestSent: nextRequest ? (keepLatest ? false : row.requestSent !== false) : undefined,
         });
         writeIssues.delete(key);
         return true;
@@ -702,8 +713,18 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
   }
   async function flushRound(roundId: string) {
     while (!disposed()) {
-      const sent = readRound(roundId);
-      if (sent.conflict || !sent.request) return;
+      const sent = await locked(roundId, () => {
+        if (disposed()) return null;
+        const row = readRound(roundId);
+        if (row.conflict || !row.request) return null;
+        if (row.requestSent !== true) {
+          // Persist `requestSent: true` BEFORE dispatching PUT. If storage fails,
+          // abort without sending so an unrecoverable PUT is never issued.
+          writeRound(roundId, { ...row, requestSent: true });
+        }
+        return row;
+      });
+      if (!sent?.request) return;
       const result = await request('/progress', 'PUT', { roundId, revision: sent.revision, data: sent.request });
       const advanced = await locked(roundId, async () => {
         if (disposed()) return false;
@@ -722,8 +743,13 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
         }
         const latest = readRound(roundId);
         if (latest.revision !== row.revision || JSON.stringify(latest.request) !== JSON.stringify(row.request)) return false;
-        writeRound(roundId, { revision: result.revision, request: latest.latest,
-          requestLocal: latest.latestLocal, acknowledgedLocal: latest.requestLocal ?? latest.acknowledgedLocal });
+        writeRound(roundId, {
+          revision: result.revision,
+          request: latest.latest,
+          requestLocal: latest.latestLocal,
+          requestSent: latest.latest ? false : undefined,
+          acknowledgedLocal: latest.requestLocal ?? latest.acknowledgedLocal,
+        });
         return true;
       });
       if (!advanced) return;
@@ -785,6 +811,9 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
   }
   function receive(event: Event) { queueEvent((event as CustomEvent<GameplayEvent>).detail); }
   function retry() { void flush(); }
+  function flushOnHide() {
+    if (typeof document === 'undefined' || document.hidden) void flush();
+  }
   function dispose() {
     listening = false;
     controller.abort();
@@ -793,6 +822,8 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
     target?.removeEventListener('cardiosim:telemetry', receive);
     target?.removeEventListener('online', retry);
     target?.removeEventListener('pageshow', retry);
+    target?.removeEventListener('pagehide', retry);
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', flushOnHide);
   }
   function listen() {
     if (!listening && !disposed()) {
@@ -801,6 +832,8 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
       if (owner) {
         target?.addEventListener('online', retry);
         target?.addEventListener('pageshow', retry);
+        target?.addEventListener('pagehide', retry);
+        if (typeof document !== 'undefined') document.addEventListener('visibilitychange', flushOnHide);
         schedule(eventRunner, 0);
         schedule(progressRunner, 0);
       }

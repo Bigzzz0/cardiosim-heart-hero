@@ -28,8 +28,8 @@ try {
   const videoSelector = 'video.rhythm-review';
   const video = monitor.locator(videoSelector);
   const playback = () => video.evaluate((node: HTMLVideoElement) => ({ time: node.currentTime, paused: node.paused }));
-  const answer = page.locator('.ecg-answer-dock select');
-  await answer.selectOption('Atrial fibrillation');
+  const answer = page.locator('.ecg-answer-dock').getByRole('radio', { name: 'Atrial fibrillation' });
+  await answer.check();
   await page.waitForFunction(selector => (document.querySelector<HTMLVideoElement>(selector)?.currentTime ?? 0) > 0.4, videoSelector);
 
   await slider.press('Home');
@@ -64,7 +64,7 @@ try {
   await page.locator('dialog.ecg-monitor-unit:not(:modal)').waitFor();
   assert.equal(await monitor.getByRole('button', { name: 'ขยายจอ ECG' }).evaluate(button => document.activeElement === button), true);
   assert.deepEqual(await playback(), held);
-  assert.equal(await answer.inputValue(), 'Atrial fibrillation');
+  assert.equal(await answer.isChecked(), true);
 
   await monitor.getByRole('button', { name: 'เล่นซ้ำตั้งแต่ต้น' }).click();
   await monitor.getByRole('button', { name: 'หยุดชั่วคราว' }).waitFor();

@@ -1,0 +1,5 @@
+/* One size for every screen. Laptops, tablets and phones keep 16px; a bigger
+   window grows the whole interface together, limited by its shorter side.
+   Every px in the player styles follows this value: see scripts/postcss-ui-scale.js */
+html { font-size: clamp(100%, min(1.1112vw, 1.9754vh), 250%); }
+@media print { html { font-size: 100%; } }

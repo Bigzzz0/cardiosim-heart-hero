@@ -1,56 +1,25 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { createPortal } from 'react-dom';
-import { Award, Printer, RefreshCw, X } from 'lucide-react';
-import { eligible } from '../../course/eligibility';
+import { Award, PencilLine, Printer, RefreshCw, X } from 'lucide-react';
+import { eligible, historicalCertificate } from '../../course/eligibility';
+import { cleanName, isPlaceholderName, nameProblem } from '../../course/playerName';
 import type { CourseSession } from '../../course/session';
+import { CertificateFace } from './CertificateFace';
+import { NameForm, NamePaper } from './NameForm';
 import './award.css';
 
 const template = new URL('../../course/achievement.jpg', import.meta.url).href;
-// Thai vowel/tone marks and wide Latin capitals have very different ink widths.
-// Fit the actual rendered name into the blank band, keeping cqw sizing for print.
-function RecipientName({ name }: { name: string }) {
-  const recipient = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const text = recipient.current;
-    const card = text?.parentElement;
-    if (!text || !card) return;
-    const fit = () => {
-      const width = card.clientWidth;
-      if (!width) return; // The dialog or its artwork can still be hidden.
-      const fits = (size: number) => {
-        text.style.fontSize = size + 'cqw';
-        return text.offsetHeight <= width * 0.105 && text.scrollWidth <= text.clientWidth;
-      };
-      if (fits(4.4)) return;
-      let min = 0.7;
-      let max = 4.4;
-      for (let i = 0; i < 7; i++) {
-        const candidate = (min + max) / 2;
-        if (fits(candidate)) min = candidate;
-        else max = candidate;
-      }
-      text.style.fontSize = min + 'cqw';
-    };
-    const observer = new ResizeObserver(fit);
-    observer.observe(card);
-    document.fonts.addEventListener('loadingdone', fit);
-    window.addEventListener('beforeprint', fit);
-    return () => {
-      observer.disconnect();
-      document.fonts.removeEventListener('loadingdone', fit);
-      window.removeEventListener('beforeprint', fit);
-    };
-  }, [name]);
-  return <strong ref={recipient}>{name}</strong>;
-}
-
 export function CertificateModal({
   round,
+  name: suggested,
   issue,
   saved,
 }: {
   round: CourseSession;
-  issue: (date: string) => Promise<void>;
+  /** What the player already called themselves. It goes on the certificate as it is; only a missing one is asked for. */
+  name: string;
+  issue: (date: string, name: string) => Promise<void>;
   saved: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -62,9 +31,16 @@ export function CertificateModal({
   const [art, setArt] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [revealed, reveal] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [spelling, setSpelling] = useState(false);
+  const [refused, setRefused] = useState(false);
   const history = round.telemetry.certificateDates ?? [];
   const issued = history[history.length - 1];
-  const name = round.telemetry.student.name;
+  const written = round.telemetry.student.name;
+  const asked = spelling || Boolean(nameProblem(suggested));
+  const complete = Boolean(issued) && !isPlaceholderName(written);
+  const latest = useRef({ round, saved });
+  latest.current = { round, saved };
   useLayoutEffect(() => {
     if (art !== 'ready' || !advanceAfterRetry.current) return;
     advanceAfterRetry.current = false;
@@ -72,6 +48,11 @@ export function CertificateModal({
     const print = printButton.current;
     (print && !print.disabled ? print : closeButton.current)?.focus({ preventScroll: true });
   }, [art]);
+  useLayoutEffect(() => {
+    if (!checking || !dialog.current?.open) return;
+    if (!asked) dialog.current.querySelector<HTMLButtonElement>('[data-name-confirm]')?.focus({ preventScroll: true });
+    else if (spelling || matchMedia('(pointer: fine)').matches) dialog.current.querySelector<HTMLInputElement>('[data-name-input]')?.focus();
+  }, [checking, asked, spelling]);
   if (!eligible(round)) return null;
   const image = new URL(template);
   if (attempt) image.searchParams.set('retry', String(attempt));
@@ -82,15 +63,27 @@ export function CertificateModal({
       year: 'numeric',
       timeZone: 'Asia/Bangkok',
     });
-  async function open() {
-    if (!issued)
-      try {
-        await issue(new Date().toISOString());
-      } catch {
-        return;
-      }
-    reveal(Boolean(issued));
+  function open() {
+    if (!latest.current.saved || !eligible(latest.current.round)) return;
+    setRefused(false); setSpelling(false); setChecking(!complete); reveal(complete);
     dialog.current?.showModal();
+  }
+  async function write(name: string) {
+    if (!latest.current.saved || !eligible(latest.current.round)) return;
+    setRefused(false);
+    try {
+      // A certificate that already has its date only gains the missing name.
+      await issue(issued ?? new Date().toISOString(), name);
+    } catch {
+      setRefused(true);
+      return;
+    }
+    // The successful write resolves before React necessarily paints saved=true.
+    // The print control remains disabled until that paint completes.
+    if (!eligible(latest.current.round)) return dialog.current?.close();
+    setChecking(false); reveal(false);
+    clinicalAudio.cue('reward');
+    closeButton.current?.focus({ preventScroll: true });
   }
   return (
     <>
@@ -99,36 +92,55 @@ export function CertificateModal({
         {issued ? 'พิมพ์เกียรติบัตรอีกครั้ง' : 'รับเกียรติบัตร'}
       </button>
       {issued && <small>ออกเมื่อ {date(issued)}</small>}
+      {historicalCertificate(round) && <small>เกียรติบัตรเดิมที่ออกก่อนใช้เกณฑ์คะแนนรายเคส ยังคงเปิดและพิมพ์ได้</small>}
       {createPortal(
         <dialog
           ref={dialog}
           className="award-dialog"
-          data-revealed={revealed}
+          data-revealed={checking || revealed}
+          data-checking={checking || undefined}
           onPointerDown={() => reveal(true)}
           onKeyDown={() => reveal(true)}
           // A first certificate waits for its date to save. The temporarily
           // disabled opener is no longer the dialog's native return target.
-          onClose={() => opener.current?.focus({ preventScroll: true })}
+          onClose={() => { setChecking(false); setSpelling(false); opener.current?.focus({ preventScroll: true }); }}
           aria-label="เกียรติบัตร CardioSim"
         >
           <div className="award-tools">
-            <button
+            {checking ? <h2>{asked ? 'ชื่อบนเกียรติบัตร' : 'เกียรติบัตรของคุณพร้อมแล้ว'}</h2> : <button
               className="primary-course"
               ref={printButton}
               disabled={art !== 'ready' || !saved || !issued}
               onClick={() => {
-                if (eligible(round)) window.print();
+                if (latest.current.saved && latest.current.round.telemetry.certificateDates?.length &&
+                    art === 'ready' && eligible(latest.current.round)) window.print();
               }}
             >
               <Printer size={18} />
               พิมพ์ / บันทึก PDF
-            </button>
+            </button>}
             <button ref={closeButton} className="blue-course" onClick={() => dialog.current?.close()}>
               <X size={16} />
               ปิด
             </button>
           </div>
-          {art !== 'ready' && (
+          {checking && !asked && <div className="award-ready">
+            <NamePaper name={cleanName(suggested)} />
+            <p>ชื่อบนใบ <strong>{cleanName(suggested)}</strong><small>ออกแล้วแก้ชื่อบนใบนี้ไม่ได้</small></p>
+            <div className="award-ready-actions">
+              <button type="button" className="primary-course" data-name-confirm disabled={!saved} onClick={() => void write(cleanName(suggested))}>
+                <Award aria-hidden />ออกเกียรติบัตร
+              </button>
+              <button type="button" className="blue-course" data-name-correct disabled={!saved} onClick={() => setSpelling(true)}>
+                <PencilLine size={17} aria-hidden />แก้ตัวสะกด
+              </button>
+            </div>
+          </div>}
+          {checking && asked && <NameForm initial={suggested} busy={!saved} onConfirm={name => void write(name)}
+            confirm={<><Award aria-hidden />ออกเกียรติบัตรชื่อนี้</>}
+            note="ออกแล้วแก้ชื่อบนใบนี้ไม่ได้ · ชื่อเก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์" />}
+          {checking && refused && <p role="alert" className="award-refused">ยังออกเกียรติบัตรไม่ได้ ตรวจพื้นที่ว่างของเบราว์เซอร์แล้วลองอีกครั้ง</p>}
+          {!checking && art !== 'ready' && (
             <div className="award-status">
               {art === 'failed'
                 ? <p role="alert">โหลดภาพเกียรติบัตรไม่ได้ ลองใหม่ได้โดยใช้วันออกเดิม</p>
@@ -150,8 +162,8 @@ export function CertificateModal({
               )}
             </div>
           )}
-          {art === 'ready' && <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>}
-          <div id="certificate-canvas" hidden={art !== 'ready'}>
+          {!checking && art === 'ready' && <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>}
+          <CertificateFace id="certificate-canvas" hidden={checking || art !== 'ready'} name={complete ? written : ''} date={issued && date(issued)}>
             <img
               key={attempt}
               src={image.href}
@@ -163,9 +175,7 @@ export function CertificateModal({
               }}
               onError={() => setArt('failed')}
             />
-            <RecipientName name={name} />
-            <span>{issued && date(issued)}</span>
-          </div>
+          </CertificateFace>
         </dialog>,
         document.body,
       )}

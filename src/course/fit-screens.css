@@ -1,0 +1,96 @@
+/* On a phone the nurse is a face beside one line of advice, so the work itself opens the page. */
+@media (max-width: 600px), (max-width: 1119px) and (max-height: 450px) {
+  .card-stage, .end-stage { display: block; width: min(95%, 940px); max-width: none; padding-top: 10px; }
+  .card-stage { padding-bottom: 0; }
+  /* One frame each: the cards on the sheet keep theirs, the sheet itself goes. */
+  .card-stage .course-sheet { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .card-stage .course-sheet::before { content: none; }
+  :is(.form-dock, .report-dock) {
+    bottom: 0; margin-inline: -2.6vw; padding: 13px max(12px, 2.6vw) calc(9px + env(safe-area-inset-bottom)) !important;
+    border-width: 3px 0 0 !important; border-radius: 22px 22px 0 0 !important; box-shadow: 0 -2px #7dbbe4, 0 -8px 18px #1c58852e !important;
+  }
+  .report-dock .primary-course { flex: 1; }
+  .guide { position: static; flex-direction: row; justify-content: flex-start; gap: 13px; margin: 0 2px 14px; }
+  .guide .guide-person {
+    flex: none; width: 56px; height: 56px; margin: 0; overflow: hidden; border: 3px solid #fff; border-radius: 50%;
+    background: linear-gradient(#eaf7ff, #b3dcf7); box-shadow: 0 0 0 2px #88bee9, 0 3px #97c3e5; filter: none;
+  }
+  .guide .guide-person svg { width: 71px; max-width: none; height: 120px; margin-left: -11px; }
+  .guide .guide-talk {
+    flex: 1; max-width: none; padding: 7px 13px; border-width: 3px; border-radius: 18px;
+    box-shadow: 0 0 0 2px #a5d0ee, 0 4px #a9cfea; font-size: 13.5px; line-height: 1.5; text-wrap: balance;
+  }
+  .guide .guide-talk::before {
+    content: ''; position: absolute; top: calc(50% - 7px); left: -10px; width: 12px; height: 12px;
+    border: solid #a5d0ee; border-width: 0 0 2px 2px; background: #f8fcff; rotate: 45deg;
+  }
+  .guide .guide-talk b { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* The strip along the top of a phone: the step keeps one line, the name gives way first. */
+@media (max-width: 1040px) {
+  .trail-bar .here span, .trail-bar b, .trail-person small { font-size: 13px; }
+}
+@media (max-width: 600px) {
+  .trail-bar { gap: 8px; }
+  .trail-person { flex: 1; min-width: 0; max-width: none; font-size: 13px; }
+  .trail-person strong { font-size: 13px; }
+  .trail-person small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .trail-bar .journey-toggle { padding: 0 12px; white-space: nowrap; }
+  .trail-bar .journey-toggle small { font-size: 13px; }
+}
+/* The narrowest phones only hear from the save line when something is not saved yet. */
+@media (max-width: 360px) {
+  .trail-person strong { display: none; }
+  .trail-person small[data-saved] { opacity: 0; }
+}
+
+/* A phone on its side has width to spare and no height. */
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 1119px) {
+  .trail-bar { min-height: 46px !important; padding-block: 2px !important; }
+  .card-stage, .end-stage { padding-top: 6px; }
+  .guide { margin-bottom: 10px; }
+  .guide .guide-person { width: 46px; height: 46px; }
+  .guide .guide-person svg { width: 58px; height: 98px; margin-left: -9px; }
+  .guide .guide-talk { flex: 0 1 auto; }
+  .end-stage .end-panel { padding: 10px; }
+  :is(.form-dock, .report-dock) { padding-block: 9px calc(6px + env(safe-area-inset-bottom)) !important; }
+  .report-dock .primary-course { flex: 0 1 420px; margin: auto; }
+
+  .scenario-stage { padding: 8px 12px 20px; }
+  .scenario-stage-grid { max-width: 980px; gap: 8px; }
+  .learning-hub-stage { padding: 8px 12px 20px; }
+  .knowledge-intro { grid-template-columns: auto minmax(0, 1fr); padding: 5px 14px; }
+  .knowledge-progress { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .knowledge-progress .knowledge-continue { grid-column: auto; width: auto; white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 720px) {
+  .knowledge-intro h2 { font-size: 17px; }
+  .knowledge-progress progress { display: none; }
+  .knowledge-progress { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
+}
+
+/* The student card fills its clipboard: larger lettering and taller boxes instead of blank paper. */
+@media (min-width: 981px) and (min-height: 621px) {
+  .login-paper-inner { padding: 2.6cqh 4cqw 2.2cqh; }
+  .login-duty-card { gap: .8cqh; padding: 2cqh 4cqw; }
+  .login-duty-card h1 { font-size: 6.2cqh; }
+  .login-duty-card > p { font-size: max(12px, 3.3cqh); }
+  .login-level-pill, .login-field-state { font-size: max(12px, 2.6cqh); }
+  .meter-label { font-size: max(12px, 2.8cqh); }
+  .login-fields-stack { gap: 2cqh; }
+  .login-footer-row { flex-wrap: nowrap; white-space: nowrap; }
+  .login-paper-inner label { font-size: max(13px, 3.3cqh); }
+  .login-step-chip { font-size: max(12px, 2.8cqh); }
+  .login-paper-inner input { height: 9.4cqh; font-size: max(15px, 3.4cqh); }
+  .login-paper-inner small { font-size: max(12px, 2.7cqh); }
+  .login-logo-wrap { margin-top: 14px; }
+}
+/* On an upright phone or tablet the nurse stands behind her own speech box. */
+@media (max-width: 980px) and (orientation: portrait) and (min-height: 700px) {
+  .login-nurse-host {
+    display: block; position: absolute; z-index: 1; top: auto; right: max(2px, calc(50% - 260px)); bottom: auto; left: auto;
+    width: clamp(170px, 46vw, 250px); height: clamp(104px, 29vw, 146px); overflow: hidden;
+  }
+  .login-logo-wrap { align-self: flex-start; margin-left: max(4px, calc(50% - 250px)); }
+}

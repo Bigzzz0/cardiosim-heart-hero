@@ -20,6 +20,8 @@ try {
     const caseId = viewport.width === 844 ? 'case-02' : 'case-01';
     const game = new CaseEngine(getGameCase(caseId));
     game.mission.jumpTo('ECG_PLACEMENT');
+    // Skin preparation comes first; these checks start at the leads.
+    for (const item of ['cotton', 'alcohol', 'gel']) { game.selectECGPreparation(item); game.completeECGPreparation(); }
     await page.addInitScript(({ key, save }) => localStorage.setItem(key, JSON.stringify(save)), {
       key: checkpointKey(game.checkpoint().caseId), save: game.checkpoint(),
     });
@@ -61,7 +63,8 @@ try {
     assert.equal(await lead.getAttribute('aria-pressed'), 'false');
     // Keyboard activation immediately after a cancelled pointer is still valid.
     await lead.press('Enter');
-    await target.and(page.locator(':focus')).waitFor();
+    // Focus goes to the first free site, which is a limb site now.
+    await board.locator('.ecg-mobile-target').first().and(page.locator(':focus')).waitFor();
     assert.equal(await lead.getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     assert.equal(await lead.getAttribute('aria-pressed'), 'false');

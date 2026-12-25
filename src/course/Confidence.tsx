@@ -1,8 +1,9 @@
-import { useId, useState } from 'react';
 import { Stethoscope, Brain, HeartPulse, MessagesSquare, GraduationCap } from 'lucide-react';
 import { confidenceItems, domains } from '../data/confidence';
-import { nextButtonRow } from './nextButtonRow';
-import { Cards, type FormProps } from './Quiz';
+import { type FormProps } from './Quiz';
+import { GroupedForm } from './GroupedForm';
+import { RatingScale } from './RatingScale';
+import { validConfidence } from './groupedForms';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
 
 export function Confidence(props: FormProps) {
@@ -10,73 +11,26 @@ export function Confidence(props: FormProps) {
   const pre = round.step === 'before';
   const field = pre ? 'confidenceBefore' : 'confidenceAfter';
   const values = round.telemetry[field] ?? {};
-  const q = confidenceItems[round.cursor];
-  const hintId = useId();
-  const [focused, setFocused] = useState<{ id: number; level: number }>();
-  const tabStop = focused?.id === q.id ? focused.level : values[q.id] ?? 0;
-  const Symbol = [Stethoscope, Brain, HeartPulse, MessagesSquare, GraduationCap][q.domain];
-  return (
-    <Cards
-      {...props}
-      total={confidenceItems.length}
-      title={'ความมั่นใจ' + (pre ? 'ก่อนเรียน' : 'หลังเรียน')}
-      label={<><Symbol aria-hidden size={18}/> ด้านที่ {q.domain+1} · {domains[q.domain]}</>}
-      done={(id) => values[id] !== undefined}
-      submit={() => finish()}
-    >
-      <h2>
-        {q.id}. {q.text}
-      </h2>
-      <div
-        className="confidence-scale"
-        role="toolbar"
-        aria-label="ระดับความมั่นใจ 0 ถึง 10"
-        aria-describedby={hintId}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(undefined);
-        }}
-      >
-        {Array.from({ length: 11 }, (_, n) => (
-          <button
-            key={n}
-            aria-label={String(n)}
-            aria-pressed={values[q.id] === n}
-            tabIndex={n === tabStop ? 0 : -1}
-            onFocus={() => setFocused({ id: q.id, level: n })}
-            onKeyDown={(event) => {
-              if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-              const buttons = event.currentTarget.parentElement?.querySelectorAll('button');
-              if (!buttons) return;
-              const linear: Partial<Record<string, number>> = {
-                ArrowLeft: Math.max(0, n - 1),
-                ArrowRight: Math.min(10, n + 1),
-                Home: 0,
-                End: 10,
-              };
-              const offset = linear[event.key];
-              const target = event.key === 'ArrowUp' || event.key === 'ArrowDown'
-                ? nextButtonRow(event.currentTarget, buttons, event.key === 'ArrowUp' ? -1 : 1)
-                : offset == null ? undefined : buttons[offset];
-              if (!target) return;
-              event.preventDefault();
-              target.focus();
-            }}
-            onClick={() => {
-              clinicalAudio.playHeartBeep(670, 0.04);
-              patch({ telemetry: { [field]: { ...values, [q.id]: n } } });
-            }}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-      <p className="confidence-key-hint" id={hintId}>
-        ใช้ปุ่ม ← → เลื่อนระดับ หรือ ↑ ↓ เพื่อข้ามแถว แล้วกด Enter เพื่อเลือก
-      </p>
-      <div className="scale-ends">
-        <span>0 · ไม่มั่นใจเลย</span>
-        <span>10 · มั่นใจมากที่สุด</span>
-      </div>
-    </Cards>
-  );
+  return <GroupedForm {...props} title={'ความมั่นใจ' + (pre ? 'ก่อนเรียน' : 'หลังเรียน')}
+    total={confidenceItems.length} answered={id => validConfidence(values[id])}
+    submit={() => {
+      if (confidenceItems.every(q => validConfidence(values[q.id]))) finish();
+    }} sectionTitle={index => {
+      const { domain } = confidenceItems[index];
+      if (confidenceItems[index - 1]?.domain === domain) return null;
+      const Symbol = [Stethoscope, Brain, HeartPulse, MessagesSquare, GraduationCap][domain];
+      return <><Symbol aria-hidden size={20} /> ด้านที่ {domain + 1} · {domains[domain]}</>;
+    }} renderItem={(index, headingId) => {
+      const q = confidenceItems[index];
+      return <>
+        <h3 id={headingId} data-item-heading tabIndex={-1}>{q.text}</h3>
+        <RatingScale label={`ข้อ ${q.id} ระดับความมั่นใจ 0 ถึง 10`} value={values[q.id]}
+          options={Array.from({ length: 11 }, (_, n) => ({ value: n, label: String(n), content: n }))}
+          choose={n => {
+            clinicalAudio.cue('pick', { step: Math.floor(n / 2) });
+            patch({ cursor: index, telemetry: { [field]: { ...values, [q.id]: n } } });
+          }} />
+        <div className="scale-ends"><span>0 · ไม่มั่นใจเลย</span><span>10 · มั่นใจมากที่สุด</span></div>
+      </>;
+    }} />;
 }

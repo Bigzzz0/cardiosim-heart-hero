@@ -1,0 +1,944 @@
+/* The medication bench: a steel tray inside one candy frame, art on it instead of forms. */
+.app-shell.storybook-game .mission-panel.mode-medication-station {
+  --inset: 18px;
+  gap: 0 !important;
+  padding: 0 !important;
+  border: 4px solid #fff !important;
+  border-radius: 28px !important;
+  background: linear-gradient(#fff, #e9f5ff) !important;
+  box-shadow: var(--game-frame) !important;
+}
+.app-shell.storybook-game .mode-medication-station > .in-room-activity-surface {
+  height: 100%;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 24px 24px 0 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+.app-shell.storybook-game .mode-medication-station .activity-surface-content { min-height: 100%; padding: 0 !important; border: 0; background: none; display: grid; }
+.app-shell.storybook-game .mode-medication-station .medication-station-card {
+  position: relative;
+  padding: 0 var(--inset) 4px !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+.app-shell.storybook-game .medication-station-card.has-active-workbench {
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 12px 10px !important;
+  align-items: stretch;
+}
+
+/* Title band with the route through the seven steps. */
+.app-shell.storybook-game .medication-station-card.has-active-workbench > .med-quest-rail,
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-head-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 15px;
+  margin: 0 calc(-1 * var(--inset)) !important;
+  padding: 10px 18px 12px !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: linear-gradient(#66bcf5, #2f86d8) !important;
+  box-shadow: inset 0 2px #b6e1ff, inset 0 -3px #2570bb;
+}
+.med-rail-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-shadow: 0 2px 1px #1a568f8a;
+}
+.med-rail-title > svg { width: 36px; height: 36px; margin-block: -4px; filter: drop-shadow(0 2px 0 #1f5f9f66); }
+.app-shell.storybook-game .med-quest-rail > .med-quest-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 31px;
+  height: 31px;
+  border: 2.5px solid #fff !important;
+  border-radius: 50%;
+  outline: 0 !important;
+  background: #8fcdf7;
+  box-shadow: 0 2px 0 #1f65a9;
+  color: #14538c;
+  font-size: 14px;
+  font-weight: 800;
+}
+.app-shell.storybook-game .med-quest-node + .med-quest-node::before {
+  content: "";
+  position: absolute;
+  right: calc(100% + 2.5px);
+  width: 16px;
+  height: 5px;
+  background: #fff;
+  opacity: .55;
+}
+.app-shell.storybook-game .med-quest-node.is-done::before,
+.app-shell.storybook-game .med-quest-node.is-current::before { opacity: 1; }
+.app-shell.storybook-game .med-quest-node.is-done { background: linear-gradient(#7fe0be, #25a083) !important; color: #fff !important; font-size: 17px; }
+.app-shell.storybook-game .med-quest-node.is-current { width: 38px; height: 38px; margin-block: -4px; background: linear-gradient(#ff97c9, #e2468f) !important; box-shadow: 0 0 0 2.5px #c63278, 0 3px 0 2.5px #8f2057; color: #fff !important; font-size: 17px; }
+
+/* Doctor's order and the full list are two tabs under the band. */
+.app-shell.storybook-game .has-active-workbench > .medication-order-card { justify-self: start; border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible; }
+.app-shell.storybook-game .has-active-workbench > .medication-order-card > summary,
+.app-shell.storybook-game .has-active-workbench > .medication-procedure .medication-overview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 4px 18px !important;
+  border: 2.5px solid #fff !important;
+  border-radius: 999px;
+  background: linear-gradient(#fff, #d8f0ff);
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2;
+  color: #1b4f82;
+  font-size: 15px;
+  font-weight: 700;
+}
+.app-shell.storybook-game .medication-order-card > summary > svg { flex: none; width: 34px; height: 34px; margin: -3px -5px; }
+.app-shell.storybook-game .has-active-workbench > .medication-procedure > div:first-child { justify-self: end; }
+
+/* The opened order and the list are sheets laid over the tray: nothing below them moves. */
+.app-shell.storybook-game .has-active-workbench > .medication-order-card,
+.app-shell.storybook-game .has-active-workbench > .medication-order-card[open] { padding: 0; overflow: visible; }
+.app-shell.storybook-game .has-active-workbench > .medication-order-card[open] > summary,
+.app-shell.storybook-game .has-active-workbench .medication-overview[aria-expanded="true"] { background: linear-gradient(#fff4f9, #ffe0ed); box-shadow: 0 0 0 2.5px #ef529c, 0 4px 0 2px #d58bb0; color: #8d1b50; }
+.app-shell.storybook-game .has-active-workbench > .medication-order-card[open] > .order-document-body,
+.app-shell.storybook-game .has-active-workbench .medication-step-list.expanded {
+  position: absolute;
+  z-index: 12;
+  inset: auto var(--inset) auto;
+  box-sizing: border-box;
+  max-height: calc(100% - var(--above, 122px));
+  margin-top: 13px;
+  padding: var(--sheet, 14px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 4px solid #fff;
+  border-radius: 22px;
+  background: linear-gradient(#fff, #edf7ff) !important;
+  box-shadow: 0 0 0 2px #88bee9, 0 8px 0 1px #7db3df, 0 20px 26px #1b2e6a59;
+}
+.app-shell.storybook-game .has-active-workbench .order-document-body .activity-rows > div { border: 0; border-radius: 13px; background: #e4f3ff; }
+.app-shell.storybook-game .has-active-workbench .order-document-body .activity-rows span { color: #3b6184; }
+.app-shell.storybook-game .has-active-workbench .order-document-body .activity-rows b { color: #164676; font-size: 15px; }
+.app-shell.storybook-game .has-active-workbench .medication-step { min-height: 44px; padding: 5px 13px 5px 6px; border: 0; border-radius: 15px; background: #eaf3fa; color: #3f607b; opacity: 1; filter: none; }
+.app-shell.storybook-game .has-active-workbench .medication-step .step-copy { color: inherit; }
+.app-shell.storybook-game .has-active-workbench .medication-step .step-copy > b { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.app-shell.storybook-game .has-active-workbench .medication-step .step-copy > small { color: #3b5f7c; font-size: 13px; line-height: 1.45; }
+.app-shell.storybook-game .has-active-workbench .medication-step > svg { color: #7ba7c8; }
+.app-shell.storybook-game .has-active-workbench .medication-step > .step-number { flex: 0 0 32px; width: 32px; height: 32px; border: 2.5px solid #fff; box-shadow: 0 2px 0 #9dc3dd; background: #8fcdf7; color: #14538c; font-size: 14px; font-weight: 800; }
+.app-shell.storybook-game .has-active-workbench .medication-step.complete { background: #e2f8ee; color: #0b6350; }
+.app-shell.storybook-game .has-active-workbench .medication-step.complete > .step-number { background: linear-gradient(#5fd0ab, #17886b); color: #fff; }
+.app-shell.storybook-game .has-active-workbench .medication-step.current { min-height: 52px; background: #fff; box-shadow: 0 0 0 2.5px #ef529c, 0 3px 0 2px #d58bb0; color: #8d1b50; }
+.app-shell.storybook-game .has-active-workbench .medication-step.current > .step-number { background: linear-gradient(#ff97c9, #e2468f); color: #fff; }
+
+/* Behind an open sheet the tray steps back; touching it puts the sheet away. */
+.app-shell.storybook-game .has-active-workbench:has(> .medication-order-card[open], .medication-step-list.expanded) .medication-equipment-tray { filter: brightness(.88) saturate(.75); }
+
+/* Both tabs share one height; older rules made them shorter than a finger. */
+.app-shell.storybook-game .mode-medication-station :is(.medication-order-card > summary, .medication-overview) { box-sizing: border-box; min-height: 46px !important; margin: 0 !important; font-size: 14px !important; }
+
+/* The tray itself. */
+.app-shell.storybook-game .has-active-workbench .medication-equipment-tray { display: flex; flex-direction: column; padding: 0; border: 0; background: none; box-shadow: none; }
+.app-shell.storybook-game .medication-equipment-tray > :is(.object-workbench, .syringe-minigame) {
+  flex: 1;
+  box-sizing: border-box;
+  gap: 14px 16px;
+  padding: 16px 18px 18px !important;
+  border: 0 !important;
+  border-radius: 26px !important;
+  background:
+    linear-gradient(112deg, #ffffff00 20%, #ffffff8c 34%, #ffffff00 47%, #ffffff00 62%, #ffffff66 71%, #ffffff00 80%),
+    linear-gradient(170deg, #e2ecf4, #c6d7e4) !important;
+  box-shadow: inset 0 0 0 3px #f8fcff, inset 0 0 0 5px #a6bfd1, inset 0 12px 16px -4px #5f86a640, 0 5px 0 #a3bccd, 0 11px 15px #33648a26 !important;
+}
+.app-shell.storybook-game .object-workbench { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.app-shell.storybook-game .object-workbench:has(> .workbench-notice) { grid-template-rows: auto auto minmax(0, 1fr); }
+.app-shell.storybook-game .object-workbench > .workbench-notice { grid-column: 1 / -1; margin: 0; color: #3f6079; font-size: 13px; text-align: center; }
+.app-shell.storybook-game .object-workbench > .workbench-confirm { order: 3; }
+.app-shell.storybook-game .object-workbench > .workbench-retry { order: 2; }
+.app-shell.storybook-game .object-workbench > .workbench-caption { align-items: center; }
+.app-shell.storybook-game .workbench-caption > b { color: #164676; font-size: 20px; font-weight: 800; }
+.app-shell.storybook-game .workbench-caption > .workbench-count { padding: 4px 14px 7px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 2px #b7cddc; color: #2a5a80; font-size: 14px; font-weight: 800; text-align: center; }
+.workbench-segments i { height: 6px; }
+.workbench-segments [data-done="true"] { background: #22a182; }
+
+@media (--roomy), (orientation: landscape) {
+  .app-shell.storybook-game .object-workbench:has(> .workbench-target-tray) { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
+}
+.app-shell.storybook-game .object-workbench > :is(.workbench-caption, .workbench-confirm) { grid-column: 1 / -1; }
+.app-shell.storybook-game .medication-procedure.is-steps-complete { align-items: center; gap: 10px; margin-bottom: 14px; }
+.app-shell.storybook-game .is-steps-complete .medication-overview { min-height: 44px; margin: 0; padding: 4px 18px; border: 2.5px solid #fff; border-radius: 999px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2; color: #1b4f82; font-size: 14px; font-weight: 700; }
+.app-shell.storybook-game .is-steps-complete .equipment-ready { padding: 7px 16px; border: 0; border-radius: 999px; background: #d8f5e9; box-shadow: none; }
+.app-shell.storybook-game .is-steps-complete .equipment-ready :is(svg, b, small) { color: #0b6350; }
+
+/* Every item is a sticker on a white pad. */
+.app-shell.storybook-game .object-workbench .workbench-object-tray { grid-auto-rows: minmax(0, 1fr); gap: 16px; align-self: stretch; }
+.app-shell.storybook-game .object-workbench .workbench-object {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 10px;
+  min-height: 116px;
+  height: 100%;
+  max-height: 280px;
+  align-self: center;
+  padding: 12px 8px !important;
+  border: 4px solid #fff !important;
+  border-radius: 24px !important;
+  background: radial-gradient(75% 62% at 50% 40%, #fff 30%, #dcf0ff) !important;
+  box-shadow: 0 0 0 2px #88bee9, 0 6px 0 1px #7db3df, 0 13px 15px #21527938 !important;
+  color: #173f6c;
+  font-size: 16px;
+  transition: translate .16s, box-shadow .16s;
+}
+.app-shell.storybook-game .object-workbench .workbench-object > :is(svg, img):first-child {
+  width: auto;
+  max-width: 82%;
+  min-height: 0;
+  height: clamp(64px, 15vh, 160px);
+  object-fit: contain;
+  filter: drop-shadow(0 6px 4px #1c456638);
+}
+.app-shell.storybook-game .object-workbench:has(.workbench-target-tray) .workbench-object > :is(svg, img):first-child { height: clamp(52px, 12vh, 130px); }
+.app-shell.storybook-game .workbench-collect .workbench-object > :is(svg, img):first-child { height: clamp(44px, 7.1vh, 104px) !important; }
+.app-shell.storybook-game .workbench-collect .workbench-object { gap: 4px; min-height: 98px; padding-block: 7px !important; }
+.app-shell.storybook-game .object-workbench .workbench-object > b { font-size: 16px; font-weight: 800; line-height: 1.3; text-align: center; }
+.app-shell.storybook-game .object-workbench .workbench-object > .object-detail { max-width: 100%; padding: 3px 10px; border-radius: 10px; background: #e3f7ef; color: #14503f; font-size: 13px; line-height: 1.4; }
+.app-shell.storybook-game .object-workbench .workbench-object.reviewed {
+  background: radial-gradient(75% 62% at 50% 40%, #fff 30%, #d5f5e8) !important;
+  box-shadow: 0 0 0 2px #58bd9e, 0 4px 0 1px #4aa88b !important;
+}
+.app-shell.storybook-game .object-workbench .workbench-object > .object-check {
+  position: absolute;
+  top: -11px;
+  right: -9px;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(#5fd0ab, #17886b);
+  box-shadow: 0 3px 0 #0f5e4a55;
+  color: #fff;
+  stroke-width: 4;
+}
+.app-shell.storybook-game .object-workbench .workbench-object.selected { translate: 0 -5px; box-shadow: 0 0 0 4px #ef529c, 0 11px 0 2px #d18db0, 0 20px 18px #a1406c3d !important; }
+@media (hover: hover) {
+  .app-shell.storybook-game .object-workbench .workbench-object:not(.selected, .reviewed):hover { translate: 0 -4px; box-shadow: 0 0 0 3px #4aa6e6, 0 10px 0 1px #7db3df, 0 18px 18px #2152793d !important; }
+}
+
+/* Sterile drape: the place to lay things down. */
+.app-shell.storybook-game .object-workbench .workbench-target-tray { align-self: stretch; }
+.app-shell.storybook-game .object-workbench .workbench-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  padding: 20px 18px !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  outline: 2.5px dashed #ffffffd9;
+  outline-offset: -12px;
+  background:
+    repeating-linear-gradient(90deg, #ffffff12 0 2px, #ffffff00 2px 7px),
+    repeating-linear-gradient(#ffffff12 0 2px, #ffffff00 2px 7px),
+    linear-gradient(155deg, #63b9ea, #3a8fcd) !important;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px #6aa9d3, 0 8px 0 3px #4d88b1, 0 15px 16px #21527938 !important;
+  color: #fff;
+}
+.app-shell.storybook-game .object-workbench .workbench-target > b { color: #fff; font-size: 18px; font-weight: 800; text-shadow: 0 2px 2px #1a568f8a; }
+.app-shell.storybook-game .object-workbench .workbench-target > small { padding: 3px 12px; border-radius: 999px; background: #1f6aa84d; color: #fff !important; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.app-shell.storybook-game .object-workbench .workbench-target > span { justify-content: center; gap: 8px; }
+.app-shell.storybook-game .object-workbench .workbench-target > span > i { padding: 6px 12px 6px 8px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1.5px #88bee9, 0 4px 0 #2f77af; color: #173f6c; font-size: 14px; }
+.app-shell.storybook-game .object-workbench .syringe-label-target > svg { width: min(100%, 230px); height: auto; }
+.app-shell.storybook-game .object-workbench .workbench-target > span:empty { display: none; }
+.app-shell.storybook-game .object-workbench .workbench-target > svg { filter: drop-shadow(0 5px 3px #174f7f59); }
+.app-shell.storybook-game .object-workbench .workbench-target[data-drop-state] { outline-color: #fff8b8; }
+.app-shell.storybook-game .object-workbench .workbench-target[data-drop-state="over"] {
+  outline-style: solid;
+  background: linear-gradient(155deg, #ff9ac8, #e9569b) !important;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #d33883, 0 9px 0 4px #a82565 !important;
+}
+.app-shell.storybook-game .workbench-target-tray > .workbench-cancel-pick { justify-self: center; padding: 4px 18px; border: 2px solid #fff; border-radius: 999px; box-shadow: 0 0 0 1.5px #86c0e8; }
+
+/* One pink button moves the round on. */
+.app-shell.storybook-game .mode-medication-station :is(.workbench-confirm, .syringe-confirm):enabled {
+  border: 4px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(#ff86c0, #e43f8e) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565, 0 12px 13px #1b2e6a2b !important;
+  color: #fff !important;
+  font-weight: 800 !important;
+  text-shadow: 0 2px 2px #86184f73 !important;
+}
+.app-shell.storybook-game .object-workbench > .workbench-confirm { min-height: 56px; margin: 4px 2px 3px !important; font-size: 18px; }
+
+.app-shell.storybook-game .mode-medication-station .activity-notice { justify-content: center; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none; color: #54718c; font-size: 12px; text-align: center; }
+
+/* Footer: hint, chart, and a quiet pointer to what is left. */
+.app-shell.storybook-game .mode-medication-station > .mission-actions { gap: 12px; padding: 9px var(--inset) 15px; }
+.app-shell.storybook-game .mission-panel.mode-medication-station > .mission-actions > .medication-footer-guide {
+  border: 0 !important;
+  border-radius: 14px;
+  background: none !important;
+  box-shadow: none !important;
+  color: #3b6184 !important;
+  text-align: right;
+}
+.app-shell.storybook-game .mode-medication-station .medication-footer-guide strong { color: #1b66a8; }
+.app-shell.storybook-game .mode-medication-station > .full-primary { margin: 0 var(--inset) 15px 0 !important; }
+
+/* What the nurse or a hint says about the step stands in the footer, where the pointer to that same step was:
+   the bench keeps its height and none of its buttons ends up under a message. */
+.app-shell.storybook-game .mode-medication-station[data-preparing="true"]:has(> .feedback):not([data-initial-feedback="true"]) { grid-template-columns: auto minmax(0, 1fr); }
+.app-shell.storybook-game .mode-medication-station:has(> .feedback):not([data-initial-feedback="true"])[data-preparing="true"] > .mission-actions { grid-column: 1; align-self: center; padding-right: 0; }
+.app-shell.storybook-game .mode-medication-station:has(> .feedback):not([data-initial-feedback="true"])[data-preparing="true"] .medication-footer-guide { display: none; }
+.app-shell.storybook-game .mission-panel.mode-medication-station[data-preparing="true"] > .feedback { grid-area: 3 / 2; align-self: center; min-width: 0; margin: 7px var(--inset) 13px 14px !important; }
+.app-shell.storybook-game .mode-medication-station > .feedback .nurse-says-face { width: 38px; height: 38px; }
+.app-shell.storybook-game .mode-medication-station > .feedback .nurse-says-words { padding: 5px 12px 6px; font-size: 13px; line-height: 1.4; }
+
+/* Opening the ampoule and drawing the dose. */
+.app-shell.storybook-game .medication-equipment-tray > .syringe-minigame { display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.app-shell.storybook-game .syringe-game-instruction { gap: 12px; margin: 0; }
+.app-shell.storybook-game .syringe-game-instruction .syringe-game-icon { width: 38px; height: 38px; border: 2.5px solid #fff; border-radius: 13px; background: linear-gradient(#7accf9, #3089dc); box-shadow: 0 0 0 1.5px #3a86c8, 0 2px 0 1.5px #2868a3; color: #fff; }
+.app-shell.storybook-game .syringe-game-instruction b { color: #164676; font-size: 20px; font-weight: 800; }
+.app-shell.storybook-game .syringe-game-instruction small { display: inline; color: #3b5f7c; font-size: 14px; }
+.app-shell.storybook-game .syringe-workbench { flex: 1; border: 4px solid #fff; border-radius: 24px; background: radial-gradient(circle at 50% 38%, #fff, #e3f4ff 60%, #c2e2f6); box-shadow: 0 0 0 2px #88bee9, 0 6px 0 1px #7db3df, inset 0 -16px #a9d4ef; }
+/* Carrying the syringe over: both things as large as the stage allows. */
+.app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-workbench { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; justify-content: stretch; gap: 20px; min-height: 0; padding: 14px 24px 28px; }
+.app-shell.storybook-game .syringe-minigame:not(.is-placed) :is(.ampoule-drop-target, .syringe-tool-token) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; box-sizing: border-box; width: 100%; min-width: 0; height: auto; min-height: 0; margin: 0; }
+.app-shell.storybook-game .syringe-minigame:not(.is-placed) .ampoule-drop-target { align-self: stretch; padding: 8px; border: 0; border-radius: 22px; outline: 3px dashed #6fb4e2; outline-offset: -5px; background: #ffffff8c; }
+.app-shell.storybook-game .syringe-minigame .ampoule-drop-target::before,
+.app-shell.storybook-game .syringe-minigame .ampoule-drop-target::after { display: none; }
+.app-shell.storybook-game .syringe-minigame .ampoule-drop-target.contacted { outline: 4px solid #ef529c; background: #ffe9f3; box-shadow: none; }
+.app-shell.storybook-game .syringe-minigame .ampoule-drop-target:focus-visible { outline: 4px solid #1872b9; }
+.app-shell.storybook-game .syringe-minigame:not(.is-placed) .ampoule-svg-art { width: auto; height: clamp(90px, 27vh, 270px); margin-top: -4%; filter: drop-shadow(0 6px 4px #1c456638); }
+.app-shell.storybook-game .syringe-minigame:not(.is-placed) :is(.ampoule-drop-target > small, .syringe-tool-token > b) { max-width: none; color: #173f6c; font-size: 16px; font-weight: 800; }
+.app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-tool-token { padding: 22px 16px 16px; border: 4px solid #fff; border-radius: 24px; background: radial-gradient(75% 62% at 50% 40%, #fff 30%, #dcf0ff); box-shadow: 0 0 0 2px #88bee9, 0 6px 0 1px #7db3df, 0 13px 15px #21527938; }
+.app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-tool-token > small { color: #3b5f7c; font-size: 13px; }
+.app-shell.storybook-game .syringe-minigame:not(.is-placed) .supplied-syringe-token { width: min(100%, 340px) !important; height: auto !important; filter: drop-shadow(0 6px 4px #1c456638); }
+.app-shell.storybook-game .syringe-readout > :is(.hands-on-next, .hands-on-button) { flex: 0 1 300px; }
+.app-shell.storybook-game .syringe-readout { gap: 14px; padding: 9px 12px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 2px #b7d5ea; }
+.app-shell.storybook-game .syringe-volume { align-items: center; gap: 6px; color: #1b66a8; }
+.app-shell.storybook-game .syringe-volume b { color: #164676; font-size: 28px; font-weight: 800; line-height: 1; }
+.app-shell.storybook-game .syringe-volume small { color: #3b6184; font-size: 15px; font-weight: 700; }
+.app-shell.storybook-game .syringe-volume-status { color: #3b6184; font-size: 14px; line-height: 1.4; }
+.app-shell.storybook-game .syringe-adjust > button { width: 46px; height: 46px; border: 2.5px solid #fff; border-radius: 50%; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 3px 0 1px #79b5e2; color: #1b4f82; }
+.app-shell.storybook-game .object-workbench:has(> .hand-scrub) { grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important; }
+.app-shell.storybook-game .object-workbench:has(> .hand-scrub) > :is(.workbench-caption, .workbench-notice, .workbench-retry) { display: none; }
+
+/* The record at the end: roomy labels on white cards. */
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-head-row { justify-content: flex-start; margin-bottom: 14px !important; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .activity-head { display: flex !important; flex-direction: column; align-items: flex-start; gap: 0; width: auto; padding: 0; border: 0; background: none; box-shadow: none; text-align: left; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .activity-head > span { color: #e3f4ff !important; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .activity-head > b { color: #fff !important; font-size: 20px; font-weight: 800; text-shadow: 0 2px 1px #1a568f8a; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .med-prop-spotlight { order: -1; width: 46px; height: 46px; margin-block: -3px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 #1f65a9; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) { display: flex; flex-direction: column; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .activity-notice { order: 9; margin-top: 12px; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card { margin: 0 0 12px; border: 3px solid #fff !important; border-radius: 20px; background: linear-gradient(#fff, #e2f2ff) !important; box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2 !important; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card > summary { min-height: 46px; padding: 4px 14px !important; border: 0; background: none; color: #1b4f82; font-size: 16px; font-weight: 700; }
+.app-shell.storybook-game .medication-station-card .station-check-fields { gap: 12px; padding: 0; border: 0; background: none; box-shadow: none; }
+.app-shell.storybook-game .station-check-fields > .station-subhead { padding: 0 2px; border: 0; background: none; color: #164676; font-size: 17px; font-weight: 800; }
+.app-shell.storybook-game .station-check-fields > .station-subhead > svg { width: 22px; height: 22px; color: #d23c86; }
+.app-shell.storybook-game .station-check-fields .draft-field-path { padding: 6px 6px 6px 16px; border: 0; border-radius: 999px; background: #dff0ff; color: #1b4f82; font-size: 15px; }
+.app-shell.storybook-game .station-check-fields .draft-field-path > button { min-height: 44px; padding: 4px 18px; border: 2.5px solid #fff; border-radius: 999px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 3px 0 1px #79b5e2; color: #1b4f82; font-size: 14px; font-weight: 700; }
+.app-shell.storybook-game .medication-station-card .station-check-fields .activity-fields-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important; gap: 12px; padding: 0; border: 0; background: none; }
+.app-shell.storybook-game .medication-station-card .station-check-fields .activity-field { align-self: stretch; align-content: start; gap: 7px; padding: 11px 13px 13px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 2px #cfe5f7, 0 4px 0 1px #cfe5f7; }
+.app-shell.storybook-game .medication-station-card .station-check-fields .activity-field > span { color: #1d466d; font-size: 15px; font-weight: 700; line-height: 1.4; }
+.app-shell.storybook-game .medication-station-card .station-check-fields .activity-field > :is(input, select) { height: auto !important; min-height: 48px !important; padding: 8px 13px; border: 2px solid #9cc9ea; border-radius: 13px; background-color: #f7fbff; color: #173f6c; font-size: 16px; }
+.app-shell.storybook-game .medication-station-card .station-check-fields .activity-field > :is(input, select):focus { border-color: #ef529c; outline: 3px solid #f8b8d5; }
+.app-shell.storybook-game .medication-station-card .station-check-fields .field-review-note { margin: 0; padding: 4px 9px; border: 0; border-radius: 10px; background: #fff3d4; color: #6e4a0c; font-size: 12px; line-height: 1.4; }
+.app-shell.storybook-game .safety-round { gap: 9px; padding: 13px 13px 15px; border-radius: 20px; background: #ffffffc9; box-shadow: 0 0 0 2px #cfe5f7; }
+.app-shell.storybook-game .safety-round legend { float: left; width: 100%; margin: 0 0 3px; padding: 0; color: #164676; font-size: 17px; font-weight: 800; }
+.app-shell.storybook-game .safety-round legend + * { clear: both; }
+.app-shell.storybook-game .safety-round button { grid-template-columns: 38px minmax(0, 1fr) 30px; gap: 11px; min-height: 52px; padding: 6px 12px; border: 2.5px solid #fff; border-radius: 17px; box-shadow: 0 0 0 1.5px #a6cfee, 0 4px 0 1px #a6cfee; font-size: 16px; font-weight: 600; }
+.app-shell.storybook-game .safety-round button > b { display: grid; place-items: center; width: 30px; height: 30px; font-size: 14px; }
+.app-shell.storybook-game .safety-round button[aria-pressed="true"] { background: linear-gradient(#fff4f9, #ffe0ed); box-shadow: 0 0 0 2.5px #ef529c, 0 4px 0 2px #eaa0c2; color: #5b1f3f; }
+.app-shell.storybook-game .safety-round button[aria-pressed="true"] > b { background: linear-gradient(#ff97c9, #e2468f); }
+
+@media (max-height: 800px) and (min-width: 761px) {
+  .app-shell.storybook-game .has-active-workbench > .activity-notice { display: none; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench { padding-bottom: 8px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object > b { font-size: 15px; }
+}
+@media (max-height: 730px) and (min-width: 761px) {
+  .app-shell.storybook-game .medication-station-card.has-active-workbench { gap: 9px 10px !important; }
+  .app-shell.storybook-game .medication-equipment-tray > :is(.object-workbench, .syringe-minigame) { gap: 10px 14px; padding: 12px 16px 14px !important; }
+  .app-shell.storybook-game .object-workbench > .workbench-confirm { min-height: 50px; }
+}
+
+/* Upright tablets give the tray more than half of the page. On every tablet the tabs sit in the band. */
+@media (--roomy) and (max-width: 1119px) and (orientation: portrait) {
+  .app-shell.storybook-game .mission-panel.mode-medication-station { top: 46dvh !important; height: auto !important; max-height: none !important; }
+}
+@media (--roomy) and (max-width: 1119px) {
+  .app-shell.storybook-game .medication-station-card.has-active-workbench {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto auto !important;
+    background: linear-gradient(#66bcf5, #2f86d8) 0 0 / 100% 60px no-repeat !important;
+  }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench > .med-quest-rail { grid-column: 1; justify-content: flex-start; gap: 11px; min-height: 60px; box-sizing: border-box; margin: 0 0 0 calc(-1 * var(--inset)) !important; padding: 8px 0 8px 18px !important; background: none !important; box-shadow: none; }
+  .app-shell.storybook-game .med-rail-title { margin-right: 10px; }
+  .app-shell.storybook-game .med-quest-node + .med-quest-node::before { width: 12px; }
+  .app-shell.storybook-game .has-active-workbench :is(.order-tab-note, .activity-notice),
+  .app-shell.storybook-game .has-active-workbench > .activity-notice { display: none; }
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card,
+  .app-shell.storybook-game .has-active-workbench > .medication-procedure > div:first-child { align-self: center; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench { --above: 80px; }
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card > summary,
+  .app-shell.storybook-game .has-active-workbench > .medication-procedure .medication-overview { padding-inline: 13px !important; font-size: 14px; }
+}
+
+/* A tablet on its side has width to spare and no height. */
+@media (--roomy) and (max-width: 1119px) and (orientation: landscape) and (max-height: 830px) {
+  .app-shell.storybook-game .object-workbench .workbench-object-tray { gap: 12px 14px; }
+  .app-shell.storybook-game .workbench-collect .workbench-object { min-height: 84px; padding-block: 5px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object > svg:first-child { height: 52px !important; }
+  .app-shell.storybook-game .medication-equipment-tray > :is(.object-workbench, .syringe-minigame) { gap: 11px 16px; padding-block: 13px 15px !important; }
+  .app-shell.storybook-game .object-workbench .workbench-object > svg:first-child { height: clamp(52px, 12vh, 130px); }
+  .app-shell.storybook-game .syringe-minigame.is-placed > .dose-stage { min-height: 170px; padding-block: 2px 12px; }
+  .syringe-minigame.is-placed .dose-rig { width: 82%; }
+}
+
+/* Phones: the same tray, one hand wide. */
+@media (--phone) {
+  .app-shell.storybook-game .mission-panel.mode-medication-station { --inset: 11px; border-width: 3px !important; border-radius: 24px !important; }
+  .app-shell.storybook-game .mode-medication-station > .in-room-activity-surface { border-radius: 20px 20px 0 0; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench { gap: 9px 8px !important; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench > .med-quest-rail,
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-head-row { gap: 9px; padding: 7px 11px 9px !important; }
+  .med-rail-title { font-size: 15px; gap: 5px; }
+  .med-rail-title > svg { width: 27px; height: 27px; }
+  .app-shell.storybook-game .med-quest-rail > .med-quest-node { width: 24px; height: 24px; border-width: 2px !important; font-size: 12px; }
+  .app-shell.storybook-game .med-quest-node + .med-quest-node::before { right: calc(100% + 2px); width: 9px; height: 4px; }
+  .app-shell.storybook-game .med-quest-node.is-current { width: 29px; height: 29px; font-size: 14px; }
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card > summary,
+  .app-shell.storybook-game .has-active-workbench > .medication-procedure .medication-overview { width: auto !important; padding-inline: 13px !important; font-size: 13px; line-height: 1.25; }
+  .app-shell.storybook-game .medication-equipment-tray > :is(.object-workbench, .syringe-minigame) { gap: 11px; padding: 11px 12px 14px !important; border-radius: 21px !important; }
+  .app-shell.storybook-game .workbench-caption > b,
+  .app-shell.storybook-game .syringe-game-instruction b { font-size: 16px; }
+  .app-shell.storybook-game .object-workbench .workbench-object-tray { gap: 13px 12px; }
+  .app-shell.storybook-game .object-workbench .workbench-object { min-height: 88px; padding: 7px 5px !important; border-width: 3px !important; border-radius: 19px !important; }
+  .app-shell.storybook-game .object-workbench .workbench-object > b { font-size: 14px; }
+  .app-shell.storybook-game .object-workbench .workbench-target { min-height: 84px; gap: 5px; padding: 15px 16px !important; outline-offset: -8px; }
+  .app-shell.storybook-game .object-workbench .workbench-target > b { font-size: 16px; }
+  .app-shell.storybook-game .object-workbench .workbench-target > small { font-size: 12px; }
+  .app-shell.storybook-game .object-workbench > .workbench-confirm { min-height: 48px; font-size: 16px; }
+  .app-shell.storybook-game .mode-medication-station > .mission-actions { gap: 9px; padding: 7px var(--inset) 11px; }
+  .app-shell.storybook-game .syringe-readout { gap: 9px; border-radius: 17px; }
+}
+@media (--phone) and (orientation: portrait) {
+  .app-shell.storybook-game .object-workbench { grid-template-rows: auto; align-content: start; }
+  .app-shell.storybook-game .object-workbench .workbench-object > :is(svg, img):first-child { height: clamp(40px, 8.5vh, 84px) !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object > :is(svg, img):first-child { height: clamp(38px, 6vh, 74px) !important; }
+}
+/* Taller ones: the pieces grow into the tray and the button waits at the bottom, under the thumb. */
+@media (--phone) and (orientation: portrait) and (min-height: 701px) {
+  .app-shell.storybook-game .object-workbench { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
+  .app-shell.storybook-game .object-workbench:has(> :is(.workbench-target-tray, .workbench-notice)) { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-notice) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .app-shell.storybook-game .object-workbench .workbench-target { min-height: 104px; }
+  .app-shell.storybook-game .workbench-collect .workbench-target { min-height: 84px; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target > svg { width: 196px; }
+  /* Two pieces and nowhere to carry them: one wide card each, with a picture to match. */
+  .app-shell.storybook-game .object-workbench:not(:has(> .workbench-target-tray)) > .workbench-object-tray { grid-template-columns: minmax(0, 1fr) !important; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-workbench { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 14px; padding: 14px 16px 26px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-tool-token { padding-block: 13px 10px; gap: 5px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .supplied-syringe-token { width: min(100%, 240px) !important; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .ampoule-svg-art { height: clamp(90px, 19vh, 200px); }
+  .app-shell.storybook-game .object-workbench:not(:has(> .workbench-target-tray)) .workbench-object { gap: 8px; max-height: 230px; }
+  .app-shell.storybook-game .object-workbench:not(:has(> .workbench-target-tray)) .workbench-object > svg:first-child { height: clamp(60px, 11.5vh, 118px) !important; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-notice) .workbench-object > svg:first-child { height: clamp(56px, 9.4vh, 104px) !important; }
+}
+@media (--phone) {
+  .app-shell.storybook-game .has-active-workbench .order-tab-note { display: none; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card,
+  .app-shell.storybook-game .has-active-workbench > .medication-procedure > div:first-child { justify-self: stretch; }
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card > summary,
+  .app-shell.storybook-game .has-active-workbench > .medication-procedure .medication-overview { width: 100% !important; white-space: nowrap; }
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card > summary > svg { display: block !important; width: 28px; height: 28px; }
+}
+@media (max-width: 380px) {
+  .app-shell.storybook-game .med-rail-title > svg { display: none; }
+  .app-shell.storybook-game .med-quest-rail > .med-quest-node { width: 22px; height: 22px; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench > .med-quest-rail { gap: 7px; }
+  .app-shell.storybook-game .med-quest-node + .med-quest-node::before { width: 7px; }
+  .app-shell.storybook-game .mode-medication-station > .full-primary { width: auto !important; min-width: 0 !important; padding-inline: 12px !important; font-size: 13px !important; }
+}
+
+/* The record: both tabs on one row under the title, which already says that all seven are done. */
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) { flex-flow: row wrap; align-content: flex-start; gap: 0 10px; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > * { flex: 1 0 100%; min-width: 0; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-head-row { flex-basis: calc(100% + 2 * var(--inset)); }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card:not([open]),
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-procedure:not(:has(.expanded)) { flex: 1 1 0; margin: 0 0 14px; }
+.app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card > summary { justify-content: center; }
+.app-shell.storybook-game .medication-procedure.is-steps-complete { display: block !important; }
+.app-shell.storybook-game .is-steps-complete .medication-overview { width: 100%; height: 52px; white-space: nowrap; }
+.app-shell.storybook-game .medication-procedure.is-steps-complete { padding: 0; }
+.app-shell.storybook-game .is-steps-complete > .medication-equipment-tray { display: none !important; }
+@media (--phone) {
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .order-tab-note { display: none; }
+  .app-shell.storybook-game .is-steps-complete .medication-overview { height: 50px; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card:not([open]),
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-procedure:not(:has(.expanded)) { margin: 0 0 11px; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card > summary { white-space: nowrap; }
+  .app-shell.storybook-game .mode-medication-station :is(.medication-order-card > summary, .medication-overview) { min-height: 44px !important; font-size: 13px !important; }
+  .app-shell.storybook-game .mode-medication-station .has-active-workbench > .activity-notice { display: none; }
+  .app-shell.storybook-game .mode-medication-station .medication-footer-guide > * { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+
+/* On its side: one band with the tabs in it, then pieces beside the drape. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game .mission-panel.mode-medication-station { --inset: 10px; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto auto !important;
+    gap: 7px 8px !important;
+    padding-bottom: 5px !important;
+    background: linear-gradient(#66bcf5, #2f86d8) 0 0 / 100% 45px no-repeat !important;
+  }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench > .med-quest-rail { grid-column: 1; margin: 0 0 0 calc(-1 * var(--inset)) !important; padding: 5px 0 5px 11px !important; min-height: 45px; box-sizing: border-box; background: none !important; box-shadow: none; justify-content: flex-start; }
+  .app-shell.storybook-game .med-rail-title { margin-right: 10px; }
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card,
+  .app-shell.storybook-game .has-active-workbench > .medication-procedure > div:first-child { align-self: center; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench { --above: 60px; --sheet: 9px; }
+  /* Paper on its side: the box on the left, the order beside it. */
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card[open] > .order-document-body { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 5px 12px; align-items: center; }
+  .app-shell.storybook-game .has-active-workbench .order-document-body > .med-pack { grid-row: 1 / 4; flex-direction: column; gap: 4px; margin: 0; padding: 6px; white-space: nowrap; }
+  .app-shell.storybook-game .has-active-workbench .med-pack[aria-expanded="false"] > img.order-photo { height: 74px !important; }
+  .app-shell.storybook-game .has-active-workbench .order-document-body > .med-pack[aria-expanded="true"] { grid-row: auto; grid-column: 1 / -1; }
+  .app-shell.storybook-game .has-active-workbench .order-document-body > .activity-rows { grid-column: 2; margin: 0; }
+  .app-shell.storybook-game .has-active-workbench .order-document-body > .med-pack[aria-expanded="true"] ~ * { grid-column: 1 / -1; }
+  .app-shell.storybook-game .has-active-workbench .medication-step-list.expanded { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .app-shell.storybook-game .has-active-workbench .medication-step { min-height: 40px; }
+  .app-shell.storybook-game .has-active-workbench > .medication-order-card > summary,
+  .app-shell.storybook-game .has-active-workbench > .medication-procedure .medication-overview { border-width: 2px !important; }
+  .app-shell.storybook-game .mode-medication-station :is(.medication-order-card > summary, .medication-overview) { min-height: 36px !important; }
+  .app-shell.storybook-game .medication-equipment-tray > :is(.object-workbench, .syringe-minigame) { gap: 8px 12px; padding: 8px 11px 11px !important; border-radius: 17px !important; }
+  .app-shell.storybook-game .object-workbench { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) auto !important; }
+  .app-shell.storybook-game .object-workbench > .workbench-caption { grid-area: 1 / 2; flex-wrap: nowrap; justify-content: space-between; gap: 8px; }
+  .app-shell.storybook-game .object-workbench > .workbench-caption > b { flex: 1; min-width: 0; line-height: 1.25; text-align: left; }
+  .app-shell.storybook-game .workbench-count > .workbench-segments { display: none; }
+  .app-shell.storybook-game .object-workbench > .workbench-caption > b { font-size: 15px; }
+  .app-shell.storybook-game .object-workbench > .workbench-caption > .workbench-count { flex: none; padding: 2px 9px 3px; font-size: 12px; white-space: nowrap; }
+  .app-shell.storybook-game .object-workbench > .workbench-object-tray { grid-area: 1 / 1 / 4 / 2; gap: 10px; }
+  .app-shell.storybook-game .object-workbench > .workbench-target-tray { grid-area: 2 / 2; margin: 2px 0; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target { flex-direction: row; gap: 8px; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target > svg { flex: 0 1 34%; width: 34%; min-width: 0; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target > b { font-size: 13px; white-space: nowrap; }
+  .app-shell.storybook-game .object-workbench > .workbench-caption { margin: 0; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-workbench { gap: 14px; padding: 5px 12px 14px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .ampoule-svg-art { height: clamp(66px, 21vh, 88px); margin: 0; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) :is(.ampoule-drop-target, .syringe-tool-token) { gap: 1px; padding-block: 5px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .supplied-syringe-token { width: min(100%, 196px) !important; }
+  /* The syringe itself says where to carry it. */
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) > .syringe-game-instruction { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .object-workbench > .workbench-notice { grid-area: 2 / 2; align-self: center; font-size: 11px; line-height: 1.35; }
+  .app-shell.storybook-game .object-workbench > .workbench-confirm { grid-area: 3 / 2; min-height: 44px; margin: 2px 2px 4px !important; padding-block: 3px !important; }
+  .app-shell.storybook-game .object-workbench > .workbench-retry { grid-area: 4 / 1 / 5 / -1; }
+  .app-shell.storybook-game .object-workbench .workbench-object { min-height: 76px; gap: 2px; padding: 4px !important; }
+  .app-shell.storybook-game .object-workbench .workbench-object > b { font-size: 13px; }
+  .app-shell.storybook-game .object-workbench .workbench-object > :is(svg, img):first-child { height: clamp(28px, 17vh, 70px) !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object-tray { gap: 9px 10px; }
+  .app-shell.storybook-game .workbench-collect .workbench-object { min-height: 0; padding: 3px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object > :is(svg, img):first-child { height: clamp(24px, 9vh, 40px) !important; }
+  .app-shell.storybook-game .object-workbench .workbench-target { min-height: 52px; gap: 3px; padding: 8px 12px !important; outline-offset: -6px; }
+  .app-shell.storybook-game .object-workbench .workbench-target > b { font-size: 14px; }
+  /* The way to use it is said by the pieces themselves once one is picked up. */
+  .app-shell.storybook-game .object-workbench .workbench-target:not([data-drop-state]) > small { display: none; }
+  .app-shell.storybook-game .object-workbench .workbench-target > small { padding: 0 8px; font-size: 11px; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target > svg { max-height: 26px; }
+  .app-shell.storybook-game .has-active-workbench > .activity-notice { display: none; }
+  .app-shell.storybook-game .mode-medication-station > .mission-actions { padding: 5px var(--inset) 9px; }
+  /* The record: title and tabs share the band, so the first question starts right below it. */
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) { align-items: center; gap: 0 8px; background: linear-gradient(#66bcf5, #2f86d8) 0 0 / 100% 45px no-repeat !important; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-head-row { flex: 1 1 0; min-height: 45px; box-sizing: border-box; margin: 0 0 9px calc(-1 * var(--inset)) !important; padding: 3px 0 3px 11px !important; background: none !important; box-shadow: none; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .activity-head > span { display: none; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card:not([open]),
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-procedure:not(:has(.expanded)) { flex: none; margin: 0 0 9px; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card > summary,
+  .app-shell.storybook-game .is-steps-complete .medication-overview { height: 38px; padding-block: 1px !important; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) > .medication-order-card > summary > svg { width: 26px; height: 26px; }
+  .app-shell.storybook-game .mode-medication-station > .full-primary { width: auto !important; font-size: 13px !important; white-space: nowrap; }
+}
+
+/* Upright phones: every step fits between the vitals and the footer. */
+@media (--phone) and (orientation: portrait) and (max-height: 700px) {
+  .app-shell.storybook-game .workbench-count > .workbench-segments { display: none; }
+  .app-shell.storybook-game .object-workbench > .workbench-caption { flex-wrap: nowrap; gap: 8px; }
+  .app-shell.storybook-game .object-workbench > .workbench-caption > b { flex: 1; min-width: 0; font-size: 15px; line-height: 1.25; text-align: left; }
+  .app-shell.storybook-game .object-workbench > .workbench-caption > .workbench-count { flex: none; padding: 2px 9px 3px; font-size: 12px; white-space: nowrap; }
+  .app-shell.storybook-game .mode-medication-station > .mission-actions { padding-block: 5px 8px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-workbench { gap: 11px; padding: 10px 10px 22px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-tool-token { padding: 16px 8px 9px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .ampoule-svg-art { height: clamp(80px, 21vh, 150px); }
+  .app-shell.storybook-game .mode-medication-station :is(.medication-order-card > summary, .medication-overview) { min-height: 38px !important; }
+  /* Where pieces are laid down, the drape and the button share one row. */
+  .app-shell.storybook-game .object-workbench { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-target-tray) { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.25fr) minmax(0, 1fr) !important; }
+  .app-shell.storybook-game .object-workbench > :is(.workbench-object-tray, .workbench-retry) { grid-column: 1 / -1; }
+  .app-shell.storybook-game .object-workbench > :is(.workbench-target-tray, .workbench-caption) { margin: 0; }
+  .app-shell.storybook-game .object-workbench > .workbench-confirm { padding-block: 4px !important; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-target-tray) > .workbench-confirm { grid-column: 2; margin: 0 !important; padding: 4px 2px !important; font-size: 14px; white-space: nowrap; }
+  .app-shell.storybook-game .object-workbench .workbench-target { min-height: 66px; gap: 3px; padding: 8px 10px !important; outline-offset: -6px; }
+  .app-shell.storybook-game .object-workbench .workbench-target > b { font-size: 13px; white-space: nowrap; }
+  .app-shell.storybook-game .object-workbench .workbench-target > small { display: none; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target > svg { max-height: 30px; }
+  .app-shell.storybook-game .workbench-collect .workbench-object { min-height: 70px; padding-block: 4px !important; }
+  .app-shell.storybook-game .object-workbench .workbench-object { max-height: 176px; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-notice) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  /* The record: a slim title, then straight to the questions. */
+  .app-shell.storybook-game .is-steps-complete .medication-overview { height: 44px; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .activity-head > span { display: none; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .activity-head > b { font-size: 16px; line-height: 1.3; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench) .med-prop-spotlight { width: 34px; height: 34px; }
+  .app-shell.storybook-game .station-check-fields > .station-subhead { font-size: 15px; }
+  .app-shell.storybook-game .station-check-fields > .station-subhead > svg { display: none; }
+  .app-shell.storybook-game .station-check-fields .draft-field-path { flex-flow: row; gap: 6px; padding: 3px 3px 3px 13px; font-size: 13px; white-space: nowrap; }
+  .app-shell.storybook-game .station-check-fields .draft-field-path > button { flex: 0 1 auto; min-width: 0; padding-inline: 11px; font-size: 13px; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .app-shell.storybook-game .medication-station-card.has-active-workbench { gap: 7px 8px !important; padding-bottom: 6px !important; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench > .med-quest-rail { padding-block: 4px 6px !important; }
+  .app-shell.storybook-game .medication-equipment-tray > :is(.object-workbench, .syringe-minigame) { gap: 9px; padding: 9px 10px 12px !important; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-workbench { padding: 8px 9px 14px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .ampoule-svg-art { height: 80px; }
+  .app-shell.storybook-game .syringe-minigame:not(.is-placed) .syringe-tool-token { padding: 9px 7px 7px; }
+  .app-shell.storybook-game .object-workbench .workbench-object { min-height: 0; }
+  .app-shell.storybook-game .object-workbench .workbench-object > :is(svg, img):first-child { height: 38px !important; }
+  .app-shell.storybook-game .object-workbench .workbench-object > b { font-size: 13px; }
+  .app-shell.storybook-game .workbench-collect .workbench-object { flex-direction: row; gap: 6px; padding: 5px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object > :is(svg, img):first-child { max-width: 42%; height: 32px !important; }
+  .app-shell.storybook-game .object-workbench .workbench-target { min-height: 54px; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target > svg { max-height: 20px; }
+  .app-shell.storybook-game .object-workbench > .workbench-notice { font-size: 11px; line-height: 1.35; }
+}
+
+/* A piece that has been read turns into a note of the same size: the text takes the picture's place, so the button never leaves the screen. */
+.app-shell.storybook-game .object-workbench .workbench-object.reviewed:has(> .object-detail) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 7px 12px;
+  padding: 10px 14px !important;
+  text-align: left;
+}
+.app-shell.storybook-game .object-workbench .workbench-object.reviewed:has(> .object-detail) > svg:first-child { grid-row: 1 / span 4; width: clamp(64px, 14vh, 128px); height: auto !important; max-width: none; }
+.app-shell.storybook-game .object-workbench .workbench-object.reviewed:has(> .object-detail) > b { align-self: end; text-align: left; }
+.app-shell.storybook-game .object-workbench .workbench-object.reviewed > .object-detail { align-self: start; justify-self: stretch; margin: 0; padding: 5px 10px; background: #ffffffd9; text-align: left; }
+/* Beside the drape the cards are narrow: picture and name on top, text under both. */
+@media not all and (orientation: portrait) and (max-width: 760px) and (max-height: 700px) {
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray) .workbench-object.reviewed:has(> .object-detail) { gap: 5px 7px; padding: 8px 9px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { grid-row: 1; width: 44px; max-height: 40px; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray) .workbench-object.reviewed:has(> .object-detail) > b { align-self: center; font-size: 14px; line-height: 1.25; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray) .workbench-object.reviewed > .object-detail { grid-column: 1 / -1; padding: 4px 8px; font-size: 12px; line-height: 1.4; }
+}
+/* Tall screens: the picture stays big above its name and note. */
+@media (--roomy) and (min-height: 860px) {
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> :is(.workbench-target-tray, .workbench-confirm)) .workbench-object.reviewed:has(> .object-detail) { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 9px; padding: 12px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> :is(.workbench-target-tray, .workbench-confirm)) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { grid-row: auto; width: auto; max-width: 88%; height: clamp(76px, 11vh, 130px) !important; max-height: none; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> :is(.workbench-target-tray, .workbench-confirm)) .workbench-object.reviewed:has(> .object-detail) > b { align-self: center; font-size: 16px; text-align: center; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> :is(.workbench-target-tray, .workbench-confirm)) .workbench-object.reviewed > .object-detail { grid-column: auto; padding: 6px 11px; font-size: 14px; line-height: 1.45; text-align: center; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray):has(> .workbench-confirm) .workbench-object.reviewed:has(> .object-detail) { gap: 6px; padding: 9px 6px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray):has(> .workbench-confirm) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { height: clamp(56px, 7.5vh, 92px) !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray):has(> .workbench-confirm) .workbench-object.reviewed > .object-detail { padding: 4px 6px; font-size: 13px; line-height: 1.4; }
+}
+/* Four small cards have no room for a note; the washing itself says what it is worth. */
+.app-shell.storybook-game .workbench-collect .workbench-object.reviewed > .object-detail { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) { display: flex; gap: 5px; padding: 8px 3px !important; }
+.app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > svg:first-child { width: auto; max-width: 82%; height: clamp(38px, 7vh, 72px) !important; max-height: none; }
+.app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > b { align-self: center; font-size: 15px; text-align: center; }
+/* Once something lies on the drape, the hint has done its work. */
+.app-shell.storybook-game .object-workbench .workbench-target:has(> span > i):not([data-drop-state]) > small { display: none; }
+.app-shell.storybook-game .workbench-collect .workbench-target > span { flex-wrap: wrap; }
+.app-shell.storybook-game .workbench-collect .workbench-target > span > i { padding: 4px 9px; font-size: 13px; }
+.app-shell.storybook-game .object-workbench .workbench-target > span > i > svg { width: auto; height: 30px; }
+
+@media (--phone) {
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > b { font-size: 14px; }
+  .app-shell.storybook-game .workbench-collect .workbench-target:has(> span > i) > b { display: none; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > svg:first-child { height: clamp(38px, 6vh, 60px) !important; }
+  .app-shell.storybook-game .object-workbench .workbench-object.reviewed > .object-detail { padding: 4px 9px; font-size: 13px; line-height: 1.4; }
+  .app-shell.storybook-game .object-workbench .workbench-target > span { gap: 6px; }
+  .app-shell.storybook-game .object-workbench .workbench-target > span > i { padding: 3px 8px; border-radius: 11px; font-size: 12px; }
+  .app-shell.storybook-game .object-workbench .workbench-target > span > i > svg { height: 24px; }
+  /* The tray shows what lies on it; the names are still on the cards. */
+  .app-shell.storybook-game .workbench-collect .workbench-target > span > i > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) { gap: 4px 7px; padding: 6px 8px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { grid-row: 1; width: 50px; max-height: 40px; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) > b { align-self: center; font-size: 13px; line-height: 1.25; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed > .object-detail { grid-column: 1 / -1; padding: 3px 7px; font-size: 12px; line-height: 1.35; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) { padding: 3px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > svg:first-child { height: clamp(24px, 9vh, 40px) !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > b { font-size: 13px; }
+  .app-shell.storybook-game .object-workbench .workbench-target:has(> span > i) { flex-direction: row; gap: 10px; }
+  .app-shell.storybook-game .object-workbench .workbench-target:has(> span > i) > svg { display: none; }
+  .app-shell.storybook-game .object-workbench .workbench-target:has(> span > i) > b { display: block; flex: 0 1 auto; min-width: 0; line-height: 1.2; white-space: normal; }
+  .app-shell.storybook-game .object-workbench .workbench-target > span > i > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .object-workbench .workbench-target:has(> span > i) > span { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+  .app-shell.storybook-game .workbench-collect .workbench-target > span > i { flex: 0 1 auto; min-width: 0; padding: 3px 5px; }
+  .app-shell.storybook-game .workbench-collect .workbench-target > span > i > svg { width: 100%; min-width: 0; max-width: 46px; height: 22px; }
+}
+/* Short upright phones: two pieces are two rows, read or not. */
+@media (--phone) and (orientation: portrait) and (max-height: 700px) {
+  .app-shell.storybook-game .medication-equipment-tray > .object-workbench:has(.workbench-object.reviewed) { gap: 8px; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) { gap: 3px; padding: 4px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) > .workbench-object-tray { grid-template-columns: minmax(0, 1fr) !important; gap: 10px; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object,
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-content: center; align-items: center; justify-content: stretch; gap: 3px 10px; min-height: 0; padding: 5px 12px 5px 8px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object > :is(svg, img):first-child,
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { grid-row: 1 / span 4; justify-self: center; width: 100%; max-width: 84px; height: 46px !important; max-height: none; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object > b,
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) > b { font-size: 14px; line-height: 1.3; text-align: left; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed > .object-detail { grid-column: 2; padding: 1px 7px 2px; font-size: 12px; line-height: 1.35; }
+  .app-shell.storybook-game .object-workbench .workbench-target:has(> span > i) > :is(b, svg) { display: none; }
+  .app-shell.storybook-game .object-workbench .workbench-target > span > i > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .object-workbench .workbench-target > span > i > svg { height: 28px; }
+  .app-shell.storybook-game .object-workbench .workbench-target:has(> span > i) > span { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+  .app-shell.storybook-game .workbench-collect .workbench-target > span > i { flex: 0 1 auto; min-width: 0; padding: 3px 5px; }
+  .app-shell.storybook-game .workbench-collect .workbench-target > span > i > svg { width: 100%; min-width: 0; max-width: 46px; height: 22px; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  /* Everything is read: the notes need the row of the tabs more than the tabs do. */
+  .app-shell.storybook-game .has-active-workbench:has(.workbench-object.reviewed):not(:has(.workbench-object:not(.reviewed))) > .medication-order-card:not([open]),
+  .app-shell.storybook-game .has-active-workbench:has(.workbench-object.reviewed):not(:has(.workbench-object:not(.reviewed))) > .medication-procedure > div:first-child:not(:has(.expanded)) { display: none; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench:has(.workbench-object.reviewed):not(:has(.workbench-object:not(.reviewed))) { grid-template-rows: auto minmax(0, 1fr) !important; }
+  .app-shell.storybook-game .medication-equipment-tray > .object-workbench:has(.workbench-object.reviewed) { gap: 6px; padding-top: 7px !important; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-notice) > .workbench-caption { gap: 5px; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-notice) > .workbench-caption > b { font-size: 13px; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-notice) > .workbench-caption > .workbench-count { padding-inline: 7px; font-size: 11px; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) > .workbench-object-tray { gap: 7px; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object,
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) { grid-template-columns: 54px minmax(0, 1fr); gap: 1px 8px; padding: 3px 9px 3px 6px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object > :is(svg, img):first-child,
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { max-width: 54px; height: 36px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object > b,
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) > b { font-size: 13px; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) { padding: 5px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > svg:first-child { max-width: 42%; height: 32px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > b { font-size: 13px; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+  .app-shell.storybook-game .object-workbench:has(> .workbench-target-tray) > .workbench-caption > b { font-size: 13px; white-space: nowrap; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-target-tray) > .workbench-caption { gap: 5px; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-target-tray) > .workbench-caption > .workbench-count { padding-inline: 7px; font-size: 11px; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray) .workbench-object.reviewed:has(> .object-detail) { gap: 3px 6px; padding: 4px 8px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-target-tray) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { max-height: 32px; }
+}
+
+/* ---------- A message or a list of what is missing never pushes the button off the page ---------- */
+/* What is left stands where the step's title and count were; the pieces it names wear an orange rim. */
+.app-shell.storybook-game .object-workbench:has(> .workbench-retry) > .workbench-caption { display: none; }
+.app-shell.storybook-game .object-workbench > .workbench-retry { order: 0; grid-area: 1 / 1 / 2 / -1; align-self: center; margin: 0; padding: 7px 12px 8px; font-size: 14px; line-height: 1.4; text-align: center; text-wrap: balance; }
+.app-shell.storybook-game .object-workbench .workbench-object[aria-describedby]:not(.selected) { box-shadow: 0 0 0 3px #d98a35, 0 6px 0 1px #c07b33, 0 13px 15px #21527938 !important; }
+/* The mini-game sticker leaves the pointer to the next question enough room for its two short lines. */
+@media (--roomy) {
+  .app-shell.storybook-game .mode-medication-station > .mission-actions:has(> .mini-invite) { gap: 9px; padding-right: 9px; }
+  .app-shell.storybook-game .mode-medication-station > .mission-actions:has(> .mini-invite) > .medication-footer-guide { padding-inline: 0 !important; }
+  .app-shell.storybook-game .mode-medication-station > .mission-actions:has(> .mini-invite) > .medication-footer-guide > * { white-space: nowrap; }
+  .app-shell.storybook-game .mode-medication-station:has(> .mission-actions > .mini-invite) > .full-primary { padding-inline: 14px !important; }
+}
+
+@media (--phone) {
+  .app-shell.storybook-game .mission-panel.mode-medication-station[data-preparing="true"] > .feedback { margin: 5px var(--inset) 9px 8px !important; }
+  .app-shell.storybook-game .mode-medication-station > .feedback .nurse-says { display: block; }
+  .app-shell.storybook-game .mode-medication-station > .feedback .nurse-says-face,
+  .app-shell.storybook-game .mode-medication-station > .feedback .nurse-says-words:is(*, *)::before,
+  .app-shell.storybook-game .mode-medication-station > .feedback .nurse-says-words:is(*, *)::after { display: none; }
+  .app-shell.storybook-game .mode-medication-station > .feedback .nurse-says-words { padding: 4px 9px 5px; border-radius: 14px; line-height: 1.32; }
+  .app-shell.storybook-game .mode-medication-station > .feedback .nurse-says-words em { margin-left: 4px; padding: 0 7px; font-size: 12px; line-height: 1.35; }
+  .app-shell.storybook-game .mission-panel.mode-medication-station > .feedback:not(.error) { gap: 6px; padding: 4px 8px !important; line-height: 1.32 !important; }
+  .app-shell.storybook-game .object-workbench > .workbench-retry { padding: 4px 9px 5px; font-size: 12px; line-height: 1.35; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game .object-workbench > .workbench-retry { grid-area: 1 / 2; }
+  /* The record keeps its room too: what was just saved is said between the chart and the save button. */
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) > .mission-actions { grid-column: 1; align-self: center; padding-right: 0; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) .medication-footer-guide { display: none; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback) > .full-primary { grid-column: 3; }
+  .app-shell.storybook-game .mission-panel.mode-medication-station[data-preparing="false"] > .feedback { grid-area: 3 / 2; align-self: center; min-width: 0; margin: 5px 10px 9px 8px !important; }
+}
+/* A narrow band: seven steps and two tabs side by side, none over another. */
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 660px) {
+  .med-rail-title > svg { display: none; }
+  .app-shell.storybook-game .med-rail-title { margin-right: 3px; font-size: 14px; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench > .med-quest-rail { gap: 6px; }
+  .app-shell.storybook-game .med-quest-rail > .med-quest-node { width: 22px; height: 22px; }
+  .app-shell.storybook-game .med-quest-rail > .med-quest-node.is-current { width: 27px; height: 27px; }
+  .app-shell.storybook-game .med-quest-node + .med-quest-node::before { width: 6px; }
+}
+/* The shortest ones: the numbers to press stand around the order, and the button under them. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .app-shell.storybook-game .medication-equipment-tray > .syringe-minigame.is-placed { grid-template: minmax(46px, 1fr) auto / minmax(0, 1.7fr) 46px minmax(0, 1fr) 46px; gap: 5px 7px; padding: 6px 9px 9px !important; }
+  .app-shell.storybook-game .syringe-minigame.is-placed > .dose-stage { grid-area: 1 / 1 / 3 / 2; min-height: 0; padding-top: 14px; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .dose-rig:not([data-tilted]) { width: 82%; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction { grid-area: 1 / 2 / 2 / -1; align-self: center; min-height: 0; }
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction b { display: none; }
+  .app-shell.storybook-game .syringe-minigame.is-placed:has(.syringe-adjust) .syringe-game-instruction { grid-column: 3; text-align: center; }
+  .app-shell.storybook-game .syringe-minigame.is-placed :is(.syringe-readout, .syringe-adjust) { display: contents; }
+  /* The flag on the plunger reads the volume. */
+  .app-shell.storybook-game .syringe-minigame.is-placed .syringe-readout > :is(.syringe-volume, .syringe-volume-status) { display: none; }
+  .app-shell.storybook-game .syringe-adjust > button { align-self: center; }
+  .app-shell.storybook-game .syringe-adjust > button:first-child { grid-area: 1 / 2; }
+  .app-shell.storybook-game .syringe-adjust > button:last-child { grid-area: 1 / 4; }
+  .app-shell.storybook-game .syringe-readout > :is(.syringe-confirm, .hands-on-button, .hands-on-next) { grid-area: 2 / 2 / 3 / -1; margin: 0 2px 4px; }
+  .app-shell.storybook-game .medication-equipment-tray > .object-workbench { gap: 5px 10px; padding: 6px 9px 8px !important; }
+  .app-shell.storybook-game .object-workbench .workbench-target { min-height: 44px; }
+}
+/* Four pieces in two rows take a little less so that the title band stays in view above them. */
+@media (max-height: 730px) and (min-width: 761px) and (min-height: 451px) {
+  .app-shell.storybook-game .workbench-collect .workbench-object { min-height: 78px; padding-block: 4px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object > :is(svg, img):first-child { height: 40px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object-tray { gap: 11px 14px; }
+  .app-shell.storybook-game .workbench-caption > .workbench-count { padding: 2px 13px 4px; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-notice) .workbench-object:not(.reviewed) > svg:first-child { height: 72px; }
+  /* Pieces laid down show their picture; their names are on the cards beside them. */
+  .app-shell.storybook-game .workbench-collect .workbench-target > span > i > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) { padding: 4px 3px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) > svg:first-child { height: 40px !important; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target:has(> span > i) { gap: 4px; padding-block: 15px !important; }
+  .app-shell.storybook-game .object-workbench .syringe-label-target:has(> span > i) > svg { width: 120px; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) { padding-block: 7px !important; }
+  .app-shell.storybook-game .medication-equipment-tray > .object-workbench { gap: 9px 14px; padding: 9px 16px 11px !important; }
+}
+@media (--roomy) and (max-width: 1119px) and (orientation: portrait) {
+  .app-shell.storybook-game .workbench-collect .workbench-object { gap: 3px; padding-block: 5px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object-tray { gap: 12px 14px; }
+  .app-shell.storybook-game .object-workbench:has(> .workbench-notice) .workbench-object:not(.reviewed) > svg:first-child { height: 11vh; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-confirm):not(:has(> .workbench-target-tray)) .workbench-object.reviewed:has(> .object-detail) { gap: 6px; padding-block: 9px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(> .workbench-confirm):not(:has(> .workbench-target-tray)) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { height: 7.5vh !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-target > span > i > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .workbench-collect .workbench-object.reviewed:has(> .object-detail) { padding: 5px 3px !important; }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .app-shell.storybook-game .workbench-collect .workbench-object-tray { gap: 7px 10px; }
+  .app-shell.storybook-game .workbench-collect .workbench-object > :is(svg, img):first-child { height: 22px !important; }
+  /* The footer already names this step, and the pieces show their own ticks. */
+  .app-shell.storybook-game .object-workbench:has(> :is(.workbench-target-tray, .workbench-notice)) > .workbench-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .object-workbench > :is(.workbench-target-tray, .workbench-notice) { grid-row: 1 / 3; align-self: start; }
+  /* The button follows right after what is above it: a long note on a card can scroll without taking it along. */
+  .app-shell.storybook-game .medication-equipment-tray > .object-workbench { grid-template-rows: auto auto minmax(0, 1fr) !important; }
+  .app-shell.storybook-game .object-workbench > .workbench-confirm { align-self: start; }
+  .app-shell.storybook-game .workbench-collect .workbench-target:has(> span > i) > b { display: none; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) > svg:first-child { display: none; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) > b { grid-column: 1 / -1; padding-right: 16px; }
+  .app-shell.storybook-game .medication-station-card.has-active-workbench { row-gap: 4px !important; padding-bottom: 0 !important; }
+}
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .app-shell.storybook-game .medication-equipment-tray > .object-workbench { gap: 7px; padding: 7px 10px 10px !important; }
+  .app-shell.storybook-game .workbench-collect .workbench-object-tray { gap: 8px 11px; }
+}
+/* On its side the record names itself and counts the answers in one line, and the questions come up. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game .medication-station-card .station-check-fields { display: grid; grid-template-columns: minmax(0, auto) minmax(auto, 1fr); align-items: center; gap: 8px 12px; margin-top: 0; }
+  .app-shell.storybook-game .station-check-fields > :not(.station-subhead, .draft-field-path) { grid-column: 1 / -1; }
+  .app-shell.storybook-game .station-check-fields > .station-subhead { font-size: 14px; }
+  .app-shell.storybook-game .station-check-fields > .draft-field-path { grid-column: 2; flex-wrap: nowrap; min-height: 0; padding-block: 2px; white-space: nowrap; font-size: 14px; }
+}
+/* No line to spare: the count stays, the orange rims show which ones, and the list is still read aloud. */
+@media (orientation: landscape) and (max-height: 350px), (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .app-shell.storybook-game .object-workbench:has(> .workbench-retry) > .workbench-caption { display: flex; }
+  .app-shell.storybook-game .mode-medication-station:has(> .feedback.error) .object-workbench:has(> .workbench-notice) { grid-template-rows: auto minmax(0, 1fr) auto !important; }
+  .app-shell.storybook-game .object-workbench > .workbench-retry { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .mission-panel.mode-medication-station[data-preparing="true"] > .feedback { margin-block: 4px 7px !important; }
+  /* While the message is up it has the line of the general remark, which returns with the next try. */
+  .app-shell.storybook-game .mode-medication-station:has(> .feedback.error) .object-workbench > .workbench-notice { display: none; }
+}
+/* Upright phones in the record: the message with the sticker beside it, then the three buttons. */
+@media (--phone) and (orientation: portrait) {
+  .app-shell.storybook-game .mode-medication-station > .full-primary { margin-bottom: 11px !important; }
+  .app-shell.storybook-game .mode-medication-station > .mission-actions:has(> .medication-footer-guide) > .mini-invite.mini-invite.mini-invite { width: 44px; height: 44px; margin-bottom: 11px !important; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) > .mission-actions { display: contents !important; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) .medication-footer-guide { display: none; }
+  .app-shell.storybook-game .mission-panel.mode-medication-station[data-preparing="false"] > .feedback { grid-area: 2 / 1 / 3 / -1; margin: 6px var(--inset) 0 !important; }
+  .app-shell.storybook-game .mission-panel.mode-medication-station[data-preparing="false"]:has(> .mission-actions > .mini-invite) > .feedback { grid-column-end: 4; margin-right: 8px !important; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) .hint-button { grid-area: 3 / 1; margin: 7px 0 11px var(--inset); }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) .chart-button { grid-area: 3 / 2; margin: 7px 0 11px 4px; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) .mini-invite.mini-invite.mini-invite { grid-area: 2 / 4; align-self: center; margin: 6px var(--inset) 6px 0 !important; }
+  .app-shell.storybook-game .mode-medication-station[data-preparing="false"]:has(> .feedback):not([data-initial-feedback="true"]) > .full-primary { grid-area: 3 / 3 / 4 / -1; }
+}
+
+/* The record (the questions after the steps, or case 2's safety check). Short
+   screens drop what is said twice (the sheet title under the panel title, and
+   the count and jump that the footer already carries) and give the answers the room. */
+@media (max-height: 860px), (--phone) {
+  .app-shell.storybook-game .mode-medication-station:has(.medication-footer-guide) .station-check-fields > :is(.station-subhead, .draft-field-path) { display: none; }
+}
+/* No steps to show: the order sits on the title band instead of on a row of its own. */
+@media (max-height: 860px) {
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) { align-items: center; align-content: flex-start; gap: 0 8px; background: linear-gradient(#66bcf5, #2f86d8) 0 0 / 100% 54px no-repeat !important; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) > .medication-head-row { flex: 1 1 0; min-height: 54px; box-sizing: border-box; margin: 0 0 8px calc(-1 * var(--inset)) !important; padding: 4px 0 4px var(--inset) !important; background: none !important; box-shadow: none; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) .activity-head { min-width: 0; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) .activity-head > span { display: none; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) .activity-head > b { font-size: 15px; line-height: 1.3; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) .med-prop-spotlight { width: 32px; height: 32px; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) > .medication-order-card:not([open]) { flex: none; margin: 0 0 8px; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) > .medication-order-card:not([open]) > summary { white-space: nowrap; padding-inline: 10px !important; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) .order-tab-note { display: none; }
+  .app-shell.storybook-game .safety-round { gap: 6px; padding: 8px 9px 10px; }
+  .app-shell.storybook-game .safety-round legend { font-size: 15px; line-height: 1.35; margin: 0; }
+  .app-shell.storybook-game .safety-round button { min-height: 46px; padding-block: 3px; }
+}
+/* Wide, short sheets take the answers two abreast. */
+@media (orientation: landscape) and (max-height: 450px), (min-width: 761px) and (max-width: 1119px) {
+  .app-shell.storybook-game .safety-round { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; column-gap: 9px; }
+  .app-shell.storybook-game .safety-round legend { grid-column: 1 / -1; float: left; }
+}
+
+@media (--phone) and (max-width: 400px) {
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) .med-prop-spotlight { display: none; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) .activity-head > b { font-size: 14px; }
+}
+/* The shortest landscape: a slimmer band, and the answers without their little pictures so each stays on one or two lines. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) { background-size: 100% 46px !important; row-gap: 0; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) > .medication-head-row { min-height: 46px; margin-bottom: 3px !important; padding-block: 1px !important; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) > .medication-order-card:not([open]) { margin-bottom: 3px; }
+  .app-shell.storybook-game .medication-station-card:not(.has-active-workbench):not(:has(> .medication-procedure)) > .medication-order-card > summary { height: 44px; min-height: 44px !important; }
+  .app-shell.storybook-game .safety-round { gap: 4px 7px; padding: 3px 6px 6px; }
+  .app-shell.storybook-game .safety-round button { grid-template-columns: minmax(0, 1fr) 24px; gap: 6px; min-height: 44px; padding: 2px 8px; font-size: 13px; line-height: 1.25; }
+  .app-shell.storybook-game .safety-round button > :first-child { display: none; }
+  .app-shell.storybook-game .safety-round button > b { width: 24px; height: 24px; font-size: 12px; }
+  .app-shell.storybook-game .mission-panel.mode-medication-station:has(.station-check-fields) > .feedback.info { min-height: 0; margin-block: 2px 5px !important; padding: 2px 8px !important; font-size: 11.5px !important; line-height: 1.25; }
+  .app-shell.storybook-game .mission-panel.mode-medication-station:has(.station-check-fields) > .feedback.info * { font-size: 11.5px !important; line-height: 1.25; }
+}
+
+/* A phone on its side: what has been read still fits above the footer. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect):has(.workbench-object.reviewed) { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed:has(> .object-detail) { gap: 2px 6px; padding: 3px 6px !important; }
+  .app-shell.storybook-game .object-workbench:not(.workbench-collect) .workbench-object.reviewed > .object-detail { padding: 2px 5px; font-size: 11.5px; line-height: 1.3; }
+  .app-shell.storybook-game .object-workbench.workbench-collect > .workbench-object-tray { gap: 4px 8px; }
+  .app-shell.storybook-game .object-workbench.workbench-collect .workbench-object { min-height: 48px; flex-direction: row; justify-content: center; gap: 6px; padding: 2px 5px !important; }
+  .app-shell.storybook-game .object-workbench.workbench-collect .workbench-object > :is(svg, img):first-child { flex: none; max-width: 34px; height: 30px !important; }
+  .app-shell.storybook-game .object-workbench.workbench-collect .workbench-object > b { min-width: 0; line-height: 1.25; }
+}
+
+/* The label opened inside the order stays within the sheet's window; the full-screen viewer is below it. */
+@media (max-height: 500px) {
+  .storybook-game .med-pack[aria-expanded="true"] img.order-photo { height: max(90px, calc(100dvh - 250px)) !important; }
+}

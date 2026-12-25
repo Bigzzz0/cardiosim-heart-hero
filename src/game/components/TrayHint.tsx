@@ -2,6 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { CaseEngine } from '../core/CaseEngine';
+import { playerText } from '../playerText';
+import { hintCost } from '../hintCost';
 import { ToolCustomArt } from './ToolCustomArt';
 import './tray-hint.css';
 import './bedside-ux.css';
@@ -12,7 +14,8 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
   const note = useRef<HTMLDivElement>(null);
   const reading = useRef<HTMLDivElement>(null);
   const noteId = useId();
-  const text = engine.mission.current.hint.trim();
+  const text = playerText(engine.mission.current.hint.trim());
+  const cost = hintCost(engine);
   const hintFeedback = engine.hints.visible && engine.feedback.kind === 'info' && engine.feedback.text === engine.mission.current.hint;
 
   // The tray, panel and H shortcut all use the same scored reveal event.
@@ -104,7 +107,7 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
       data-hint-feedback={hintFeedback || undefined}
       aria-label="ขอคำแนะนำ" aria-keyshortcuts="H" aria-expanded={open}
       aria-controls={open ? noteId : undefined} aria-describedby={open ? noteId + '-text' : undefined}
-      title={open ? 'ปิดคำแนะนำ' : 'ขอคำแนะนำ [H]'} disabled={!text}
+      title={open ? 'ปิดคำแนะนำ' : cost ? `ขอคำแนะนำ [H] · หัก ${cost} คะแนน` : 'ขอคำแนะนำ [H]'} disabled={!text}
       onKeyDown={event => {
         if (!open || (event.key !== 'ArrowDown' && (event.key !== 'Tab' || event.shiftKey))) return;
         event.preventDefault();
@@ -114,6 +117,7 @@ export function TrayHint({ engine }: { engine: CaseEngine }) {
       <span className="tool-pad"><ToolCustomArt toolId="hint" /></span>
       <span className="tool-slot-label"><span className="tool-name-full">คำแนะนำ</span><span className="tool-name-compact">คำใบ้</span></span>
       <kbd>H</kbd>
+      {cost > 0 && <small className="hint-cost" aria-hidden="true">−{cost}</small>}
     </button>
     {open && createPortal(
       <div className="tray-hint-note" id={noteId} ref={note} role="region" aria-label="คำแนะนำภารกิจ">

@@ -10,7 +10,7 @@
 .storybook-game .toolbar.tutorial-active { width:min(430px,94vw) !important; }
 .storybook-game .toolbar.tutorial-active .tutorial-tool { width:116px !important; flex:0 0 116px !important }
 .storybook-game .toolbar.tutorial-active .tutorial-tool .tool-pad { width:100% !important }
-@media(max-width:760px) {
+@media(--phone) {
  .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-clock {display:none !important}
  .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-utilities {top:20px !important;right:8px !important;gap:4px !important}
  .storybook-game:has(.presentation-field, .mode-result) .game-hud .volume {display:none !important}
@@ -37,15 +37,16 @@
  .storybook-game .presentation-field .monitor:not(.is-extended) .monitor-zoom-btn svg {width:34px !important;height:34px !important;background:linear-gradient(white,#e3f5ff);border:1px solid #5898c5;padding:7px;border-radius:50%;box-shadow:0 2px #889eab}
  .storybook-game .presentation-field .monitor.is-extended {top:135px !important;transform:translateY(-10%) scale(min(2.2,calc((100vw - 16px)/136px))) !important;transform-origin:0 0 !important}
  .storybook-game .toolbar.tutorial-active {width:min(360px,94vw) !important;justify-content:space-evenly !important;gap:6px !important;}
- .storybook-game .toolbar.tutorial-active .tray-utilities {gap:9px !important}
- .storybook-game .toolbar.tutorial-active .tray-utility {width:clamp(54px,18vw,78px) !important;flex-basis:clamp(54px,18vw,78px) !important}
+ .storybook-game .toolbar.tutorial-active .tray-utilities {gap:clamp(2px,1.3vw,6px) !important}
+ /* Three utilities (lab, chart, hint) share the row with the first tool. */
+ .storybook-game .toolbar.tutorial-active .tray-utility {width:clamp(44px,14vw,62px) !important;flex-basis:clamp(44px,14vw,62px) !important}
  .storybook-game .toolbar.tutorial-active .tray-utility .tool-pad {width:100% !important}
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .mouse-tip { display:none !important }
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .touch-tip {display:block !important}
 }
 /* The compact bar and full monitor have different layouts. Fade the full
    instrument instead of scaling between unrelated aspect ratios. */
-@media (max-width:760px) and (prefers-reduced-motion:no-preference) {
+@media (--phone) and (prefers-reduced-motion:no-preference) {
  html:not(.course-reduced) .storybook-game .presentation-field .monitor.is-extended {
   transition: none;
  }
@@ -67,7 +68,7 @@
 /* At 480×280 the full-width monitor and tool tray leave no 44px gap
    for the patient's head. Stack the same four readings to the side so
    the camera can keep the head, monitor and tray reachable together. */
-@media (orientation: landscape) and (max-height: 310px) and (max-width: 760px) {
+@media (orientation: landscape) and (max-height: 310px) and (--phone) {
   .storybook-game main[data-mission="PATIENT_INFORMATION"] .monitor:not(.is-extended) {
     width: min(156px, 34vw) !important;
     height: 76px !important;
@@ -96,20 +97,20 @@
 
 /* Ordered ABC needs a clear lane between the vitals and the radio. Keep the
    desktop and portrait bedside arrangements, including their hotspots. */
-@media (orientation: landscape) and (max-height: 390px) and (max-width: 760px) {
-  .storybook-game main[data-mission="ABC_ASSESSMENT"] .room-stage:not(:has(.monitor.is-extended)) { overflow: clip; }
-  .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor:not(.is-extended) {
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .storybook-game main:is([data-mission="ABC_ASSESSMENT"], [data-mission="ASSESSMENT"], [data-mission="PATIENT_STABILIZED"], [data-mission="PATIENT_INFORMATION"], [data-mission="EMERGENCY_TRANSITION"]) .room-stage:not(:has(.monitor.is-extended)) { overflow: clip; }
+  .storybook-game main:is([data-mission="ABC_ASSESSMENT"], [data-mission="ASSESSMENT"], [data-mission="PATIENT_STABILIZED"], [data-mission="PATIENT_INFORMATION"], [data-mission="EMERGENCY_TRANSITION"]) .monitor:not(.is-extended) {
     width: min(156px, 34vw) !important;
     height: 76px !important;
     transition: none;
   }
-  .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor:not(.is-extended) .monitor-screen {
+  .storybook-game main:is([data-mission="ABC_ASSESSMENT"], [data-mission="ASSESSMENT"], [data-mission="PATIENT_STABILIZED"], [data-mission="PATIENT_INFORMATION"], [data-mission="EMERGENCY_TRANSITION"]) .monitor:not(.is-extended) .monitor-screen {
     display: grid !important;
     grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
     gap: 0 2px;
     padding: 2px !important;
   }
-  .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) b {
+  .storybook-game main:is([data-mission="ABC_ASSESSMENT"], [data-mission="ASSESSMENT"], [data-mission="PATIENT_STABILIZED"], [data-mission="PATIENT_INFORMATION"], [data-mission="EMERGENCY_TRANSITION"]) .monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) b {
     font-size: 14px !important;
   }
   .storybook-game main[data-mission="ABC_ASSESSMENT"] .monitor.is-extended {
@@ -134,7 +135,7 @@
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .mouse-tip { display:none !important }
  .storybook-game .toolbar.tutorial-active .tool-tutorial-tip .touch-tip {display:block !important}
 }
-@media(max-width:760px) {
+@media(--phone) {
  .storybook-game:has(.presentation-field, .mode-result) .game-hud .header-center {left:0 !important;flex:0 0 calc(100% - 98px) !important}
  .storybook-game:has(.presentation-field, .mode-result) .game-hud .hud-utilities {right:0 !important;top:8px !important}
 }
@@ -227,7 +228,7 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
 }
 
 
-@media (max-width:760px) {
+@media (--phone) {
   .storybook-game .surface-content .matching-board:not(.has-order) {
     grid-template-areas: "heading heading" "slots options" "help help" !important;
     grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
@@ -254,6 +255,8 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
     touch-action: pan-y !important;
     padding: 7px !important;
   }
+  /* The game tells a swipe from a drag here; the browser would cancel steep drags. */
+  .storybook-game .surface-content .matching-board:not(.has-order) .answer-card { touch-action: none !important }
   .storybook-game .surface-content .matching-board:not(.has-order) .answer-card { display: block !important }
   .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-card,.answer-slot) b {
     display: block !important;
@@ -266,7 +269,7 @@ main:has(.interview-sheet) :is(.mission-panel,.toolbar,.interaction-toast,.patie
   .storybook-game .surface-content .matching-board:not(.has-order) :is(.answer-card,.answer-slot) :is(svg,.drag-grip,.answer-prop-badge) {display:none !important}
 }
 
-@media(max-width:760px) {
+@media(--phone) {
   .storybook-game:has(.presentation-field) .game-hud.is-emergency .hud-emergency {
     position: fixed !important;
     inset: 147px auto auto 10px !important;

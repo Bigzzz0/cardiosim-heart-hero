@@ -1,0 +1,51 @@
+/* Holding the patient's hand while they recover. The button lies on the blanket, clear of the hands and the face. */
+.app-shell.storybook-game .comfort-touch {
+  position: absolute;
+  z-index: 23;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px 0 0;
+  translate: calc(-50% + 44px) 34px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(#fff, #ffe3ef);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ee86b4, 0 5px 0 3px #cf5f92, 0 10px 14px #7d1a4a30;
+  color: #97205a;
+  cursor: pointer;
+}
+.comfort-touch span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin: -5px 0 -5px -6px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 60% 34% at 50% 20%, #ffffffc4, #fff0), linear-gradient(#ff97c9, #e13b88);
+  box-shadow: 0 0 0 2px #c63278, 0 4px 0 1px #a82565;
+}
+.comfort-touch svg { width: 29px; filter: drop-shadow(0 2px 1px #86184f73); }
+.comfort-touch path { fill: #fff; stroke: none; }
+.comfort-touch b { font-size: 15px; font-weight: 800; line-height: 1.4; white-space: nowrap; }
+.app-shell.storybook-game .comfort-touch:hover { background: linear-gradient(#fff, #ffd3e5); }
+.app-shell.storybook-game .comfort-touch:focus-visible { outline: 3px solid #154d86; outline-offset: 6px; }
+@media (--phone) {
+  .comfort-touch span { width: 44px; height: 44px; }
+  .comfort-touch b { font-size: 14px; }
+}
+/* A short upright phone has its card right under the hands, so the button rests on the sleeve beside them. */
+@media (orientation: portrait) and (max-height: 740px) and (--phone) {
+  .app-shell.storybook-game .comfort-touch { translate: -100% -56px; }
+}
+/* On its side the phone's card stands right of the patient, so the button lies to the left. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game .comfort-touch { translate: calc(-100% + 26px) 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .comfort-touch svg { animation: comfort-beat 1.1s ease-out infinite; transform-origin: 50% 60%; }
+  html:not(.course-reduced) .comfort-touch .is-touched { animation: comfort-tap .25s ease-out; }
+}
+@keyframes comfort-beat { 0% { transform: scale(1.14); } 30%, 100% { transform: none; } }
+@keyframes comfort-tap { 40% { transform: scale(.9); } }

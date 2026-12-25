@@ -1,5 +1,4 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
-import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { Activity, Heart, AlertTriangle } from 'lucide-react';
 
 export type EKGRhythmType = 'NORMAL' | 'SINUS_TACHY' | 'SVT' | 'VT';
@@ -8,7 +7,8 @@ interface CanvasEKGProps {
   rhythm?: EKGRhythmType;
   heartRate?: number;
   height?: number;
-  enableAudioBeep?: boolean;
+  /** The drawing is always silent; a file pinned by the clinical review still says so. */
+  enableAudioBeep?: false;
   paused?: boolean;
   className?: string;
 }
@@ -17,13 +17,11 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
   rhythm = 'SINUS_TACHY',
   heartRate = 112,
   height = 130,
-  enableAudioBeep = false,
   paused = false,
   className = ''
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
-  const lastBeepTimeRef = useRef<number>(0);
 
   const pausedRef = useRef(paused);
   const resumeSweep = useRef<() => void>();
@@ -46,37 +44,45 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // `height` is the waveform's own scale. The bitmap matches the box on screen,
+    // so a stretched or enlarged monitor keeps the line width and the sweep.
+    const sharp = Math.max(2, window.devicePixelRatio || 1);
+    let width = 0;
+    let boxHeight = height;
+
     const drawGridRegion = (startX: number, spanWidth: number) => {
       ctx.fillStyle = '#0a0f1d';
-      ctx.fillRect(startX, 0, spanWidth, height);
+      ctx.fillRect(startX, 0, spanWidth, boxHeight);
       ctx.strokeStyle = 'rgba(34, 197, 94, 0.1)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let gx = Math.floor(startX / 20) * 20; gx < startX + spanWidth; gx += 20) {
+      // Only lines inside the cleared strip: redrawn ones pile up into bright bars.
+      for (let gx = Math.ceil(startX / 20) * 20; gx < startX + spanWidth; gx += 20) {
         ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, height);
+        ctx.lineTo(gx, boxHeight);
       }
-      for (let gy = 0; gy < height; gy += 20) {
+      for (let gy = 0; gy < boxHeight; gy += 20) {
         ctx.moveTo(startX, gy);
         ctx.lineTo(startX + spanWidth, gy);
       }
       ctx.stroke();
     };
 
-    let width = (canvas.width = canvas.parentElement?.clientWidth || 400);
-    canvas.height = height;
-    drawGridRegion(0, width);
-
-    const handleResize = () => {
-      const nextWidth = canvas.parentElement?.clientWidth;
-      if (!pausedRef.current && nextWidth && nextWidth !== width) {
-        width = canvas.width = nextWidth;
-        canvas.height = height;
-        drawGridRegion(0, width);
-      }
+    canvas.style.height = `${height}px`;
+    const fit = () => {
+      const nextWidth = canvas.clientWidth || canvas.parentElement?.clientWidth || 400;
+      const nextHeight = canvas.clientHeight || height;
+      if (width && (pausedRef.current || (nextWidth === width && nextHeight === boxHeight))) return;
+      width = nextWidth;
+      boxHeight = nextHeight;
+      canvas.width = Math.round(width * sharp);
+      canvas.height = Math.round(boxHeight * sharp);
+      ctx.setTransform(sharp, 0, 0, sharp, 0, 0);
+      drawGridRegion(0, width);
     };
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', handleResize);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(canvas);
 
     let x = 0;
     const speed = 2.4;
@@ -102,14 +108,6 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
         } else if (beatProgress >= 0.28 && beatProgress < 0.34) {
           const rProg = (beatProgress - 0.28) / 0.06;
           y -= Math.sin(rProg * Math.PI) * (height * 0.42);
-
-          if (rProg > 0.4 && rProg < 0.6 && enableAudioBeep) {
-            const now = Date.now();
-            if (now - lastBeepTimeRef.current > 400) {
-              clinicalAudio.playHeartBeep(880, 0.07);
-              lastBeepTimeRef.current = now;
-            }
-          }
         } else if (beatProgress >= 0.34 && beatProgress < 0.38) {
           y += 12;
         } else if (beatProgress >= 0.5 && beatProgress < 0.7) {
@@ -123,14 +121,6 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
         } else if (beatProgress >= 0.26 && beatProgress < 0.32) {
           const r = Math.sin(((beatProgress - 0.26) / 0.06) * Math.PI);
           y -= r * (height * 0.40);
-
-          if (enableAudioBeep) {
-            const now = Date.now();
-            if (now - lastBeepTimeRef.current > 300) {
-              clinicalAudio.playHeartBeep(920, 0.06);
-              lastBeepTimeRef.current = now;
-            }
-          }
         } else if (beatProgress >= 0.32 && beatProgress < 0.36) {
           y += 10;
         } else if (beatProgress >= 0.45 && beatProgress < 0.65) {
@@ -139,14 +129,6 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
       } else if (rhythm === 'SVT') {
         if (beatProgress >= 0.15 && beatProgress < 0.30) {
           y -= Math.sin(((beatProgress - 0.15) / 0.15) * Math.PI) * (height * 0.44);
-
-          if (enableAudioBeep) {
-            const now = Date.now();
-            if (now - lastBeepTimeRef.current > 200) {
-              clinicalAudio.playHeartBeep(1040, 0.05);
-              lastBeepTimeRef.current = now;
-            }
-          }
         } else if (beatProgress >= 0.30 && beatProgress < 0.38) {
           y += 14;
         } else if (beatProgress >= 0.45 && beatProgress < 0.7) {
@@ -155,27 +137,20 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
       } else if (rhythm === 'VT') {
         const vtWave = Math.sin(beatProgress * 2 * Math.PI);
         y -= Math.sin(beatProgress * Math.PI) * (height * 0.38) - (vtWave * 4);
-
-        if (beatProgress > 0.4 && beatProgress < 0.6 && enableAudioBeep) {
-          const now = Date.now();
-          if (now - lastBeepTimeRef.current > 250) {
-            clinicalAudio.playHeartBeep(700, 0.09);
-            lastBeepTimeRef.current = now;
-          }
-        }
       }
 
       y += (Math.random() - 0.5) * 1.5;
 
       ctx.strokeStyle = rhythm === 'VT' || rhythm === 'SVT' ? '#f43f5e' : '#10b981';
-      ctx.lineWidth = 2.4;
+      const scale = boxHeight / height;
+      ctx.lineWidth = Math.min(2.4, Math.max(1.3, boxHeight / 20));
       ctx.shadowColor = rhythm === 'VT' || rhythm === 'SVT' ? '#f43f5e' : '#10b981';
       ctx.shadowBlur = 6;
       ctx.lineCap = 'round';
 
       ctx.beginPath();
-      ctx.moveTo(x === 0 ? 0 : x - speed, lastY);
-      ctx.lineTo(x, y);
+      ctx.moveTo(x === 0 ? 0 : x - speed, lastY * scale);
+      ctx.lineTo(x, y * scale);
       ctx.stroke();
       ctx.shadowBlur = 0;
 
@@ -193,19 +168,18 @@ export const CanvasEKG: React.FC<CanvasEKGProps> = ({
 
     resumeSweep.current = () => {
       if (pausedRef.current || animFrameIdRef.current !== null) return;
-      handleResize();
+      fit();
       render();
     };
     resumeSweep.current();
 
     return () => {
       resumeSweep.current = undefined;
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleResize);
+      observer.disconnect();
       if (animFrameIdRef.current !== null) cancelAnimationFrame(animFrameIdRef.current);
       animFrameIdRef.current = null;
     };
-  }, [rhythm, heartRate, height, enableAudioBeep]);
+  }, [rhythm, heartRate, height]);
 
   return (
     <div className={`relative bg-[#0a0f1d] rounded-2xl overflow-hidden border-2 border-slate-200/80 shadow-md ${className}`}>

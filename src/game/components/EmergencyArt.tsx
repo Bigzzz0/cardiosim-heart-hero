@@ -1,4 +1,5 @@
 import React from 'react';
+import { GameArt } from './GameArt';
 
 /** Bell and exclamation marks from the supplied 03 Illustrator file, artboard 2.
  * Keep the original vector contours without the full-page backdrop/raster shadows.
@@ -17,4 +18,14 @@ export function EmergencyArt() {
       <path d="M116.1 71.4C116.1 74.3 113.7 76.7 110.8 76.7C107.9 76.7 105.5 74.3 105.5 71.4C105.5 68.4 107.9 66.1 110.8 66.1C113.7 66.1 116.1 68.4 116.1 71.4Z" />
     </svg>
   </span>;
+}
+
+/** The prescription slip pinned to the doctor's order. */
+export function OrderTicketArt() {
+  return <GameArt className="order-ticket-art">{({ pearl, blue, gold }) => <>
+    <rect x="9" y="9" width="42" height="51" rx="7" fill={blue}/>
+    <rect x="14" y="14" width="32" height="41" rx="4" fill={pearl} strokeWidth="2.6"/>
+    <rect x="20" y="4" width="20" height="13" rx="5" fill={gold}/>
+    <path d="M22 43V25h7a5 5 0 0 1 0 10h-7m6 0 11 13m0-8-9 8" stroke="#cf3a50" strokeWidth="3.6"/>
+  </>}</GameArt>;
 }

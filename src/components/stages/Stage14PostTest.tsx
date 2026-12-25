@@ -1,5 +1,5 @@
 import { Quiz,type FormProps } from '../../course/Quiz';
-import { POSTTEST_QUESTIONS } from '../../data/postTestData';
+import { knowledgeQuestions } from '../../data/knowledgeVersions';
 export function Stage14PostTest(props:FormProps){
-  return <Quiz {...props} questions={POSTTEST_QUESTIONS}/>;
+  return <Quiz {...props} questions={knowledgeQuestions('post', props.round.versions?.knowledge)}/>;
 }

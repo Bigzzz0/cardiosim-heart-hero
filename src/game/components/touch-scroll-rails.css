@@ -1,0 +1,25 @@
+.storybook-game .mission-panel > .touch-scroll-rails { display: contents; }
+/* Centred in the gutter beside the list; the finger area is wider than the bar. */
+.touch-scroll-rail {
+  position: absolute;
+  z-index: 6;
+  width: 26px;
+  margin-left: -7px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.touch-scroll-rail[data-list] { margin-left: -11px; }
+.touch-scroll-rail::before,
+.touch-scroll-rail > i {
+  position: absolute;
+  left: 9px;
+  width: 8px;
+  border-radius: 8px;
+  content: "";
+}
+.touch-scroll-rail::before { inset-block: 0; background: #d3e5f1; box-shadow: inset 0 0 0 1px #a9c6d9; }
+.touch-scroll-rail > i { background: #2f78a8; box-shadow: 0 0 0 1px #fff; }
+.touch-scroll-rail:active { cursor: grabbing; }
+.touch-scroll-rail:active > i { background: #145682; }

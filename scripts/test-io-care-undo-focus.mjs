@@ -34,6 +34,9 @@ try {
     const selected = () => choices.evaluateAll(buttons => buttons.map((b, i) =>
       b.getAttribute('aria-pressed') === 'true' ? String(i + 1) : '').join(''));
     const focused = button => button.evaluate(b => b === document.activeElement);
+    // On phones the parts open one after another; care may be opened early by its title.
+    const care = main.locator('[data-io-stage=care] > .iob-stage-head button[aria-expanded=false]');
+    if (await care.count()) await care.click();
     assert(await undo.isDisabled());
     assert.equal(await selected(), initial);
     await choices.nth(first).press('Enter');

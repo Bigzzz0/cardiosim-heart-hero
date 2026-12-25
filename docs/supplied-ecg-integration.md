@@ -1,7 +1,8 @@
 # Supplied ECG art in the lead placement game
 
-Both cases now use the supplied medical illustration in the existing six chest-lead
-placement stage. The game continues to use the original case grading rules: Case 1
+Both cases now use the supplied medical illustration in the ECG lead
+placement stage: V1-V6 plus RA, LA, RL and LL (limb leads added 24 December 2026;
+positions and colours are pending team and expert approval). The game continues to use the original case grading rules: Case 1
 is demo-graded on Confirm, while Case 2 is ungraded practice.
 
 ## Source and registration
@@ -30,10 +31,10 @@ demo positions pending clinical review.
 
 ## Runtime behavior
 
-- Desktop Phaser board: supplied torso, six colored electrode heads, live cable
+- Desktop Phaser board: supplied torso, ten colored electrode heads, live cable
   paths, and the supplied preparation-item illustrations. The small token bodies
   can be moved; the existing side-panel controls remain available.
-- Phone: the same torso and normalized map, 44px position buttons A-F, illustrated
+- Phone: the same torso and normalized map, 44px position buttons A-J, illustrated
   lead tray, image-following drag feedback and colored connection paths. Keyboard
   selection and returning a lead to the tray are retained.
 - Fixed heading line metrics prevent a late-loading Thai web font from moving

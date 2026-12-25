@@ -19,6 +19,7 @@ try {
     ['case-01', 568, 320, true, true],
     ['case-02', 844, 390, true, true],
     ['case-02', 390, 844, true, true],
+    ['case-01', 320, 568, true, true],
     ['case-01', 820, 1180, true, true],
     ['case-02', 1280, 800, false, false],
     ['case-01', 1366, 400, false, true],
@@ -43,7 +44,9 @@ try {
     const slider = monitor.getByRole('slider', { name: 'ตำแหน่งในคลื่น ECG' });
     const zoom = monitor.getByRole('button', { name: 'ขยายจอ ECG', exact: true });
     const collapse = monitor.getByRole('button', { name: 'ย่อจอ ECG', exact: true });
-    const answer = panel.getByRole('combobox');
+    // Every screen has room for the three answer cards, a sideways phone too.
+    const answer = panel.locator('.rhythm-cards label').first();
+    const drafted = () => answer.getByRole('radio').isChecked();
     const videoSelector = '.ecg-monitor-unit video';
     await page.waitForFunction(selector => document.querySelector(selector)?.readyState >= 1, videoSelector);
     const video = page.locator(videoSelector);
@@ -80,8 +83,8 @@ try {
     else await page.waitForFunction(selector => document.querySelector(selector)?.currentTime > 0.3, videoSelector);
 
     // A draft must survive spotlight view without committing an answer.
-    await answer.selectOption({ index: 1 });
-    const draft = await answer.inputValue();
+    await answer.getByRole('radio').check();
+    const draft = await drafted();
     if (touch) {
       const { width, height } = await slider.boundingBox();
       await slider.tap({ position: { x: width * 0.65, y: height / 2 } });
@@ -104,13 +107,13 @@ try {
     else await page.keyboard.press('Escape');
     await zoom.and(page.locator(':focus')).waitFor();
     assert.deepEqual(await snapshot(), held);
-    assert.equal(await answer.inputValue(), draft);
+    assert.equal(await drafted(), draft);
     await activate(monitor.getByRole('button', { name: 'เล่นต่อ', exact: true }));
     await page.waitForFunction(({ selector, time }) => {
       const v = document.querySelector(selector);
       return v && !v.paused && Math.abs(v.currentTime - time) > 0.1;
     }, { selector: videoSelector, time: held.time });
-    if (height <= 450) {
+    if (height <= 450 || width <= 390) {
       await activate(panel.locator('.hint-button'));
       await panel.locator('.feedback').waitFor();
       await hit(slider, 'ECG seek with feedback showing');

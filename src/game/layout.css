@@ -72,7 +72,7 @@ main.presentation-worksheet {
      viewport-positioned controls in the shallow interview room. */
   .storybook-game main[data-mission="PATIENT_INFORMATION"] .room-stage { overflow: clip; }
 }
-@media (orientation: landscape) and (max-height: 450px) and (min-width: 761px) {
+@media (orientation: landscape) and (max-height: 450px) and (--roomy) {
   /* On wider phones the wall monitor's desktop position falls under the tray. */
   .storybook-game main[data-mission="PATIENT_INFORMATION"] .monitor {
     top: clamp(148px, 40dvh, 185px) !important;
@@ -82,7 +82,7 @@ main.presentation-worksheet {
 .phaser-host canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; max-width: none; max-height: none; transform: none; touch-action: none; }
 .room-stage.ecg-room .phaser-host canvas { position: absolute !important; inset: 0 !important; transform: none !important; }
 .room-topline { position: absolute; z-index: 6; top: calc(var(--game-hud-height) + 12px); left: 24px; right: 24px; height: 32px; padding: 0; color: #f3f7ef; background: transparent; text-shadow: 0 1px 5px #10221c; pointer-events: none; }
-.room-topline > span:last-child { padding: 7px 10px; border: 1px solid #ffffff55; border-radius: 8px; background: #10242b8c; font-size: 10px; backdrop-filter: blur(8px); }
+.room-topline > span:last-child { padding: 7px 10px; border: 1px solid #ffffff55; border-radius: 8px; background: #10242b8c; font-size: 12px; backdrop-filter: blur(8px); }
 .monitor { z-index: 5; top: calc(var(--game-hud-height) + 54px); left: 24px; width: clamp(164px, 16vw, 212px); padding: 11px; border: 2px solid #536d6d; border-radius: 13px; background: #10242bf2; box-shadow: 0 13px 28px #122b2c55, inset 0 1px #ffffff13; }
 .monitor-title { font-size: 10px; }
 .monitor-title span,
@@ -129,7 +129,7 @@ main.presentation-worksheet {
 .toolbar button:not(:disabled):hover { transform: translateY(-3px); border-color: #a1dfbc; background: linear-gradient(150deg, #294941, #1b3537); }
 .toolbar button.selected { z-index: 2; transform: translateY(-6px); border-color: var(--game-gold); background: linear-gradient(150deg, #425b41, #253e38); box-shadow: 0 0 0 2px #f4d98e44, 0 12px 28px #02090b88; }
 .toolbar button:disabled { opacity: .5; }
-.tool-held-label { position: absolute; top: -21px; left: 50%; transform: translateX(-50%); padding: 4px 8px; border: 1px solid #a7dfbd; border-radius: 999px; background: #173a31; color: #dcf5e3; font-size: 11px !important; white-space: nowrap; pointer-events: none; }
+.tool-held-label { position: absolute; top: -21px; left: 50%; transform: translateX(-50%); padding: 4px 8px; border: 1px solid #a7dfbd; border-radius: 999px; background: #173a31; color: #dcf5e3; font-size: 12px !important; white-space: nowrap; pointer-events: none; }
 .toolbar.tool-count-1 { width: min(300px, 90vw); }
 .toolbar.tool-count-2 { width: min(430px, 90vw); }
 .toolbar.tool-count-3 { width: min(560px, 90vw); }
@@ -165,7 +165,7 @@ main.presentation-worksheet {
 .mission-panel.mission-collapsed .mission-heading > .mission-step { display: inline; }
 .mission-panel.mission-collapsed .mission-toggle { margin-left: auto; }
 .mission-panel.mission-collapsed .mission-toggle svg { transform: rotate(180deg); }
-.mission-panel.mission-collapsed .phase-label { display: block; margin-top: 6px; font-size: 11px; }
+.mission-panel.mission-collapsed .phase-label { display: block; margin-top: 6px; font-size: 12px; }
 .mission-panel.mission-collapsed h2 { display: block; margin: 4px 0 8px; color: var(--game-ink); font-size: 20px; line-height: 1.25; }
 .mission-panel.mission-collapsed .mission-compact { display: grid; gap: 8px; }
 .mission-panel.mission-collapsed .mission-compact > p { margin: 0; color: var(--game-muted); font-size: 14px; line-height: 1.4; }
@@ -259,7 +259,7 @@ main.presentation-worksheet {
 .header-actions button { min-height: 44px; font-size: 14px; }
 .objective { font-size: 14px; }
 .feedback { font-size: 14px; line-height: 1.5; }
-.panel-title { font-size: 11px; }
+.panel-title { font-size: 12px; }
 .activity-notice,
 .clinical-pending,
 .support-copy { font-size: 13px; line-height: 1.5; }
@@ -270,9 +270,8 @@ main.presentation-worksheet {
 .chart-modal { max-height: calc(100dvh - 32px); }
 .chart-header button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 .ecg-mobile-procedure { display: none; }
-.lead-ghost { z-index: 100; }
 
-@media (max-width: 760px) {
+@media (--phone) {
   :root { --game-hud-height: 54px; }
   .game-hud { padding: 0 8px; }
   .brand { flex: 0 0 auto; font-size: 17px; }
@@ -285,10 +284,10 @@ main.presentation-worksheet {
   .hud-steps { gap: 2px; margin: 0; }
   .hud-steps span { width: 7px; height: 4px; }
   .hud-steps span.current { width: 13px; }
-  .hud-step-count { min-width: 32px; font-size: 10px; }
+  .hud-step-count { min-width: 32px; font-size: 12px; }
   .header-actions { gap: 4px; }
   .header-actions button { display: grid; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
-  .hud-clock { height: 34px; padding: 0 7px; font-size: 11px; }
+  .hud-clock { height: 34px; padding: 0 7px; font-size: 12px; }
   .mistake-chip,
   .header-actions .volume,
   .debug-pill { display: none; }
@@ -296,7 +295,7 @@ main.presentation-worksheet {
   .resume-banner span { width: 100%; text-align: center; }
   .resume-banner button { min-height: 44px; font-size: 13px; }
 
-  .room-topline { top: 58px; left: 9px; right: 9px; height: 28px; font-size: 9px; }
+  .room-topline { top: 58px; left: 9px; right: 9px; height: 28px; font-size: 12px; }
   .room-topline > span:last-child { display: none; }
   .monitor { top: 91px; left: 8px; width: 116px; padding: 8px; border-width: 2px; border-radius: 10px; }
   .monitor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 7px; }
@@ -321,7 +320,7 @@ main.presentation-worksheet {
   .monitor-footer { padding-top: 5px; font-size: 8px; line-height: 1.35; }
   .room-caption { bottom: 112px; left: 8px; width: min(220px, 58vw); padding: 9px; }
   .room-caption b { font-size: 13px; }
-  .room-caption div span { font-size: 11px; }
+  .room-caption div span { font-size: 12px; }
   .caption-icon { width: 30px; height: 30px; flex-basis: 30px; }
 
   .toolbar {
@@ -346,22 +345,22 @@ main.presentation-worksheet {
   .toolbar button { min-width: 0; min-height: 72px; height: 72px; flex: 1 1 0; padding: 4px 2px; gap: 3px; border-radius: 9px; }
   .toolbar button .tool-art { width: 38px; height: 35px; }
   .toolbar button > svg { width: 23px; height: 23px; }
-  .toolbar button > span { max-width: 100%; overflow: hidden; font-size: 11px; text-overflow: ellipsis; }
+  .toolbar button > span { max-width: 100%; overflow: hidden; font-size: 12px; text-overflow: ellipsis; }
   .toolbar button kbd { display: none; }
   .toolbar button.selected { transform: translateY(-4px); }
-  .tool-held-label { top: -20px; font-size: 10px !important; }
+  .tool-held-label { top: -20px; font-size: 12px !important; }
 
   .mission-panel { top: 62px; right: 8px; left: 8px; width: auto; max-height: calc(100% - 166px); padding: 14px; border-radius: 13px; }
   .mission-panel.mode-field.mission-collapsed { top: 59px !important; right: 8px; left: 132px; bottom: auto; width: auto; max-height: none; min-height: 0; padding: 9px 10px; overflow: visible; }
   .mission-panel.mission-collapsed .mission-heading { gap: 5px; }
-  .mission-panel.mission-collapsed .mission-heading > .eyebrow { overflow: hidden; font-size: 9px; letter-spacing: .7px; white-space: nowrap; }
+  .mission-panel.mission-collapsed .mission-heading > .eyebrow { overflow: hidden; font-size: 12px; letter-spacing: .7px; white-space: nowrap; }
   .mission-panel.mission-collapsed .mission-step { display: none; }
   .mission-panel.mission-collapsed .mission-toggle { flex-basis: 40px; width: 40px; min-width: 40px; min-height: 40px; height: 40px; }
-  .mission-panel.mission-collapsed .phase-label { margin-top: 5px; font-size: 10px; }
+  .mission-panel.mission-collapsed .phase-label { margin-top: 5px; font-size: 12px; }
   .mission-panel.mission-collapsed h2 { margin: 2px 0 5px; font-size: 18px; line-height: 1.18; }
   .mission-panel.mission-collapsed .action-brief { min-height: 42px; margin: 5px 0; padding: 4px 6px; }
   .mission-panel.mission-collapsed .action-tool-icon { width: 28px; height: 28px; flex-basis: 28px; }
-  .mission-panel.mission-collapsed .action-brief small { font-size: 9px; }
+  .mission-panel.mission-collapsed .action-brief small { font-size: 12px; }
   .mission-panel.mission-collapsed .action-brief b { font-size: 14px; line-height: 1.2; }
   .mission-panel.mission-collapsed .mission-compact { gap: 4px; }
   .mission-panel.mission-collapsed .mission-compact > p { font-size: 13px; line-height: 1.25; }
@@ -414,16 +413,16 @@ main.presentation-worksheet {
   }
   .ecg-mobile-heading { display: grid; gap: 3px; }
   .ecg-mobile-heading > div { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 4px 8px; }
-  .ecg-mobile-heading .eyebrow { font-size: 10px; }
+  .ecg-mobile-heading .eyebrow { font-size: 12px; }
   .ecg-mobile-heading b { min-width: 0; color: #e8f3eb; font-size: 17px; }
   .ecg-mobile-heading b span { color: #a8e6c3; font-variant-numeric: tabular-nums; }
   .ecg-mobile-heading > small { color: #c0d0c8; font-size: 12px; }
   .ecg-mobile-map { position: relative; justify-self: center; width: min(100%, 205px); height: 100%; min-height: 150px; max-height: 205px; aspect-ratio: 402 / 410; overflow: visible; border: 1px solid #a6bdb0; border-radius: 10px; background: #eef4e9; }
   .ecg-mobile-map > img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
   .ecg-mobile-targets { position: absolute; inset: 0; }
-  .ecg-mobile-leaders line { stroke: #163b35c7; stroke-width: 11; }
-  .ecg-mobile-leaders line.complete { stroke: #38a879; stroke-width: 13; }
-  .ecg-mobile-tray { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 5px; width: min(100%, 370px); min-width: 0; justify-self: center; }
+  .ecg-mobile-leaders path { stroke: #163b35c7; stroke-width: 11; }
+  .ecg-mobile-leaders path.complete { stroke: #38a879; stroke-width: 13; }
+  .ecg-mobile-tray { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 5px; width: min(100%, 370px); min-width: 0; justify-self: center; }
   .ecg-mobile-lead { min-width: 44px; min-height: 48px; padding: 4px; font-size: 14px; font-weight: 800; color: #dcefe3; touch-action: none; user-select: none; }
   .ecg-mobile-lead.selected { border-color: var(--game-gold); background: #3e5543; box-shadow: 0 0 0 2px #f3d78955; }
   .ecg-mobile-lead.placed { background: #193f33; border-color: #4b8365; color: #a9e6c3; }
@@ -491,10 +490,10 @@ main.presentation-worksheet {
 @keyframes debrief-arrive { from { opacity: 0; filter: blur(7px); } to { opacity: 1; filter: blur(0); } }
 @keyframes badge-arrive { from { opacity: .3; scale: .72; } to { opacity: 1; scale: 1; } }
 
-@media (max-width: 760px) {
-  .mission-panel.mission-collapsed .comms-eyebrow { font-size: 9px; }
+@media (--phone) {
+  .mission-panel.mission-collapsed .comms-eyebrow { font-size: 12px; }
   .mission-panel.mission-collapsed .comms-eyebrow > svg { width: 12px; height: 12px; }
-  .mission-panel.mission-collapsed .comms-eyebrow > i { padding: 3px 5px; font-size: 8px; }
+  .mission-panel.mission-collapsed .comms-eyebrow > i { padding: 3px 5px; font-size: 12px; }
   .mode-field.mission-collapsed .mission-heading { min-height: 20px; }
   .mode-field.mission-collapsed h2 { margin: 5px 0 4px; font-size: 16px; }
   .interaction-toast { right: auto; width: max-content; max-width: min(250px, calc(100% - 146px)); transform: translate(-50%, -100%); }

@@ -231,7 +231,7 @@
 .entry-volume-pct {
   min-width: 32px;
   text-align: right;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 900;
   color: #164674;
   font-variant-numeric: tabular-nums;
@@ -759,10 +759,6 @@
   gap: 8px;
 }
 
-.entry-mobile-highlights {
-  display: none;
-}
-
 /* Full-screen Duty Check-in (Login) mapped directly onto login.webp */
 .illustrated-login {
   position: relative;
@@ -890,7 +886,7 @@
   background: linear-gradient(180deg, #ff7eb9 0%, #df428c 100%);
   box-shadow: 0 2.5px 0 #2b589c;
   color: #ffffff;
-  font-size: clamp(11.5px, 0.94vw, 14px);
+  font-size: clamp(12px, 0.94vw, 14px);
   font-weight: 900;
   letter-spacing: 0.3px;
   white-space: nowrap;
@@ -1068,7 +1064,7 @@
   border-radius: 999px;
   background: linear-gradient(180deg, #ffe27a 0%, #ffbe3d 100%);
   color: #5b3000;
-  font-size: 1.65cqh;
+  font-size: max(12px, 2.18cqh);
   font-weight: 900;
   letter-spacing: 0.4px;
   box-shadow: 0 1.5px 0 #b87800;
@@ -1093,7 +1089,7 @@
 .login-duty-card>p {
   margin: 0;
   color: #3a5d7c;
-  font-size: 2.2cqh;
+  font-size: max(12px, 2.9cqh);
   font-weight: 600;
 }
 
@@ -1136,7 +1132,7 @@
 }
 
 .meter-label {
-  font-size: 1.9cqh;
+  font-size: max(12px, 2.51cqh);
   font-weight: 900;
   letter-spacing: 0.3px;
   color: #1c517a;
@@ -1168,7 +1164,7 @@
   border-radius: 1.1cqh;
   background: #2b589c;
   color: #ffffff;
-  font-size: 1.95cqh;
+  font-size: max(12px, 2.57cqh);
   font-weight: 900;
   letter-spacing: 0.4px;
   line-height: 1.25;
@@ -1184,7 +1180,7 @@
   border-radius: 999px;
   background: #eff7ff;
   color: #36648f;
-  font-size: 1.75cqh;
+  font-size: max(12px, 2.31cqh);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1271,7 +1267,7 @@
   border-radius: 1.8cqh;
   background: linear-gradient(180deg, #fffdfd 0%, #ffeef3 100%);
   color: #9f1239;
-  font-size: max(10.5px, 2.05cqh);
+  font-size: max(12px, 2.6cqh);
   font-weight: 900;
   white-space: nowrap;
   box-shadow: 0 3px 0 #fda4af, 0 8px 16px #88133728;
@@ -1394,7 +1390,7 @@
   border-radius: 999px;
   background: #ffffffd9;
   color: #1b517c;
-  font-size: clamp(8.4px, 2.05cqw, 11.2px);
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 0 2px 0 #78b1db44;
@@ -1440,7 +1436,7 @@
   border-radius: 1.1cqh;
   background: #eaf5ff;
   color: #1f4f88;
-  font-size: 1.85cqh;
+  font-size: max(12px, 2.44cqh);
   font-weight: 900;
   letter-spacing: 0.5px;
   box-shadow: 0 2px 0 #78b1db66;
@@ -1552,7 +1548,7 @@
   align-items: center;
   gap: 1cqw;
   color: #215780;
-  font-size: 1.9cqh;
+  font-size: max(12px, 2.51cqh);
   font-weight: 900;
   letter-spacing: 0.6px;
 }
@@ -1565,7 +1561,7 @@
 }
 
 .login-paper-inner label {
-  font-size: 2.5cqh;
+  font-size: max(12px, 3.3cqh);
   font-weight: 900;
   color: #13395d;
 }
@@ -1577,7 +1573,7 @@
   border-radius: 0;
   padding: 0 2.4cqw;
   color: #103457;
-  font-size: max(12px, 3cqh);
+  font-size: max(14px, 3.5cqh);
   font-weight: 700;
   box-shadow: none;
 }
@@ -1594,7 +1590,7 @@
 
 .illustrated-login-form small {
   line-height: 1.35;
-  font-size: 2.15cqh;
+  font-size: max(12px, 2.84cqh);
   font-weight: 700;
   color: #355875;
 }
@@ -1723,7 +1719,7 @@
     top: -12px;
     left: 14px;
     padding: 2.5px 10px;
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .login-vn-bubble p {
@@ -1735,7 +1731,7 @@
   .login-vn-caret {
     right: 12px;
     bottom: 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .login-paper-inner {
@@ -1761,7 +1757,7 @@
   .login-shift-tags span {
     gap: 5px;
     padding: 4px 10px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .login-shift-tags svg {
@@ -1782,7 +1778,7 @@
 
   .login-roster-title {
     gap: 4px;
-    font-size: clamp(9.5px, 2.6vw, 11px);
+    font-size: 12px;
     letter-spacing: 0.2px;
     white-space: nowrap;
   }
@@ -1794,7 +1790,7 @@
 
   .login-level-pill {
     padding: 2px 8px;
-    font-size: 9.5px;
+    font-size: 12px;
   }
 
   .login-duty-card h1 {
@@ -1816,7 +1812,7 @@
   }
 
   .meter-label {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .login-label-group {
@@ -1826,12 +1822,12 @@
   .login-step-chip {
     padding: 2px 7px;
     border-radius: 6px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .login-field-state {
     padding: 1.5px 8px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .login-game-toast {
@@ -1840,7 +1836,7 @@
     gap: 6px;
     padding: 5px 11px 5px 7px;
     border-radius: 11px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .login-game-toast-badge {
@@ -1898,7 +1894,7 @@
   .login-duty-stamp {
     padding: 2px 8px;
     border-radius: 7px;
-    font-size: 10px;
+    font-size: 12px;
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -1980,7 +1976,7 @@
 
   .entry-volume-pct {
     min-width: 28px;
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .entry-sound-toggle {
@@ -2014,34 +2010,6 @@
 
   .cover-prop--firstaid {
     pointer-events: none;
-  }
-
-  .entry-mobile-highlights {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    width: calc(100vw - 24px);
-    margin-top: 16px;
-  }
-
-  .entry-mobile-highlights>div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 12px 6px;
-    border: 2px solid var(--entry-outline);
-    border-radius: 16px;
-    background: var(--entry-paper);
-    box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px var(--entry-sky), 0 3px 0 #3f4b5330;
-    color: var(--entry-ink);
-    font-size: 11px;
-    font-weight: 800;
-    text-align: center;
-  }
-
-  .entry-mobile-highlights svg {
-    color: #216c99;
   }
 
   .login-clipboard-card,

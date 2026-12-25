@@ -2,8 +2,89 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } fr
 import { dirname, isAbsolute, normalize } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
+import { choicesSql, idleAfterMs, listedPage, listedSql, listedTotal, progressSql } from './admin-overview.mjs';
 
 export class WriteConflict extends Error {}
+
+// Authoritative server-side answer keys for knowledge test editions.
+// Kept in sync with src/data/preTestData.ts, postTestData.ts and knowledgeVersions.ts (verified by unit tests).
+export const KNOWLEDGE_ANSWER_KEYS = Object.freeze({
+  'final-1': Object.freeze({
+    pre: Object.freeze({ 1: 'ง', 2: 'ค', 3: 'ค', 4: 'ข', 5: 'ค', 6: 'ข', 7: 'ก', 8: 'ก', 9: 'ข', 10: 'ก' }),
+    post: Object.freeze({ 1: 'ก', 2: 'ข', 3: 'ข', 4: 'ง', 5: 'ค', 6: 'ง', 7: 'ข', 8: 'ค', 9: 'ก', 10: 'ง' }),
+  }),
+  'reflection-2026-12-20': Object.freeze({
+    pre: Object.freeze({ 1: 'ง', 2: 'ก', 3: 'ค', 4: 'ข', 5: 'ค', 6: 'ข', 7: 'ก', 8: 'ก', 9: 'ข', 10: 'ก' }),
+    post: Object.freeze({ 1: 'ก', 2: 'ข', 3: 'ข', 4: 'ง', 5: 'ค', 6: 'ง', 7: 'ข', 8: 'ค', 9: 'ก', 10: 'ง' }),
+  }),
+});
+
+// Classify and recompute what can be verified on the server vs what is client-reported.
+// Never mutates the stored snapshot; flags discrepancies, incomplete submissions, and editions.
+export function verifyRoundDataQuality(data) {
+  const sent = new Set(Array.isArray(data?.sent) ? data.sent : []);
+  const knowledgeVersion = typeof data?.version === 'string' ? data.version : null;
+  const keySet = knowledgeVersion ? KNOWLEDGE_ANSWER_KEYS[knowledgeVersion] : undefined;
+  const issues = [];
+
+  function checkQuiz(step, answerKey, scoreKey) {
+    const submitted = sent.has(step);
+    const answers = data?.[answerKey] ?? {};
+    const keys = Array.from({ length: 10 }, (_, i) => String(i + 1));
+    const answeredCount = keys.filter(k => ['ก', 'ข', 'ค', 'ง'].includes(answers[k])).length;
+    const complete = answeredCount === 10;
+    const clientScore = Number.isSafeInteger(data?.[scoreKey]) ? data[scoreKey] : null;
+    const serverScore = keySet && complete
+      ? keys.reduce((sum, k) => sum + (answers[k] === keySet[step][k] ? 1 : 0), 0)
+      : null;
+    const matchesClient = serverScore !== null && clientScore !== null ? serverScore === clientScore : null;
+    if (submitted && !complete) issues.push(`${step}_incomplete_submission`);
+    if (submitted && complete && !keySet) issues.push('unknown_knowledge_version');
+    if (submitted && matchesClient === false) issues.push(`${step}_score_mismatch`);
+    return { submitted, answeredCount, expectedCount: 10, complete, clientScore, serverScore, matchesClient };
+  }
+
+  function checkScale(step, field, count, min, max, prefix = '') {
+    const submitted = sent.has(step);
+    const values = data?.[field] ?? {};
+    const valid = [];
+    for (let i = 1; i <= count; i++) {
+      const v = values[prefix + i];
+      if (Number.isSafeInteger(v) && v >= min && v <= max) valid.push(v);
+    }
+    const complete = valid.length === count;
+    const serverMean = complete ? valid.reduce((a, b) => a + b, 0) / count : null;
+    if (submitted && !complete) issues.push(`${step}_incomplete_submission`);
+    return { submitted, answeredCount: valid.length, expectedCount: count, complete, serverMean };
+  }
+
+  const versions = {
+    knowledge: knowledgeVersion,
+    confidence: data?.instrumentVersions?.confidence ?? null,
+    satisfaction: data?.instrumentVersions?.satisfaction ?? null,
+  };
+  if (!data?.instrumentVersions) issues.push('missing_instrument_versions');
+
+  return {
+    versions,
+    serverVerifiable: {
+      pre: checkQuiz('pre', 'preAnswers', 'preScore'),
+      post: checkQuiz('post', 'postAnswers', 'postScore'),
+      confidenceBefore: checkScale('before', 'confidenceBefore', 17, 0, 10),
+      confidenceAfter: checkScale('after', 'confidenceAfter', 17, 0, 10),
+      satisfaction: checkScale('survey', 'surveyScores', 10, 1, 5, 'q'),
+    },
+    clientReportedOnly: (Array.isArray(data?.cases) ? data.cases : []).map(c => ({
+      caseId: c.caseId,
+      score: c.score,
+      attempts: c.attempts,
+      mistakes: c.mistakes,
+      hints: c.hints,
+      durationMs: c.durationMs,
+    })),
+    issues: [...new Set(issues)],
+  };
+}
 
 function liveDirectoryOwner(file) {
   if (typeof process.geteuid !== 'function' || !isAbsolute(file) || normalize(file) !== file) {
@@ -65,7 +146,7 @@ function openScoped(file, scope) {
   }
   const db = new DatabaseSync(file);
   try {
-    db.exec('PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
+    db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
     const id = db.prepare('PRAGMA application_id').get().application_id;
     if (id !== marker) {
       if (id !== 0 || !empty || db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get()) {
@@ -84,7 +165,7 @@ function openScoped(file, scope) {
 
 // The caller supplies a private location outside the web root, or explicitly
 // chooses :memory: for tests. A live store must be explicitly requested.
-export function createBackendStore(file, { scope = 'demo' } = {}) {
+export function createBackendStore(file, { scope = 'demo', now = () => new Date() } = {}) {
   const db = openScoped(file, scope);
   try {
     const { user_version } = db.prepare('PRAGMA user_version').get();
@@ -117,6 +198,10 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
       first_seen_at TEXT NOT NULL,
       PRIMARY KEY (player_id,round_id)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS revoked_admins (
+      subject TEXT PRIMARY KEY,
+      revoked_at TEXT NOT NULL
+    ) STRICT;
     CREATE INDEX IF NOT EXISTS events_round_idx ON play_events(player_id,json_extract(payload, '$.roundId'));
     CREATE INDEX IF NOT EXISTS events_timeline_idx ON play_events(player_id,json_extract(payload, '$.atMs'));
     CREATE VIEW IF NOT EXISTS report_events AS
@@ -144,7 +229,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
         PRAGMA user_version=1;
       `);
     }
-    db.exec('COMMIT; PRAGMA journal_mode=WAL');
+    db.exec('COMMIT; PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY');
     if (scope === 'live' && file !== ':memory:') checkLiveFiles(file, process.geteuid());
   } catch (error) {
     db.close();
@@ -171,6 +256,16 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
   const addRoundOrder = db.prepare('INSERT OR IGNORE INTO round_order(player_id,round_id,first_seen_at) VALUES(?,?,?)');
   const findEvent = db.prepare('SELECT payload FROM play_events WHERE player_id=? AND event_id=?');
   const saveEvent = db.prepare('INSERT INTO play_events(player_id,event_id,payload,received_at) VALUES(?,?,?,?)');
+  const findRevokedAdmin = db.prepare('SELECT subject,revoked_at AS revokedAt FROM revoked_admins WHERE subject=?');
+  const insertRevokedAdmin = db.prepare('INSERT OR IGNORE INTO revoked_admins(subject,revoked_at) VALUES(?,?)');
+  const deleteRevokedAdmin = db.prepare('DELETE FROM revoked_admins WHERE subject=?');
+  const selectRevokedAdmins = db.prepare('SELECT subject,revoked_at AS revokedAt FROM revoked_admins ORDER BY revoked_at DESC,subject');
+  function normalizeSubject(subjectOrUserId) {
+    if (typeof subjectOrUserId !== 'string') return null;
+    const trimmed = subjectOrUserId.trim();
+    const subject = trimmed.startsWith('google:') ? trimmed.slice('google:'.length) : trimmed;
+    return /^[A-Za-z0-9._-]{1,255}$/.test(subject) ? subject : null;
+  }
   const unpack = ({ payload, ...fields }) => ({ ...fields, data: JSON.parse(payload) });
   const rounds = (id) => listRounds.all(id).map(unpack);
   function roundPage(id, after = null, limit = 50) {
@@ -187,21 +282,31 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
     return { rounds: page.map(unpack), nextCursor: hasMore ? page.at(-1).roundId : null };
   }
 
+  // The first server receipt is stable even when a later save replaces the snapshot.
+  const day = "date(first_seen_at,'+7 hours')";
+  const dateRange = query => [query.from ?? '0001-01-01', query.to ?? '9999-12-31'];
+  const activeRounds = `
+    , eligible AS (
+      SELECT o.*,o.rowid AS receipt, ${day} AS day FROM round_order o JOIN accounts a ON a.id=o.player_id
+      WHERE ${day} BETWEEN ? AND ?
+    ), scope AS (SELECT * FROM accounts WHERE id IN (SELECT player_id FROM eligible))
+    , chosen AS (
+      SELECT e.* FROM report_events e JOIN eligible o
+        ON o.player_id=e.player_id AND e.round_id=+o.round_id`;
   const roster = `
-    WITH RECURSIVE scope AS (
+    WITH RECURSIVE accounts AS (
       SELECT id,email,account_type AS accountType FROM players
       WHERE (?='' OR INSTR(LOWER(email), ?) > 0) AND (? IS NULL OR account_type=?)
-    ), chosen AS (SELECT e.* FROM report_events e JOIN scope p ON p.id=e.player_id)`;
+    )${activeRounds})`;
   const single = `
-    WITH RECURSIVE scope AS (
+    WITH RECURSIVE accounts AS (
       SELECT id,email,account_type AS accountType FROM players WHERE id=?
-    ), chosen AS (
-      SELECT e.* FROM report_events e JOIN scope p ON p.id=e.player_id
+    )${activeRounds}
       WHERE (? IS NULL OR e.round_id=?)
     )`;
   const roundStats = `
     SELECT o.player_id,COUNT(*) AS roundCount,MAX(COALESCE(r.updated_at,o.first_seen_at)) AS lastRound
-    FROM round_order o JOIN scope p ON p.id=o.player_id
+    FROM eligible o
     LEFT JOIN rounds r ON r.player_id=o.player_id AND r.round_id=o.round_id
     GROUP BY o.player_id`;
   const matchingPoint = '(? IS NULL OR case_id=?) AND (? IS NULL OR stage_id=?)';
@@ -221,6 +326,63 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
     SELECT COUNT(*) AS total,COALESCE(SUM(roundCount),0) AS roundCount,
       COALESCE(SUM(eventCount),0) AS eventCount,COALESCE(SUM(mistakeCount),0) AS mistakeCount
     FROM summary`;
+
+  // Use the roster scope, not its current page. Events can precede the first
+  // course save, so don't count an event-only round as a recorded course step.
+  const daily = db.prepare(roster + `
+    SELECT day,COUNT(DISTINCT player_id) AS players,COUNT(*) AS rounds
+    FROM eligible GROUP BY day ORDER BY day DESC LIMIT 14`);
+  const savedSql = `
+    , saved AS (
+      SELECT o.player_id,o.round_id,o.day,o.receipt,r.payload, json_extract(payload,'$.preScore') AS pre,
+        json_extract(payload,'$.postScore') AS post
+      FROM eligible o JOIN rounds r USING(player_id,round_id)
+    ), marked AS (
+      SELECT *, pre BETWEEN 0 AND 10 AND post BETWEEN 0 AND 10 AND
+        (SELECT COUNT(DISTINCT value) FROM json_each(payload,'$.sent')
+         WHERE value IN ('pre','post'))=2 AS paired
+      FROM saved
+    )`;
+  const scoreStats = `
+    SELECT COUNT(*) AS savedRounds,
+      COUNT(*) FILTER (WHERE json_extract(payload,'$.step')='results') AS finished,
+      COUNT(*) FILTER (WHERE paired) AS paired,
+      AVG(pre) FILTER (WHERE paired) AS preMean,
+      AVG(post) FILTER (WHERE paired) AS postMean
+    FROM marked`;
+  const learningSummary = db.prepare(roster + savedSql + scoreStats);
+  const choices = db.prepare(roster + choicesSql);
+  const personalScores = db.prepare(single + savedSql + scoreStats);
+  // Only submitted, complete scales have a mean. Use the same rule for exports.
+  const rating = (step, key, count) => `
+    CASE WHEN EXISTS (SELECT 1 FROM json_each(payload,'$.sent') WHERE value='${step}')
+    THEN (SELECT CASE WHEN COUNT(value)=${count} THEN AVG(value) END FROM json_each(payload,'$.${key}')) END`;
+  const scales = includeRounds => roster + savedSql + `
+    , rated AS MATERIALIZED (
+      SELECT ${includeRounds ? 'player_id,receipt,day,payload,' : ''}
+        ${rating('before','confidenceBefore',17)} AS beforeMean,
+        ${rating('after','confidenceAfter',17)} AS afterMean,
+        ${rating('survey','surveyScores',10)} AS satisfaction
+      FROM saved
+    )`;
+  const evaluation = db.prepare(scales(false) + `
+    SELECT COUNT(*) FILTER (WHERE beforeMean IS NOT NULL AND afterMean IS NOT NULL) AS pairs,
+      AVG(beforeMean) FILTER (WHERE afterMean IS NOT NULL) AS beforeMean,
+      AVG(afterMean) FILTER (WHERE beforeMean IS NOT NULL) AS afterMean,
+      COUNT(satisfaction) AS surveys, AVG(satisfaction) AS satisfaction
+    FROM rated`);
+  const researchRows = db.prepare(scales(true) + `
+    SELECT DENSE_RANK() OVER (ORDER BY player_id) AS participant,
+      ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY receipt) AS sequence,
+      day,payload,beforeMean,afterMean,satisfaction
+    FROM rated ORDER BY player_id,receipt`);
+  const savedCount = db.prepare(roster + savedSql + ' SELECT COUNT(*) AS total FROM saved');
+  const caseSummary = db.prepare(roster + `
+    SELECT json_extract(c.value,'$.caseId') AS caseId, COUNT(*) AS attempts,
+      COUNT(json_extract(c.value,'$.score')) AS scored,
+      AVG(json_extract(c.value,'$.score')) AS mean
+    FROM eligible o JOIN rounds USING(player_id,round_id), json_each(rounds.payload,'$.cases') c
+    GROUP BY caseId ORDER BY caseId`);
 
   // Split the engine's colon-joined confirmation pairs before aggregation.
   // One committed confirmation can identify several wrong points, but counts
@@ -267,8 +429,10 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
   }
 
   const allOrdered = `
-    SELECT o.player_id,o.round_id,o.first_seen_at,ROW_NUMBER() OVER (ORDER BY o.rowid) AS roundNumber
-    FROM round_order o WHERE o.player_id=?`;
+    SELECT * FROM (
+      SELECT o.player_id,o.round_id,o.first_seen_at,ROW_NUMBER() OVER (ORDER BY o.rowid) AS roundNumber
+      FROM round_order o WHERE o.player_id=?
+    ) WHERE ${day} BETWEEN ? AND ?`;
   const listAdminRounds = db.prepare(`
     WITH ordered AS (${allOrdered})
     SELECT o.round_id AS roundId,o.roundNumber,r.revision,r.payload,COALESCE(r.updated_at,o.first_seen_at) AS updatedAt
@@ -343,7 +507,7 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
     db.exec('BEGIN IMMEDIATE');
     try {
       profile.run(user.id, user.email, user.accountType);
-      const result = fn(new Date().toISOString());
+      const result = fn(now().toISOString());
       db.exec('COMMIT');
       return result;
     } catch (error) {
@@ -354,6 +518,45 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
 
   return {
     close: () => db.close(),
+    isAdminRevoked(subjectOrUserId) {
+      const subject = normalizeSubject(subjectOrUserId);
+      return subject ? Boolean(findRevokedAdmin.get(subject)) : false;
+    },
+    listRevokedAdmins() {
+      return selectRevokedAdmins.all();
+    },
+    revokeAdminSubject(subjectOrUserId) {
+      const subject = normalizeSubject(subjectOrUserId);
+      if (!subject) throw new TypeError('Invalid admin subject');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const existing = findRevokedAdmin.get(subject);
+        if (existing) {
+          db.exec('COMMIT');
+          return { ...existing, alreadyRevoked: true };
+        }
+        const revokedAt = now().toISOString();
+        insertRevokedAdmin.run(subject, revokedAt);
+        db.exec('COMMIT');
+        return { subject, revokedAt, alreadyRevoked: false };
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+    restoreAdminSubject(subjectOrUserId) {
+      const subject = normalizeSubject(subjectOrUserId);
+      if (!subject) throw new TypeError('Invalid admin subject');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = deleteRevokedAdmin.run(subject);
+        db.exec('COMMIT');
+        return { subject, restored: result.changes > 0 };
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
     rounds,
     roundPage,
     putRound(user, { roundId, revision, data }) {
@@ -391,28 +594,40 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
     },
     players(query = {}) {
       const options = { limit: 25, offset: 0, issueLimit: 25, issueOffset: 0, ...query };
-      const { q = '', accountType = null, caseId = null, stageId = null, limit, offset } = options;
+      const { q = '', accountType = null, caseId = null, stageId = null, status = null, step = null, sort, dir, limit, offset } = options;
       const search = q.trim().toLowerCase();
-      const scopeParams = [search, search, accountType, accountType];
+      const scopeParams = [search, search, accountType, accountType, ...dateRange(query)];
       const stats = roster + totalsSql;
       const countArgs = [...scopeParams, caseId, caseId, stageId, stageId];
       return read(() => {
-        const { total, ...totals } = db.prepare(stats + totalsResult).get(...countArgs);
-        const players = db.prepare(stats + ' SELECT * FROM summary ORDER BY id LIMIT ? OFFSET ?')
-          .all(...countArgs, limit, offset);
+        if (options.researchRows) {
+          const { total } = savedCount.get(...scopeParams);
+          return { total, rows: total > limit ? [] : researchRows.all(...scopeParams) };
+        }
+        const { total: accounts, ...totals } = db.prepare(stats + totalsResult).get(...countArgs);
+        const listed = stats + listedSql;
+        const listedArgs = [...countArgs, new Date(now().getTime() - idleAfterMs).toISOString()];
+        const picked = [status, status, step, step];
+        const { total } = status || step ? db.prepare(listed + listedTotal).get(...listedArgs, ...picked) : { total: accounts };
+        const players = db.prepare(listed + listedPage(sort, dir)).all(...listedArgs, ...picked, limit, offset);
         if (options.exportRows) return { players, total };
-        return { players, total, totals, limit, offset, ...reportIssues(roster, scopeParams, options) };
+        const learning = { ...learningSummary.get(...scopeParams), cases: caseSummary.all(...scopeParams) };
+        return { players, total, accounts, totals, limit, offset, learning,
+          progress: db.prepare(listed + progressSql).all(...listedArgs), choices: choices.all(...scopeParams), daily: daily.all(...scopeParams),
+          evaluation: evaluation.get(...scopeParams),
+          ...reportIssues(roster, scopeParams, options) };
       });
     },
     player(query) {
       const options = { eventLimit: 25, eventOffset: 0, issueLimit: 25, issueOffset: 0, roundLimit: 25, roundOffset: 0, ...query };
       const { playerId, roundId = null, caseId = null, stageId = null, eventLimit, eventOffset, roundLimit, roundOffset } = options;
-      const scopeParams = [playerId, roundId, roundId];
+      const orderedParams = [playerId, ...dateRange(query)];
+      const scopeParams = [...orderedParams, roundId, roundId];
       return read(() => {
         if (options.exportRows) {
           const account = db.prepare('SELECT id,email,account_type AS accountType FROM players WHERE id=?').get(playerId);
           if (!account) return null;
-          const rounds = exportAdminRounds.all(playerId, roundId, roundId, roundLimit).map(unpackAdminRound);
+          const rounds = exportAdminRounds.all(...scopeParams, roundLimit).map(unpackAdminRound);
           return { player: { ...account, rounds, caseVisits: caseVisits(playerId, rounds) } };
         }
         const summary = db.prepare(single + totalsSql + ' SELECT * FROM summary')
@@ -421,13 +636,60 @@ export function createBackendStore(file, { scope = 'demo' } = {}) {
         const { id, email, accountType, roundCount, eventCount, mistakeCount } = summary;
         // Apply the selected round after numbering the complete history.
         // A scoped report must not materialize unrelated response payloads.
-        const rounds = listAdminRounds.all(id, id, roundId, roundId, roundLimit, roundOffset).map(unpackAdminRound);
-        const events = listAdminEvents.all(id, id, roundId, roundId, id, roundId, roundId, eventLimit, eventOffset)
+        const rounds = listAdminRounds.all(...orderedParams, id, roundId, roundId, roundLimit, roundOffset).map(unpackAdminRound);
+        const events = listAdminEvents.all(...orderedParams, id, roundId, roundId, id, roundId, roundId, eventLimit, eventOffset)
           .map(({ payload, roundNumber, attemptNumber }) => ({
             ...JSON.parse(payload), roundNumber, ...(attemptNumber == null ? {} : { attemptNumber }),
           }));
         return { player: { id, email, accountType, rounds, events, caseVisits: caseVisits(id, rounds) }, totals: { roundCount, eventCount, mistakeCount },
+          ...(!roundId && { scores: personalScores.get(...scopeParams) }),
           eventLimit, eventOffset, roundLimit, roundOffset, ...reportIssues(single, scopeParams, options) };
+      });
+    },
+    auditDataQuality() {
+      return read(() => {
+        const playersCount = db.prepare('SELECT COUNT(*) AS n FROM players').get().n;
+        const roundOrderCount = db.prepare('SELECT COUNT(*) AS n FROM round_order').get().n;
+        const eventsCount = db.prepare('SELECT COUNT(*) AS n FROM play_events').get().n;
+        const rows = db.prepare('SELECT payload FROM rounds').all();
+        const editions = { knowledge: {}, confidence: {}, satisfaction: {} };
+        const issueCounts = {};
+        let preVerified = 0, preMismatches = 0, postVerified = 0, postMismatches = 0;
+        let pairedVerified = 0, clientCaseSummaries = 0;
+        for (const row of rows) {
+          const check = verifyRoundDataQuality(JSON.parse(row.payload));
+          for (const key of ['knowledge', 'confidence', 'satisfaction']) {
+            const label = check.versions[key] ?? '(unrecorded)';
+            editions[key][label] = (editions[key][label] ?? 0) + 1;
+          }
+          for (const code of check.issues) issueCounts[code] = (issueCounts[code] ?? 0) + 1;
+          if (check.serverVerifiable.pre.submitted && check.serverVerifiable.pre.serverScore !== null) {
+            preVerified++;
+            if (check.serverVerifiable.pre.matchesClient === false) preMismatches++;
+          }
+          if (check.serverVerifiable.post.submitted && check.serverVerifiable.post.serverScore !== null) {
+            postVerified++;
+            if (check.serverVerifiable.post.matchesClient === false) postMismatches++;
+          }
+          if (check.serverVerifiable.pre.submitted && check.serverVerifiable.pre.serverScore !== null &&
+              check.serverVerifiable.post.submitted && check.serverVerifiable.post.serverScore !== null) {
+            pairedVerified++;
+          }
+          clientCaseSummaries += check.clientReportedOnly.length;
+        }
+        return {
+          counts: {
+            players: playersCount,
+            totalRounds: roundOrderCount,
+            savedRounds: rows.length,
+            eventOnlyRounds: Math.max(0, roundOrderCount - rows.length),
+            events: eventsCount,
+            clientCaseSummaries,
+          },
+          scoreVerification: { preVerified, preMismatches, postVerified, postMismatches, pairedVerified },
+          editions,
+          issueCounts,
+        };
       });
     },
   };

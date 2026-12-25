@@ -38,7 +38,7 @@ try {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 8 });
-    await bench.locator('.workbench-ghost').waitFor();
+    await page.locator('.workbench-ghost').waitFor();
   };
 
   await dragToReader();
@@ -47,14 +47,14 @@ try {
   assert.equal(await ampoule.evaluate(element => element.classList.contains('reviewed')), false,
     'Escape during a held pointer must cancel even when it is released over the correct target');
   await ampoule.and(page.locator('[aria-pressed=false]:focus')).waitFor();
-  await bench.locator('.workbench-ghost').waitFor({ state: 'detached' });
+  await page.locator('.workbench-ghost').waitFor({ state: 'detached' });
 
   await dragToReader();
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.mouse.move(from.x, from.y);
   await page.mouse.up();
   assert.equal(await ampoule.getAttribute('aria-pressed'), 'false', 'focus loss must not arm a trailing click');
-  await bench.locator('.workbench-ghost').waitFor({ state: 'detached' });
+  await page.locator('.workbench-ghost').waitFor({ state: 'detached' });
   assert.equal(await page.locator('main').getAttribute('data-mistakes'), '0', 'cancelling gestures is not scored');
 
   await dragToReader();

@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {CaseEngine} from '../src/game/core/CaseEngine.ts';
 import {verticalSlice} from '../src/game/cases/verticalSlice.ts';
-import {performWorkbenchStep} from './workbench-browser-helpers.mjs';
+import {clearAir,openAmpoule,performWorkbenchStep} from './workbench-browser-helpers.mjs';
 const port=4185;
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'ignore'});
 const browser=await chromium.launch({args:['--disable-webgl'],headless:true});
@@ -14,7 +14,7 @@ try{
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<760});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${port}/game.html`);
   await page.evaluate(save=>{localStorage.clear();localStorage.setItem(`cardiosim.phaser.checkpoint.${save.caseId}.v2`,JSON.stringify(save));},game.checkpoint());
-  await page.reload();await page.locator('.resume-banner button').first().click();
+  await page.reload();await page.locator('.saved-round-resume').first().click();
   const drag=async(source,target)=>{
    const a=await source.boundingBox(),b=await target.boundingBox();assert(a&&b);
    assert(a.y>=0&&a.y+a.height<=height&&b.y>=0&&b.y+b.height<=height,`source and target fit before gesture ${width}: ${JSON.stringify({a,b})}`);
@@ -24,10 +24,10 @@ try{
   await page.locator('.workbench-confirm').click();await page.locator('.feedback.error').waitFor();
   for(const step of game.mission.current.activity.steps){
    if(step.interaction.kind==='syringe-withdrawal'){
-    await page.locator('.syringe-tool-token').scrollIntoViewIfNeeded();await drag(page.locator('.syringe-tool-token'),page.locator('.ampoule-drop-target'));
+    await openAmpoule(page);await page.locator('.syringe-tool-token').scrollIntoViewIfNeeded();await drag(page.locator('.syringe-tool-token'),page.locator('.ampoule-drop-target'));
     const grip=page.locator('[data-syringe-plunger]');await grip.focus();await page.keyboard.press('Home');for(let n=0;n<40;n++)await page.keyboard.press('ArrowRight');
     await page.screenshot({path:`screenshots/polish-medication-syringe-${width}x${height}.png`});
-    await page.locator('.syringe-confirm').click();
+    await page.locator('.syringe-confirm').click();await clearAir(page);
    }else{
     await page.screenshot({path:`screenshots/polish-medication-${step.id}-${width}x${height}.png`});
     await performWorkbenchStep(page,step.id,drag);

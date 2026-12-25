@@ -44,12 +44,16 @@ __pycache__/
 # Downloaded Admin workbooks may contain learner identity and assessment data.
 cardiosim-players*.xlsx
 cardiosim-rounds*.xlsx
+cardiosim-research*.xlsx
 
 # Deployment configuration can contain Google OAuth credentials and audit keys.
 .env
 .env.*
 !.env.example
 !.env.sample
+.dev.vars
+.wrangler/
+wrangler.toml
 
 # Learner databases, their active SQLite sidecars and conventionally named backups.
 *.sqlite

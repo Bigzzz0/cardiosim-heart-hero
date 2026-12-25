@@ -29,8 +29,17 @@
   .is-login .login-footer-status { margin-bottom: 3px; }
 }
 
+/* A phone card asks for two things and shows one button; labels that only decorate stay on big screens. */
+@media (max-width: 600px) {
+  .is-login :is(.login-duty-top, .login-step-chip, .login-mini-ekg, .login-duty-stamp) { display: none; }
+  .is-login .login-duty-card h1 { font-size: 20px; }
+  .is-login .login-vn-bubble { padding-top: 19px; }
+}
 @media (max-width: 539px) and (max-height: 690px) {
   .is-login .login-footer-status { display: none; }
+}
+@media (max-width: 539px) and (max-height: 620px) {
+  .is-login .login-vn-bubble { display: none; }
 }
 
 /* Lay out fields in reading order instead of pushing the form below the fold. */

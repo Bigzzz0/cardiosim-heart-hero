@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Settings } from './Settings';
+import { useMusicMood } from '../services/clinicalAudioEngine';
 import {
   BookOpen,
   ClipboardList,
@@ -15,17 +16,8 @@ import {
   ChartColumn,
 } from 'lucide-react';
 import { path, type Step } from './session';
-export const names = [
-  'ก่อนเรียน',
-  'ความมั่นใจ',
-  'บทเรียน',
-  'ดูแลผู้ป่วย',
-  'ผลภารกิจ',
-  'หลังเรียน',
-  'ความมั่นใจ',
-  'ความพึงพอใจ',
-  'รางวัล',
-];
+import { names } from './stepNames';
+
 const icons = [
   ClipboardList,
   HeartPulse,
@@ -40,15 +32,18 @@ const icons = [
 export function TrailBar({
   step,
   student,
+  cloudStatus,
   status,
   home,
 }: {
   step: Step;
   student: string;
+  cloudStatus?: string;
   status: string;
   home: () => void;
 }) {
   const current = path.indexOf(step);
+  useMusicMood('study');
   const guide = useRef<HTMLDialogElement>(null);
   const currentRow = useRef<HTMLLIElement>(null);
 
@@ -80,8 +75,8 @@ export function TrailBar({
         </button>
         <div className="trail-person">
           <strong>{student}</strong>
-          <small role="status">
-            {status === 'saved' ? '✓ บันทึกแล้ว' : status === 'saving' ? 'กำลังบันทึก…' : 'ยังไม่บันทึก'}
+          <small role="status" data-saved={status === 'saved' && !cloudStatus || undefined}>
+            {status === 'saved' ? cloudStatus || '✓ บันทึกแล้ว' : status === 'saving' ? 'กำลังบันทึก…' : 'ยังไม่บันทึก'}
           </small>
         </div>
         <ol key={step} aria-label="เส้นทางการเรียน">
@@ -141,7 +136,7 @@ export function TrailBar({
             );
           })}
         </ol>
-        <p>เล่นให้จบ 1 เคส แล้วทำแบบทดสอบและแบบประเมินให้ครบ อีกเคสเลือกฝึกเพิ่มได้</p>
+        <p>จบ 1 เคสก็ทำแบบทดสอบและแบบประเมินต่อได้ ถ้าต้องการเกียรติบัตร ให้ผ่านทั้งสองเคส เคสละ 70 คะแนนขึ้นไป</p>
       </dialog>
     </>
   );

@@ -199,7 +199,7 @@
   background: linear-gradient(180deg, #ff7eb9 0%, #df428c 100%);
   box-shadow: 0 2.5px 0 var(--sc-navy);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.3px;
   white-space: nowrap;
@@ -242,7 +242,7 @@
   right: 15px;
   bottom: 10px;
   color: var(--sc-pink);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1;
   animation: scenario-caret-bob 1s ease-in-out infinite;
 }
@@ -293,20 +293,6 @@
   gap: 3px;
 }
 
-.scenario-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  align-self: flex-start;
-  padding: 2.5px 10px;
-  border-radius: 999px;
-  background: #dff1fc;
-  border: 1.5px solid #8dc4ea;
-  font-size: 11px;
-  font-weight: 900;
-  color: #1c517a;
-}
-
 .scenario-brief-title h1 {
   margin: 0;
   font-size: clamp(20px, 1.85vw, 25px);
@@ -320,18 +306,6 @@
   font-size: 13px;
   font-weight: 600;
   color: #3a5d7c;
-}
-
-.scenario-brief-pill {
-  padding: 4px 12px;
-  border: 1.5px solid var(--sc-navy);
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffe27a 0%, #ffbe3d 100%);
-  color: #5b3000;
-  font-size: 11.5px;
-  font-weight: 900;
-  box-shadow: 0 2px 0 #b87800;
-  white-space: nowrap;
 }
 
 /* 2-Card Pastel Roster Grid */
@@ -426,28 +400,12 @@
   border-radius: 999px;
   background: var(--sc-navy);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
 }
 
 .scenario-card--pink .scenario-chip-id {
   background: var(--sc-pink);
-}
-
-.scenario-chip-status {
-  padding: 2.5px 9px;
-  border-radius: 999px;
-  background: #e1f2fd;
-  border: 1.5px solid #8ac3e8;
-  color: #194d78;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.scenario-card--pink .scenario-chip-status {
-  background: #ffe9f4;
-  border-color: #f5add0;
-  color: #a32663;
 }
 
 .scenario-progress-badge {
@@ -456,7 +414,7 @@
   gap: 4px;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 900;
 }
 
@@ -646,7 +604,7 @@
   background: rgba(255, 255, 255, 0.94);
   border: 1.5px solid #8ac3e8;
   color: #194d78;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 900;
   box-shadow: 0 2px 6px rgba(19, 57, 93, 0.12);
 }
@@ -700,7 +658,7 @@
   align-items: center;
   gap: 6px;
   color: #2c5b82;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   margin-bottom: 8px;
 }
@@ -741,7 +699,7 @@
   border-radius: 999px;
   background: #eef7fd;
   border: 1px solid #a2cee9;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   color: #1b4f78;
 }
@@ -757,7 +715,7 @@
   padding-top: 8px;
   border-top: 1.5px dashed #c4dcf0;
   margin-bottom: 10px;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   color: #4d708a;
 }
@@ -784,18 +742,6 @@
   color: #ffffff;
   cursor: pointer;
   transition: filter 0.14s ease, transform 0.14s ease;
-}
-
-.scenario-cta--blue {
-  background: linear-gradient(180deg, #9fe0ff 0%, #58b4e6 100%);
-  text-shadow: 0 1px 2px rgba(28, 76, 128, 0.45);
-  box-shadow: 0 4px 0 var(--sc-navy), 0 8px 18px rgba(23, 61, 92, 0.18);
-}
-
-.scenario-cta--pink {
-  background: linear-gradient(180deg, #ff86c0 0%, #e43f8e 100%);
-  text-shadow: 0 1px 2px rgba(138, 22, 78, 0.45);
-  box-shadow: 0 4px 0 #9f1f59, 0 8px 18px rgba(228, 63, 142, 0.26);
 }
 
 .scenario-cta:hover {
@@ -867,7 +813,7 @@
     top: -12px;
     left: 14px;
     padding: 2.5px 10px;
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .scenario-vn-bubble p {
@@ -994,21 +940,6 @@
     padding-top: 2px;
   }
 
-  .scenario-header-banner {
-    padding: 10px 16px;
-    margin-bottom: 6px;
-  }
-
-  .scenario-header-banner h1 {
-    font-size: 20px;
-    margin: 2px 0;
-  }
-
-  .scenario-header-banner p {
-    font-size: 12.5px;
-    margin: 0;
-  }
-
   .scenario-card {
     padding: 10px 12px 11px;
     border-top-width: 14px;
@@ -1024,19 +955,9 @@
   }
 
   .scenario-desc {
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.32;
     margin-bottom: 6px;
-  }
-
-  .scenario-tags {
-    gap: 5px;
-    margin-bottom: 6px;
-  }
-
-  .scenario-foot {
-    padding-top: 6px;
-    gap: 6px;
   }
 
   .scenario-cta {
@@ -1066,90 +987,21 @@
 .open-case b {color:#a63573}
 @keyframes file-open {from {opacity:0;transform:perspective(700px) rotateX(-25deg) translateY(60px)}}
 
-/* Both files remain available; these mobile shortcuts only jump to a file. */
-.case-jump {
-  display: none;
-}
-
-@media (max-width: 680px) {
-  .case-jump {
-    position: sticky;
-    top: max(5px, env(safe-area-inset-top));
-    z-index: 3;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    padding: 5px;
-    background: #edf8ff;
-    border: 1px solid #91bbdb;
-    border-radius: 15px;
-    box-shadow: 0 4px 9px #234a6a25;
-  }
-
-  .case-jump__link {
-    display: grid;
-    min-height: 47px;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 6px;
-    padding: 4px 7px;
-    border: 1px solid #6ca5d1;
-    border-radius: 10px;
-    background: linear-gradient(#fff, #dbf0ff);
-    box-shadow: inset 0 1px white, 0 2px #98c2e1;
-    color: #1c4f7b;
-    line-height: 1.3;
-    text-decoration: none;
-  }
-
-  .case-jump__link--pink {
-    color: #7e2e56;
-    background: linear-gradient(#fff, #ffe4f3);
-    border-color: #cd83ad;
-    box-shadow: inset 0 1px white, 0 2px #d5a4c1;
-  }
-
-  .case-jump__link strong,
-  .case-jump__link small {
-    display: block;
-  }
-
-  .case-jump__link strong {
-    font-size: 14px;
-  }
-
-  .case-jump__link small {
-    font-size: 10.5px;
-    font-weight: 600;
-  }
-
-  .case-jump__link:focus-visible {
-    outline: 2px solid #173a65;
-    outline-offset: 1px;
-  }
-
-  .scenario-card {
-    scroll-margin-block-start: calc(85px + env(safe-area-inset-top, 0px));
-  }
-
-  .scenario-card:target {
-    outline: 2px solid #345d94;
-    outline-offset: 3px;
-  }
-}
 
 /* Case files: give the patient scene a full-width cover and keep the reading area quiet. */
 .scenario-stage .scenario-brief-card {
+  flex-wrap: wrap;
   gap: 10px 18px;
-  padding: 12px 16px;
-  border-width: 1px;
-  background: linear-gradient(135deg, #ffffff, #edf8ff);
-  box-shadow: inset 0 1px #fff, 0 3px 0 #9dc6e2, 0 12px 24px #173e6315;
+  padding: 12px 18px;
+  border: 4px solid #fff;
+  border-radius: 28px;
+  background: linear-gradient(#fff, #e9f5ff);
+  box-shadow: var(--game-frame);
 }
 
 .scenario-stage .scenario-brief-title h1 {
-  color: #143654;
-  font-size: clamp(23px, 2.2vw, 30px);
+  color: #164676;
+  font-size: clamp(22px, 2.2vw, 30px);
   line-height: 1.14;
 }
 
@@ -1165,28 +1017,24 @@
 .scenario-stage .scenario-card {
   --file-ink: #143654;
   --file-medium: #285986;
-  --file-rim: #6b9ec2;
-  --file-spine: #adcde4;
+  --file-rim: #88bee9;
+  --file-spine: #97c3e5;
   --file-paper: #f3f9ff;
   --file-wash: #c9e9fa;
-  --file-action: #235280;
-  --file-action-top: #376593;
   padding: 0;
-  border: 2px solid var(--file-rim);
-  border-radius: 22px;
+  border: 4px solid #fff;
+  border-radius: 28px;
   background: #fff;
-  box-shadow: 0 5px 0 var(--file-spine), 0 13px 24px #173e6319;
+  box-shadow: 0 0 0 2px var(--file-rim), 0 7px 0 var(--file-spine), 0 14px 26px #173e6324;
 }
 
 .scenario-stage .scenario-card--pink {
   --file-ink: #51243e;
   --file-medium: #8f3b68;
-  --file-rim: #c079a2;
-  --file-spine: #e6b1ce;
+  --file-rim: #ea9dc4;
+  --file-spine: #e79fc5;
   --file-paper: #fff4fa;
   --file-wash: #f8d4e9;
-  --file-action: #85365e;
-  --file-action-top: #9f4773;
 }
 
 .scenario-stage .scenario-card::before {
@@ -1221,14 +1069,6 @@
   border: 1px solid #ffffff9c;
   border-radius: 7px;
   letter-spacing: .04em;
-}
-
-.scenario-stage .scenario-chip-status {
-  color: var(--file-ink);
-  border: 1px solid #ffffffd9;
-  background: #fffffff2;
-  padding: 3px 6px;
-  box-shadow: 0 2px 5px #20365b1f;
 }
 
 .scenario-stage .scenario-progress-badge {
@@ -1324,7 +1164,7 @@
 
 .scenario-stage .scenario-desc {
   color: #3c526a;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   line-height: 1.53;
   margin-bottom: 8px;
@@ -1350,11 +1190,44 @@
 }
 
 .scenario-stage .scenario-cta {
-  background: linear-gradient(var(--file-action-top), var(--file-action));
-  box-shadow: 0 3px 0 var(--file-ink), 0 6px 10px #15365729;
-  border-width: 2px;
-  border-radius: 12px;
+  flex: 1;
+  width: auto;
+  border: 4px solid #fff;
+  background: linear-gradient(#ff86c0, #e43f8e);
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565;
+  font-size: 16px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px #8a164e;
+}
+
+.scenario-stage .scenario-cta:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 2px #c63278, 0 1px 0 2px #a82565;
+}
+
+/* A case already played steps back; the one still waiting keeps the pink button. */
+.scenario-stage .scenario-cta.is-again {
+  background: linear-gradient(#fff, #d8f0ff);
+  box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2;
+  color: #1b4f82;
   text-shadow: none;
+}
+
+.scenario-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin: 2px 2px 6px;
+}
+
+.scenario-more {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.scenario-more-toggle {
+  display: none;
 }
 
 @media (min-width: 981px) and (min-aspect-ratio: 109 / 100) {
@@ -1363,47 +1236,97 @@
     gap: clamp(18px, 2.4vw, 32px);
   }
 
+  /* The nurse stays beside the files while the longer column scrolls. */
   .scenario-stage .scenario-host-col {
+    position: sticky;
+    top: 78px;
+    align-self: start;
     min-height: clamp(435px, 74dvh, 625px);
   }
 }
 
-@media (max-width: 680px) {
-  .scenario-stage .scenario-deck-col {
-    gap: 12px;
+/* Phones: the picture, who it is and the button. The rest of the briefing unfolds on request. */
+@media (--phone) {
+  .scenario-host-col { display: none; }
+
+  .scenario-stage .scenario-deck-col { gap: 14px; }
+
+  /* One column: title, description, then the button row. Never side by side, so nothing can slide under the buttons. */
+  .scenario-stage .scenario-brief-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 12px 11px 16px;
   }
 
-  .scenario-stage .scenario-brief-card {
-    align-items: flex-start;
-    padding: 10px 13px;
-  }
+  .scenario-stage .scenario-brief-title h1 { font-size: clamp(18px, 5.6vw, 23px); white-space: normal; overflow-wrap: anywhere; }
+  .scenario-brief-title { display: contents; }
+  .scenario-brief-title h1 { grid-row: 1; grid-column: 1; }
+  .scenario-brief-title p { grid-row: 2; grid-column: 1; line-height: 1.5; }
+  .scenario-stage .scenario-brief-actions { grid-row: 3; grid-column: 1; justify-content: flex-start; }
+
+  .scenario-stage .scenario-cards-grid { gap: 20px; }
+  .scenario-stage .scenario-card-paper { padding: 0 12px 10px; }
 
   .scenario-stage .scenario-portrait-stage {
-    height: clamp(133px, 41vw, 168px);
+    height: clamp(104px, 31vw, 150px);
+    margin: 0 -12px 9px;
+    border-radius: 23px 23px 0 0;
   }
 
   .scenario-stage .scenario-card--blue .scenario-bed-composite {
     translate: clamp(18px, 7vw, 30px) 0;
   }
 
-  .scenario-stage .case-jump {
-    border-color: #81a8c6;
-    box-shadow: 0 3px 0 #abc4da, 0 5px 12px #17345420;
+  .scenario-actions { order: 1; margin-top: auto; }
+  .scenario-more { display: none; order: 2; flex: none; padding-top: 12px; }
+  .scenario-more[data-open] { display: flex; }
+  .scenario-stage .scenario-more[data-open] { animation: scenario-unfold .26s ease-out; }
+  .scenario-more .scenario-note:last-child { margin-bottom: 0; }
+
+  .scenario-stage .scenario-cta { padding-inline: 6px; font-size: clamp(14px, 4.2vw, 16px); }
+  .scenario-cta svg { display: none; }
+
+  .scenario-more-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    padding: 4px 12px;
+    border: 3px solid #fff;
+    border-radius: 999px;
+    background: linear-gradient(#fff, #d8f0ff);
+    box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2;
+    color: #1b4f82;
+    font-size: 14px;
+    font-weight: 700;
   }
 
-  .scenario-stage:has(#case-file-case-01:target) .case-jump__link--blue,
-  .scenario-stage:has(#case-file-case-02:target) .case-jump__link--pink {
-    box-shadow: inset 0 -2px 0 currentColor, 0 2px #a0b4cf;
-  }
+  .scenario-more-toggle svg { transition: rotate .2s; }
+  .scenario-more-toggle[aria-expanded='true'] svg { rotate: 180deg; }
+}
+
+@keyframes scenario-unfold { from { opacity: 0; translate: 0 -8px; } }
+
+/* On its side: both cases and both buttons in one look. */
+@media (max-width: 1119px) and (max-height: 450px) {
+  .scenario-stage .scenario-brief-card { grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; padding: 4px 8px 5px 16px; border-width: 3px; border-radius: 22px; }
+  .scenario-stage .scenario-brief-title h1 { font-size: 18px; white-space: nowrap; }
+  .scenario-brief-title p { grid-row: 1; grid-column: 2; font-size: 13px; line-height: 1.4; }
+  .scenario-stage .scenario-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .scenario-stage .scenario-portrait-stage { height: clamp(66px, 26vh, 118px); }
+  .scenario-stage .scenario-card h2 { font-size: clamp(14.5px, 2.1vw, 18px); }
 }
 
 @media (max-width: 350px) {
   .scenario-stage .scenario-card-paper {
-    padding-inline: 11px;
+    padding-inline: 9px;
   }
 
   .scenario-stage .scenario-portrait-stage {
-    margin-inline: -11px;
+    margin-inline: -9px;
   }
 }
 
@@ -1438,7 +1361,16 @@
   cursor: progress;
 }
 
+.scenario-brief-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
 .case-compare-toggle,
+.case-skip-toggle,
 .case-compare button {
   display: inline-flex;
   align-items: center;
@@ -1454,6 +1386,21 @@
   font-weight: 700;
   font-size: 14px;
   box-shadow: 0 2px #98c0dc;
+  cursor: pointer;
+}
+.case-skip-toggle {
+  border-color: #cbd5e1;
+  color: #475569;
+  background: linear-gradient(#ffffff, #f1f5f9);
+  box-shadow: 0 2px #cbd5e1;
+}
+.case-skip-toggle:hover:not(:disabled) {
+  background: linear-gradient(#ffffff, #e2e8f0);
+  color: #1e293b;
+}
+.case-skip-toggle:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 .case-compare {
   width: min(94vw, 660px);

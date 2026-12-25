@@ -22,7 +22,7 @@ const controls = page => {
     slider: monitor.getByRole('slider', { name: selectors.position, exact: true }),
     poster: monitor.locator('img.rhythm-review'), video: monitor.locator('video.rhythm-review'),
     still: monitor.getByRole('status'),
-    choice: page.locator('.ecg-answer-dock select'),
+    choice: page.locator('.ecg-answer-dock').getByRole('radio', { name: 'Atrial fibrillation' }),
     main: page.locator('main[data-mission="ECG_INTERPRETATION"]'),
   };
 };
@@ -61,7 +61,7 @@ await runBuildChecks([
       const imagePath = await poster.getAttribute('src');
       assert.equal(imagePath, (await video.getAttribute('src')).replace(/\.mp4$/, '.jpg'));
       const actualVideo = await video.elementHandle();
-      await choice.selectOption('Atrial fibrillation');
+      await choice.check();
       assert.equal(await main.getAttribute('data-attempts'), '0');
       await retry.press('Enter');
       await video.waitFor();
@@ -73,7 +73,7 @@ await runBuildChecks([
       assert.equal(await page.evaluate(() => window.gestureOnRetry), true);
       assert.equal(await poster.count(), 0);
       assert.equal(await pause.evaluate(node => document.activeElement === node), true);
-      assert.equal(await choice.inputValue(), 'Atrial fibrillation');
+      assert.equal(await choice.isChecked(), true);
       assert.equal(await main.getAttribute('data-attempts'), '0');
       assert.equal(await main.getAttribute('data-mistakes'), '0');
     },
@@ -82,8 +82,10 @@ await runBuildChecks([
     name: 'ECG media • touch retry on a short screen can fail clearly and leave the same still',
     options: { viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true },
     async run(page) {
-      const { monitor, retry, poster, video, choice, slider, pause, main, still } = await review(page, 'always');
+      const { monitor, retry, poster, video, slider, pause, main, still } = await review(page, 'always');
       await poster.waitFor();
+      // Sideways phones keep the compact menu instead of the answer cards.
+      const choice = page.locator('.ecg-answer-dock select');
       await choice.selectOption('Atrial fibrillation');
       const posterPath = await poster.getAttribute('src');
       const tapArea = await retry.boundingBox();

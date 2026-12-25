@@ -18,6 +18,8 @@ try {
   for (const [id, width, height] of [['case-01', 568, 320], ['case-02', 844, 390]]) {
     const game = new CaseEngine(getGameCase(id));
     game.mission.jumpTo('ECG_PLACEMENT');
+    // Skin preparation comes first; these checks start at the leads.
+    for (const item of ['cotton', 'alcohol', 'gel']) { game.selectECGPreparation(item); game.completeECGPreparation(); }
     const save = game.checkpoint();
     const key = checkpointKey(save.caseId);
     const resizeStation = width === 844;
@@ -58,7 +60,7 @@ try {
     for (const id of ids) {
       await hit(lead(id));
       await hit(target(id));
-      assert.doesNotMatch(await target(id).getAttribute('aria-label'), /V[1-6]/, 'targets do not name the answer');
+      assert.doesNotMatch(await target(id).getAttribute('aria-label'), /V[1-6]|\b(?:RA|LA|RL|LL)\b/, 'targets do not name the answer');
     }
     await hit(hint);
     await hit(confirm);
@@ -112,7 +114,7 @@ try {
       await target(id).and(page.locator(`[data-occupied="${id}"]`)).waitFor();
     }
     assert.equal(await main.getAttribute('data-attempts'), '0', 'placement stays tentative before confirmation');
-    assert.equal(await main.getAttribute('data-ecg-placed'), '6');
+    assert.equal(await main.getAttribute('data-ecg-placed'), '10');
     await confirm.tap();
     await board.getByRole('button', { name: 'บันทึก ECG' }).waitFor();
     assert.equal(await main.getAttribute('data-ecg-confirmed'), 'true');

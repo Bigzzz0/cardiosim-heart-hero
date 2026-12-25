@@ -1,0 +1,76 @@
+/* Washing hands over the basin. */
+.hand-scrub { --stage: calc((100dvh - 452px) * 1.6); display: grid; gap: 15px; align-content: center; min-height: 0; }
+.scrub-stage { position: relative; justify-self: center; box-sizing: content-box; width: min(100% - 8px, var(--stage), 760px); aspect-ratio: 320 / 200; border: 4px solid #fff; border-radius: 24px; overflow: hidden; background: #d9f1fc; box-shadow: 0 0 0 2px #88bee9, 0 6px 0 1px #7db3df; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* The order cannot be read with wet hands, so its row goes to the picture. */
+.app-shell.storybook-game .medication-station-card.has-active-workbench:has(.hand-scrub) { grid-template-rows: auto minmax(0, 1fr) !important; }
+.storybook-game .has-active-workbench:has(.hand-scrub) > .medication-order-card,
+.storybook-game .has-active-workbench:has(.hand-scrub) > .medication-procedure > div:first-child { display: none; }
+@media (--roomy) and (max-width: 1119px) and (orientation: landscape) {
+  .hand-scrub { --stage: calc((100dvh - 446px) * 1.6); grid-template-columns: minmax(0, 1.75fr) minmax(210px, 1fr); align-items: center; }
+}
+@media (min-width: 1120px) and (min-height: 451px), (--roomy) and (orientation: portrait) {
+  .scrub-guide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 16px; align-items: center; min-height: 100px; }
+  .scrub-guide > .hands-on-steps { grid-area: 2 / 1; }
+  .storybook-game .scrub-guide > .hands-on-steps { grid-auto-flow: column; justify-content: start; }
+  .storybook-game .scrub-guide > .hands-on-steps > li { gap: 7px; padding: 4px 11px 4px 5px; font-size: 14px; }
+  .storybook-game .scrub-guide > .hands-on-steps > li > i { width: 26px; height: 26px; font-size: 14px; }
+  .scrub-guide > .hands-on-next { grid-row: 1 / 3; grid-column: 2; }
+}
+@media (--roomy) and (max-width: 1119px) and (orientation: portrait) { .hand-scrub { --stage: calc((54dvh - 338px) * 1.6); } }
+.scrub-stage:active { cursor: grabbing; }
+[data-wash-phase="clean"] .scrub-stage { cursor: default; }
+.storybook-game .scrub-stage > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.storybook-game .scrub-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wash-hands { filter: drop-shadow(0 5px 3px #1c456633); }
+.wash-hand { transition: transform .22s ease-in-out; }
+[data-turning] .germ { opacity: 0; }
+
+.germ { position: absolute; width: 11.5%; translate: -50% -50%; pointer-events: none; transition: left .24s cubic-bezier(.3, 1.5, .5, 1), top .24s cubic-bezier(.3, 1.5, .5, 1), opacity .2s, scale .18s; filter: drop-shadow(0 3px 2px #1c456640); }
+.storybook-game .germ svg { display: block; width: 100%; height: auto; overflow: visible; }
+.germ-scared, .germ[data-scared] .germ-calm { display: none; }
+.germ[data-scared] .germ-scared { display: inline; }
+.germ[data-gone] { opacity: 0; scale: 1.9 !important; }
+
+.scrub-soap { position: absolute; z-index: 4; width: 62px; height: 40px; margin: -20px -31px; border: 3px solid #a53167; border-radius: 17px; background: linear-gradient(#ffd3e5, #f58dba 70%, #e66aa1); box-shadow: inset 0 4px #ffffffb8, 0 5px 5px #1c456640; pointer-events: none; }
+.scrub-soap > i { position: absolute; inset: 8px 14px; border: 2px solid #ffffffb0; border-radius: 9px; }
+.scrub-demo { position: absolute; left: 27%; top: 52%; width: 58px; height: 37px; margin: -18px -29px; pointer-events: none; }
+.scrub-demo > i { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 3px solid #a53167; border-radius: 16px; background: linear-gradient(#ffd3e5, #f58dba 70%, #e66aa1); box-shadow: inset 0 4px #ffffffb8, 0 5px 5px #1c456640; }
+
+.scrub-shine > i { position: absolute; width: 13%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(#fff, #ffef9c 60%, #ffd95a); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.course-reduced) .germ svg { animation: germ-wiggle .8s ease-in-out infinite alternate; }
+  html:not(.course-reduced) .germ:nth-of-type(even) svg { animation-delay: -.5s; }
+  html:not(.course-reduced) .germ[data-scared] svg { animation-duration: .16s; }
+  html:not(.course-reduced) .scrub-demo > i { animation: soap-demo 1.7s ease-in-out infinite; }
+  html:not(.course-reduced) .scrub-shine > i { animation: wash-twinkle 1s ease-in-out infinite both; }
+  html:not(.course-reduced) [data-wash-phase="rinse"] .wash-tap > path:last-child { animation: tap-glint 1.2s ease-in-out infinite; }
+}
+@keyframes germ-wiggle { from { transform: rotate(-11deg) scale(.95); } to { transform: rotate(11deg) scale(1.06); } }
+@keyframes soap-demo { 0%, 100% { transform: translate(-34px, -8px) rotate(-9deg); } 50% { transform: translate(34px, 8px) rotate(9deg); } }
+@keyframes wash-twinkle { 0%, 100% { transform: scale(.35) rotate(0); opacity: .3; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@keyframes tap-glint { 50% { opacity: .4; } }
+
+@media (--phone) and (orientation: portrait) {
+  .hand-scrub { gap: 11px; }
+  .scrub-stage { width: calc(100% - 8px); }
+}
+@media (--phone) { .scrub-stage { border-width: 3px; border-radius: 19px; } .scrub-soap { width: 50px; height: 32px; margin: -16px -25px; border-radius: 14px; } .scrub-soap > i { inset: 6px 11px; } }
+@media (orientation: landscape) and (max-height: 450px) {
+  .hand-scrub { grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+  .scrub-stage { width: auto; height: calc(100dvh - 236px); min-height: 118px; }
+}
+@media (--phone) and (orientation: portrait) and (min-height: 701px) {
+  .hand-scrub { gap: 18px; }
+  .scrub-guide { gap: 14px; }
+  .storybook-game .scrub-guide > p { font-size: 17px; }
+  .storybook-game .scrub-guide > .hands-on-steps > li { padding: 5px 12px 5px 6px; font-size: 15px; }
+  .storybook-game .scrub-guide > .hands-on-steps > li > i { width: 26px; height: 26px; font-size: 14px; }
+  .storybook-game .scrub-guide .hands-on-button { min-height: 50px; font-size: 16px; }
+}
+/* Short phones: the picture and the sentence say it all. */
+@media (--phone) and (orientation: portrait) and (max-height: 620px) {
+  .hand-scrub .hands-on-steps { display: none; }
+  .scrub-stage { width: calc(100% - 34px); }
+  .hand-scrub { gap: 8px; }
+}

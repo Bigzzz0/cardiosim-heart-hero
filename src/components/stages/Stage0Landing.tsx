@@ -17,22 +17,33 @@ import {
   VolumeX
 } from 'lucide-react';
 import { StudentProfile } from '../../types/game';
-import { clinicalAudio } from '../../services/clinicalAudioEngine';
+import { clinicalAudio, useMusicMood } from '../../services/clinicalAudioEngine';
 import { IllustratedButton } from '../ui/IllustratedButton';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
-import { ASSETS } from '../../constants/assets';
+import { ASSETS, wardBackdropSet } from '../../constants/assets';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import '../../illustrated-entry.css';
 
-import {Resume} from '../../course/Resume';
-import type {CourseSession} from '../../course/session';
-import '../../course/entry.css';
+import { cleanName, nameLimit, readName, saveName } from '../../course/playerName';
 import '../../course/entry-fit.css';
-interface Stage0LandingProps { onResume?:(s:CourseSession)=>void; onStartGame: (profile: StudentProfile) => void; }
+import '../../course/entry-cover.css';
+type Stage0LandingProps =
+  | { onPlay: () => void; onStartGame?: never }
+  | { onPlay?: never; onStartGame: (profile: StudentProfile) => void };
 
-export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResume }) => {
+// Things floating beside the nurse on the cover. Tapping them is only for fun; nothing is scored.
+const coverProps = [
+  { id: 'bandaid', art: ASSETS.ui.coverBandaid, label: 'หยิบพลาสเตอร์ปิดแผล', line: 'พลาสเตอร์ปิดแผล เก็บแล้วค่ะ!' },
+  { id: 'pills', art: ASSETS.ui.coverPills, label: 'หยิบแผงยา', line: 'แผงยา หยิบมาแล้วค่ะ!' },
+  { id: 'firstaid', art: ASSETS.ui.coverFirstaid, label: 'หยิบกระเป๋าพยาบาล', line: 'กระเป๋าพยาบาล พร้อมลุย!' },
+] as const;
+type CoverProp = (typeof coverProps)[number]['id'];
+
+export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onPlay }) => {
   const [showLogin, setShowLogin] = useState(false);
   const [startExcited, setStartExcited] = useState(false);
+  const [packed, setPacked] = useState<CoverProp[]>([]);
+  const [picked, setPicked] = useState<{ id: CoverProp; line: string; nonce: number } | null>(null);
   const [missingLogo, setMissingLogo] = useState(false);
   const [isMuted, setIsMuted] = useState(() => clinicalAudio.getIsMuted());
   const [volume, setVolume] = useState(() => Math.round(clinicalAudio.getVolume() * 100));
@@ -53,15 +64,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
   const shouldRestoreStartFocus = useRef(false);
   const prefersReduced = useSyncExternalStore(observeReducedMotion, reducedMotion, () => true);
 
-  useEffect(() => {
-    const syncAudio = () => clinicalAudio.syncVisibility();
-    document.addEventListener('visibilitychange', syncAudio);
-    clinicalAudio.playBgm(ASSETS.audio.titleBgm);
-    return () => {
-      document.removeEventListener('visibilitychange', syncAudio);
-      clinicalAudio.stopBgm();
-    };
-  }, []);
+  useMusicMood('title');
 
   useEffect(() => {
     if (showLogin) {
@@ -132,15 +135,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
     };
   }, [soundOpen]);
 
-  const toggleSoundPanel = () => {
-    setSoundOpen(prev => {
-      const next = !prev;
-      if (next && !isMuted && volume > 0) {
-        clinicalAudio.playHeartBeep(784, 0.04);
-      }
-      return next;
-    });
-  };
+  const toggleSoundPanel = () => setSoundOpen(open => !open);
 
   const toggleSound = () => {
     if (isMuted || volume === 0) {
@@ -149,7 +144,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
       clinicalAudio.setVolume(restoreVol / 100);
       setIsMuted(false);
       setVolume(restoreVol);
-      clinicalAudio.playHeartBeep(880, 0.08);
       return;
     }
     lastNonZeroVolumeRef.current = volume;
@@ -177,12 +171,29 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
   const effectiveVolume = isMuted ? 0 : volume;
 
   const openLogin = () => {
-    clinicalAudio.playHeartBeep(880, 0.1);
+    clinicalAudio.cue('open');
+    if (onPlay) return onPlay();
     setShowLogin(true);
   };
 
+  const pickProp = ({ id, line }: (typeof coverProps)[number], step: number) => {
+    const next = packed.includes(id) ? packed : [...packed, id];
+    const complete = next.length === coverProps.length;
+    clinicalAudio.cue('pick', { step });
+    setPacked(next);
+    setPicked(last => ({
+      id,
+      line: complete ? 'ของครบแล้ว กด START เข้าเวรได้เลย!' : line,
+      nonce: (last?.nonce ?? 0) + 1,
+    }));
+  };
+
+  const coverLine = startExcited
+    ? 'ไปกันเลยค่ะ ฮีโร่หัวใจ!'
+    : picked?.line ?? 'พร้อมเข้าเวรหรือยังคะ?';
+
   const closeLogin = () => {
-    clinicalAudio.playHeartBeep(660, 0.06);
+    clinicalAudio.cue('close');
     setValidationError(null);
     shouldRestoreStartFocus.current = true;
     setShowLogin(false);
@@ -193,20 +204,21 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
     if (!studentId.trim()) {
       setValidationError({ field: 'id', nonce: Date.now() });
       setFocusedField('id');
-      clinicalAudio.playHeartBeep(330, 0.08);
+      clinicalAudio.cue('wrong');
       idInputRef.current?.focus();
       return;
     }
     if (!name.trim()) {
       setValidationError({ field: 'name', nonce: Date.now() });
       setFocusedField('name');
-      clinicalAudio.playHeartBeep(330, 0.08);
+      clinicalAudio.cue('wrong');
       nameInputRef.current?.focus();
       return;
     }
     setValidationError(null);
-    clinicalAudio.playHeartBeep(880, 0.1);
-    onStartGame({ studentId: studentId.trim(), name: name.trim(), institution: institution.trim() });
+    clinicalAudio.cue('stage');
+    saveName(studentId.trim(), name);
+    onStartGame?.({ studentId: studentId.trim(), name: cleanName(name), institution: institution.trim() });
   };
 
   const idValid = Boolean(studentId.trim());
@@ -223,12 +235,12 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
       : isFormReady
         ? 'บัตรพร้อมแล้วค่ะ กด Login เพื่อเข้าสู่บทเรียนได้เลย ♡'
         : focusedField === 'id'
-          ? 'ครั้งหน้าเลือก “เล่นต่อ · ประวัติ” ที่หน้าปก แล้วใส่รหัสเดิมในเบราว์เซอร์นี้ค่ะ'
+          ? 'กรอกรหัสนักศึกษาของคุณเองนะคะ'
           : focusedField === 'name'
             ? 'ระบุชื่อ–นามสกุลสำหรับพิมพ์บนบัตรประจำตัวและใบรับรองค่ะ!'
             : focusedField === 'institution'
               ? 'เพิ่มชื่อสถาบันหรือชั้นปีไว้บนบัตรพยาบาลได้เลย (ไม่บังคับค่ะ)'
-              : 'เริ่มรอบใหม่ที่นี่ค่ะ ถ้าเคยเล่นแล้ว ให้กลับหน้าปกแล้วเลือก “เล่นต่อ · ประวัติ”';
+              : 'ใส่รหัสนักศึกษาและชื่อ เพื่อเริ่มบทเรียนค่ะ';
 
   const vnTone: 'normal' | 'happy' | 'alert' = validationError
     ? 'alert'
@@ -260,6 +272,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
             src={ASSETS.ui.coverBackdrop}
             alt="CardioSim เกมจำลองการพยาบาลผู้ป่วยโรคหัวใจ"
           />
+          <div className="cover-sky-light" aria-hidden="true"><i className="cover-rays" /></div>
           <div className="entry-sky-backdrop" aria-hidden="true">
             <span className="entry-sun-glow" />
             <span className="entry-soft-cloud entry-soft-cloud--1" />
@@ -370,6 +383,10 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
               <span className="cover-sparkle cover-sparkle--2">♥</span>
               <span className="cover-sparkle cover-sparkle--3">✦</span>
               <span className="cover-sparkle cover-sparkle--4">+</span>
+              <span className="cover-rise cover-rise--1" />
+              <span className="cover-rise cover-rise--2" />
+              <span className="cover-rise cover-rise--3" />
+              <span className="cover-rise cover-rise--4" />
             </div>
 
             {/* Bouncing & floating crisp high-res hand-drawn CardioSim title badge */}
@@ -388,34 +405,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
               )}
             </div>
 
-            {/* Interactive floating original medical props */}
-            <div
-              className="cover-prop cover-prop--firstaid"
-              aria-hidden="true"
-              onClick={() => clinicalAudio.playHeartBeep(784, 0.06)}
-            >
-              <img src={ASSETS.ui.coverFirstaid} alt="" />
-            </div>
-            <div
-              className="cover-prop cover-prop--bandaid"
-              aria-hidden="true"
-              onClick={() => clinicalAudio.playHeartBeep(988, 0.05)}
-            >
-              <img src={ASSETS.ui.coverBandaid} alt="" />
-            </div>
-            <div
-              className="cover-prop cover-prop--pills"
-              aria-hidden="true"
-              onClick={() => clinicalAudio.playHeartBeep(880, 0.05)}
-            >
-              <img src={ASSETS.ui.coverPills} alt="" />
-            </div>
-
-            {/* Live rigged watermark-free Nurse character */}
-            <div className="cover-nurse-stage">
-              <AnimatedNurse excited={startExcited} />
-            </div>
-
             <div
               className="illustrated-cover-start"
               ref={start}
@@ -426,21 +415,46 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
             >
               <i className="spark-pair" aria-hidden="true"/>
               <IllustratedButton artwork="start" onClick={openLogin}>เริ่มเกม START</IllustratedButton>
-              <Resume resume={onResume}/>
             </div>
+
+            {/* The nurse, her greeting and the props share one box, so they keep together at every size. */}
+            <div className="cover-nurse-stage">
+              <AnimatedNurse excited={startExcited} />
+              <p className="cover-bubble" aria-hidden="true">
+                <span key={coverLine}>{coverLine}</span>
+              </p>
+              {coverProps.map((prop, step) => (
+                <button
+                  key={prop.id}
+                  type="button"
+                  className={`cover-prop cover-prop--${prop.id}`}
+                  aria-label={prop.label}
+                  data-packed={packed.includes(prop.id) || undefined}
+                  onClick={() => pickProp(prop, step)}
+                >
+                  <img src={prop.art} alt="" draggable={false} />
+                  {picked?.id === prop.id && (
+                    <span className="cover-burst" key={picked.nonce} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
+                  )}
+                </button>
+              ))}
+              <span className="sr-only" role="status">{picked?.line}</span>
+            </div>
+
+            {/* Clouds in front of the nurse give the scene a floor. */}
+            <svg className="cover-clouds" viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+              <path className="cover-clouds-back" d="M-60 120H1660V240H-60ZM-60 120a80 80 0 1 1 160 0a80 80 0 1 1 -160 0ZM82 130a58 58 0 1 1 116 0a58 58 0 1 1 -116 0ZM173 106a82 82 0 1 1 164 0a82 82 0 1 1 -164 0ZM325 122a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM416 104a74 74 0 1 1 148 0a74 74 0 1 1 -148 0ZM554 130a56 56 0 1 1 112 0a56 56 0 1 1 -112 0ZM631 102a84 84 0 1 1 168 0a84 84 0 1 1 -168 0ZM785 120a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM874 110a76 76 0 1 1 152 0a76 76 0 1 1 -152 0ZM1017 128a58 58 0 1 1 116 0a58 58 0 1 1 -116 0ZM1096 106a84 84 0 1 1 168 0a84 84 0 1 1 -168 0ZM1250 122a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM1342 108a78 78 0 1 1 156 0a78 78 0 1 1 -156 0ZM1474 116a66 66 0 1 1 132 0a66 66 0 1 1 -132 0ZM1550 110a70 70 0 1 1 140 0a70 70 0 1 1 -140 0Z" />
+              <path className="cover-clouds-front" d="M-60 160H1660V240H-60ZM-84 166a74 74 0 1 1 148 0a74 74 0 1 1 -148 0ZM28 174a62 62 0 1 1 124 0a62 62 0 1 1 -124 0ZM120 162a80 80 0 1 1 160 0a80 80 0 1 1 -160 0ZM262 174a58 58 0 1 1 116 0a58 58 0 1 1 -116 0ZM349 168a76 76 0 1 1 152 0a76 76 0 1 1 -152 0ZM483 172a62 62 0 1 1 124 0a62 62 0 1 1 -124 0ZM573 162a82 82 0 1 1 164 0a82 82 0 1 1 -164 0ZM722 176a58 58 0 1 1 116 0a58 58 0 1 1 -116 0ZM807 166a78 78 0 1 1 156 0a78 78 0 1 1 -156 0ZM950 174a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM1035 164a80 80 0 1 1 160 0a80 80 0 1 1 -160 0ZM1180 174a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM1270 164a80 80 0 1 1 160 0a80 80 0 1 1 -160 0ZM1410 172a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM1502 166a78 78 0 1 1 156 0a78 78 0 1 1 -156 0Z" />
+            </svg>
           </div>
 
-          <div className="entry-mobile-highlights" aria-hidden="true">
-            <div><Stethoscope size={16} /><span>ตรวจร่างกาย</span></div>
-            <div><Activity size={16} /><span>12-Lead EKG</span></div>
-            <div><Syringe size={16} /><span>บริหารยา & กู้ชีพ</span></div>
-          </div>
         </div>
       ) : (
         <>
           <img
             className="illustrated-login-bg"
             src={ASSETS.ui.loginBackdrop}
+            srcSet={wardBackdropSet}
             alt=""
             aria-hidden="true"
             draggable={false}
@@ -570,7 +584,11 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                             aria-describedby={validationError?.field === 'id' ? 'entry-id-error' : undefined}
                             value={studentId}
                             onFocus={() => handleFieldFocus('id')}
-                            onBlur={() => setFocusedField(prev => (prev === 'id' ? null : prev))}
+                            onBlur={() => {
+                              setFocusedField(prev => (prev === 'id' ? null : prev));
+                              // A returning student on this device does not type the same name twice.
+                              if (studentId.trim() && !name) setName(readName(studentId.trim()) ?? '');
+                            }}
                             onChange={e => {
                               setStudentId(e.target.value);
                               if (e.target.value.trim()) {
@@ -620,7 +638,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                             name="name"
                             autoComplete="name"
                             required
-                            maxLength={160}
+                            maxLength={nameLimit}
                             pattern=".*\S.*"
                             aria-invalid={validationError?.field === 'name' || undefined}
                             aria-describedby={validationError?.field === 'name' ? 'entry-name-error' : undefined}
@@ -700,7 +718,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame,onResu
                         <small className={isFormReady ? 'is-ready-hint' : ''}>
                           {isFormReady
                             ? 'ตรวจชื่อบนเกียรติบัตรก่อนเริ่ม'
-                            : 'เลือกเล่น 1 เคส อีกเคสเป็นแบบฝึกเสริม'}
+                            : 'ผ่านทั้ง 2 เคส เพื่อรับเกียรติบัตร'}
                         </small>
                       </div>
                     </div>

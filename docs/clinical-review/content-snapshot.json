@@ -1,6 +1,7 @@
 {
-  "reviewDate": "2026-12-15",
-  "baseCommit": "090f64c1f47c205fbc1c71e059bddcba40d8c3f8",
+  "reviewDate": "2026-12-23",
+  "knowledgeVersion": "reflection-2026-12-20",
+  "baseCommit": "e6489b2f5041d58f42f4e6763845f3703be2a26a",
   "status": "pending-expert-review",
   "sourceHashNormalization": "utf8-lf",
   "sourceFiles": [
@@ -18,11 +19,11 @@
     },
     {
       "file": "src/data/preTestData.ts",
-      "sha256": "67bf61668c381a56d51ca6504bb36da1b38201f5597afb6c16fea1b0f90fde7d"
+      "sha256": "3d38c482b35827e6de1999a4ef7063706541a21791cb811622b74458785a711d"
     },
     {
       "file": "src/data/postTestData.ts",
-      "sha256": "9d4393c964cddd27b2b4028b2c707239e1adfd15a5090cdbb552f671dd60bb2d"
+      "sha256": "3b5c6e34ebeb3de83d41050356fb81dffc8f9d3a53ff40d0a437ad7b1b334fa7"
     },
     {
       "file": "src/data/learningVideosData.ts",
@@ -30,11 +31,11 @@
     },
     {
       "file": "src/game/cases/verticalSlice.ts",
-      "sha256": "9de783369a6bf91e3995202dbf6ae8b15c5ee0401a081f79d9c82d74c1d62105"
+      "sha256": "c29e383ac381d3961828229d5324570aa35cbf665c24e4d59d46d78cb2043ad3"
     },
     {
       "file": "src/game/cases/case02.ts",
-      "sha256": "8039f393bc7b8a98a8fd29c2baeff85a21be4735a441d8e6f94251fd10418459"
+      "sha256": "add91fbc2cde09b3e525cad3f45656712646098661a3f0eea39065df65fddd00"
     },
     {
       "file": "src/game/cases/medicationWorkbench.ts",
@@ -42,7 +43,7 @@
     },
     {
       "file": "src/game/core/CaseEngine.ts",
-      "sha256": "85720a1c81a321737f4e53dc9f5048bf125f69e55d354c7ac9888c89d79f6a44"
+      "sha256": "48e1f1a83a59b9d0c67a4eb062cb92d515ca746c2ce4ba4d31326135eb71ab08"
     },
     {
       "file": "src/components/stages/Stage11IORecord.tsx",
@@ -54,7 +55,7 @@
     },
     {
       "file": "src/game/cases/carePlan.ts",
-      "sha256": "867e167bac9e8f0566caaf3745bbf73785fb8174504aaf2ab57adf722102742f"
+      "sha256": "9137e565e13bc0506c03a9aa2b6f3c228b432e683a0a310170f3395f7c4ab9e9"
     },
     {
       "file": "src/game/cases/interviews.ts",
@@ -62,11 +63,11 @@
     },
     {
       "file": "src/game/types.ts",
-      "sha256": "6c44582cea8b8c93e91a6c49e30fd635a3504e04e63aa28ef8e1964537c24ebe"
+      "sha256": "96bebe0ac82150ac36f6ab77ea9b1f3e7dcb00f24f7376486e9ada2c68ba79ef"
     },
     {
       "file": "src/game/core/validateCase.ts",
-      "sha256": "00c245ff1caa471b4545b18f852736704ad14515115fc7b558f0d0c1cc4a118a"
+      "sha256": "54d24063707373b1015c2c075e69b191af16411b65e37e40e727d4fa720382ae"
     },
     {
       "file": "src/game/components/ActivityFields.tsx",
@@ -74,11 +75,11 @@
     },
     {
       "file": "src/game/suppliedECGArt.json",
-      "sha256": "78039a3675ce87391c752e537e9a1b2f6b9b895778fe2f6ce1c163a4c4f99c6a"
+      "sha256": "ef1fba94c36f3254a89d32b0c3a15db8395e99fd7c43903d07946951be5ce4a8"
     },
     {
       "file": "src/game/suppliedECGLayout.ts",
-      "sha256": "b9555f41223c6da6ef1e610d3d50827a91fb96a70d1451080267b788dafb2438"
+      "sha256": "cc69cf55f7ddde449e5b22cc5b102ace47af8dedbd31c6975bfacbf24b60036e"
     },
     {
       "file": "src/data/nursingDiagnosesData.ts",
@@ -86,11 +87,27 @@
     },
     {
       "file": "src/components/stages/Stage1PreTest.tsx",
-      "sha256": "42e9f1549a9b63ecd88025435575ac5d0c38789b633e85c1198c4a71650385b6"
+      "sha256": "677a701d0901e88564799d55de1711c458733e17189f9179e3d9ab1b1910cf62"
     },
     {
       "file": "src/components/stages/Stage14PostTest.tsx",
-      "sha256": "7c6905fca2b4c7dae18d1dd39c4fd1348653ef2b614ebf650e0d5900df5ab57e"
+      "sha256": "203880781b094a9a4170a583ac606b79e2649107875986e15ac810f1b04e8696"
+    },
+    {
+      "file": "src/data/knowledgeVersions.ts",
+      "sha256": "d8752a30cc9751413765b257e2fbe3985bbffe6c4ecd648fbe1fd5b1bd27d7f7"
+    },
+    {
+      "file": "src/data/confidence.ts",
+      "sha256": "abeabe0a60eb91b0f24bbdbc0321a4ac58436b544b0c107371d8f21dbe1c735e"
+    },
+    {
+      "file": "src/game/systems/ScoreSystem.ts",
+      "sha256": "a1e7f583f251bab1ee98a0415cb52a43a035f6ed162f6696d11f7d76daa88c18"
+    },
+    {
+      "file": "src/game/systems/ECGSystem.ts",
+      "sha256": "6a09e1fe54a976713c0add3d3ee6f078701f1af0b7c5e4a3defa1fa2d8ee01e3"
     }
   ],
   "originalCase1": {
@@ -479,6 +496,13 @@
           "captureVitals": true
         },
         {
+          "id": "edema",
+          "section": "Perfusion Assessment",
+          "title": "ประเมินบวมกดบุ๋ม",
+          "text": "ขาบวม กดบุ๋ม (pitting edema) ระดับ 2+",
+          "source": "สถานการณ์ที่ 1 ฉบับแก้ไข · แถว 4–21 · แบบจำลองเพื่อการศึกษา"
+        },
+        {
           "id": "airway",
           "section": "Respiratory Assessment",
           "title": "A · Airway",
@@ -530,8 +554,8 @@
         {
           "id": "ecg",
           "section": "ECG",
-          "title": "Chest leads V1–V6",
-          "text": "ติดครบทั้ง 6 ตำแหน่งในผังจำลอง เปิดคลื่นประกอบการเรียนรู้แล้ว",
+          "title": "Chest leads V1–V6 และ limb leads",
+          "text": "ติดครบทั้ง 10 ตำแหน่งในผังจำลอง เปิดคลื่นประกอบการเรียนรู้แล้ว",
           "source": "6 Panel Storyboard.pdf pp.3-7"
         },
         {
@@ -583,8 +607,8 @@
           "kind": "interaction",
           "phase": "02 · PATIENT ASSESSMENT",
           "title": "ค้นหาข้อมูล\nจากการตรวจ",
-          "description": "ตรวจการหายใจ ความดัน และออกซิเจนด้วยเครื่องมือใน Toolbar เลือกแล้วแตะ หรือลากไปยังผู้ป่วย",
-          "hint": "Stethoscope → ทรวงอก · BP cuff → ต้นแขน · SpO₂ → ปลายนิ้ว",
+          "description": "ตรวจการหายใจ ความดัน ออกซิเจน และอาการบวมที่ขาด้วยเครื่องมือใน Toolbar เลือกแล้วแตะ หรือลากไปยังผู้ป่วย",
+          "hint": "Stethoscope → ทรวงอก · BP cuff → ต้นแขน · SpO₂ → ปลายนิ้ว · กดบุ๋ม → หน้าแข้ง",
           "button": "บันทึกการประเมิน",
           "objectives": [
             {
@@ -611,6 +635,14 @@
               "target": "finger",
               "finding": "oxygen",
               "feedback": "บันทึก SpO₂ แล้ว"
+            },
+            {
+              "id": "edema",
+              "label": "Pitting edema",
+              "tool": "palpate",
+              "target": "leg",
+              "finding": "edema",
+              "feedback": "พบ pitting edema 2+ · บันทึกผลแล้ว"
             }
           ]
         },
@@ -1161,7 +1193,16 @@
                 "label": "OUTPUT · สารน้ำออก"
               }
             ],
-            "notice": "บันทึก 24 ชั่วโมง · ช่องสุทธิใช้ฝึกคำนวณ ไม่คิดคะแนน",
+            "notice": "บันทึก 24 ชั่วโมง · กรอกขนาดผลต่าง แล้วเลือก Positive หรือ Negative แยกกัน",
+            "calculation": {
+              "expectedResponses": {
+                "intake-total": "1100",
+                "output-total": "3000",
+                "balance-total": "1900"
+              },
+              "direction": "negative",
+              "explanation": "เข้า 1,100 − ออก 3,000 = −1,900 mL ดังนั้นขนาดผลต่าง 1,900 mL และ Negative"
+            },
             "rows": [
               {
                 "label": "IV intake",
@@ -1191,9 +1232,8 @@
               },
               {
                 "id": "balance-total",
-                "label": "สมดุลสุทธิ · mL",
-                "assessmentMode": "record-only",
-                "placeholder": "คำนวณ Intake − Output",
+                "label": "ขนาดผลต่าง (ไม่ใส่เครื่องหมาย) · mL",
+                "placeholder": "ระบุขนาดผลต่าง",
                 "type": "number"
               }
             ],
@@ -1224,7 +1264,7 @@
             ],
             "ordered": false,
             "explanation": "ตรวจยอดเข้า ออกและแนวโน้ม จากนั้นทบทวนตัวเลือกการดูแลทั้ง 4 ข้อ",
-            "success": "เข้า 1,100 − ออก 3,000 = −1,900 mL จากรายการ · ช่องสุทธิไม่คิดคะแนน"
+            "success": "เข้า 1,100 − ออก 3,000 = −1,900 mL · ขนาดผลต่าง 1,900 mL และ Negative"
           }
         },
         {
@@ -1292,9 +1332,9 @@
         {
           "id": "ECG_PLACEMENT",
           "kind": "placement",
-          "phase": "08 · ECG / CHEST LEADS",
+          "phase": "08 · ECG / 10 ELECTRODES",
           "title": "เชื่อมต่อ\nสัญญาณหัวใจ",
-          "description": "ลาก V1–V6 จากถาดไปวางบนผังทรวงอกให้ครบ หรือเลือก lead แล้วแตะตำแหน่ง กด Confirm เมื่อติดครบ",
+          "description": "ลาก V1–V6 และ limb lead (RA, LA, RL, LL) จากถาดไปวางบนผังให้ครบ หรือเลือก lead แล้วแตะตำแหน่ง กด Confirm เมื่อติดครบ",
           "hint": "ขวาของผู้ป่วยอยู่ซ้ายของภาพ ใช้ปุ่ม Hint เพื่อแสดงชื่อและตำแหน่งของแต่ละ lead",
           "button": "Confirm · บันทึก ECG"
         },
@@ -1534,6 +1574,13 @@
           "captureVitals": true
         },
         {
+          "id": "edema",
+          "section": "Perfusion Assessment",
+          "title": "ประเมินบวมกดบุ๋ม",
+          "text": "ขาบวมทั้งสองข้าง กดบุ๋ม (pitting edema) ระดับ 2+",
+          "source": "เคส 2 แถว 4–5 · รับเวรและประเมิน"
+        },
+        {
           "id": "airway",
           "section": "Respiratory Assessment",
           "title": "A · Airway",
@@ -1585,7 +1632,7 @@
         {
           "id": "ecg",
           "section": "ECG",
-          "title": "Chest leads V1–V6",
+          "title": "Chest leads V1–V6 และ limb leads",
           "text": "ติด lead ครบในผังจำลอง",
           "source": "สถานการณ์ที่ 2 ฉบับแก้ไข · แบบจำลองเพื่อการศึกษา"
         },
@@ -1694,7 +1741,7 @@
           "kind": "interaction",
           "phase": "02 · PATIENT ASSESSMENT",
           "title": "ประเมินผู้ป่วย\nจากข้อมูลที่มี",
-          "description": "ตรวจหน้าอก ความดัน และ SpO₂ โดยใช้ข้อมูลช่วงประเมินผู้ป่วยตามเอกสารหน้า 3–4",
+          "description": "ตรวจหน้าอก ความดัน SpO₂ และอาการบวมที่ขา โดยใช้ข้อมูลช่วงประเมินผู้ป่วยตามเอกสารหน้า 3–4",
           "hint": "BP 148/88 mmHg, HR 144 ครั้ง/นาที, RR 26 ครั้ง/นาที, SpO₂ 90% Room air และ fine crackles",
           "button": "บันทึกการประเมิน",
           "objectives": [
@@ -1721,6 +1768,14 @@
               "target": "finger",
               "finding": "oxygen",
               "feedback": "บันทึก SpO₂ 90% Room air แล้ว"
+            },
+            {
+              "id": "edema",
+              "label": "Pitting edema",
+              "tool": "palpate",
+              "target": "leg",
+              "finding": "edema",
+              "feedback": "พบ pitting edema 2+ ทั้งสองข้าง · บันทึกผลแล้ว"
             }
           ],
           "dataStatus": "demo-derived",
@@ -1870,14 +1925,14 @@
             "ordered": false,
             "slots": [
               {
-                "id": "care-gas",
-                "label": "Impaired Gas Exchange",
-                "expected": "care-oxygen"
-              },
-              {
                 "id": "care-output",
                 "label": "Decreased Cardiac Output",
                 "expected": "care-monitoring"
+              },
+              {
+                "id": "care-gas",
+                "label": "Impaired Gas Exchange",
+                "expected": "care-oxygen"
               },
               {
                 "id": "care-fluid",
@@ -1891,8 +1946,8 @@
               }
             ],
             "expected": [
-              "care-oxygen",
               "care-monitoring",
+              "care-oxygen",
               "care-diuresis",
               "care-labs"
             ],
@@ -2055,7 +2110,16 @@
                 "label": "OUTPUT · สารน้ำออก"
               }
             ],
-            "notice": "ข้อมูล I/O 24 ชั่วโมง · เคส 2",
+            "notice": "ข้อมูล I/O 24 ชั่วโมง · เคส 2 · กรอกขนาดผลต่าง แล้วเลือกทิศทางแยกกัน",
+            "calculation": {
+              "expectedResponses": {
+                "intake-total": "1300",
+                "output-total": "600",
+                "balance-total": "700"
+              },
+              "direction": "positive",
+              "explanation": "เข้า 1,300 − ออก 600 = +700 mL ดังนั้นขนาดผลต่าง 700 mL และ Positive"
+            },
             "rows": [
               {
                 "label": "INTAKE",
@@ -2081,8 +2145,8 @@
               },
               {
                 "id": "balance-total",
-                "label": "สมดุลสุทธิ · mL",
-                "placeholder": "คำนวณ Intake − Output",
+                "label": "ขนาดผลต่าง (ไม่ใส่เครื่องหมาย) · mL",
+                "placeholder": "ระบุขนาดผลต่าง",
                 "type": "number"
               }
             ],
@@ -2183,9 +2247,9 @@
         {
           "id": "ECG_PLACEMENT",
           "kind": "placement",
-          "phase": "08 · ECG / CHEST LEADS",
+          "phase": "08 · ECG / 10 ELECTRODES",
           "title": "เชื่อมต่อ\nสัญญาณหัวใจ",
-          "description": "ลาก V1–V6 จากถาดไปวางบนผังทรวงอกให้ครบ หรือเลือก lead แล้วแตะตำแหน่ง กด Confirm เมื่อติดครบ",
+          "description": "ลาก V1–V6 และ limb lead (RA, LA, RL, LL) จากถาดไปวางบนผังให้ครบ หรือเลือก lead แล้วแตะตำแหน่ง กด Confirm เมื่อติดครบ",
           "hint": "ขวาของผู้ป่วยอยู่ซ้ายของภาพ ใช้ปุ่ม Hint เพื่อแสดงชื่อและตำแหน่งของแต่ละ lead",
           "button": "Confirm · บันทึก ECG"
         },
@@ -2370,27 +2434,27 @@
       "reviewId": "PRE-02",
       "stage": "PRETEST",
       "id": 2,
-      "question": "ผู้ป่วยชายอายุ 68 ปี มีประวัติโรคกล้ามเนื้อหัวใจขาดเลือดเฉียบพลัน มาโรงพยาบาลด้วยอาการหอบเหนื่อยเมื่อปฏิบัติกิจวัตรประจำวันเบาๆ (เช่น ทำงานบ้าน ทำความสะอาดร่างกาย) นอนราบไม่ได้ต้องหนุนหมอนสูง (Orthopnea) และสะดุ้งตื่นมาหอบเหนื่อยกลางคืน (PND) แต่ไม่มีอาการเหนื่อยขณะพัก จากข้อมูลข้างต้น อาการของผู้ป่วยจัดอยู่ในภาวะหัวใจล้มเหลวระดับใดตาม NYHA Functional Classification",
+      "question": "ผู้ป่วยชายอายุ 65 ปี มีประวัติเป็นภาวะหัวใจล้มเหลวเรื้อรัง เข้ารับการรักษาด้วยอาการเหนื่อยง่าย อ่อนเพลีย ปัสสาวะลดลง และมีอาการบวมบริเวณเท้าและขาทั้งสองข้างมากขึ้นในช่วง 3 วันที่ผ่านมา จากการประเมินพบว่า BP 90/60 mmHg, HR 112 ครั้ง/นาที, Capillary refill time 4 วินาที และปัสสาวะออก 20 mL/hr กลไกการชดเชยใดเป็นสาเหตุสำคัญที่ทำให้ผู้ป่วยเกิดการคั่งของน้ำและโซเดียมในร่างกาย",
       "options": [
         {
           "key": "ก",
-          "text": "NYHA Class I"
+          "text": "ไตได้รับเลือดลดลง กระตุ้น RAAS และ ADH ทำให้ร่างกายดูดกลับน้ำและโซเดียมเพิ่มขึ้น"
         },
         {
           "key": "ข",
-          "text": "NYHA Class II"
+          "text": "ไตได้รับเลือดเพิ่มขึ้น กระตุ้นการขับน้ำและโซเดียมออกจากร่างกายมากขึ้น"
         },
         {
           "key": "ค",
-          "text": "NYHA Class III"
+          "text": "ระบบประสาทซิมพาเทติกถูกยับยั้ง ทำให้อัตราการเต้นของหัวใจลดลง"
         },
         {
           "key": "ง",
-          "text": "NYHA Class IV"
+          "text": "หลอดเลือดส่วนปลายขยายตัว ทำให้ความต้านทานหลอดเลือดลดลง"
         }
       ],
-      "correctAnswer": "ค",
-      "explanation": "เฉลย: ค. NYHA Class III คำอธิบาย: NYHA Class III คือ ผู้ป่วยมีข้อจำกัดในการทำกิจกรรมอย่างมาก (Marked limitation of physical activity) รู้สึกสบายขณะพัก แต่การทำกิจกรรม น้อยกว่าปกติ/กิจวัตรประจำวันเบาๆ ทำให้เกิดอาการเหนื่อย หอบ หรือมี Orthopnea/PND",
+      "correctAnswer": "ก",
+      "explanation": "เฉลย: ก. เหตุผล: เมื่อหัวใจสูบฉีดเลือดได้ลดลง ส่งผลให้เลือดไปเลี้ยงไตลดลง กระตุ้นระบบ RAAS และ ADH ทำให้ไตดูดกลับน้ำและโซเดียมเพิ่มขึ้น เกิดการคั่งของน้ำในร่างกายและนำไปสู่อาการบวม",
       "reviewStatus": "pending"
     },
     {
@@ -2645,27 +2709,27 @@
       "reviewId": "POST-02",
       "stage": "POSTTEST",
       "id": 2,
-      "question": "ผู้ป่วยหญิงอายุ 74 ปี มีประวัติโรคกล้ามเนื้อหัวใจขาดเลือดเฉียบพลัน มาโรงพยาบาลด้วยอาการหอบเหนื่อยเมื่อปฏิบัติกิจวัตรประจำวันเบาๆ (เช่น ทำงานบ้าน ทำความสะอาดร่างกาย) นอนราบไม่ได้ต้องหนุนหมอนสูง (Orthopnea) และสะดุ้งตื่นมาหอบเหนื่อยกลางคืน (PND) แต่ไม่มีอาการเหนื่อยขณะพัก จากข้อมูลข้างต้น อาการของผู้ป่วยจัดอยู่ในภาวะหัวใจล้มเหลวระดับใดตาม NYHA Functional Classification",
+      "question": "ผู้ป่วยหญิงอายุ 68 ปี มีประวัติเป็นภาวะหัวใจล้มเหลวเรื้อรัง มีอาการเหนื่อยง่าย อ่อนเพลีย ปัสสาวะลดลง และมีอาการบวมบริเวณข้อเท้าทั้งสองข้างมากขึ้นในช่วง 3 วันที่ผ่านมา จากการประเมินพบว่า BP 92/60 mmHg, HR 110 ครั้ง/นาที, Capillary refill time 4 วินาที และปัสสาวะออก 25 mL/hr กลไกการชดเชยใดเป็นสาเหตุสำคัญที่ทำให้ผู้ป่วยเกิดการคั่งของน้ำและโซเดียมในร่างกาย",
       "options": [
         {
           "key": "ก",
-          "text": "NYHA Class II"
+          "text": "ระบบประสาทซิมพาเทติกถูกกระตุ้น ทำให้หลอดเลือดส่วนปลายขยายตัว"
         },
         {
           "key": "ข",
-          "text": "NYHA Class III"
+          "text": "ไตได้รับเลือดลดลง กระตุ้น RAAS และ ADH ทำให้ไตดูดกลับน้ำและโซเดียมเพิ่มขึ้น"
         },
         {
           "key": "ค",
-          "text": "NYHA Class IV"
+          "text": "ไตได้รับเลือดเพิ่มขึ้น กระตุ้นการขับน้ำและโซเดียมออกจากร่างกายมากขึ้น"
         },
         {
           "key": "ง",
-          "text": "NYHA Class I"
+          "text": "ระบบประสาทซิมพาเทติกถูกยับยั้ง ทำให้อัตราการเต้นของหัวใจลดลง"
         }
       ],
       "correctAnswer": "ข",
-      "explanation": "เฉลย: ข. NYHA Class III คำอธิบาย: NYHA Class III คือ ผู้ป่วยมีข้อจำกัดในการทำกิจกรรมอย่างมาก (Marked limitation of physical activity) รู้สึกสบายขณะพัก แต่การทำกิจกรรม น้อยกว่าปกติ/กิจวัตรประจำวันเบาๆ ทำให้เกิดอาการเหนื่อย หอบ หรือมี Orthopnea/PND",
+      "explanation": "เฉลย: ข. เหตุผล: เมื่อหัวใจสูบฉีดเลือดได้ลดลง ส่งผลให้เลือดไปเลี้ยงไตลดลง กระตุ้นระบบ RAAS และ ADH ทำให้ไตดูดกลับน้ำและโซเดียมเพิ่มขึ้น ส่งผลให้เกิดการคั่งของน้ำในร่างกายและมีอาการบวมบริเวณข้อเท้าทั้งสองข้าง",
       "reviewStatus": "pending"
     },
     {
@@ -3009,7 +3073,7 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "assessmentMode: 'record-only'",
-          "line": 98
+          "line": 102
         },
         {
           "file": "src/data/medicationStepsData.ts",
@@ -3106,12 +3170,12 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "EMERGENCY_TREATMENT",
-          "line": 142
+          "line": 147
         },
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "PATIENT_STABILIZED",
-          "line": 169
+          "line": 174
         }
       ],
       "referenceIds": [
@@ -3129,12 +3193,12 @@
         {
           "file": "src/game/cases/verticalSlice.ts",
           "anchor": "PATIENT_STABILIZED",
-          "line": 169
+          "line": 174
         },
         {
           "file": "src/game/cases/case02.ts",
           "anchor": "PATIENT_STABILIZED",
-          "line": 157
+          "line": 159
         }
       ],
       "referenceIds": []
@@ -3143,7 +3207,7 @@
       "id": "CLIN-08",
       "title": "เคส 1 ยอดสุทธิในเอกสารขัดกับรายการสารน้ำ",
       "status": "pending",
-      "question": "รายการรับเข้า 1,100 และขับออก 3,000 mL คำนวณได้ −1,900 mL แต่เฉลยระบุ −1,500 mL โปรดยืนยันยอดสุทธิและรายการต้นทาง ช่องยอดสุทธิบันทึกเพื่อฝึกและไม่คิดคะแนน",
+      "question": "ต้นทางเดิมมีเฉลย −1,500 mL ขัดกับรายการรับเข้า 1,100 และขับออก 3,000 mL ทีมยืนยันใน reflection ให้แสดงขนาดผลต่าง 1,900 mL และเลือก Negative แยกกัน โดยคำตอบคำนวณผิดหัก 2 คะแนนครั้งเดียวต่อเคสแล้วแสดงเฉลย โปรดตรวจรายการต้นทาง คำอธิบาย และเกณฑ์ใหม่นี้ทางคลินิก การยืนยัน workflow ของทีมยังไม่ใช่การรับรองจากผู้เชี่ยวชาญ",
       "reviewerRole": "อาจารย์พยาบาลเจ้าของเคส",
       "locations": [
         {
@@ -3154,7 +3218,7 @@
         {
           "file": "src/game/cases/case02.ts",
           "anchor": "'balance-total'",
-          "line": 88
+          "line": 89
         }
       ],
       "referenceIds": []
@@ -3194,7 +3258,7 @@
         {
           "file": "src/game/cases/case02.ts",
           "anchor": "gradable: false",
-          "line": 132
+          "line": 134
         }
       ],
       "referenceIds": []

@@ -2,6 +2,8 @@ import {stageStarts} from '../../course/stages';
 import type { Checkpoint, GameCase, VitalSigns } from '../types';
 import { checkpointKey } from '../../types/courseProgress';
 import { readGameReturn, storageOwner } from '../../types/cardioGameBridge';
+import { validAccounting } from '../systems/ScoreSystem';
+import { decodeECGPreparation, LIMB_LEADS, withLegacyLimbLeads } from '../systems/ECGSystem';
 // A course tab may lose its sessionStorage while localStorage survives.
 // Never silently switch that tab to the shared, standalone practice slot.
 function checkpointSlot(caseId: string): string | null {
@@ -46,6 +48,7 @@ function parseSnapshot(data: unknown, config: GameCase): StoredCheckpoint | null
     if (data.activityStepProgress !== undefined && (!record(data.activityStepProgress) || !Object.values(data.activityStepProgress).every(value => record(value) && typeof value.toolPlaced === 'boolean' && nonnegative(value.amount) && (value.layoutVersion === undefined || value.layoutVersion === 1) && (value.actions === undefined || record(value.actions) && Object.values(value.actions).every(action => typeof action === 'string'))))) return null;
     if (!['elapsed','phaseElapsed','emergencyElapsed'].every(field => nonnegative(data[field])) || !['mistakeCount','hintCount','attempts'].every(field => nonnegative((data.score as Record<string, unknown>)[field]))) return null;
     if (data.score.completionTime !== null && !nonnegative(data.score.completionTime)) return null;
+    if (!validAccounting(data.score as unknown as Checkpoint['score'], config)) return null;
     if (typeof data.decisionConfirmed !== 'boolean') return null;
     if (data.score.review !== undefined && (!strings(data.score.review) || data.score.review.some(id => !config.missions.some(m => m.id === id)))) return null;
     if (legacySecond) {
@@ -62,8 +65,22 @@ function parseSnapshot(data: unknown, config: GameCase): StoredCheckpoint | null
     if(data.ecgValidated!==undefined && (!strings(data.ecgValidated)||data.ecgValidated.some(id=>!(data.leads as string[]).includes(id))))return null;
     if(config.gradable && record(leadPlacements) && strings(data.ecgValidated) && data.ecgValidated.some(id=>leadPlacements[id]!==id))return null;
     if(config.gradable && data.ecgConfirmed===true && record(leadPlacements) && Object.entries(leadPlacements).some(([id,target])=>id!==target))return null;
-    if(data.ecgConfirmed===true && data.leads.length!==config.ecg.targets.length)return null;
-    const legacyECG = data.mission==='ECG_PLACEMENT' && leadPlacements===undefined;
+    const afterECG = config.missions.findIndex(m => m.id === data.mission) > config.missions.findIndex(m => m.id === 'ECG_PLACEMENT');
+    const completedLegacyECG = afterECG || data.ecgConfirmed === true;
+    // A finished six-lead board stays finished; do not reopen it for the limb leads.
+    if (completedLegacyECG) {
+      const leads = withLegacyLimbLeads(data.leads);
+      if (leads !== data.leads) {
+        data.leads = leads;
+        if (record(leadPlacements)) for (const id of LIMB_LEADS) leadPlacements[id] = id;
+        if (strings(data.ecgValidated) && data.ecgValidated.length) data.ecgValidated = [...data.ecgValidated, ...LIMB_LEADS];
+      }
+    }
+    if(data.ecgConfirmed===true && (data.leads as string[]).length!==config.ecg.targets.length)return null;
+    const ecgPreparation = decodeECGPreparation(data.ecgPreparation, completedLegacyECG);
+    if (data.ecgPreparation !== undefined && data.ecgConfirmed === true && ecgPreparation.completed.length !== 3) return null;
+    data.ecgPreparation = ecgPreparation;
+    const legacyECG = data.mission==='ECG_PLACEMENT' && leadPlacements===undefined && !completedLegacyECG;
     const active = config.missions.find(m => m.id === data.mission)!;
     const legacyMatchingOptions = active.id === 'DIAGNOSIS' ? ['breathing-problem','other-problem','respiratory-evidence','unrelated-evidence'] : active.id === 'NURSING_INTERVENTION' ? ['position-care','monitor-care','skip-monitoring'] : [];
     const legacyMatchingSlots = active.id === 'DIAGNOSIS' ? ['problem','support'] : ['intervention-1','intervention-2'];
@@ -145,7 +162,7 @@ function compact(snapshot: Checkpoint) {
   return { ...rest, chart: chart.map(({ id, at, mission, vitals }) => ({ id, at, mission, vitals })) };
 }
 
-function serializeCheckpoint(value: Checkpoint) {
+export function serializeCheckpoint(value: Checkpoint) {
   return JSON.stringify({ ...compact(value), stageStarts: value.stageStarts?.map(compact) });
 }
 

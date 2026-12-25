@@ -7,9 +7,11 @@ const idleMs = 5 * 60_000;
 const warningMs = 60_000;
 
 export function ExportButtons({ data, research }: { data: CourseSession[]; research?: ResearchExportOptions }) {
+  // Raw JSON is a research export, not a player-facing course report.
+  const formats: ReadonlyArray<'csv' | 'json'> = research ? ['csv', 'json'] : ['csv'];
   return (
     <div className="end-actions">
-      {(['csv', 'json'] as const).map((ext) => (
+      {formats.map((ext) => (
         <button key={ext} className="blue-course" disabled={!data.length} onClick={() => download(data, ext, research)}>
           ดาวน์โหลด {ext.toUpperCase()}
         </button>
@@ -57,7 +59,7 @@ export function Research() {
   const verifier = import.meta.env.VITE_CARDIOSIM_ADMIN_HASH;
   const configured = typeof verifier === 'string' && /^[0-9a-f]{64}$/i.test(verifier);
   return (
-    <div className="course-shell" style={{ padding: 15 }}>
+    <div className="course-shell research-page">
       <section className="course-sheet report-sheet">
         <h1>ผู้ดูแลข้อมูลวิจัย</h1>
         <p>ส่งออกเฉพาะรอบหลักสูตรในเบราว์เซอร์นี้ รวมรอบที่ยังเรียนไม่จบ ไม่รวมรอบบัญชี KKU/Gmail หรือ Guest</p>
@@ -66,7 +68,7 @@ export function Research() {
         ) : typeof globalThis.crypto?.subtle?.digest !== 'function' ? (
           <p role="status">หน้านี้ตรวจไฟล์กุญแจไม่ได้ ต้องใช้เบราว์เซอร์ที่รองรับผ่าน HTTPS หรือ localhost ข้อมูลรอบเรียนอยู่กับที่อยู่เว็บและโปรไฟล์เบราว์เซอร์เดิม</p>
         ) : <ResearchAccess verifier={verifier.toLowerCase()} />}
-        <a href="./" className="blue-course" style={{ marginTop: 18 }}>
+        <a href="./" className="blue-course research-exit">
           ออกจากหน้าผู้ดูแล
         </a>
       </section>
@@ -179,7 +181,7 @@ function ResearchAccess({ verifier }: { verifier: string }) {
   return (
     <>
       <p>หน้านี้จะล็อกเมื่อสลับแท็บ ออกจากหน้า หรือไม่มีการใช้งาน 5 นาที ไฟล์ที่ดาวน์โหลดแล้วจะยังอยู่ในเครื่อง</p>
-      <label>
+      <label className="research-key">
         ไฟล์กุญแจ{' '}
         <input
           type="file"

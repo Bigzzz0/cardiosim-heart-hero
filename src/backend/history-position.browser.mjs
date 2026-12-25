@@ -36,6 +36,7 @@ try {
     await page.route('**/*', route => new URL(route.request().url()).origin === app.origin ? route.continue() : route.abort());
     await page.goto(app.origin + '/?backend=1');
     await page.locator('[data-backend-fixture=gmail]').click();
+    await page.locator('[data-name-later]').click();
     await page.locator('[data-backend-restore]').click();
     const rows = page.locator('.backend-history li');
     await rows.nth(1).waitFor();

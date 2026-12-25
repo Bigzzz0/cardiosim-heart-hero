@@ -19,7 +19,9 @@ import { LEARNING_VIDEOS } from '../../data/learningVideosData';
 import { DocumentArt } from '../ui/DocumentArt';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
-import { ASSETS } from '../../constants/assets';
+import { ASSETS, wardBackdropSet } from '../../constants/assets';
+import { burstFrom } from '../../course/effects';
+import { usePageSwipe } from '../../hooks/usePageSwipe';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import './learning-hub.css';
 
@@ -74,11 +76,11 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
   const frameRef = useRef<HTMLDivElement>(null);
   const topics = useRef<HTMLElement>(null);
   const topicRef = useRef<HTMLButtonElement>(null);
+  const stamp = useRef<HTMLButtonElement>(null);
   const selectedIndex = LEARNING_VIDEOS.findIndex(topic => topic.id === selectedId);
   const activeTopic = LEARNING_VIDEOS[selectedIndex];
   const reviewed = reviewedIds.includes(selectedId);
   const allReviewed = reviewedIds.length === LEARNING_VIDEOS.length;
-  const progress = Math.round((reviewedIds.length / LEARNING_VIDEOS.length) * 100);
   const topicsInIndex = LEARNING_VIDEOS
     .map((topic, index) => ({ topic, index }))
     .filter(({ topic }) => !unreadOnly || !reviewedIds.includes(topic.id));
@@ -107,12 +109,18 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
       setTurn(LEARNING_VIDEOS.findIndex(topic => topic.id === id) > selectedIndex ? 'forward' : 'backward');
       onChange({ selectedLesson: id });
     }
-    clinicalAudio.playHeartBeep(800, 0.05);
+    clinicalAudio.cue('page');
     window.requestAnimationFrame(() => {
       frameRef.current?.scrollIntoView({ block: 'start' });
       headingRef.current?.focus({ preventScroll: true });
     });
   };
+
+  // On a touch screen the sheet turns like a page: swipe left for the next lesson, right to go back.
+  usePageSwipe(frameRef, direction => {
+    const target = direction === 'next' ? nextTopic : previousTopic;
+    if (target) selectTopic(target.topic.id);
+  });
 
   const returnToTopics = () => {
     const topic = topicRef.current ?? topics.current?.querySelector('button');
@@ -126,9 +134,11 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
     if (!updated.length || updated.length === LEARNING_VIDEOS.length) showUnreadOnly(false);
     onChange({ reviewed: updated });
     if (adding) {
-      clinicalAudio.playSuccessChime();
+      const last = updated.length === LEARNING_VIDEOS.length;
+      clinicalAudio.cue('star', { step: Math.min(2, Math.floor(reviewedIds.length / 2)) });
+      burstFrom(stamp.current, last ? 'confetti' : 'spark', last ? { count: 26, spread: 150, lift: 60 } : { count: 10, spread: 80, lift: 24 });
     } else {
-      clinicalAudio.playHeartBeep(640, 0.04);
+      clinicalAudio.cue('unpick');
     }
   };
 
@@ -137,6 +147,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
       <img
         className="hub-bg-art"
         src={ASSETS.ui.loginBackdrop}
+        srcSet={wardBackdropSet}
         alt=""
         aria-hidden="true"
         draggable={false}
@@ -164,10 +175,6 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
           <div className="knowledge-intro-brand">
             <DocumentArt />
             <div>
-              <span className="knowledge-eyebrow">
-                <Sparkles size={12} aria-hidden="true" />
-                <span>ขั้นตอนที่ 3 · คลังความรู้</span>
-              </span>
               <h2 data-course-heading tabIndex={-1}>ใบความรู้ก่อนเริ่มสถานการณ์</h2>
               <p>เลือกอ่านสรุปทั้ง 6 หัวข้อ แล้วบันทึกหัวข้อที่ทบทวนแล้ว</p>
             </div>
@@ -178,9 +185,6 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
               <label htmlFor="knowledge-review-progress">
                 ทบทวนแล้ว <strong>{reviewedIds.length} / {LEARNING_VIDEOS.length} หัวข้อ</strong>
               </label>
-              <span className={`knowledge-progress-pct font-mono ${allReviewed ? 'is-ready' : ''}`}>
-                {progress}%
-              </span>
             </div>
             <progress
               id="knowledge-review-progress"
@@ -268,7 +272,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                         {topic.title.replace(/^\d+\.\s*/, '')}
                       </span>
                       <span className="knowledge-topic-meta">
-                        <small className={`knowledge-topic-status ${isDone ? 'is-done' : ''}`}>
+                        <small className={`knowledge-topic-status ${isDone ? 'is-done' : 'sr-only'}`}>
                           {isDone ? '✓ ทบทวนแล้ว' : 'ยังไม่ได้บันทึกการทบทวน'}
                         </small>
                       </span>
@@ -317,7 +321,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
 
                 {/* The visual mentor types one character at a time. Keep its complete
                     guidance in reading order beneath the focused lesson heading. */}
-                <p className="sr-only" role="note" aria-label="คำแนะนำจากพี่พยาบาล">{vnDialogue}</p>
+                <p className="lesson-mentor-note" role="note" aria-label="คำแนะนำจากพี่พยาบาล">{vnDialogue}</p>
 
                 <div className="lesson-page-content" key={selectedId} data-turn={turn}>
                   <section className="hub-summary-card" aria-label="สรุปหัวข้อ">
@@ -348,6 +352,7 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                 </div>
 
                 <button
+                  ref={stamp}
                   className="knowledge-review-button"
                   type="button"
                   aria-pressed={reviewed}
@@ -357,14 +362,14 @@ export const Stage2LearningHub: React.FC<Stage2LearningHubProps> = ({ onComplete
                   <span>{reviewed ? 'ทบทวนหัวข้อนี้แล้ว · กดเพื่อยกเลิก' : 'บันทึกว่าอ่านหัวข้อนี้แล้ว'}</span>
                 </button>
 
-                {reviewed && nextUnread && nextUnread.id !== nextTopic?.topic.id && (
+                {reviewed && (
                   <button
                     className="knowledge-continue"
                     type="button"
-                    onClick={() => selectTopic(nextUnread.id)}
+                    onClick={() => nextUnread ? selectTopic(nextUnread.id) : onComplete()}
                   >
-                    ไปบทที่ {nextUnread.id} ที่ยังไม่ได้ทบทวน
-                    <ChevronRight size={17} aria-hidden />
+                    {nextUnread ? `อ่านต่อ · บทที่ ${nextUnread.id}` : 'อ่านครบแล้ว · ไปดูแลผู้ป่วย'}
+                    <ChevronRight size={18} aria-hidden />
                   </button>
                 )}
                 <div className="knowledge-pagination">

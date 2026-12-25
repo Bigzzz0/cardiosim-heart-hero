@@ -8,11 +8,13 @@ import { POSTTEST_QUESTIONS } from '../src/data/postTestData';
 import { MEDICATION_CHOICES, MEDICATION_PREPARATION_STEPS } from '../src/data/medicationStepsData';
 import { LEARNING_VIDEOS } from '../src/data/learningVideosData';
 import { caseRegistry } from '../src/game/cases';
+import { instruments } from '../src/data/confidence';
 
 const directory = 'docs/clinical-review';
 mkdirSync(directory, { recursive: true });
 const inputs = ['src/data/case1Data.ts', 'src/data/ehrCase1Data.ts', 'src/data/medicationStepsData.ts', 'src/data/preTestData.ts', 'src/data/postTestData.ts', 'src/data/learningVideosData.ts', 'src/game/cases/verticalSlice.ts', 'src/game/cases/case02.ts', 'src/game/cases/medicationWorkbench.ts', 'src/game/core/CaseEngine.ts', 'src/components/stages/Stage11IORecord.tsx', 'src/components/stages/Stage12CrisisEvent.tsx'];
 inputs.push('src/game/cases/carePlan.ts', 'src/game/cases/interviews.ts', 'src/game/types.ts', 'src/game/core/validateCase.ts', 'src/game/components/ActivityFields.tsx', 'src/game/suppliedECGArt.json', 'src/game/suppliedECGLayout.ts', 'src/data/nursingDiagnosesData.ts', 'src/components/stages/Stage1PreTest.tsx', 'src/components/stages/Stage14PostTest.tsx');
+inputs.push('src/data/knowledgeVersions.ts', 'src/data/confidence.ts', 'src/game/systems/ScoreSystem.ts', 'src/game/systems/ECGSystem.ts');
 const sourceFiles = inputs.map(file => ({ file, sha256: createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).digest('hex') }));
 const questions = [
   ...PRETEST_QUESTIONS.map(question => ({ reviewId: `PRE-${String(question.id).padStart(2, '0')}`, stage: 'PRETEST', ...question, reviewStatus: 'pending' })),
@@ -26,7 +28,7 @@ const locatedFindings = findings.map(finding => ({ ...finding, locations: findin
   return { ...location, line: text.slice(0, index).split('\n').length };
 }) }));
 const snapshot = {
-  reviewDate: '2026-12-15', baseCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+  reviewDate: '2026-12-23', knowledgeVersion: instruments.knowledge, baseCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
   status: 'pending-expert-review', sourceHashNormalization: 'utf8-lf', sourceFiles,
   originalCase1: CASE_1_DETAILS, ehrCase1: CASE_1_EHR,
   medicationChoices: MEDICATION_CHOICES, medicationSteps: MEDICATION_PREPARATION_STEPS,
@@ -44,10 +46,11 @@ const checklist = '\ufeff' + [csv(['review_id', 'type', 'item', 'reviewer_role',
 const checklistPath = `${directory}/review-checklist.csv`;
 if (existsSync(checklistPath)) {
   const existing = readFileSync(checklistPath, 'utf8');
-  if (existing !== checklist) throw new Error('Checklist contains edits. Save a versioned review copy and move the edited CSV before exporting a new review packet.');
+  // Git may check the file out with LF; only real reviewer edits must stop the export.
+  if (existing.replace(/\r\n/g, '\n') !== checklist.replace(/\r\n/g, '\n')) throw new Error('Checklist contains edits. Save a versioned review copy and move the edited CSV before exporting a new review packet.');
 }
 writeFileSync(`${directory}/content-snapshot.json`, JSON.stringify(snapshot, null, 2) + '\n');
-writeFileSync(checklistPath, checklist);
+if (!existsSync(checklistPath)) writeFileSync(checklistPath, checklist);
 writeFileSync(`${directory}/knowledge-topics.md`, ['# ตรวจสรุปใบความรู้ 6 หัวข้อ', '', 'ทุกหัวข้อรอผู้เชี่ยวชาญรับรอง เนื้อหานี้เป็นข้อความเดิมในโครงการ', '', ...LEARNING_VIDEOS.flatMap(topic => [`## KNOW-${String(topic.id).padStart(2, '0')} · ${topic.title}`, '', topic.description, '', ...topic.topics.map(item => `- ${item}`), ''])].join('\n'));
 const quizText = ['# ตรวจข้อสอบก่อนเรียนและหลังเรียน', '', 'สถานะทุกข้อ: รอผู้เชี่ยวชาญตรวจ คำตอบด้านล่างเป็น key ที่มีอยู่ในโค้ด ไม่ใช่ผลรับรอง', '', ...questions.flatMap(question => [
   `## ${question.reviewId}`, '', question.question, '', ...question.options.map(option => `- ${option.key}. ${option.text}`), '', `**Key เดิม:** ${question.correctAnswer}`, '', `**คำอธิบายเดิม:** ${question.explanation}`, '', 'ผู้ตรวจต้องระบุ: ความถูกต้องของโจทย์/ตัวเลือก/เฉลย ความกำกวม หลักฐาน และข้อความที่อนุมัติ ลงใน review-checklist.csv', '',

@@ -74,6 +74,9 @@ try {
       await activate(token);
       await activate(worksheet.locator('.io-zone').first());
       await token.and(page.locator('.placed')).waitFor();
+      // On phones the sums wait behind their title until every card is poured.
+      const sums = worksheet.locator('[data-io-stage=sum] > .iob-stage-head button[aria-expanded=false]');
+      if (await sums.count()) await activate(sums);
       await activate(worksheet.locator('.io-calculation-panel input').first());
     } else {
       const order = worksheet.locator('.medication-order-card');

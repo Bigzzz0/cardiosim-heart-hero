@@ -120,10 +120,10 @@
   align-items: center;
   gap: 18px;
   padding: 16px 22px;
-  background: linear-gradient(135deg, #fffef9 0%, #ebf6ff 100%);
-  border: 2.5px solid var(--lh-navy);
-  border-radius: 22px;
-  box-shadow: inset 0 2px 0 #ffffff, 0 5px 0 #7bb2db, 0 14px 28px rgba(19, 57, 93, 0.14);
+  background: linear-gradient(#fff, #e9f5ff);
+  border: 4px solid #fff;
+  border-radius: 28px;
+  box-shadow: var(--game-frame);
 }
 
 .knowledge-intro-brand {
@@ -135,20 +135,6 @@
 .knowledge-intro .document-art {
   width: 56px;
   height: 68px;
-}
-
-.knowledge-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2.5px 11px;
-  border-radius: 999px;
-  background: #dff1fc;
-  border: 1.5px solid #8dc4ea;
-  font-size: 11.5px;
-  font-weight: 900;
-  letter-spacing: 0.3px;
-  color: #1c517a;
 }
 
 .knowledge-intro h2 {
@@ -173,12 +159,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  padding: 11px 14px;
-  background: #ffffff;
-  border: 2px solid #8bc1e6;
-  border-radius: 16px;
-  box-shadow: inset 0 1px 0 #ffffff, 0 3px 0 #b7daf2;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
 }
 
@@ -198,23 +179,6 @@
   margin-left: 6px;
   color: var(--lh-ink);
   font-weight: 900;
-}
-
-.knowledge-progress-pct {
-  padding: 1.5px 9px;
-  border-radius: 999px;
-  background: #e1f2fd;
-  border: 1.5px solid #91c6ea;
-  color: #1c517a;
-  font-size: 11.5px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-
-.knowledge-progress-pct.is-ready {
-  background: linear-gradient(180deg, #4ade80 0%, #22a06b 100%);
-  border-color: #15803d;
-  color: #ffffff;
 }
 
 .knowledge-progress progress {
@@ -334,7 +298,7 @@
   background: linear-gradient(180deg, #ff7eb9 0%, #df428c 100%);
   box-shadow: 0 2px 0 var(--lh-navy);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 900;
   white-space: nowrap;
 }
@@ -376,7 +340,7 @@
   right: 14px;
   bottom: 9px;
   color: var(--lh-pink);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
   animation: hub-caret-bob 1s ease-in-out infinite;
 }
@@ -416,11 +380,11 @@
   padding: 10px 13px;
   text-align: left;
   color: var(--lh-ink);
-  background: #ffffff;
-  border: 2.5px solid #8ebce0;
-  border-radius: 16px;
-  box-shadow: 0 3.5px 0 #b8d7ee;
-  font-size: 13.5px;
+  background: linear-gradient(#fff, #f3faff);
+  border: 3px solid #fff;
+  border-radius: 20px;
+  box-shadow: var(--game-tile);
+  font-size: 14px;
   font-weight: 800;
   line-height: 1.42;
   cursor: pointer;
@@ -433,15 +397,12 @@
 
 .knowledge-topics button:hover {
   transform: translateY(-2px);
-  border-color: #4c95cd;
-  background: #f6fbff;
+  background: #fff;
 }
 
 .knowledge-topics button[aria-pressed='true'] {
-  border-color: var(--lh-pink);
-  background: linear-gradient(135deg, #fff5fa 0%, #e9f6ff 100%);
-  box-shadow: 0 4px 0 #ff8ec1, 0 0 0 3px rgba(255, 158, 210, 0.28);
-  transform: translateX(4px);
+  background: linear-gradient(#fff, #ffe6f2);
+  box-shadow: 0 0 0 3px #ef529c, 0 6px 0 2px #e58ab6;
 }
 
 .knowledge-topic-number {
@@ -494,10 +455,10 @@
 }
 
 .knowledge-topic-number.is-done {
-  background: linear-gradient(180deg, #4ade80 0%, #22a06b 100%);
+  background: linear-gradient(#2f9c81, #1b7560);
   border-color: #ffffff;
   color: #ffffff;
-  box-shadow: 0 2px 0 #156e48;
+  box-shadow: 0 0 0 1.5px #1b7560, 0 3px 0 #125342;
 }
 
 .knowledge-topic-body {
@@ -519,26 +480,13 @@
 
 .knowledge-topic-status {
   display: inline-block;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   color: #527289;
 }
 
 .knowledge-topic-status.is-done {
   color: #15803d;
-}
-
-.knowledge-topic-dur {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #eff7fd;
-  border: 1px solid #c3dff2;
-  color: #2c5b82;
-  font-size: 10.5px;
-  font-weight: 800;
 }
 
 /* Right Column: Clinical Clipboard Sheet */
@@ -751,13 +699,13 @@
   background: #e1f2fd;
   border: 1.5px solid #96cae9;
   color: #1c517a;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 900;
   flex-shrink: 0;
 }
 
 .knowledge-sheet .knowledge-source-note {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   color: #5e7b90;
   border-top: 2px dashed #c4dcf0;
@@ -784,14 +732,14 @@
   width: 100%;
   min-height: 48px;
   padding: 11px 18px;
-  border: 3px solid #ffffff;
+  border: 4px solid #ffffff;
   border-radius: 999px;
-  background: linear-gradient(180deg, #226ca9 0%, #175a95 100%);
+  background: linear-gradient(#ff86c0, #e43f8e);
   color: #ffffff;
-  text-shadow: 0 1px 2px rgba(28, 76, 128, 0.45);
-  box-shadow: 0 4px 0 var(--lh-navy), 0 8px 18px rgba(23, 61, 92, 0.16);
-  font-size: 14.5px;
-  font-weight: 900;
+  text-shadow: 0 1px 2px #8a164e;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565;
+  font-size: 16px;
+  font-weight: 800;
   margin-top: 16px;
   transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
 }
@@ -805,11 +753,11 @@
 }
 
 .knowledge-review-button[aria-pressed='true'] {
-  background: linear-gradient(180deg, #187656 0%, #116448 100%);
-  border-color: #ffffff;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(15, 81, 50, 0.4);
-  box-shadow: 0 4px 0 #156e48, 0 8px 18px rgba(21, 110, 72, 0.22);
+  background: linear-gradient(#e6fbf4, #b9eedd);
+  color: #0c5a4c;
+  text-shadow: none;
+  box-shadow: 0 0 0 2px #52b89d, 0 4px 0 2px #52b89d;
+  font-size: 14.5px;
 }
 
 .knowledge-pagination {
@@ -852,15 +800,14 @@
   align-items: center;
   gap: 16px;
   padding: 15px 20px;
-  border: 2.5px solid var(--lh-navy);
-  border-radius: 22px;
-  background: linear-gradient(135deg, #fffef9 0%, #eaf5ff 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 5px 0 #7bb2db, 0 14px 26px rgba(19, 57, 93, 0.14);
+  border: 4px solid #fff;
+  border-radius: 28px;
+  background: linear-gradient(#fff, #e9f5ff);
+  box-shadow: var(--game-frame);
 }
 
 .knowledge-next.is-ready {
-  border-color: var(--lh-pink);
-  box-shadow: inset 0 2px 0 #ffffff, 0 5px 0 #ff8ec1, 0 14px 26px rgba(223, 66, 140, 0.16);
+  box-shadow: 0 0 0 3px #ef529c, 0 8px 0 2px #e58ab6, 0 14px 26px #e43f8e2e;
 }
 
 .knowledge-next-btn {
@@ -870,16 +817,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
-  border: 3px solid #ffffff;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ff86c0 0%, #e43f8e 100%);
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(138, 22, 78, 0.45);
-  font-size: 14.5px;
-  font-weight: 900;
-  padding: 10px 22px;
-  box-shadow: 0 4px 0 #9f1f59, 0 8px 20px rgba(228, 63, 142, 0.3);
+  min-height: 50px;
+  padding: 8px 22px;
+  font-size: 15px;
   transition: transform 0.14s ease, filter 0.14s ease;
   flex-shrink: 0;
 }
@@ -942,7 +882,7 @@
   .hub-vn-speaker {
     top: -12px;
     left: 14px;
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .hub-vn-bubble p {
@@ -969,69 +909,60 @@
   }
 }
 
-/* Narrow Mobile Portrait */
+/* Her tip for this lesson. Large screens show it beside the nurse, so here it is only read aloud. */
+.lesson-mentor-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Phones: title, progress and the next lesson first; the clipboard becomes one plain sheet. */
+@media (--phone) {
+  .learning-hub { gap: 16px; }
+  .knowledge-intro { gap: 8px 16px; padding: 11px 16px 9px; }
+  .knowledge-intro .document-art, .knowledge-intro p { display: none; }
+  .knowledge-intro h2 { margin: 0; font-size: 19px; }
+  .knowledge-progress { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px 12px; }
+  .knowledge-progress .knowledge-continue { grid-column: 1 / -1; }
+
+  .hub-sidebar-col { gap: 10px; }
+  .hub-vn-card { display: none; }
+  .lesson-mentor-note {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 12px 0 0;
+    padding: 9px 14px 10px;
+    overflow: visible;
+    clip-path: none;
+    border-radius: 18px;
+    background: #fff0f7;
+    color: #7a2450;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .lesson-mentor-note::before { content: 'พี่พยาบาลฝากไว้'; display: block; color: #b0296c; font-size: 13px; font-weight: 800; }
+
+  .knowledge-topics { gap: 10px; }
+  .knowledge-topics button { min-height: 52px; padding: 7px 12px 7px 8px; gap: 10px; font-size: 13.5px; line-height: 1.4; }
+  .knowledge-topic-number { width: 34px; height: 34px; border-radius: 12px; }
+
+  .knowledge-sheet-frame { padding: 0; border: 4px solid #fff; border-top-width: 12px; border-radius: 28px; background: #fff; box-shadow: var(--game-frame); }
+  .knowledge-sheet-frame::before { top: -24px; width: 92px; height: 20px; }
+  .knowledge-sheet { padding: 6px 14px 16px; border: 0; border-radius: 20px; box-shadow: none; }
+  .knowledge-sheet h3 { font-size: 18px; }
+  .hub-summary-card { margin-top: 12px; }
+  .hub-summary-card p, .hub-skill-card { font-size: 14px; }
+  .knowledge-next { gap: 8px; padding: 12px 14px 14px; }
+  .knowledge-next p { text-align: center; }
+}
+
 @media (max-width: 600px) {
-  .learning-hub-stage {
-    padding: 12px 12px 28px;
-  }
-
-  .knowledge-intro .document-art {
-    width: 42px;
-    height: 54px;
-  }
-
-  .knowledge-intro h2 {
-    font-size: 19px;
-  }
-
-  .knowledge-topics {
-    gap: 7px;
-  }
-
-  .knowledge-topics button {
-    padding: 9px 10px;
-    min-height: 54px;
-    gap: 8px;
-    font-size: 11.5px;
-    line-height: 1.38;
-  }
-
-  .knowledge-topic-number {
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
-    font-size: 11.5px;
-  }
-
-  .knowledge-topic-dur {
-    display: none;
-  }
-
-  .knowledge-sheet-frame {
-    padding: 10px;
-    border-width: 7px;
-    border-top-width: 20px;
-    margin-top: 8px;
-  }
-
-  .knowledge-sheet-frame::before {
-    top: -28px;
-    width: 100px;
-    height: 22px;
-  }
-
-  .knowledge-sheet {
-    padding: 16px 14px;
-  }
-
-  .knowledge-sheet h3 {
-    font-size: 18px;
-  }
-
-  .hub-summary-card p,
-  .hub-skill-card {
-    font-size: 13.5px;
-  }
+  .learning-hub-stage { padding: 12px 10px 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1058,35 +989,35 @@
     padding: 10px 16px;
   }
 }
+.knowledge-continue,
+.knowledge-next-btn {
+  border: 4px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#ff86c0, #e43f8e);
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px #8a164e;
+}
 .knowledge-continue {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 5px;
-  padding: 5px 10px;
-  border: 1px solid #80b6df;
-  border-radius: 13px;
-  background: linear-gradient(#f5fcff, #dcf0ff);
-  color: #174f7e;
-  box-shadow: 0 2px #96c0de;
-  font-size: 14px;
-  font-weight: 700;
+  width: calc(100% - 4px);
+  min-height: 50px;
+  margin: 5px 2px 7px;
+  padding: 4px 14px;
+  font-size: 16px;
+  transition: transform .14s, box-shadow .14s;
 }
-.knowledge-continue:hover {
-  background: #d0ebfd;
+.knowledge-continue:hover { filter: brightness(1.04); }
+.knowledge-continue:active,
+.knowledge-next-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 2px #c63278, 0 1px 0 2px #a82565;
 }
-.knowledge-progress.is-ready .knowledge-continue {
-  border-color: #b82168;
-  color: white;
-  background: #bb2466;
-  box-shadow: 0 2px #961e54;
-}
-.knowledge-sheet .knowledge-continue {
-  margin-top: 14px;
-}
+.knowledge-sheet .knowledge-continue { margin-top: 16px; }
 
 .knowledge-filter {
   display: flex;
@@ -1109,14 +1040,10 @@
 .knowledge-filter span {
   margin-left: auto;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
 }
 @media (max-width: 420px) {
   .knowledge-topics {
     grid-template-columns: 1fr;
-  }
-  .knowledge-topics button {
-    font-size: 13px;
-    line-height: 1.45;
   }
 }

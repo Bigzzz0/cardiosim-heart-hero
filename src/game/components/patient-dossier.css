@@ -36,7 +36,7 @@
 .dossier .chart-header svg.chart-hud-folder { width: 56px; height: 56px; }
 .dossier-identity { margin-right: auto; }
 .dossier-identity small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   color: #185485;
   letter-spacing: .12em;
@@ -184,7 +184,7 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.dossier .chart-source strong { color: #315977; }
+
 
 .dossier-empty { display: grid; justify-items: center; padding: 36px 12px; text-align: center; }
 .dossier-empty h3 { font-size: 21px; margin: 12px 0 4px; }
@@ -334,7 +334,7 @@
   }
   .storybook-game .dossier .chart-header { gap: 8px; padding: 0 0 6px; }
   .dossier .chart-header svg.chart-hud-folder { width: 41px; height: 41px; }
-  .dossier-identity small { font-size: 10px; }
+  .dossier-identity small { font-size: 12px; }
   .dossier-identity h2 { font-size: 19px; }
   .dossier-count { font-size: 12px; }
   .dossier-count b { font-size: 16px; }

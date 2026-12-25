@@ -1,6 +1,6 @@
 /* Keep the original mission heading and actions; the instrument is the only inner frame. */
 .storybook-game .mission-panel.mode-ecg-console .activity-surface-ecg-console {
-  container: ecg-panel / size;
+  container: ecg-panel / inline-size;
   padding: 0 !important;
   background: #eaf5ff;
   border: 1px solid #b0cde3;
@@ -178,10 +178,10 @@
 @media (max-width: 600px) {
   .storybook-game .ecg-review-console .ecg-monitor-unit:modal .rhythm-review { width: 155%; max-width: none; }
 }
-@media (max-width: 760px) and (max-height: 800px) {
+@media (--phone) and (max-height: 800px) {
   .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) { top: clamp(90px,calc(100dvh - 531px),265px)!important; }
 }
-@media (min-width: 761px) and (max-width: 1119px) {
+@media (--roomy) and (max-width: 1119px) {
   .storybook-game .mission-panel.mode-ecg-console:has(.ecg-review-console) { height: min(69dvh,575px)!important; max-height: none!important; }
 }
 
@@ -221,7 +221,7 @@
     min-width: 0;
     margin: 0;
     padding: 3px 5px;
-    font-size: 9px;
+    font-size: 12px;
     white-space: nowrap;
   }
   .storybook-game .mode-ecg-console .activity-surface-ecg-console > .activity-surface-instruction {
@@ -252,7 +252,7 @@
   .storybook-game:has(main.presentation-ecg-console) .game-hud { padding-inline-end: 198px !important; }
   .storybook-game:has(main.presentation-ecg-console) .game-hud .hud-utilities { top: 12px !important; }
 }
-@media (orientation: landscape) and (max-height: 450px) and (max-width: 760px) {
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
   .storybook-game:has(main.presentation-ecg-console) .game-hud { padding-inline-end: 146px !important; }
   .storybook-game:has(main.presentation-ecg-console) .game-hud.is-emergency .header-center { margin-inline-end: 110px; }
   .storybook-game:has(main.presentation-ecg-console) .game-hud.is-emergency .hud-emergency {

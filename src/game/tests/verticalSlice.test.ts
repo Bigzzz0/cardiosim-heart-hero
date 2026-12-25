@@ -75,10 +75,10 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   assert.equal(game.next(),false,'Head contact alone must not bypass patient dialogue');
   for(const n of [1,3,5,6,7])game.askPatient('ask-'+n);
   game.next(); assert.equal(game.mission.current.id, 'ASSESSMENT');
-  for (const [tool, target, duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950]] as const) {
+  for (const [tool, target, duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950],['palpate','leg',1050]] as const) {
     game.selectTool(tool); game.interact(target); game.update(duration);
   }
-  assert.equal(game.chart.length, 9);
+  assert.equal(game.chart.length, 10);
   game.next(); assert.equal(game.mission.current.id, 'DIAGNOSIS');
   for (const name of ['DIAGNOSIS','NURSING_INTERVENTION']) {
     assert.equal(game.mission.current.id,name);
@@ -149,6 +149,7 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   game.selectTool(null);
   for (const [target, duration] of [['head',950],['chest',950],['wrist',950]] as const) { game.selectTool('hand'); game.interact(target); game.update(duration); }
   game.next(); assert.equal(game.mission.current.id, 'ECG_PLACEMENT');
+  for (const step of ['cotton', 'alcohol', 'gel'] as const) { game.selectECGPreparation(step); game.completeECGPreparation(); }
   assert.equal(game.placeLead('V1',{x:0,y:0}),false);
   assert.equal(game.ecg.placed.has('V1'),false);
   for (const lead of verticalSlice.ecg.targets) assert.equal(game.placeLead(lead.id,lead),true);
@@ -187,11 +188,11 @@ test('the storyboard missions share one room and support retry, confirm, emergen
   const parsed = parseCheckpoint(serialized, verticalSlice);
   assert.equal(parsed?.mission,'CASE_SUMMARY');
   const resumed = new CaseEngine(verticalSlice); resumed.restore(parsed!);
-  assert.equal(resumed.chart.length,20);
+  assert.equal(resumed.chart.length,21);
   assert.match(resumed.chart.find(f=>f.id==='labs')!.text,/BUN 35/);
-  assert.equal(resumed.practiceAnswers.length,2);
-  assert.match(resumed.practiceAnswers[1],/-1500/);
-  assert.equal(resumed.ecg.placed.size,6);
+  assert.equal(resumed.practiceAnswers.length,1, 'unrelated record-only medication response remains');
+  assert.equal(resumed.score.data.breakdown?.calculationAttempts[0].responses['balance-total'], '-1900');
+  assert.equal(resumed.ecg.placed.size,10);
   assert.equal(resumed.score.data.mistakeCount,game.score.data.mistakeCount);
 });
 
@@ -207,7 +208,7 @@ test('Case 2 uses source-documented admission and assessment vitals and scores m
   for(const n of [1,2,4,6,7])game.askPatient('ask-'+n);
   game.next();
   assert.deepEqual(game.vitals.current, { hr:144,bpSystolic:148,bpDiastolic:88,rr:26,spo2:90 });
-  for (const [tool,target,duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950]] as const) { game.selectTool(tool); game.interact(target); game.update(duration); }
+  for (const [tool,target,duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950],['palpate','leg',1050]] as const) { game.selectTool(tool); game.interact(target); game.update(duration); }
   assert.equal(game.chart.some(entry => /SpO₂ 90%/.test(entry.text)), true);
   game.next();
   game.chooseForSlot('diagnosis-1','diagnosis-output');
@@ -228,7 +229,7 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   game.next(); game.selectTool('interview'); game.interact('head'); game.update(750);
   for(const n of [1,2,4,6,7])game.askPatient('ask-'+n);
   game.next();
-  for (const [tool,target,duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950]] as const) { game.selectTool(tool); game.interact(target); game.update(duration); }
+  for (const [tool,target,duration] of [['stethoscope','chest',1550],['bp','arm',1150],['spo2','finger',950],['palpate','leg',1050]] as const) { game.selectTool(tool); game.interact(target); game.update(duration); }
   game.next();
   for (const [rank,id] of ['output','gas','fluid','electrolyte'].entries()) {
     game.chooseForSlot(`diagnosis-${rank+1}`,`diagnosis-${id}`);
@@ -250,12 +251,14 @@ test('Case 2 completes sourced activities with scenario-specific emergency vital
   game.choose('positive');
   game.setResponse('intake-total','1300'); game.setResponse('output-total','600'); game.setResponse('balance-total','700'); game.setResponse('care','1245');
   const beforeIO = game.score.data.attempts;
-  assert.equal(game.confirmDecision(),true); assert.equal(game.score.data.attempts,beforeIO+1); game.next();
+  assert.equal(game.submitCalculation(),true);
+  assert.equal(game.confirmDecision(),true); assert.equal(game.score.data.attempts,beforeIO+2); game.next();
   game.update(5000);
   for (const target of ['head','chest','wrist']) { game.selectTool('hand'); game.interact(target); game.update(950); }
   assert.equal(game.canContinue,true);
   assert.deepEqual(game.vitals.current,{hr:168,bpSystolic:86,bpDiastolic:54,rr:32,spo2:88});
   game.next();
+  for (const step of ['cotton', 'alcohol', 'gel'] as const) { game.selectECGPreparation(step); game.completeECGPreparation(); }
   for (const lead of case02.ecg.targets) assert.equal(game.placeLead(lead.id,lead),true);
   assert.equal(game.confirmECG(),true);
   game.next(); game.setResponse('rhythm-answer','Ventricular tachycardia'); assert.equal(game.confirmActivity(),true); game.next();
@@ -426,6 +429,7 @@ test('emergency orders and required medication selection stay specific to their 
 
 test('ECG placement is tentative, supports rearranging, grades only on Confirm and migrates old active checkpoints',()=>{
  const game=new CaseEngine(verticalSlice);game.mission.jumpTo('ECG_PLACEMENT');
+ for (const step of ['cotton', 'alcohol', 'gel'] as const) { game.selectECGPreparation(step); game.completeECGPreparation(); }
  const t=verticalSlice.ecg.targets;const before={...game.score.data};
  assert.equal(game.placeLead('V1',t[1]),true);assert.equal(game.placeLead('V2',t[0]),true);
  for(const lead of t.slice(2))game.placeLead(lead.id,lead);
@@ -433,7 +437,7 @@ test('ECG placement is tentative, supports rearranging, grades only on Confirm a
  const parsed=parseCheckpoint(JSON.stringify(game.checkpoint()),verticalSlice)!;
  const resumed=new CaseEngine(verticalSlice);resumed.restore(parsed);
  assert.equal(resumed.ecg.placements.V1,'V2','tentative wrong placements resume as placed');
- assert.equal(resumed.confirmECG(),false);assert.equal(resumed.ecg.placed.size,4,'correct four remain');
+ assert.equal(resumed.confirmECG(),false);assert.equal(resumed.ecg.placed.size,8,'the eight correct leads remain');
  assert.equal(resumed.score.data.mistakeCount,1,'one submitted set, one mistake');
  assert.equal(resumed.placeLead('V1',t[0]),true);assert.equal(resumed.removeLead('V1'),true);
  assert.equal(resumed.placeLead('V1',t[0]),true);assert.equal(resumed.placeLead('V2',t[1]),true);
@@ -483,6 +487,7 @@ function recordedJourney(config:GameCase){
  }});
  function verifyRetries(){
   const original:GameResult={...stageResults(engine.checkpoint()),caseId:config.id,completedAt:new Date().toISOString(),
+   scorePolicy:engine.score.data.scorePolicy,breakdown:structuredClone(engine.score.data.breakdown),
    demoScore:engine.score.total,hints:engine.score.data.hintCount,mistakes:engine.score.data.mistakeCount,attempts:engine.score.data.attempts,
    durationMs:engine.elapsed,clinicalStatus:'simulation',scoreStatus:'demo',findings:[]};
   for(let stage=1;stage<=7;stage++){
@@ -497,7 +502,7 @@ function recordedJourney(config:GameCase){
    assert.equal(trial.mission.current.id,'CASE_SUMMARY',config.id+' stage '+stage);
    const same=replaceStage(original,stage,trial.checkpoint(),new Date().toISOString());
    assert.equal(same.demoScore,original.demoScore);
-   const end=trial.checkpoint();end.score.mistakeCount++;
+   const end=trial.checkpoint();end.score.mistakeCount++;end.score.breakdown!.otherMistakes++;
    const lower=replaceStage(same,stage,end,new Date().toISOString());
    assert.equal(lower.demoScore,original.demoScore!-3);
    assert.equal(lower.retries?.length,2);

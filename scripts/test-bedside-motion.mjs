@@ -17,7 +17,7 @@ try {
     await page.locator('.toolbar button').filter({hasText:'ซักประวัติ'}).click();
     assert.equal(await page.locator('.hud-objective').count(),1);
     const before = await view();
-    await page.locator('.hotspot-control.valid-marker').first().click();
+    await page.locator('.hotspot-control.has-marker').first().click();
     const choice = page.locator('[data-question=ask-1]');
     await choice.waitFor();
     await page.waitForTimeout(750);

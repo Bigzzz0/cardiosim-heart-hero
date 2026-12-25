@@ -1,0 +1,16 @@
+/* Lobby: the name chip and the reminder for whoever skipped the question. */
+.be-bar .be-profile-edit { width: 18px; height: 18px; flex: none; margin-left: 2px; color: #3b86c2; }
+.backend-entry .be-name-missing {
+  width: 100%; justify-content: flex-start; gap: 14px; margin-top: 20px; padding: 10px 14px 10px 18px; border-width: 4px; border-radius: 24px;
+  background: linear-gradient(#fffdf3, #ffefc4); box-shadow: 0 0 0 2px #e0b254, 0 5px #cf9d3d, 0 10px 18px #7a5a1b1f; color: #6d4a08; text-align: left;
+}
+.be-name-missing > .lucide { width: 30px; height: 30px; color: #c07f16; }
+.be-name-missing span { flex: 1; min-width: 0; line-height: 1.45; }
+.be-name-missing small { display: block; color: #755a22; font-size: .84rem; font-weight: 500; }
+.be-name-missing b {
+  flex: none; padding: 5px 18px; border: 2px solid #fff; border-radius: 18px; background: var(--game-pink); box-shadow: 0 3px #c63278;
+  color: #fff; font-weight: 700; text-shadow: 0 1px 2px #9a2865;
+}
+@media (max-width: 760px) {
+  .be-bar .be-profile-edit { display: none; }
+}

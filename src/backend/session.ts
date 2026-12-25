@@ -6,6 +6,7 @@ import { notifyBackendSessionChange } from './authSignal';
 const base = '/api/cardiosim/v1';
 const marker = 'cardiosim.backend.tab.v1';
 const logoutPrefix = 'logout:';
+const resumeBlocked = 'cardiosim.backend.logout-pending.v1';
 let logoutActor: string | null = null;
 let mismatchActor: string | null = null;
 const prefix = 'cardiosim-account:';
@@ -25,14 +26,36 @@ function currentTab(): string | null {
 }
 function setTab(value: string) { try { sessionStorage.setItem(marker, value); } catch { /* local storage unavailable */ } }
 
+// A failed logout can leave the HttpOnly cookie valid. Don't reopen the account
+// on a shared computer until logout completes or a new login is verified.
+function blockResume(block: boolean) {
+  try {
+    if (block) localStorage.setItem(resumeBlocked, '1');
+    else localStorage.removeItem(resumeBlocked);
+  } catch { /* the tab still keeps its own logout state */ }
+}
+function mayResume() {
+  try { return !localStorage.getItem(resumeBlocked); } catch { return false; }
+}
+
 export function pendingBackendLogout(): string | null {
   const value = currentTab();
   return logoutActor ?? (value?.startsWith(logoutPrefix) ? value.slice(logoutPrefix.length) : null);
 }
 
+export function requiresStrictAuth() {
+  return typeof document !== 'undefined' && Boolean(document.querySelector('meta[name="cardiosim-require-auth"]'));
+}
+
 export function backendRoute() {
   const params = new URLSearchParams(location.search);
-  return params.get('backend') === '1' || (Boolean(params.get('stage')) && currentTab() !== null);
+  return requiresStrictAuth() || params.get('backend') === '1' || (Boolean(params.get('stage')) && currentTab() !== null);
+}
+
+export function courseStageUrl(stage: string) {
+  const params = new URLSearchParams(location.search);
+  const keepBackend = requiresStrictAuth() || params.get('backend') === '1' || currentTab() !== null;
+  return (keepBackend ? '/?backend=1&stage=' : '/?stage=') + encodeURIComponent(stage);
 }
 export function enableBackendGuest() {
   generation++;
@@ -46,14 +69,24 @@ export function localFixtureAvailable() {
 export class BackendAccountError extends Error {
   constructor(readonly reason: 'unavailable' | 'ended') { super(reason); }
 }
-export function suspendBackendAccount() { generation++; stopSync(); }
-let accountCheck: { marker: string; generation: number; result: Promise<BackendUser | null> } | undefined;
+let restoreAfterLogin: string | undefined;
+export function takeLoginRestore(userId: string) {
+  const requested = restoreAfterLogin === userId;
+  restoreAfterLogin = undefined;
+  return requested;
+}
+export function suspendBackendAccount() { generation++; restoreAfterLogin = undefined; stopSync(); }
+let accountCheck: { marker: string | null; generation: number; result: Promise<BackendUser | null> } | undefined;
 
 export function currentBackendAccount(): Promise<BackendUser | null> {
   const expected = currentTab();
   const requestGeneration = generation;
   if (pendingBackendLogout()) return Promise.reject(new BackendAccountError('unavailable'));
-  if (!expected || expected === 'guest') return Promise.resolve(null);
+  // A fresh tab has no marker. Ask the server about its cookie before binding
+  // that tab. An explicit Guest tab must never adopt a sibling's identity.
+  const fresh = expected === null;
+  if (expected === 'guest' || (fresh && (!mayResume() || new URLSearchParams(location.search).has('authError'))))
+    return Promise.resolve(null);
   if (accountCheck?.marker === expected && accountCheck.generation === requestGeneration) return accountCheck.result;
   if (expected === 'pending') {
     const params = new URLSearchParams(location.search);
@@ -66,7 +99,12 @@ export function currentBackendAccount(): Promise<BackendUser | null> {
     let user: BackendUser | null;
     try {
       user = await withBackendDeadline(async signal => {
-        const response = await fetch(base + '/session', { cache: 'no-store', signal });
+        const response = await fetch(base + '/session', {
+          cache: 'no-store', credentials: 'same-origin', mode: 'same-origin', redirect: 'error', signal,
+        });
+        // A static preview may return the entry HTML instead of a session API.
+        if (fresh && (response.status === 401 || response.status === 404 ||
+          (response.ok && !response.headers.get('content-type')?.includes('application/json')))) return null;
         if (response.status === 401 || response.status === 403) throw new BackendAccountError('ended');
         if (!response.ok) throw new BackendAccountError('unavailable');
         return (await response.json() as { user: BackendUser | null }).user;
@@ -75,25 +113,59 @@ export function currentBackendAccount(): Promise<BackendUser | null> {
       throw error instanceof BackendAccountError ? error : new BackendAccountError('unavailable');
     }
     if (requestGeneration !== generation || currentTab() !== expected) throw new BackendAccountError('unavailable');
-    if (!user || (expected !== 'pending' && expected !== user.id)) throw new BackendAccountError('ended');
+    if (fresh && (!user || !mayResume())) return null;
+    if (!user || (!fresh && expected !== 'pending' && expected !== user.id)) throw new BackendAccountError('ended');
     setTab(user.id);
-    if (expected === 'pending') {
+    if (currentTab() !== user.id) throw new BackendAccountError('unavailable');
+    if (expected === 'pending') blockResume(false);
+    if (new URLSearchParams(location.search).get('signedIn') === '1') {
+      restoreAfterLogin = user.id;
       const url = new URL(location.href);
       url.searchParams.delete('signedIn');
       history.replaceState(history.state, '', url.href);
-      notifyBackendSessionChange();
+      if (expected === 'pending') notifyBackendSessionChange();
     }
     return user;
   })().finally(() => { if (accountCheck?.result === result) accountCheck = undefined; });
   accountCheck = { marker: expected, generation: requestGeneration, result };
   return result;
 }
-export function startGoogle() {
+export function googleSignInMessage(reason: string) {
+  switch (reason) {
+    case 'cancelled': return 'ยกเลิกการเข้าสู่ระบบแล้ว เลือกบัญชีอีกครั้งหรือเล่นแบบ Guest ได้';
+    case 'blocked': return 'บัญชีนี้ไม่ใช่ KKU Mail หรือ Gmail ที่รองรับ โปรดเลือกบัญชีอื่น';
+    case 'kku_required': return 'กรุณาเลือกบัญชี KKU Mail ของมหาวิทยาลัย หากใช้ @gmail.com ให้กดปุ่ม Gmail ส่วนตัว';
+    case 'gmail_required': return 'กรุณาเลือกบัญชีส่วนตัว @gmail.com หากใช้บัญชีมหาวิทยาลัยให้กดปุ่ม KKU Mail';
+    case 'unavailable': return 'ระบบนี้ยังไม่เปิดให้เข้าสู่ระบบด้วย Google เล่นแบบ Guest เพื่อเก็บผลในเครื่องนี้ได้';
+    case 'storage': return 'เบราว์เซอร์บันทึกสถานะการเข้าสู่ระบบไม่ได้ โปรดอนุญาตให้เว็บไซต์จัดเก็บข้อมูลแล้วลองอีกครั้ง';
+    case 'connection': return 'ติดต่อระบบบัญชีไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง หรือเล่นแบบ Guest';
+    case 'busy': return 'มีผู้เข้าสู่ระบบพร้อมกันจำนวนมาก โปรดรอสักครู่แล้วลองอีกครั้ง';
+    default: return 'เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองเลือกบัญชีอีกครั้ง';
+  }
+}
+
+export async function startGoogle(account: 'kku' | 'gmail') {
   if (pendingBackendLogout()) return;
+  const attempt = generation;
+  // Only check availability after a click. A static demo may serve HTML
+  // for API paths. Never navigate away or adopt another tab's session there.
+  try {
+    const enabled = await withBackendDeadline(async signal => {
+      const res = await fetch(base + '/session', {
+        cache: 'no-store', credentials: 'omit', redirect: 'error', signal,
+      });
+      if (res.status === 404 || (res.ok && !res.headers.get('content-type')?.includes('application/json'))) return false;
+      if (!res.ok) throw new Error('session unavailable');
+      return (await res.json()).google === true;
+    });
+    if (!enabled) return 'unavailable';
+  } catch { return 'connection'; }
+  if (attempt !== generation || pendingBackendLogout()) return;
+  setTab('pending');
+  if (currentTab() !== 'pending') return 'storage';
   generation++;
   stopSync();
-  setTab('pending');
-  location.assign(base + '/auth/google');
+  location.assign(base + '/auth/google?account=' + account);
 }
 export async function chooseFixture(account: 'kku' | 'gmail' | 'admin') {
   if (pendingBackendLogout()) throw new Error('logout is pending');
@@ -111,6 +183,7 @@ export async function chooseFixture(account: 'kku' | 'gmail' | 'admin') {
   });
   if (requestGeneration !== generation) throw new Error('session changed');
   setTab(user.id);
+  blockResume(false);
   notifyBackendSessionChange();
   return user;
 }
@@ -127,6 +200,8 @@ export async function logoutBackend(expectedOwner: string) {
   const requestGeneration = ++generation;
   stopSync();
   logoutActor = expectedOwner;
+  // An older tab retrying after a different login must not block the new account.
+  if (!pending) blockResume(true);
   const state = logoutPrefix + expectedOwner;
   try { sessionStorage.setItem(marker, state); }
   catch {
@@ -149,13 +224,16 @@ export async function logoutBackend(expectedOwner: string) {
     });
   } catch (error) {
     if (error instanceof BackendLogoutError && error.reason === 'different-account' &&
-        requestGeneration === generation && pendingBackendLogout() === expectedOwner)
+        requestGeneration === generation && pendingBackendLogout() === expectedOwner) {
       mismatchActor = expectedOwner;
+      if (!pending) blockResume(false);
+    }
     throw error instanceof BackendLogoutError ? error : new BackendLogoutError('unavailable');
   }
   if (requestGeneration !== generation || pendingBackendLogout() !== expectedOwner)
     throw new BackendLogoutError('unavailable');
   logoutActor = null;
+  blockResume(false);
   enableBackendGuest();
   notifyBackendSessionChange();
 }
@@ -170,13 +248,17 @@ export function accountSync(user: BackendUser) {
   if (active.user?.id === user.id && active.sync) return active.sync;
   active.sync?.dispose();
   const learner = ownerOf(user.id);
-  const sync = createBackendSync(user, { source: {
-    read: async () => (await listCourseRoundsForSync(learner)).map(round => ({
-      record: courseSnapshot(round), localRevision: round.writeRevision ?? 0,
-      dirty: round.cloud?.dirty, confirmed: round.cloud?.confirmed ?? round.cloud?.restored,
-    })),
-    acknowledge: (id, local, server, base) => acknowledgeCourseRound(learner, id, local, server, base),
-  } });
+  const sync = createBackendSync(user, {
+    eventDelayMs: 10_000,
+    progressDelayMs: 3_000,
+    source: {
+      read: async () => (await listCourseRoundsForSync(learner)).map(round => ({
+        record: courseSnapshot(round), localRevision: round.writeRevision ?? 0,
+        dirty: round.cloud?.dirty, confirmed: round.cloud?.confirmed ?? round.cloud?.restored,
+      })),
+      acknowledge: (id, local, server, base) => acknowledgeCourseRound(learner, id, local, server, base),
+    },
+  });
   active = { user, sync };
   sync.listen();
   return sync;
@@ -206,23 +288,51 @@ function courseSnapshot(round: CourseSession): ProgressRecord {
   };
 }
 
-export function queueCourseProgress(round: CourseSession) {
+export function queueCourseProgress(round: CourseSession, immediate = false) {
   const { sync, user } = active;
   if (!sync || !user || ownerOf(user.id) !== round.owner || !round.cloud?.dirty || round.cloud.forceLocal) return;
-  void sync.queueProgress(courseSnapshot(round), round.writeRevision ?? 0);
+  const queued = sync.queueProgress(courseSnapshot(round), round.writeRevision ?? 0);
+  if (immediate) void queued.then(ok => { if (ok) void sync.flush(); });
 }
 
-// This check isolates the browser's handoff slots. It never authorizes a
-// server write, and the same tab can still resume its own case while offline.
+// This check isolates the browser's handoff slots and rejects pasted unauthenticated links.
+// When deployed with strict auth (Cloudflare Pages) or `?backend=1`, an active tab marker
+// and matching handoff are mandatory; standalone local practice keeps legacy behavior.
 export function canOpenPrototypeGameBridge() {
   const params = new URLSearchParams(location.search);
-  if (params.get('from') !== 'web') return true; // Standalone remains local practice.
+  const strict = requiresStrictAuth() || params.get('backend') === '1';
+  if (params.get('from') !== 'web') return !strict;
   const owner = readGameReturn()?.student.studentId;
   const prototypeOwner = owner && isPrototypeOwner(owner);
-  if ((prototypeOwner || params.get('backend') === '1') && pendingBackendLogout()) return false;
-  if (!prototypeOwner) return true; // Keep legacy launch behavior.
+  if ((prototypeOwner || strict) && pendingBackendLogout()) return false;
+  if (!prototypeOwner) return !strict;
   const actor = currentTab();
   return owner === guestOwner ? actor === 'guest' : !!actor && actor !== 'pending' && ownerOf(actor) === owner;
+}
+
+// Re-check the live HttpOnly session cookie with the server before booting an
+// account-backed room so a revoked/logged-out tab cannot open the simulation.
+export async function verifyPrototypeGameSession(): Promise<boolean> {
+  if (!canOpenPrototypeGameBridge()) return false;
+  const params = new URLSearchParams(location.search);
+  const owner = readGameReturn()?.student.studentId;
+  if (!owner || !isPrototypeOwner(owner) || owner === guestOwner) return true;
+  if (!requiresStrictAuth() && params.get('backend') !== '1') return true;
+  try {
+    const response = await withBackendDeadline(signal => fetch(base + '/session', {
+      cache: 'no-store', credentials: 'same-origin', mode: 'same-origin', redirect: 'error', signal,
+    }));
+    if (response.status === 401 || response.status === 403) return false;
+    if (!response.ok) return !requiresStrictAuth();
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) return !requiresStrictAuth();
+    const { user } = await response.json() as { user: BackendUser | null };
+    return Boolean(user && ownerOf(user.id) === owner);
+  } catch {
+    // Allow already-authenticated offline tabs to continue if the tab marker & handoff matched,
+    // while strictly rejecting unauthenticated/mismatched sessions above.
+    return !navigator.onLine;
+  }
 }
 let gameInitialized = false;
 export function initGameAnalytics() {

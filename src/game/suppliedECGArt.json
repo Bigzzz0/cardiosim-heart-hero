@@ -19,7 +19,7 @@
     {
       "id": "V1",
       "x": 0.44070860448300797,
-      "y": 0.4812446717817562,
+      "y": 0.5037,
       "color": "#ed3028",
       "sourceMarker": "Im63",
       "electrode": "/assets/ecg/play/electrode-v1.webp",
@@ -28,7 +28,7 @@
     {
       "id": "V2",
       "x": 0.5582067968185105,
-      "y": 0.4816709292412617,
+      "y": 0.5037,
       "color": "#e7b720",
       "sourceMarker": "Im61",
       "electrode": "/assets/ecg/play/electrode-v2.webp",
@@ -70,5 +70,17 @@
       "electrode": "/assets/ecg/play/electrode-v6.webp",
       "cable": "/assets/ecg/play/cable-v6.webp"
     }
-  ]
+  ],
+  "limbLeads": [
+    { "id": "RA", "x": 0.2125, "y": 0.2958, "color": "#e8483f" },
+    { "id": "LA", "x": 0.758, "y": 0.2958, "color": "#f2cc2f" },
+    { "id": "RL", "x": 0.2918, "y": 0.9464, "color": "#2b2f36" },
+    { "id": "LL", "x": 0.7168, "y": 0.9464, "color": "#58b947" }
+  ],
+  "placementRevision": {
+    "source": "Reflex 1.pdf, page 2: team drawing on this torso and the 12-lead reference beside it",
+    "V1V2": "Moved down from the fourth rib into the fourth intercostal space, as the team asked",
+    "limbLeads": "Positions and colors read from the team drawing (RA red, LA yellow, RL black, LL green)",
+    "status": "pending expert review"
+  }
 }

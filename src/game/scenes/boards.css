@@ -1,0 +1,800 @@
+/* Ordering the problems and planning the care: four lanes on a board, the cards in a tray below it.
+   On phones the tray slides sideways, so the slot and its cards are always on screen together. */
+.app-shell.storybook-game .mission-panel.mode-bedside-clipboard {
+  --inset: 18px;
+  --band: 52px;
+  gap: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 4px solid #fff !important;
+  border-radius: 28px !important;
+  background: linear-gradient(#fff, #e9f5ff) !important;
+  box-shadow: var(--game-frame) !important;
+}
+.app-shell.storybook-game .board-surface {
+  position: relative;
+  display: grid;
+  grid-template: "icon prompt undo folder guide count" var(--band) "lanes lanes lanes lanes lanes lanes" minmax(110px, 1.25fr) "tray tray tray tray tray tray" minmax(max-content, 1fr) "help help help help help help" max-content / auto minmax(0, 1fr) auto auto auto auto;
+  height: 100%;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: none;
+  box-shadow: none;
+}
+.app-shell.storybook-game .board-surface > .board-content,
+.app-shell.storybook-game .board-surface .lane-board,
+.app-shell.storybook-game .board-surface .panel-title { display: contents; }
+
+/* ---------- The band: what to do now, the patient's file, and how many cards are in place ---------- */
+.app-shell.storybook-game .board-surface > .board-band {
+  grid-area: 1 / 1 / 2 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--inset) 4px;
+  border: 0;
+  background: linear-gradient(#66bcf5, #2f86d8);
+  box-shadow: inset 0 2px #b5e2ff, inset 0 -3px #2468ab;
+}
+.app-shell.storybook-game .board-band .surface-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 5px; box-sizing: border-box; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 #2468ab; }
+.app-shell.storybook-game .board-band .surface-icon svg { width: 100%; height: 100%; }
+.board-surface .panel-title > * { z-index: 1; margin-bottom: 4px; align-self: center; }
+.board-surface .panel-title > .board-prompt { grid-area: prompt; margin-left: calc(var(--inset) + 48px); color: #fff; font-size: 18px; text-shadow: 0 2px 1px #164e8a99; }
+.board-surface .panel-title > .board-prompt > .lane-medal { text-shadow: none; }
+.app-shell.storybook-game .board-surface > :is(.evidence-strip, .surface-guide) { position: static; z-index: 5; display: block; align-self: center; margin: 0 0 4px; padding: 0; border: 0; background: none; box-shadow: none; }
+.app-shell.storybook-game .board-surface > .evidence-strip { grid-area: folder; }
+.app-shell.storybook-game .board-surface > .surface-guide { grid-area: guide; margin: 0 8px 4px; }
+.app-shell.storybook-game .board-surface > .surface-guide > summary { width: 40px; padding: 0 0 2px; font-size: 20px; font-weight: 800; }
+.app-shell.storybook-game .board-surface > details > summary {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 2px 15px 4px;
+  box-sizing: border-box;
+  border: 2.5px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#fff, #d8f0ff);
+  box-shadow: 0 3px 0 #2468ab;
+  color: #1b4f82;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  list-style: none;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.app-shell.storybook-game .board-surface > details > summary::-webkit-details-marker { display: none; }
+.app-shell.storybook-game .board-surface > .evidence-strip > summary { padding-left: 7px; }
+.app-shell.storybook-game .board-surface > .evidence-strip > summary svg { flex: none; width: 27px; height: 27px; margin: -3px 0; }
+.app-shell.storybook-game .board-surface > details > summary:active { translate: 0 2px; box-shadow: 0 1px 0 #2468ab; }
+.app-shell.storybook-game .board-surface > details > summary:focus-visible { outline: 3px solid #ffe07a; outline-offset: 2px; }
+.app-shell.storybook-game .board-surface > details[open] > summary { background: linear-gradient(#ff97c9, #e4488f); box-shadow: 0 3px 0 #a82565; color: #fff; }
+.board-surface .when-open, .board-surface [open] .when-closed { display: none; }
+.board-surface [open] .when-open { display: inline; }
+/* The file lies over the board; its button puts it away again. */
+.app-shell.storybook-game .board-surface > .evidence-strip > .evidence-reading {
+  position: absolute;
+  z-index: 6;
+  inset: calc(var(--band) + 5px) 9px auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  align-content: start;
+  gap: 12px;
+  max-height: calc(100% - var(--band) - 14px);
+  padding: 14px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(#f3faff, #e2f2ff);
+  box-shadow: 0 0 0 2px #86c0e8, 0 10px 20px #17406b40;
+  color: #24496b;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.app-shell.storybook-game .board-surface > .surface-guide > p {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--band) + 5px);
+  right: 12px;
+  left: auto;
+  width: min(360px, calc(100% - 24px));
+  margin: 0;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: #f4faff;
+  box-shadow: 0 0 0 2px #86c0e8, 0 10px 20px #17406b40;
+  color: #24496b;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.board-prompt { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: #164676; font-size: 16px; font-weight: 800; line-height: 1.35; }
+.lane-medal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(#7fc6f6, #2f86d8);
+  box-shadow: 0 0 0 1.5px #2468ab, 0 2px 0 1.5px #2468ab;
+  color: #fff;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+.board-prompt .lane-medal, [data-current] > .lane-medal { background: linear-gradient(#ff97c9, #e2468f); box-shadow: 0 0 0 1.5px #c63278, 0 2px 0 1.5px #a82565; }
+.app-shell.storybook-game .board-surface .pocket-undo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  grid-area: undo;
+  margin: 0 8px 4px 0;
+  padding: 2px 14px 4px;
+  border: 2.5px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#fff, #d8f0ff);
+  box-shadow: 0 3px 0 #2468ab;
+  color: #1b4f82;
+  font-size: 14px;
+  font-weight: 700;
+}
+.app-shell.storybook-game .board-surface .pocket-undo > span { margin: 0; padding: 0; color: inherit; font-size: inherit; }
+.app-shell.storybook-game .board-surface .pocket-undo:disabled { border-color: #b9dcf4; background: #a5d2f3; box-shadow: none; color: #1f5584; opacity: 1; }
+.app-shell.storybook-game .board-surface .board-count {
+  display: grid;
+  place-items: center;
+  grid-area: count;
+  min-width: 54px;
+  margin: 0 var(--inset) 4px 0;
+  padding: 4px 11px 5px;
+  box-sizing: border-box;
+  border: 2.5px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#f56fab, #d23c86);
+  box-shadow: 0 0 0 1.5px #c63278;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* The buttons in the band are 40px high; the band around them answers too. */
+.app-shell.storybook-game .board-surface :is(.pocket-undo, .tray-tabs > button) { position: relative; }
+.app-shell.storybook-game .board-surface > details > summary::after,
+.app-shell.storybook-game .board-surface :is(.pocket-undo, .tray-tabs > button)::after { content: ""; position: absolute; inset: -4.5px -2px; }
+
+/* ---------- The board: four lanes. A problem and its evidence hang together. ---------- */
+.app-shell.storybook-game .board-surface .answer-slots {
+  grid-area: lanes;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  align-content: stretch;
+  gap: 24px 11px;
+  min-height: 0;
+  max-height: 350px;
+  margin: 0;
+  padding: 25px var(--inset) 10px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border-radius: 0;
+  background: none;
+}
+.board-lane {
+  position: relative;
+  display: grid;
+  grid-template: minmax(min-content, 1fr) 9px minmax(min-content, 1.5fr) / minmax(0, 1fr);
+  min-width: 0;
+  padding: 19px 8px 9px;
+  border: 3px solid #fff;
+  border-radius: 22px;
+  background: linear-gradient(#fbfdff, #dcefff);
+  box-shadow: 0 0 0 1.5px #9ccbee, 0 5px 0 1.5px #8fc3ea, 0 11px 13px #2152791c;
+}
+.has-problems .board-lane { grid-template-rows: minmax(min-content, 1fr); }
+.board-lane > .lane-medal { position: absolute; z-index: 2; top: -17px; left: 50%; width: 32px; height: 32px; translate: -50% 0; font-size: 18px; }
+.board-lane[data-current] { background: linear-gradient(#fffafd, #ffe3f0); box-shadow: 0 0 0 2px #f08abb, 0 5px 0 2px #e87dae, 0 11px 13px #a825651c; }
+.board-lane[data-complete] { background: linear-gradient(#fffdf5, #ffeec4); box-shadow: 0 0 0 1.5px #e7b14d, 0 5px 0 1.5px #dfa43a, 0 11px 13px #6b440d1c; }
+.board-lane[data-complete] > .lane-medal { background: linear-gradient(#ffe88f, #f5a92f); box-shadow: 0 0 0 1.5px #cc7f1c, 0 2px 0 1.5px #a9650f; color: #5e3307; }
+/* The clasp between the two halves. */
+.lane-link { position: relative; z-index: 1; justify-self: center; align-self: center; width: 13px; height: 19px; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 7px; background: #b8cfe1; box-shadow: 0 0 0 1.5px #93b3cb; }
+[data-complete] > .lane-link { background: linear-gradient(#ffe07a, #f5a92f); box-shadow: 0 0 0 1.5px #cc7f1c; }
+.app-shell.storybook-game .board-surface .answer-slot-wrap { position: relative; display: grid; min-width: 0; margin: 0; }
+.app-shell.storybook-game .board-surface .answer-slot {
+  --tone: #5aa7dd;
+  --tint: #eff8ff;
+  --ink: #1c5080;
+  position: relative;
+  display: grid;
+  place-content: center stretch;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px 7px;
+  box-sizing: border-box;
+  border: 2.5px dashed var(--tone);
+  border-radius: 15px;
+  outline: 0;
+  background: var(--tint);
+  box-shadow: none;
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: break-word;
+  touch-action: manipulation;
+  scroll-margin: 20px;
+}
+.app-shell.storybook-game .board-surface :is(.answer-slot, .answer-card)[data-answer-category="evidence"] { --tone: #a288da; --tint: #f7f3ff; --ink: #523c89; }
+.app-shell.storybook-game .board-surface .slot-empty { display: grid; justify-items: center; gap: 3px; color: inherit; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.slot-empty > svg { width: 24px; height: 24px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px var(--tone); }
+.app-shell.storybook-game .board-surface .slot-order { display: block; font-style: normal; white-space: nowrap; }
+/* The slot being filled. */
+.app-shell.storybook-game .board-surface .answer-slot[data-waiting]:not(.filled) { --tone: #ef529c; --tint: #fff6fb; --ink: #a02460; }
+[data-waiting] > .slot-empty > svg { background: linear-gradient(#ff97c9, #e4488f); color: #fff; }
+.app-shell.storybook-game .board-surface .answer-slot[aria-pressed="true"]:not(:disabled) { border: 3px solid #fff; background: linear-gradient(#fff4f9, #ffd9ea); box-shadow: 0 0 0 3px #ef529c; outline: 0; }
+.app-shell.storybook-game .board-surface .answer-slot:focus-visible { outline: 3px solid #134b7a !important; outline-offset: 2px; }
+/* A card in its place. */
+.app-shell.storybook-game .board-surface .answer-slot.filled { border: 3px solid #fff; background: linear-gradient(#fff, var(--tint)); box-shadow: 0 0 0 2px var(--tone), 0 3px 0 2px color-mix(in srgb, var(--tone) 78%, #20486e); }
+.app-shell.storybook-game .board-surface .placed-slip { display: block; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #17406c; font-size: 14px; font-weight: 700; line-height: 1.32; text-align: center; }
+.app-shell.storybook-game .board-surface [data-answer-category="evidence"] .placed-slip { color: #3d2c6a; }
+.app-shell.storybook-game .board-surface .placed-slip .care-art { display: none; }
+.app-shell.storybook-game .board-surface .answer-remove {
+  position: absolute;
+  z-index: 3;
+  inset: -20px -19px auto auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #1b4f82;
+}
+.app-shell.storybook-game .board-surface .answer-remove svg { width: 23px; height: 23px; padding: 4px; box-sizing: border-box; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #79b5e2, 0 2px 0 1px #79b5e2; }
+.app-shell.storybook-game .board-surface .answer-remove:focus-visible { outline: 0; }
+.app-shell.storybook-game .board-surface .answer-remove:focus-visible svg { outline: 3px solid #134b7a; }
+/* The one to fix. */
+.app-shell.storybook-game .board-surface [data-wrong] > .answer-slot { --tone: #d93a52; --ink: #8b1d33; padding-bottom: 15px; border: 3px solid #fff !important; background: linear-gradient(#fff5f5, #ffd9dd) !important; box-shadow: 0 0 0 3px #d93a52 !important; }
+.app-shell.storybook-game .board-surface [data-wrong] > .answer-slot .slot-empty > svg { background: linear-gradient(#f4737f, #cb344b); color: #fff; }
+.app-shell.storybook-game .board-surface .slot-retry { position: absolute; bottom: -10px; left: 50%; display: block; width: max-content; margin: 0; padding: 1px 11px 2px; border: 2.5px solid #fff; border-radius: 999px; background: #c8324a; color: #fff; font-size: 13px; font-weight: 700; line-height: 1.4; translate: -50% 0; }
+
+/* Planning the care: the problem is printed on the lane, the card goes under it. */
+.app-shell.storybook-game .has-problems .lane-problem { align-self: start; min-height: 38px; letter-spacing: 0; text-transform: none; display: grid; place-items: center; color: #164676; font-size: 14px; font-weight: 800; line-height: 1.35; }
+.app-shell.storybook-game .board-surface .has-problems .answer-slot { place-content: stretch; grid-template-rows: auto minmax(0, 1fr); padding: 0; border: 0; background: none; box-shadow: none; }
+.app-shell.storybook-game .board-surface .has-problems .answer-slot > :is(.placed-slip, .slot-empty) { place-content: center; display: grid; min-height: 72px; padding: 7px 9px; box-sizing: border-box; border: 2.5px dashed var(--tone); border-radius: 15px; background: var(--tint); }
+.app-shell.storybook-game .board-surface .has-problems .answer-slot[data-waiting] > .slot-empty { --tone: #ef529c; --tint: #fff6fb; color: #a02460; }
+.app-shell.storybook-game .board-surface .has-problems .answer-slot[aria-pressed="true"]:not(:disabled) { box-shadow: none; background: none; }
+.app-shell.storybook-game .board-surface .has-problems .answer-slot[aria-pressed="true"] > :is(.placed-slip, .slot-empty) { border: 3px solid #fff; background: linear-gradient(#fff4f9, #ffd9ea); box-shadow: 0 0 0 3px #ef529c; }
+.app-shell.storybook-game .board-surface .has-problems .answer-slot > .placed-slip { border: 3px solid #fff; background: linear-gradient(#fff, var(--tint)); box-shadow: 0 0 0 2px var(--tone), 0 3px 0 2px #4a90c4; }
+.app-shell.storybook-game .board-surface .has-problems .answer-remove { top: 24px; }
+.app-shell.storybook-game .board-surface .has-problems [data-wrong] > .answer-slot { padding-bottom: 0; border: 0 !important; background: none !important; box-shadow: none !important; }
+.app-shell.storybook-game .board-surface .has-problems [data-wrong] > .answer-slot > :is(.placed-slip, .slot-empty) { padding-bottom: 16px; border: 3px solid #fff; background: linear-gradient(#fff5f5, #ffd9dd); box-shadow: 0 0 0 3px #d93a52; color: #8b1d33; }
+
+/* ---------- The cards ---------- */
+.tray-head { display: none; }
+.app-shell.storybook-game .board-surface .answer-options {
+  grid-area: tray;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-content: stretch;
+  gap: 12px 11px;
+  max-height: 330px;
+  margin: 3px var(--inset) 0;
+  padding: 12px 11px 15px;
+  border-radius: 22px;
+  background: #cfe6f8;
+  box-shadow: inset 0 3px 7px #2d6ea53b, inset 0 0 0 1.5px #a7cdea;
+}
+.app-shell.storybook-game .board-surface .answer-card {
+  --tone: #6db3e6;
+  --tint: #e9f5ff;
+  --ink: #17406c;
+  position: relative;
+  display: grid;
+  grid-template: "art kind" max-content "art words" minmax(0, 1fr) / 38px minmax(0, 1fr);
+  align-items: center;
+  grid-column: span 4;
+  gap: 0 9px;
+  width: auto;
+  min-width: 0;
+  min-height: 54px;
+  padding: 5px 10px 6px 8px;
+  box-sizing: border-box;
+  overflow: visible;
+  border: 3px solid #fff;
+  border-radius: 17px;
+  outline: 0;
+  background: linear-gradient(#fff, var(--tint)) var(--tint);
+  box-shadow: 0 0 0 1.5px var(--tone), 0 4px 0 1.5px var(--tone), 0 9px 10px #21527924;
+  color: var(--ink);
+  text-align: left;
+  touch-action: none;
+}
+.app-shell.storybook-game .board-surface .answer-card[data-answer-category="diagnosis"] { grid-column: span 3; }
+.app-shell.storybook-game .board-surface .answer-card > .care-art { grid-area: art; width: 38px; height: 38px; margin: 0; }
+.app-shell.storybook-game .board-surface .answer-card > .answer-category { grid-area: kind; margin: 0; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.35; opacity: .88; }
+.app-shell.storybook-game .board-surface .answer-card > b { grid-area: words; align-self: start; color: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.33; overflow-wrap: break-word; }
+.app-shell.storybook-game .board-surface .answer-card.assigned { background: #e4edf4; box-shadow: 0 0 0 1.5px #b0c8d9; color: #4d6a7e; }
+/* A card on the board shows its lane's medal where its picture was. */
+.app-shell.storybook-game .board-surface .answer-card.assigned > .care-art { visibility: hidden; }
+.app-shell.storybook-game .board-surface .answer-card > .placement-receipt { z-index: 1; grid-area: art; display: flex; align-items: center; justify-content: center; align-self: center; justify-self: center; margin: 0; padding: 0; font-size: 0; }
+.board-surface .placement-receipt > i { display: grid; place-items: center; width: 28px; height: 28px; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 50%; background: linear-gradient(#ffe88f, #f5a92f); box-shadow: 0 0 0 1.5px #cc7f1c, 0 2px 0 1.5px #a9650f; color: #5e3307; font-size: 15px; font-style: normal; font-weight: 800; line-height: 1; }
+.board-surface .placement-receipt > i + i { margin-left: -13px; }
+/* Four lanes side by side on a tablet: the two-line names take the room of the plus signs. */
+@media (min-width: 1120px) and (max-width: 1279px) and (min-height: 760px) {
+  .app-shell.storybook-game .board-surface .has-pairs .slot-empty > svg { display: none; }
+}
+/* "Electrolyte Imbalance" must not break inside a word on a tablet-wide board. */
+@media (min-width: 761px) and (max-width: 1279px) {
+  .app-shell.storybook-game .board-surface .has-pairs .answer-card[data-answer-category="diagnosis"] { grid-template-columns: 26px minmax(0, 1fr); column-gap: 5px; padding-inline: 5px; }
+  .app-shell.storybook-game .board-surface .has-pairs .answer-card[data-answer-category="diagnosis"] > .care-art { width: 26px; height: 26px; }
+  .app-shell.storybook-game .board-surface .has-pairs .answer-card[data-answer-category="diagnosis"] > b { font-size: 13.5px; }
+}
+/* Cards of the other kind step back while a slot is chosen. */
+.app-shell.storybook-game .board-surface .answer-card[data-off-kind] { opacity: .45; }
+.app-shell.storybook-game .board-surface .answer-card:focus-visible { outline: 3px solid #134b7a !important; outline-offset: 2px; }
+@media (hover: hover) {
+  .app-shell.storybook-game .board-surface .answer-card:hover { translate: 0 -2px; box-shadow: 0 0 0 2.5px var(--tone), 0 6px 0 2px var(--tone), 0 12px 13px #2152792e; }
+  .app-shell.storybook-game .board-surface .answer-slot:not(.filled):enabled:hover { background: #fff; }
+}
+.app-shell.storybook-game .board-surface .answer-card:active { translate: 0 3px; box-shadow: 0 0 0 2px #ef529c; }
+.app-shell.storybook-game .board-surface .drag-help { grid-area: help; margin: 0; padding: 7px var(--inset) 5px; border: 0; background: none; color: #46678a; font-size: 13px; line-height: 1.35; text-align: center; }
+
+/* ---------- Kept: mint lanes across the whole board ---------- */
+.app-shell.storybook-game .board-surface:has(.is-kept) { grid-template-rows: var(--band) minmax(0, 1fr) 0 0; }
+.app-shell.storybook-game .board-surface .is-kept .drag-help { display: none; }
+.app-shell.storybook-game .board-surface .is-kept .answer-slots { grid-template-columns: minmax(0, 1fr); gap: 12px; max-height: none; padding-block: 14px; }
+.app-shell.storybook-game .board-surface .is-kept .board-lane { grid-template: minmax(min-content, 1fr) / minmax(0, 1fr) 11px minmax(0, 1.55fr); max-height: 104px; padding: 8px 10px 8px 30px; background: linear-gradient(#fbfffd, #d5f5e8); box-shadow: 0 0 0 1.5px #63c4a6, 0 4px 0 1.5px #45a587; }
+.app-shell.storybook-game .board-surface .is-kept .board-lane > .lane-medal { top: 50%; left: -10px; translate: 0 -50%; }
+.app-shell.storybook-game .board-surface :is(.is-kept, .care-outcome, .panel-title:has(+ .care-outcome)) .lane-medal { background: linear-gradient(#7fe0be, #25a083); box-shadow: 0 0 0 1.5px #1d8169, 0 2px 0 1.5px #1d8169; color: #fff; }
+.is-kept .lane-link { width: 19px; height: 13px; background: linear-gradient(#7fe0be, #25a083); box-shadow: 0 0 0 1.5px #1d8169; }
+.app-shell.storybook-game .board-surface .answer-slot.locked { padding: 6px 12px; background: #fff; box-shadow: 0 0 0 1.5px #8fd6bf; opacity: 1; }
+.app-shell.storybook-game .board-surface .is-kept .placed-slip { display: flex; align-items: center; justify-content: flex-start; gap: 10px; color: #14503f; font-size: 15px; text-align: left; }
+.app-shell.storybook-game .board-surface .is-kept .placed-slip .care-art { display: grid; flex: none; width: 36px; height: 36px; margin: 0; }
+.app-shell.storybook-game .board-surface .answer-slot.locked::after { content: none; }
+
+/* The plan that was kept, with the bed at the angle it asks for. */
+.app-shell.storybook-game .board-surface .care-outcome { grid-area: 2 / 1 / -1 / -1; display: grid; grid-template: "coach scene" max-content "plan plan" minmax(min-content, 1fr) / minmax(0, 1fr) minmax(0, 280px); align-items: center; gap: 8px 18px; margin: 0; padding: 12px var(--inset) 14px; }
+.app-shell.storybook-game .board-surface .care-outcome > .vn-coach { padding: 8px 14px 9px 10px; border: 3px solid #fff; border-radius: 22px; background: linear-gradient(#fff, #e4f3ff); box-shadow: 0 0 0 1.5px #96c6e8, 0 4px 0 1.5px #86bbe2; }
+.app-shell.storybook-game .board-surface .care-outcome .vn-coach-tag { font-size: 13px; }
+.app-shell.storybook-game .board-surface .care-outcome .vn-coach-bubble p { color: #1c4166; font-size: 14.5px; }
+.app-shell.storybook-game .board-surface .care-outcome > svg { grid-area: scene; width: 100%; max-height: 136px; margin: 0; }
+.board-surface .care-outcome > ol { grid-area: plan; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: stretch; gap: 14px 16px; margin: 0; padding: 6px 0 4px 8px; list-style: none; }
+.board-surface .care-outcome li { position: relative; display: grid; grid-template: "art name" max-content "art words" max-content / 40px minmax(0, 1fr); align-content: center; gap: 1px 10px; min-width: 0; padding: 8px 12px 9px 22px; border: 3px solid #fff; border-radius: 20px; background: linear-gradient(#fbfffd, #d5f5e8); box-shadow: 0 0 0 1.5px #63c4a6, 0 4px 0 1.5px #45a587; }
+.board-surface .care-outcome li > .lane-medal { position: absolute; top: 50%; left: -13px; translate: 0 -50%; }
+.app-shell.storybook-game .board-surface .care-outcome li > .care-art { grid-area: art; align-self: center; width: 40px; height: 40px; margin: 0; }
+.board-surface .care-outcome li > small { grid-area: name; color: #1b7560; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.board-surface .care-outcome li > b { grid-area: words; color: #14503f; font-size: 15px; font-weight: 700; line-height: 1.38; }
+@media (--roomy) {
+  .board-surface .care-outcome li { grid-template-columns: 52px minmax(0, 1fr); padding-left: 24px; }
+  .app-shell.storybook-game .board-surface .care-outcome li > .care-art { width: 52px; height: 52px; }
+  .board-surface .care-outcome li > small { font-size: 14px; }
+  .board-surface .care-outcome li > b { font-size: 16px; }
+}
+
+/* ---------- Messages and the footer ---------- */
+.app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .feedback { margin: 6px var(--inset) 2px !important; }
+.app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .feedback:not(.error) { padding: 7px 13px !important; border: 2.5px solid #fff; border-radius: 17px; background: #eaf5ff; box-shadow: 0 0 0 1.5px #96c6e8; color: #1c4166; font-size: 14px !important; line-height: 1.4; }
+.app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .feedback.success { background: #e2f8ee; box-shadow: 0 0 0 2px #58bd9e; color: #0d5a49; }
+.app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .mission-actions { gap: 12px !important; padding: 8px 0 9px var(--inset); }
+.app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .full-primary {
+  min-height: 50px;
+  max-width: none !important;
+  margin: 6px var(--inset) 11px 0 !important;
+  padding: 5px 24px 7px !important;
+  border: 4px solid #fff !important;
+  border-radius: 999px !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
+.app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .full-primary:disabled { background: linear-gradient(#fdf1f7, #f5dbe8) !important; box-shadow: 0 0 0 2px #e6bbd0, 0 4px 0 2px #dfadc6 !important; color: #8f5574 !important; opacity: 1; }
+.app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .full-primary:enabled {
+  background: linear-gradient(#ff86c0, #e43f8e) !important;
+  box-shadow: 0 0 0 2px #c63278, 0 5px 0 2px #a82565, 0 12px 13px #1b2e6a2b !important;
+  color: #fff !important;
+  text-shadow: 0 2px 2px #86184f73 !important;
+}
+.app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .drag-help { padding-block: 5px 0; }
+
+.says-toggle { display: none; }
+
+/* Laptops: a message takes its line from the spacing, not from the cards. */
+@media (--roomy) and (max-height: 800px) {
+  .app-shell.storybook-game .board-surface .answer-slots { padding-top: 21px; padding-bottom: 9px; }
+  .app-shell.storybook-game .board-surface .board-lane { padding: 15px 7px 7px; }
+  .app-shell.storybook-game .board-surface .answer-options { gap: 9px 10px; padding: 9px 10px 12px; }
+  .app-shell.storybook-game .board-surface .answer-card { min-height: 48px; padding: 3px 9px 4px 7px; grid-template-columns: 34px minmax(0, 1fr); }
+  .app-shell.storybook-game .board-surface .answer-card > .care-art { width: 34px; height: 34px; }
+  .app-shell.storybook-game .board-surface .answer-card > b { font-size: 14px; line-height: 1.3; }
+  .app-shell.storybook-game .board-surface .answer-card > .answer-category { line-height: 1.25; }
+  .app-shell.storybook-game .board-surface .placed-slip { font-size: 13.5px; line-height: 1.28; }
+  .app-shell.storybook-game .board-surface .answer-slot[data-answer-category] { padding-inline: 3px; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .drag-help { display: none; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .answer-card { grid-template-rows: 0 minmax(0, 1fr); min-height: 42px; padding-block: 2px 3px; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .answer-card > .answer-category { visibility: hidden; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .answer-card > b { align-self: center; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .answer-options { gap: 8px 10px; padding: 8px 10px 10px; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .answer-slots { padding-top: 19px; padding-bottom: 8px; }
+}
+@media (--roomy) and (max-height: 740px) {
+  .app-shell.storybook-game .board-surface .drag-help { display: none; }
+  .app-shell.storybook-game .board-surface .placed-slip { font-size: 13px; }
+  .app-shell.storybook-game .board-surface .is-kept .answer-slots { gap: 9px; padding-block: 9px 10px; }
+  .app-shell.storybook-game .board-surface .is-kept .board-lane { padding-block: 5px 6px; }
+  /* Low laptops: the cards say their kind by colour, and the board gets that line. */
+  .app-shell.storybook-game .board-surface .has-pairs .answer-card { grid-template-rows: 0 minmax(0, 1fr); min-height: 42px; padding-block: 2px 3px; }
+  .app-shell.storybook-game .board-surface .has-pairs .answer-card > .answer-category { visibility: hidden; }
+  .app-shell.storybook-game .board-surface .has-pairs .answer-card > b { align-self: center; }
+}
+
+/* Tablets on their side keep the patient in sight above the panel, so the cards say their kind by colour alone. */
+@media (--roomy) and (max-width: 1119px) and (max-height: 900px) {
+  .app-shell.storybook-game .board-surface .answer-card { grid-template-rows: 0 minmax(0, 1fr); min-height: 44px; padding-block: 2px 4px; }
+  .app-shell.storybook-game .board-surface .answer-card > .answer-category { visibility: hidden; }
+  .app-shell.storybook-game .board-surface .answer-card > b { align-self: center; }
+  .app-shell.storybook-game .board-surface .answer-slots { padding-block: 20px 9px; }
+  .app-shell.storybook-game .board-surface .board-lane { padding: 15px 7px 7px; }
+  .app-shell.storybook-game .board-surface .answer-options { gap: 9px 10px; padding: 9px 10px 11px; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard { height: calc(100dvh - 228px) !important; }
+  .app-shell.storybook-game .board-surface .drag-help { display: none; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .answer-slots { padding-block: 18px 7px; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .board-lane { grid-template-rows: minmax(min-content, 1fr) 5px minmax(min-content, 1.3fr); padding: 14px 7px 5px; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .has-problems .board-lane { grid-template-rows: minmax(min-content, 1fr); }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .answer-slot { min-height: 40px; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .answer-options { padding-block: 7px 9px; }
+}
+
+/* Laptops and upright tablets: the pairs stand two by two, a problem beside its evidence, so all four are in full view.
+   The board takes the height its cards need, the tray what is left. */
+@media (--roomy) and (max-height: 800px), (--roomy) and (max-width: 1119px) {
+  .app-shell.storybook-game .board-surface:has(.has-pairs:not(.is-kept)) { grid-template-rows: var(--band) minmax(110px, max-content) minmax(max-content, 1fr) max-content; }
+  .app-shell.storybook-game .board-surface .has-pairs:not(.is-kept) .answer-slots,
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .has-pairs:not(.is-kept) .answer-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 21px; padding: 9px var(--inset) 12px calc(var(--inset) + 8px); }
+  .app-shell.storybook-game .board-surface .has-pairs:not(.is-kept) .board-lane,
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .has-pairs:not(.is-kept) .board-lane { grid-template: minmax(min-content, 1fr) / minmax(0, 1fr) 9px minmax(0, 1.5fr); padding: 5px 7px 6px 24px; border-radius: 19px; }
+  .app-shell.storybook-game .board-surface .has-pairs:not(.is-kept) .board-lane > .lane-medal { top: 50%; left: -10px; translate: 0 -50%; }
+  .app-shell.storybook-game .board-surface .has-pairs:not(.is-kept) .answer-slot { min-height: 50px; padding: 3px 5px; }
+  .has-pairs:not(.is-kept) .lane-link { width: 17px; height: 12px; }
+  .app-shell.storybook-game .board-surface .has-pairs .slot-empty { grid-auto-flow: column; place-content: center; align-items: center; gap: 6px; }
+  .app-shell.storybook-game .board-surface .has-pairs [data-wrong] > .answer-slot { padding-bottom: 12px; }
+}
+
+@media (--roomy) and (max-width: 1119px) {
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface:has(.has-pairs) .drag-help { display: none; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .has-pairs .answer-card { grid-template-rows: 0 minmax(0, 1fr); min-height: 44px; padding-block: 3px 4px; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .has-pairs .answer-card > .answer-category { visibility: hidden; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback) .board-surface .has-pairs .answer-card > b { align-self: center; }
+}
+/* Big screens keep four columns. With a message below, the board takes the kind line and the help line to stay whole. */
+@media (min-width: 1120px) and (min-height: 801px) {
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback.error) .board-surface:has(.has-pairs) { grid-template-rows: var(--band) minmax(110px, max-content) minmax(max-content, 1fr) max-content; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback.error) .board-surface:has(.has-pairs) .drag-help { display: none; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback.error) .board-surface .has-pairs .answer-card { grid-template-rows: 0 minmax(0, 1fr); min-height: 44px; padding-block: 3px 4px; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback.error) .board-surface .has-pairs .answer-card > .answer-category { visibility: hidden; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback.error) .board-surface .has-pairs .answer-card > b { align-self: center; }
+}
+/* Low laptops: what the nurse says fits between the buttons, and takes a row of its own when it is opened. */
+@media (--roomy) and (max-height: 740px) {
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard:has(.has-pairs) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(.has-pairs) > .board-surface { grid-column: 1 / -1; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard:has(.has-pairs) > .full-primary { grid-column: 3; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard:has(.has-pairs) > .feedback.error:has(.says-toggle):not(:has([data-opened])) { grid-row: 3; grid-column: 2; align-self: center; margin: 0 14px 0 16px !important; }
+  .mode-bedside-clipboard:has(.has-pairs) > .feedback .nurse-says:not([data-opened]):has(.says-toggle) .says-rest { display: none; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(.has-pairs) > .feedback .nurse-says-words { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 46px; padding: 3px 7px 4px 12px; box-sizing: border-box; font-size: 13.5px; line-height: 1.32; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(.has-pairs) > .feedback .says-toggle { display: inline-flex; }
+}
+/* The rest of the nurse's words, one tap away. The whole balloon answers the tap. */
+.app-shell.storybook-game .mode-bedside-clipboard > .feedback .says-toggle { flex: none; align-items: center; gap: 1px; min-height: 0; padding: 1px 6px 2px 9px; border: 2px solid #fff; border-radius: 999px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8; color: #1b4f82; font-size: 12.5px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+.says-toggle::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 14px; }
+[data-opened] .says-toggle > svg { rotate: 180deg; }
+.app-shell.storybook-game .mode-bedside-clipboard > .feedback .says-toggle:focus-visible { outline: 0; }
+.says-toggle:focus-visible::after { outline: 3px solid #134b7a; outline-offset: 2px; }
+
+/* Phones, upright: the board on top, the cards within reach of the thumb. */
+@media (--phone) {
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard { --inset: 11px; --band: 48px; border-width: 3px !important; border-radius: 24px !important; }
+  .app-shell.storybook-game .board-surface {
+    grid-template: "folder guide space undo count" var(--band) "lanes lanes lanes lanes lanes" minmax(0, 1fr) "head head head head head" max-content "tray tray tray tray tray" max-content / auto auto minmax(0, 1fr) auto auto;
+    border-radius: 20px 20px 0 0;
+  }
+  .board-band > .surface-icon, .board-surface .panel-title > .board-prompt { display: none; }
+  .app-shell.storybook-game .board-surface > .evidence-strip { margin: 0 0 4px calc(var(--inset) - 3px); }
+  .app-shell.storybook-game .board-surface .drag-help { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .board-surface .answer-slots { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(max-content, 1fr); gap: 9px; max-height: none; padding: 9px var(--inset) 11px; }
+  .app-shell.storybook-game .board-surface .board-lane { grid-template: minmax(52px, 1fr) / minmax(0, 1fr) 9px minmax(0, 1.42fr); max-height: 104px; padding: 5px 6px 6px 25px; border-radius: 18px; }
+  .app-shell.storybook-game .board-surface .has-problems .board-lane { grid-template: minmax(58px, 1fr) / minmax(0, 1fr); }
+  .board-surface .board-lane > .lane-medal { top: 50%; left: -8px; width: 29px; height: 29px; translate: 0 -50%; font-size: 16px; }
+  .lane-link { width: 17px; height: 12px; }
+  .app-shell.storybook-game .board-surface .slot-empty { grid-auto-flow: column; place-content: center; align-items: center; gap: 5px; }
+  .slot-empty > svg { width: 20px; height: 20px; padding: 3px; }
+  .app-shell.storybook-game .board-surface .answer-slot { min-height: 44px; padding: 3px 5px; border-radius: 13px; }
+  .app-shell.storybook-game .board-surface .placed-slip { font-size: 13px; line-height: 1.3; }
+  /* The cross rides on the corner, clear of the words. The touch area reaches inwards. */
+  .app-shell.storybook-game .board-surface .answer-remove { inset: -16px -16px auto auto; place-items: start end; padding: 5px; }
+  .app-shell.storybook-game .board-surface .answer-remove svg { width: 21px; height: 21px; }
+  .app-shell.storybook-game .board-surface [data-wrong] > .answer-slot { padding-bottom: 9px; }
+  .app-shell.storybook-game .board-surface .has-problems .slot-retry { left: 69%; }
+  .app-shell.storybook-game .has-problems .lane-problem { place-content: center start; justify-items: start; min-height: 0; padding-inline: 5px 7px; font-size: 13px; line-height: 1.3; text-align: left; }
+  .app-shell.storybook-game .board-surface .has-problems .answer-slot { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.6fr); align-items: stretch; }
+  .app-shell.storybook-game .board-surface .has-problems .answer-slot > :is(.placed-slip, .slot-empty) { min-height: 44px; padding: 3px 7px; border-radius: 13px; }
+  .app-shell.storybook-game .board-surface .has-problems .answer-remove { top: -16px; }
+  .app-shell.storybook-game .has-problems .lane-problem { align-self: stretch; }
+
+  .tray-head { grid-area: head; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 var(--inset); }
+  .tray-head > .board-prompt { align-self: center; font-size: 15px; }
+  .tray-head .lane-medal { width: 25px; height: 25px; font-size: 14px; }
+  .tray-tabs { display: flex; gap: 5px; margin-left: 9px; }
+  .app-shell.storybook-game .tray-tabs > button { min-height: 36px; padding: 3px 13px 5px; border: 2.5px solid #fff; border-bottom: 0; border-radius: 14px 14px 0 0; background: #e6f1fa; box-shadow: 0 0 0 1.5px #b7d1e4; color: #46678a; font-size: 13px; font-weight: 700; line-height: 1.3; }
+  .app-shell.storybook-game .tray-tabs > button[data-shown] { background: linear-gradient(#6dbdf3, #3f94de); box-shadow: 0 0 0 1.5px #2468ab; color: #fff; }
+  .app-shell.storybook-game .tray-tabs > button[data-kind="evidence"][data-shown] { background: linear-gradient(#b7a0ea, #8b6fd0); box-shadow: 0 0 0 1.5px #6a4fae; }
+  .app-shell.storybook-game .tray-next { position: relative; display: grid; place-items: center; align-self: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 2.5px solid #fff; border-radius: 50%; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 2px 0 1.5px #79b5e2; color: #1b4f82; }
+  .tray-next::after { content: ""; position: absolute; inset: -8px; }
+  .app-shell.storybook-game .board-surface .answer-options {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    max-height: none;
+    margin: 0;
+    padding: 13px 12px 15px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    border-radius: 0;
+    box-shadow: inset 0 3px 7px #2d6ea53b, inset 0 1.5px #a7cdea;
+    touch-action: pan-x;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+  }
+  /* The browser glides the tray sideways. Up and down is the hand's. */
+  .app-shell.storybook-game .board-surface .answer-card,
+  .app-shell.storybook-game .board-surface .answer-card[data-answer-category="diagnosis"] { flex: none; width: 188px; touch-action: pan-x; scroll-snap-align: start; }
+  .app-shell.storybook-game .board-surface .answer-card { grid-template: "art kind" 26px "words words" minmax(0, 1fr) / 26px minmax(0, 1fr); gap: 2px 7px; min-height: 84px; padding: 4px 9px 6px; }
+  .app-shell.storybook-game .board-surface .answer-card[data-answer-category="diagnosis"] { width: 146px; }
+  .app-shell.storybook-game .board-surface .answer-card > .care-art { width: 26px; height: 26px; }
+  .app-shell.storybook-game .board-surface .answer-card > b { font-size: 14px; line-height: 1.32; }
+  .board-surface .placement-receipt > i { width: 24px; height: 24px; font-size: 14px; }
+
+  .app-shell.storybook-game .board-surface .is-kept .answer-slots { padding-block: 11px; }
+  .app-shell.storybook-game .board-surface .is-kept .board-lane { grid-template: minmax(max-content, 1fr) / minmax(0, 1fr) 11px minmax(0, 1.42fr); max-height: 118px; padding: 6px 7px 6px 25px; }
+  .app-shell.storybook-game .board-surface .is-kept .board-lane > .lane-medal { left: -8px; }
+  .app-shell.storybook-game .board-surface .answer-slot.locked { padding: 4px 7px; }
+  .app-shell.storybook-game .board-surface .is-kept .placed-slip { gap: 6px; font-size: 13px; }
+  .app-shell.storybook-game .board-surface .is-kept .placed-slip .care-art { width: 24px; height: 24px; }
+  .app-shell.storybook-game .board-surface .care-outcome { grid-template: "coach" max-content "scene" max-content "plan" minmax(0, 1fr) / minmax(0, 1fr); gap: 6px; padding: 9px var(--inset); overflow-y: auto; }
+  .app-shell.storybook-game .board-surface .care-outcome > svg { max-height: 88px; }
+  .board-surface .care-outcome > ol { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .board-surface .care-outcome li { padding: 5px 9px 6px 20px; grid-template-columns: 32px minmax(0, 1fr); }
+  .app-shell.storybook-game .board-surface .care-outcome li > .care-art { width: 32px; height: 32px; }
+  .board-surface .care-outcome li > b { font-size: 14px; line-height: 1.32; }
+
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .mission-actions { gap: 9px !important; padding: 8px 0 7px var(--inset); }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .full-primary { min-height: 48px; margin: 6px var(--inset) 9px 0 !important; padding: 4px 17px 6px !important; font-size: 16px !important; }
+}
+/* Short or narrow phones: the picture stands beside the words, and the board gets the room. */
+@media (--phone) and (max-height: 700px) {
+  .app-shell.storybook-game .board-surface .answer-card { grid-template: "art words" minmax(0, 1fr) / 27px minmax(0, 1fr); min-height: 58px; padding: 4px 8px 5px 7px; }
+  .app-shell.storybook-game .board-surface .answer-card > .answer-category { display: none; }
+  .app-shell.storybook-game .board-surface .answer-card > b { align-self: center; }
+  .app-shell.storybook-game .board-surface .answer-card[data-answer-category="diagnosis"] { width: 142px; }
+  .app-shell.storybook-game .board-surface .answer-card:not([data-answer-category="diagnosis"]) { width: 204px; }
+  .app-shell.storybook-game .board-surface .answer-options { padding: 11px 11px 12px; }
+}
+@media (max-width: 760px) and (max-height: 620px) and (orientation: portrait) {
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard { --band: 46px; }
+  .app-shell.storybook-game .board-surface .answer-slots { gap: 8px; padding-block: 7px 9px; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .mission-actions { padding-block: 4px 4px; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .full-primary { margin-block: 3px 7px !important; }
+  .app-shell.storybook-game .mode-bedside-clipboard:has(> .feedback.error) .tray-head, .app-shell.storybook-game .board-surface .care-outcome > svg, .app-shell.storybook-game .board-surface .care-outcome .vn-coach-tag { display: none; }
+  /* A message takes one or two short lines, so the board keeps its room. */
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .feedback:not(.error) { gap: 6px; padding: 4px 8px 5px !important; font-size: 13px !important; line-height: 1.32; }
+  .app-shell.storybook-game .board-surface .is-kept .answer-slots { gap: 8px; padding-block: 8px 9px; }
+  .app-shell.storybook-game .board-surface .is-kept .board-lane { padding: 3px 4px 4px 24px; }
+  .app-shell.storybook-game .board-surface .answer-slot.locked { padding: 2px 6px; border: 0; }
+  .app-shell.storybook-game .board-surface .care-outcome > .vn-coach { padding: 4px 9px 5px 7px; border-radius: 18px; }
+  .app-shell.storybook-game .board-surface .care-outcome .vn-coach-avatar { zoom: .75; }
+  .app-shell.storybook-game .board-surface .care-outcome .vn-coach-bubble p { font-size: 13px; }
+}
+/* Upright phones: the bars above the board draw together. The four readings stand in two lines beside the buttons. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud { top: 6px !important; }
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud .hud-utilities { top: 76px !important; padding-block: 0 !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) { --box-top: 82px; width: 180px !important; height: 46px !important; border-radius: 15px; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-screen { inset: 3px 36px 3px 3px !important; grid-template: repeat(2, minmax(0, 1fr)) / auto auto; grid-auto-flow: column; justify-content: space-between; padding: 2px 5px !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) { flex-direction: row !important; align-items: baseline !important; justify-content: space-between; align-self: center; gap: 4px !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) span { font-size: 11.5px !important; letter-spacing: -.2px; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) b { font-size: 13px !important; letter-spacing: -.2px; white-space: nowrap; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-screen .vital-rr { grid-area: 2 / 1; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-zoom-btn { padding: 0 2px !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-zoom-btn svg { width: 30px !important; height: 30px !important; padding: 6px; }
+  .app-shell.storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .mission-panel.mode-bedside-clipboard { top: 134px !important; }
+}
+/* On every phone the nurse first says which slot to look at. The rest of her words open on a tap. */
+@media (--phone) {
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 3px 6px 3px 11px; box-sizing: border-box; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words > b { display: none; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words em { margin-left: 4px; padding-inline: 7px; font-size: 12px; line-height: 1.5; }
+  .mode-bedside-clipboard > .feedback .nurse-says:not([data-opened]):has(.says-toggle) .says-rest { display: none; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .says-toggle { display: inline-flex; }
+}
+/* Closed, the lost points ride on the balloon's edge and leave the lines to the words. */
+@media (max-width: 760px) and (orientation: portrait), (--roomy) and (max-height: 740px) {
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says:not([data-opened]):has(.says-toggle) em { position: absolute; z-index: 1; top: -10px; right: 10px; margin: 0; padding: 0 8px; font-size: 11.5px; line-height: 1.5; }
+}
+/* The smallest phones: the buttons stand closer, so all four readings fit beside them. */
+@media (max-width: 380px) and (orientation: portrait) {
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud .hud-utilities { padding-inline: 0 !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) { width: 168px !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-screen { inset-inline-end: 27px !important; padding-inline: 4px !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) { gap: 3px !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-screen :is(.vital-large, .vital-small > div) b { font-size: 12.5px !important; }
+  .storybook-game main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"]) .monitor.monitor:not(.is-extended) .monitor-zoom-btn svg { width: 24px !important; height: 24px !important; padding: 4px; }
+}
+@media (max-width: 380px) {
+  .app-shell.storybook-game .board-surface > .surface-guide { margin-inline: 5px; }
+  .app-shell.storybook-game .board-surface .pocket-undo { margin-right: 5px; }
+  .app-shell.storybook-game .board-surface .board-count { min-width: 50px; margin-right: 8px; padding-inline: 8px; }
+  .app-shell.storybook-game .board-surface .board-lane { padding: 3px 5px 4px 22px; }
+  .app-shell.storybook-game .board-surface .has-pairs:not(.is-kept) .board-lane { grid-template-columns: minmax(0, 1fr) 7px minmax(0, 1.55fr); }
+  .app-shell.storybook-game .board-surface .has-pairs:not(.is-kept) .answer-slot { padding: 1px 4px; }
+  .app-shell.storybook-game .board-surface .placed-slip { line-height: 1.25; }
+  .app-shell.storybook-game .board-surface [data-wrong] > .answer-slot { padding-bottom: 9px; }
+  .app-shell.storybook-game .board-surface .pocket-undo { width: 44px; padding: 0 0 2px; }
+  .app-shell.storybook-game .board-surface .pocket-undo > span { display: none; }
+  .app-shell.storybook-game .board-surface .pocket-undo svg { width: 19px; height: 19px; }
+  .app-shell.storybook-game .board-surface > .evidence-strip > summary { padding-right: 11px; font-size: 13px; }
+  .app-shell.storybook-game .board-surface .is-kept .placed-slip .care-art { display: none; }
+  .app-shell.storybook-game .board-surface .slot-empty { gap: 4px; }
+  .slot-empty > svg { width: 18px; height: 18px; }
+}
+
+/* Phones on their side: the buttons stand in a rail at the right, the lanes two by two. */
+@media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud { padding-inline-end: 146px !important; }
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud { top: 2px !important; }
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud .hud-utilities { top: 5px !important; }
+  /* The score moves up beside the title, so that the board starts right under the bar. */
+  .storybook-game:has(main:is([data-mission="DIAGNOSIS"], [data-mission="NURSING_INTERVENTION"])) .game-hud .hud-score-tag { top: 5px; right: 9px; bottom: auto; }
+  .app-shell.storybook-game main .mission-panel.mode-bedside-clipboard {
+    --band: 44px;
+    top: 62px !important;
+    bottom: max(8px, var(--game-safe-bottom)) !important;
+    height: auto !important;
+    max-height: none !important;
+    grid-template: "surface actions" max-content "surface note" minmax(0, 1fr) "surface go" max-content / minmax(0, 1fr) clamp(116px, 20.5vw, 168px);
+  }
+  .app-shell.storybook-game .board-surface {
+    grid-area: surface;
+    grid-template: "folder guide prompt next undo count" var(--band) "lanes lanes lanes lanes lanes lanes" minmax(0, 1fr) "tray tray tray tray tray tray" max-content / auto auto minmax(0, 1fr) auto auto auto;
+    border-radius: 20px 0 0 20px;
+    box-shadow: 2px 0 #a9d9fa;
+  }
+  .app-shell.storybook-game .board-surface .answer-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 18px; padding: 8px 13px 10px 16px; }
+  .app-shell.storybook-game .board-surface .board-lane { grid-template-rows: minmax(44px, 1fr); padding-block: 4px 5px; }
+  .app-shell.storybook-game .board-surface .has-problems .board-lane { grid-template-rows: minmax(48px, 1fr); }
+  .tray-head { display: contents; }
+  .tray-head > :is(.tray-tabs, .board-prompt) { grid-area: prompt; z-index: 1; align-self: center; margin: 0 8px 4px 2px; }
+  .tray-head > .board-prompt { color: #fff; font-size: 14px; text-shadow: 0 2px 1px #164e8a99; }
+  .tray-head .lane-medal { text-shadow: none; }
+  .tray-tabs { justify-content: center; }
+  .app-shell.storybook-game .tray-tabs > button { min-height: 36px; padding: 1px 11px 3px; border: 2.5px solid #fff; border-radius: 999px; background: #d3e9fa; box-shadow: none; white-space: nowrap; }
+  .app-shell.storybook-game .tray-tabs > button[data-shown] { box-shadow: 0 0 0 2px #1d62a5; }
+  .app-shell.storybook-game .tray-next { grid-area: next; z-index: 1; margin: 0 8px 4px 0; box-shadow: 0 2px 0 #2468ab; }
+  .app-shell.storybook-game .board-surface .answer-options { padding: 10px 12px 11px; border-radius: 0 0 0 20px; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .mission-actions { grid-area: actions !important; align-self: start; justify-content: center; gap: 7px !important; padding: 9px 7px 2px 10px; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .mission-actions > button { flex: 1 1 0; min-width: 0; padding-inline: 4px; }
+  .app-shell.storybook-game .mode-bedside-clipboard .hint-button { position: relative; overflow: visible; }
+  .app-shell.storybook-game .mode-bedside-clipboard .hint-cost { position: absolute; top: -8px; right: -4px; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .full-primary { grid-area: go !important; width: auto !important; min-height: 46px; margin: 4px 8px 9px 9px !important; padding: 3px 6px 5px !important; font-size: 15px !important; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .feedback { grid-area: note !important; align-self: stretch; z-index: 1; max-height: none; margin: 6px 6px 4px 8px !important; padding: 6px 9px !important; overflow-y: auto; font-size: 13px !important; line-height: 1.35 !important; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .feedback.error { padding: 5px 3px 7px !important; overflow-y: auto !important; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says { display: block; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-face { display: none; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words { display: block; padding: 5px 6px 6px 8px; border-radius: 15px; font-size: 13px; line-height: 1.32; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words em { margin: 0 3px 0 0; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .says-toggle { margin: 3px 0 0; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words:is(*, *)::before,
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words:is(*, *)::after { display: none; }
+  /* Kept, each pair reads across the whole board. */
+  .app-shell.storybook-game .board-surface .is-kept .answer-slots { grid-template-columns: minmax(0, 1fr); gap: 7px; padding-block: 6px 9px; }
+  .app-shell.storybook-game .board-surface .is-kept .board-lane { grid-template-columns: minmax(0, 1fr) 11px minmax(0, 1.7fr); padding: 2px 4px 3px 25px; border-radius: 16px; }
+  .app-shell.storybook-game .board-surface .answer-slot.locked { min-height: 34px; padding-block: 1px; border: 0; }
+  .app-shell.storybook-game .board-surface .is-kept .placed-slip { line-height: 1.25; }
+  .app-shell.storybook-game .board-surface .care-outcome { grid-template: "coach scene" max-content "plan plan" minmax(max-content, 1fr) / minmax(0, 1fr) 150px; gap: 3px 12px; padding-block: 5px 8px; }
+  .app-shell.storybook-game .board-surface .care-outcome > svg { max-height: 56px; }
+  .app-shell.storybook-game .board-surface .care-outcome > .vn-coach { padding-block: 2px 3px; border-radius: 17px; }
+  .app-shell.storybook-game .board-surface .care-outcome .vn-coach-bubble p { font-size: 13px; }
+  .board-surface .care-outcome > ol { gap: 7px; padding-block: 3px; }
+  .board-surface .care-outcome li { grid-template: "art name words" auto / 28px minmax(0, 1fr) minmax(0, 1.9fr); align-items: center; padding: 2px 9px 3px 21px; }
+  .app-shell.storybook-game .board-surface .care-outcome li > .care-art { width: 28px; height: 28px; }
+  .board-surface .care-outcome li > b { font-size: 13.5px; }
+}
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 740px) {
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .feedback.error { margin-block: 1px !important; padding: 2px 3px 4px !important; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words { padding: 2px 4px 4px 7px; line-height: 1.24; }
+  .app-shell.storybook-game .mode-bedside-clipboard > .feedback .nurse-says-words em { font-size: 11.5px; line-height: 1.4; }
+  .app-shell.storybook-game .tray-tabs { gap: 4px; margin: 0 5px 4px 0; }
+  .app-shell.storybook-game .tray-tabs > button { padding-inline: 3px; font-size: 12.5px; }
+  /* One lane to a line: two whole lanes stay in view, and every card reads in two lines. */
+  .app-shell.storybook-game .board-surface .answer-slots { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 7px 14px 9px 17px; }
+  .app-shell.storybook-game .board-surface .board-lane { grid-template: minmax(44px, 1fr) / minmax(0, 1fr) 9px minmax(0, 1.75fr); max-height: none; padding: 2px 5px 3px 25px; border-radius: 16px; }
+  .app-shell.storybook-game .board-surface .has-problems .board-lane { grid-template-rows: minmax(44px, 1fr); }
+  .app-shell.storybook-game .board-surface .answer-slot { padding: 1px 5px; }
+  .app-shell.storybook-game .board-surface .placed-slip { line-height: 1.25; }
+  .app-shell.storybook-game .board-surface .answer-options { padding: 8px 11px 10px; }
+  .app-shell.storybook-game .board-surface .answer-card { min-height: 46px; padding: 2px 8px 3px 7px; }
+  .app-shell.storybook-game .board-surface .answer-card > b { font-size: 13.5px; line-height: 1.28; }
+  .app-shell.storybook-game .board-surface .answer-card[data-answer-category="diagnosis"] { width: 198px; }
+  .app-shell.storybook-game .board-surface .answer-card:not([data-answer-category="diagnosis"]) { width: 256px; }
+  .app-shell.storybook-game .board-surface .care-outcome > svg { display: none; }
+  .app-shell.storybook-game .board-surface .care-outcome { grid-template: "coach" max-content "plan" minmax(max-content, 1fr) / minmax(0, 1fr); }
+  .app-shell.storybook-game .board-surface .care-outcome > .vn-coach { min-height: 0; padding-block: 1px; }
+  .app-shell.storybook-game .board-surface .care-outcome .vn-coach-avatar { zoom: .62; }
+  .app-shell.storybook-game .board-surface .care-outcome .vn-coach-tag { display: none; }
+  .board-surface .care-outcome li { padding-block: 0 1px; }
+  .board-surface .care-outcome li > :is(small, b) { line-height: 1.25; }
+  .app-shell.storybook-game .mission-panel.mode-bedside-clipboard > .full-primary > svg { display: none; }
+  .app-shell.storybook-game .board-surface .slot-empty { font-size: 13px; line-height: 1.2; }
+  .app-shell.storybook-game .board-surface > .evidence-strip > summary { padding: 0 8px; }
+  .app-shell.storybook-game .board-surface > .evidence-strip > summary > span { display: none; }
+  .app-shell.storybook-game .board-surface .pocket-undo { width: 44px; padding: 0 0 2px; }
+  .app-shell.storybook-game .board-surface .pocket-undo > span { display: none; }
+}
+
+/* Under 540px the band has room for the number only. Its words stay for screen readers. */
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 540px) {
+  .app-shell.storybook-game .board-surface .tray-head > .board-prompt { justify-self: center; font-size: 0; }
+  .app-shell.storybook-game .board-surface .tray-head .lane-medal { font-size: 14px; }
+}
+
+/* ---------- Small answers to every touch ---------- */
+html:not(.course-reduced) .slot-empty > svg { transition: scale .16s cubic-bezier(.2, 1.7, .4, 1); }
+html:not(.course-reduced) [data-waiting] > .slot-empty > svg { animation: slot-calls 1.5s ease-in-out infinite; }
+html:not(.course-reduced) .board-surface .placed-slip { animation: slip-lands .3s cubic-bezier(.2, 1.6, .4, 1); }
+html:not(.course-reduced) .board-lane[data-complete] > .lane-medal { animation: medal-turns .42s cubic-bezier(.2, 1.5, .4, 1); }
+html:not(.course-reduced) .is-kept .board-lane { animation: lane-kept .4s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.is-kept .board-lane:nth-child(2) { animation-delay: .09s !important; }
+.is-kept .board-lane:nth-child(3) { animation-delay: .18s !important; }
+.is-kept .board-lane:nth-child(4) { animation-delay: .27s !important; }
+html:not(.course-reduced) .mission-panel.mode-bedside-clipboard > .full-primary:enabled { animation: confirm-lights .5s cubic-bezier(.2, 1.6, .4, 1), confirm-glows 1.7s .6s ease-in-out infinite; }
+@keyframes slot-calls { 50% { scale: 1.22; } }
+@keyframes slip-lands { from { scale: 1.16; opacity: .3; } }
+@keyframes medal-turns { from { rotate: -200deg; scale: .5; } }
+@keyframes lane-kept { from { opacity: 0; translate: 0 10px; } }
+@keyframes confirm-lights { 45% { scale: 1.09; } }
+@keyframes confirm-glows { 50% { filter: brightness(1.09) drop-shadow(0 0 7px #ff8fc6); } }
+@media (prefers-reduced-motion: reduce) {
+  html .mission-panel.mode-bedside-clipboard > .full-primary:enabled,
+  html .board-surface :is(.slot-empty > svg, .placed-slip, .lane-medal, .board-lane) { animation: none !important; transition: none !important; }
+}
+
+/* A card used in several slots: its numbers sit side by side in their own column, never over the words. */
+.app-shell.storybook-game .board-surface .answer-card:has(> .placement-receipt > i + i) { grid-template-columns: 40px minmax(0, 1fr); }
+.app-shell.storybook-game .board-surface .answer-card > .placement-receipt:has(> i + i) { display: grid; grid-template-columns: repeat(2, 19px); gap: 2px; }
+.app-shell.storybook-game .board-surface .placement-receipt:has(> i + i) > i { width: 19px; height: 19px; margin: 0; border-width: 1.5px; box-shadow: 0 0 0 1px #cc7f1c; font-size: 11.5px; }
