@@ -65,8 +65,8 @@ try {
         // On its side a phone keeps the buttons in a rail beside the board.
         fixedActions: hits(help) && (frame.bottom <= submit.top || frame.right <= submit.left) && submit.bottom <= innerHeight,
         clearHud: utils.bottom <= panel.getBoundingClientRect().top,
-        // The board rolls up and down, the cards below it slide sideways.
-        columnsScroll: (([slots, cards]) => slots.clientHeight >= (innerHeight <= 310 ? 44 : 60) && slots.scrollHeight > slots.clientHeight
+        // The board rolls up and down unless all of it fits (844×390), the cards below it slide sideways.
+        columnsScroll: (([slots, cards]) => slots.clientHeight >= (innerHeight <= 310 ? 44 : 60) && (slots.scrollHeight > slots.clientHeight || innerWidth > 740)
           && cards.clientHeight >= 44 && cards.scrollWidth > cards.clientWidth && cards.scrollHeight <= cards.clientHeight + 1)(
           [node.querySelector('.answer-slots'), node.querySelector('.answer-options')]),
       };
@@ -114,6 +114,13 @@ try {
     // The two scroll positions are independent; keyboard focus moves the
     // appropriate list without taking the other list or the footer with it.
     const lists = board.locator('.answer-slots,.answer-options');
+    // The tray may still be gliding to the next cards.
+    await lists.last().evaluate(async list => {
+      for (let still = 0, at = list.scrollLeft; still < 6; at = list.scrollLeft) {
+        await new Promise(done => setTimeout(done, 80));
+        still = list.scrollLeft === at ? still + 1 : 0;
+      }
+    });
     const cardsAt = await lists.last().evaluate(list => list.scrollLeft);
     const selectedPocketScroll = await lists.first().evaluate(list => {
       const mustScroll = list.scrollHeight > list.clientHeight;
@@ -154,7 +161,14 @@ try {
       const moreSlots = async () => {
         const list = await board.locator('.answer-slots').evaluate(node => { const box = node.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2, end: node.scrollTop + node.clientHeight >= node.scrollHeight - 2, start: node.scrollTop < 2 }; });
         down = list.end ? false : list.start ? true : down;
-        await touch.send('Input.synthesizeScrollGesture', { x: list.x, y: list.y, yDistance: down ? -60 : 60, gestureSourceType: 'touch' });
+        // A drag by hand: synthesizeScrollGesture does nothing in newer Chromium.
+        const finger = (type, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: list.x, y }] });
+        await finger('touchStart', list.y);
+        for (let step = 1; step <= 8; step++) {
+          await finger('touchMove', list.y + (down ? -8 : 8) * step);
+          await page.waitForTimeout(16);
+        }
+        await finger('touchEnd');
       };
       const next = board.getByRole('button', { name: 'เลื่อนบัตรถัดไป', exact: true });
       const moreCards = () => next.tap();

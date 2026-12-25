@@ -15,8 +15,11 @@ export function bringLane(board: HTMLElement, slotId: string, now = false) {
   const lane = board.querySelector(`[data-answer-slot="${CSS.escape(slotId)}"]`)?.closest('.board-lane');
   if (!list || !lane || list.scrollHeight <= list.clientHeight + 4) return;
   const view = list.getBoundingClientRect(), box = lane.getBoundingClientRect();
-  // The next lane peeks out, so that it is clear the board goes on.
-  const below = box.bottom + 22 - view.bottom, above = box.top - 14 - view.top;
+  // The next lane peeks out, so that it is clear the board goes on. The lane above comes first: it stays whole where both fit.
+  const pair = box.bottom - (lane.previousElementSibling ?? lane).getBoundingClientRect().top;
+  const spare = view.height - pair - 4;
+  const peek = spare >= 3 ? Math.min(22, spare) : 22;
+  const below = box.bottom + peek - view.bottom, above = box.top - 14 - view.top;
   const by = above < 0 || box.height > view.height ? above : below > 0 ? Math.min(below, above) : 0;
   if (by) list.scrollTo({ top: list.scrollTop + by, behavior: now || reducedMotion() ? 'auto' : 'smooth' });
 }
