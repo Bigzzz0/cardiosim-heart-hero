@@ -68,6 +68,10 @@ export function DripGame({ running, relaxed, seed, onPoints, onEnd }: MiniGamePr
       return;
     }
     const next = stepDrip(game.current, seconds, phases, random, relaxed);
+    // Once when the clock turns short, then every second of the last five.
+    const left = (time: number) => Math.ceil(dripLimit - time);
+    const now = left(next.state.time);
+    if (!relaxed && now !== left(game.current.time) && (now === 14 || (now > 0 && now <= 5))) playCue('hurry');
     game.current = next.state;
     react(next.cues);
     drop.current += seconds * next.state.flow / 60;

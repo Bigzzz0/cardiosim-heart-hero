@@ -91,7 +91,10 @@ export function Lesson({ id, video }: { id: number; video?: string }) {
   function choose(i: number) {
     clinicalAudio.cue('pick', { step: i });
     if (id === 4) {
-      setOrder((prior) => prior.includes(i) ? prior.filter((n) => n !== i) : [...prior, i]);
+      const next = order.includes(i) ? order.filter((n) => n !== i) : [...order, i];
+      setOrder(next);
+      // The third pick completes the sequence: answer it like any other question.
+      if (next.length === 3) window.setTimeout(() => clinicalAudio.cue(next.join('') === '012' ? 'success' : 'wrong'), 220);
       return;
     }
     select(i);

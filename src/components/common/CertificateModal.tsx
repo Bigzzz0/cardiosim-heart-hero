@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { createPortal } from 'react-dom';
 import { Award, PencilLine, Printer, RefreshCw, X } from 'lucide-react';
 import { eligible, historicalCertificate } from '../../course/eligibility';
@@ -81,6 +82,7 @@ export function CertificateModal({
     // The print control remains disabled until that paint completes.
     if (!eligible(latest.current.round)) return dialog.current?.close();
     setChecking(false); reveal(false);
+    clinicalAudio.cue('reward');
     closeButton.current?.focus({ preventScroll: true });
   }
   return (
