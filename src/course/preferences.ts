@@ -1,13 +1,13 @@
-export type Preferences = { volume: number; muted: boolean; reduced: boolean; bedsideAudibleVolume?: number };
+export type Preferences = { volume: number; muted: boolean; reduced: boolean; haptics: boolean; bedsideAudibleVolume?: number };
 const key = 'cardiosim.preferences.v1';
 function storedPreferences(): Preferences {
-  const defaults = { volume: 0.45, muted: false, reduced: false };
+  const defaults = { volume: 0.45, muted: false, reduced: false, haptics: true };
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (saved && Number.isFinite(saved.volume) && saved.volume >= 0 && saved.volume <= 1) {
       const level = saved.bedsideAudibleVolume;
       const bedside = typeof level === 'number' && level > 0 && level <= 1 ? { bedsideAudibleVolume: level } : {};
-      return { volume: saved.volume, muted: !!saved.muted, reduced: !!saved.reduced, ...bedside };
+      return { volume: saved.volume, muted: !!saved.muted, reduced: !!saved.reduced, haptics: saved.haptics !== false, ...bedside };
     }
   } catch {
     /* Browser storage may be blocked. */

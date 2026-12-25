@@ -3,6 +3,7 @@ import { CASE_1_DETAILS } from '../../data/case1Data';
 import { CanvasEKG } from '../ekg/CanvasEKG';
 import { AlertOctagon, Bell, Siren, CheckCircle2, XCircle, ChevronRight, Activity, ShieldAlert, HeartPulse, Lightbulb } from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
+import { buzz } from '../../course/haptics';
 import { ClinicalHintModal } from '../common/ClinicalHintModal';
 import { CrisisVignetteOverlay } from '../common/CrisisVignetteOverlay';
 import { SpotlightCard } from '../ui/SpotlightCard';
@@ -21,9 +22,7 @@ export const Stage12CrisisEvent: React.FC<Stage12CrisisEventProps> = ({ onComple
 
   useEffect(() => {
     clinicalAudio.startAlarm();
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      navigator.vibrate([200, 100, 200, 100, 300]);
-    }
+    buzz([200, 100, 200, 100, 300]);
     return () => {
       clinicalAudio.stopAlarm();
     };

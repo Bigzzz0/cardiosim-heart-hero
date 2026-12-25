@@ -6,6 +6,7 @@ import { AudioWaveformVisualizer } from '../common/AudioWaveformVisualizer';
 import { InteractivePatientBedSVG } from '../medical/InteractivePatientBedSVG';
 import { Stethoscope, CheckCircle2, ChevronRight, Activity, X, Volume2, Eye, User, Heart, Monitor, FileText, Sparkles, Wind, Droplet } from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
+import { buzz } from '../../course/haptics';
 import { SpotlightCard } from '../ui/SpotlightCard';
 import { ShinyButton } from '../ui/ShinyButton';
 
@@ -23,16 +24,16 @@ export const Stage6Assessment: React.FC<Stage6AssessmentProps> = ({ onComplete }
   const handleTapHotspot = (hotspot: ClinicalHotspot) => {
     if (hotspot.audioSound === 'crepitation') {
       clinicalAudio.playCrepitationSound();
-      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([40, 50, 40]);
+      buzz([40, 50, 40]);
     } else if (hotspot.audioSound === 's3_gallop') {
       clinicalAudio.playS3GallopSound();
-      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([80, 50, 80]);
+      buzz([80, 50, 80]);
     } else if (hotspot.audioSound === 'heart_beep') {
       clinicalAudio.playHeartBeep(880, 0.08);
-      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(30);
+      buzz(30);
     } else {
       clinicalAudio.playHeartBeep(750, 0.06);
-      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(25);
+      buzz(25);
     }
 
     setHotspots(prev => prev.map(h => h.id === hotspot.id ? { ...h, discovered: true } : h));

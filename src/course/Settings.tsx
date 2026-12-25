@@ -2,6 +2,7 @@ import { useId, useRef, useState, useSyncExternalStore, type CSSProperties } fro
 import { ChevronRight, Gauge, Settings2, Volume2, VolumeX, X } from 'lucide-react';
 import { clinicalAudio } from '../services/clinicalAudioEngine';
 import { musicEnabled, onMusicChange, setMusicEnabled } from '../audio/musicChoice';
+import { buzz, hapticsSupported } from './haptics';
 import { hasTemporaryPreferences, preferences, setPreference } from './preferences';
 import './game-settings.css';
 
@@ -12,6 +13,7 @@ export function Settings() {
   const [prefs, refresh] = useState(preferences);
   const music = useSyncExternalStore(onMusicChange, musicEnabled);
   const id = useId();
+  const canBuzz = hapticsSupported();
   const volumePercent = Math.round(prefs.volume * 100);
   const SoundIcon = prefs.muted ? VolumeX : Volume2;
 
@@ -88,6 +90,16 @@ export function Settings() {
               }} />
             </label>
             <p id={`${id}-motion-note`}>เกมจะเคารพการตั้งค่าลดการเคลื่อนไหวของอุปกรณ์ด้วย</p>
+            <label className="game-settings-toggle">
+              <span>สั่นเมื่อกด</span>
+              <input type="checkbox" checked={canBuzz && prefs.haptics} disabled={!canBuzz}
+                aria-describedby={canBuzz ? undefined : `${id}-haptics-note`} onChange={(event) => {
+                  setPreference({ haptics: event.target.checked });
+                  if (event.target.checked) buzz(30);
+                  refresh(preferences());
+                }} />
+            </label>
+            {!canBuzz && <p id={`${id}-haptics-note`}>เบราว์เซอร์นี้ไม่รองรับการสั่น (iPhone/iPad และคอมพิวเตอร์)</p>}
           </section>
         </div>
 

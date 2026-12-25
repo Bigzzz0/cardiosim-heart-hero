@@ -3,6 +3,8 @@ import { Pause, Play, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { gameEffectsEnabled, onGameEffectsChange, setGameEffects } from '../systems/gameEffects';
 import { audioIssue, onAudioIssue } from '../systems/audioStatus';
 import { musicEnabled, onMusicChange, setMusicEnabled } from '../../audio/musicChoice';
+import { buzz, hapticsSupported } from '../../course/haptics';
+import { preferences, setPreference } from '../../course/preferences';
 import { BedsideVolumeRange } from './BedsideVolumeRange';
 import './HudAudioControls.css';
 
@@ -22,6 +24,7 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
   const effects = useSyncExternalStore(onGameEffectsChange, gameEffectsEnabled);
   const music = useSyncExternalStore(onMusicChange, musicEnabled);
   const issue = useSyncExternalStore(onAudioIssue, audioIssue);
+  const [haptics, setHaptics] = useState(() => preferences().haptics);
   const [notice, setNotice] = useState(false);
   const hint = issue ? {
     unsupported: 'เบราว์เซอร์นี้ไม่รองรับเสียง เล่นต่อแบบปิดเสียงได้',
@@ -113,6 +116,11 @@ export function HudAudioControls({ audioEnabled, paused, volume, onToggleAudio, 
           <span aria-hidden="true">{effects ? 'เปิด' : 'ปิด'}</span>
         </button>
         <p id={panelId + '-effects'} className="hud-audio-tip">แยกจากเสียงผู้ป่วยและมอนิเตอร์</p>
+        {hapticsSupported() && <button type="button" className="hud-audio-switch" role="switch" aria-checked={haptics}
+          onClick={() => { setPreference({ haptics: !haptics }); setHaptics(!haptics); if (!haptics) buzz(30); }}>
+          สั่นเมื่อกด
+          <span aria-hidden="true">{haptics ? 'เปิด' : 'ปิด'}</span>
+        </button>}
       </div>
     </div>
     <button type="button" onClick={event => { setExpanded(false); onTogglePause(event.currentTarget); }}

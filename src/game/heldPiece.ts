@@ -1,4 +1,5 @@
 import { reducedMotion } from '../course/preferences';
+import { buzz } from '../course/haptics';
 import { carryPoint, catchReach, leanFor, nearestSlot, pullTowards, rollSpeed, stepSpring, type Spring } from './dragFeel';
 import { playCue } from './systems/sfx';
 import type { Point } from './types';
@@ -74,7 +75,7 @@ function look(piece: Held, quiet = false) {
     // One click for each slot entered, whichever slot it is.
     if (caught && !quiet) {
       playCue('snap');
-      if (piece.touch && navigator.vibrate) navigator.vibrate(7);
+      if (piece.touch) buzz(10);
     }
   }
   const changed = caught?.key !== piece.slot?.key;
