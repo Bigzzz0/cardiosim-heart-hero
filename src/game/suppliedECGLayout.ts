@@ -21,6 +21,11 @@ const shortLabels: Record<string, Point> = {
   RA: { x: -.13, y: .09 }, V1: { x: .085, y: .29 }, V3: { x: -.13, y: .49 }, V4: { x: .085, y: .69 }, RL: { x: -.13, y: .89 },
   LA: { x: 1.13, y: .09 }, V2: { x: .915, y: .29 }, V6: { x: 1.13, y: .49 }, V5: { x: .915, y: .69 }, LL: { x: 1.13, y: .89 },
 };
+/** The smallest phones: the letters stand on the arms, so the chest can take the whole width. */
+export const tightLabels: Record<string, Point> = {
+  RA: { x: .015, y: .265 }, V1: { x: .15, y: .425 }, V3: { x: .015, y: .585 }, V4: { x: .15, y: .745 }, RL: { x: .015, y: .9 },
+  LA: { x: .985, y: .265 }, V2: { x: .85, y: .425 }, V6: { x: .985, y: .585 }, V5: { x: .85, y: .745 }, LL: { x: .985, y: .9 },
+};
 type LeadArt = { id: string; x: number; y: number; color: string; electrode?: string; cable?: string };
 const suppliedLeads: LeadArt[] = [...ASSETS.ecg.chestLeads, ...ASSETS.ecg.limbLeads];
 export const suppliedECGTargets: ECGTarget[] = suppliedLeads.map((lead, _index, leads) => {

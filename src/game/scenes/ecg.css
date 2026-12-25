@@ -411,6 +411,10 @@
   /* A clip in the hand, or a reason to read, takes the place of the little screen. */
   .app-shell.storybook-game .ecg-mobile-procedure:is([data-holding], :has(.ecg-mobile-feedback.error)) > .ecg-band > .ecg-live { visibility: hidden; }
   .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure:is([data-holding], :has(.ecg-mobile-feedback.error)) > .lead-status { right: 66px; }
+  /* So does a hint, which is three lines long. */
+  .app-shell.storybook-game .ecg-mobile-procedure:has(.ecg-mobile-feedback[data-long]) > .ecg-band > .ecg-live { visibility: hidden; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure:has(.ecg-mobile-feedback[data-long]) > .lead-status { right: 66px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .lead-status > .ecg-mobile-feedback[data-long]:not(.error) { font-size: 12px; line-height: 1.24; }
   .app-shell.storybook-game .ecg-mobile-procedure .ecg-return-lead ~ .ecg-mobile-feedback { display: none; }
   .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead { min-height: 50px !important; }
   .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead img { width: 26px; height: 29px; }
@@ -420,18 +424,23 @@
   .ecg-map-note { display: none; }
 }
 @media (--phone) and (orientation: portrait) and (max-height: 620px) {
-  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --gap: 6px; --note: -6px; --tray: 107px; }
-  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-mobile-map { width: min((100vw - 84px) / 1.26, (100dvh - 148px - 8px - 22px - var(--band) - var(--tray) - var(--note) - 56px - var(--gap) * 4) * 1.16) !important; }
-  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-band { grid-template-columns: minmax(0, 1fr) 74px auto; }
-  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .lead-status { right: 142px; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --gap: 5px; --chest: min(100vw - 70px, (100dvh - 391px) / .83 * 1.179); bottom: calc(5px + var(--game-safe-bottom)); padding-bottom: 9px !important; }
+  /* As wide as the panel: the neck goes under the band, and every electrode stays where it is on the chest. */
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-mobile-map { width: var(--chest) !important; margin-top: calc(var(--chest) / 1.179 * -.17 - var(--gap)) !important; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .ecg-band { position: relative; z-index: 6; grid-template-columns: minmax(0, 1fr) 58px 58px; gap: 0 8px; height: 48px; padding-right: 11px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-band-count { justify-self: end; font-size: 14px; }
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-band-count b { font-size: 22px; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > .lead-status { right: 143px; height: 45px; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure:has(.ecg-mobile-feedback[data-long]) > .lead-status { top: 1px; right: 68px; }
+  /* With no lead on, the little screen is empty, and the first instruction takes its room. */
+  .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band > .ecg-live[data-asleep] { display: none; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure:has(.ecg-live[data-asleep]) > .lead-status { right: 74px; }
   .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure > :is(.ecg-mobile-tray, .ecg-mobile-actions) { margin-inline: 9px; }
   .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-tray { gap: 6px !important; }
   .ecg-lead-group { gap: 8px 6px; padding: 5px 5px 9px; border-radius: 17px; }
   .ecg-group-name { display: none; }
   .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead { min-height: 44px !important; }
   .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead img { height: 25px; }
-  .app-shell.storybook-game .ecg-target-anchor { z-index: 4; width: 11px; height: 11px; border-width: 2px; }
-  .app-shell.storybook-game .ecg-attached-lead { width: 21px; height: 24px; }
   .app-shell.storybook-game .ecg-mobile-target { width: 44px; height: 44px; }
   .app-shell.storybook-game .ecg-mobile-actions { gap: 10px; }
   .app-shell.storybook-game .ecg-mobile-actions .primary { padding-inline: 8px !important; font-size: 16px !important; }
@@ -484,6 +493,8 @@
 }
 @media (orientation: landscape) and (max-height: 450px) and (--phone) {
   .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --top: 84px; }
+  /* Two buttons fill the line, and one of them names the lead in the hand. */
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-return-lead ~ .ecg-mobile-feedback { display: none; }
   .app-shell.storybook-game .ecg-mobile-actions > button:not(.primary) { padding-inline: 10px; }
   .app-shell.storybook-game .ecg-mobile-actions .primary > svg { display: none; }
 }
@@ -497,12 +508,24 @@
 }
 /* The shortest have no height for a title; the clips and both rows of buttons come first. */
 @media (orientation: landscape) and (max-height: 340px) and (max-width: 1119px) {
-  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure { --band: 0px; --side: 244px; grid-template-rows: 0 auto minmax(0, 1fr) auto; padding-bottom: 5px !important; border-radius: 22px !important; }
+  .app-shell.storybook-game main[data-mission="ECG_PLACEMENT"] > .ecg-mobile-procedure {
+    --side: 246px;
+    --chest: min(100vw - 16px - 8px - 8px - var(--side) - 46px, (100dvh - var(--top) - 26px) * 1.179);
+    grid-template-columns: calc(var(--chest) + 46px) minmax(0, 1fr);
+    grid-template-rows: 0 auto minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding-bottom: 5px !important;
+    border-radius: 22px !important;
+  }
   .app-shell.storybook-game .ecg-mobile-procedure > .ecg-band { display: none; }
-  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-tray { gap: 5px !important; margin-top: 5px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-tray { grid-template-columns: minmax(0, 142fr) minmax(0, 96fr) !important; gap: 4px !important; margin: 5px 4px 0 0 !important; }
   .ecg-lead-group { gap: 6px 3px; padding: 4px 2px 6px; }
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-mobile-lead:not(.placed) img { width: 22px; height: 23px; }
+  .app-shell.storybook-game .ecg-mobile-feedback { font-size: 12.5px; line-height: 1.28; }
+  .app-shell.storybook-game .ecg-mobile-feedback .nurse-says .nurse-says-words { padding-block: 2px 3px; font-size: 12px; line-height: 1.28; }
   .app-shell.storybook-game .ecg-mobile-actions { gap: 8px; }
-  .app-shell.storybook-game .ecg-mobile-actions > button:not(.primary) { padding-inline: 8px; }
+  .app-shell.storybook-game .ecg-mobile-actions > button:not(.primary) { padding-inline: 10px; }
+  .app-shell.storybook-game .ecg-mobile-actions > button:not(.primary) > svg { display: none; }
   .app-shell.storybook-game .ecg-mobile-actions .primary { padding-inline: 4px !important; font-size: 15px !important; }
 }
 @media (orientation: landscape) and (max-height: 300px) and (max-width: 1119px) {
@@ -514,9 +537,14 @@
   .app-shell.storybook-game .ecg-mobile-actions { gap: 8px; }
 }
 
-/* A chest drawn small puts V3 to V5 a few pixels apart: smaller marks keep them countable. */
+/* A chest drawn small puts V3 to V5 a few pixels apart: smaller marks and thinner wires keep them countable. */
 @media (orientation: landscape) and (max-height: 380px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 620px) {
   .app-shell.storybook-game .ecg-mobile-procedure .ecg-target-anchor { width: 8px; height: 8px; border-width: 1.5px; box-shadow: 0 0 0 1px #ffffffb8; }
+}
+@media (orientation: landscape) and (max-height: 340px) and (max-width: 1119px), (orientation: portrait) and (max-width: 760px) and (max-height: 620px) {
+  .app-shell.storybook-game .ecg-mobile-procedure .ecg-attached-lead { width: 13px; height: 15px; }
+  .ecg-connection-wires path:first-child { stroke-width: 11 !important; }
+  .ecg-connection-wires path:last-child { stroke-width: 6; }
 }
 
 /* A glass beside the finger, for a chest drawn small. */
@@ -571,6 +599,13 @@
   .app-shell.storybook-game .ecg-keyboard-launch { padding: 5px 17px 7px; border: 3px solid #fff; border-radius: 99px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8, 0 4px 0 1px #79b5e2; color: #1b4f82; font-size: 14px; }
 }
 .app-shell.storybook-game .ecg-mobile-tray .ecg-mobile-lead.selected { outline: 0; }
+
+/* A narrow top bar has no room for "10 ELECTRODES" beside the step count, so the count sits at the end of the progress bar. */
+@media (--roomy) and (max-width: 1119px) {
+  .storybook-game:has(main[data-mission="ECG_PLACEMENT"]) .game-hud.is-emergency .hud-phase { grid-column-end: -1 !important; overflow: visible !important; }
+  .storybook-game:has(main[data-mission="ECG_PLACEMENT"]) .game-hud.is-emergency .hud-steps { grid-column-end: -2 !important; grid-row: 3; }
+  .storybook-game:has(main[data-mission="ECG_PLACEMENT"]) .game-hud.is-emergency .hud-step-count { grid-row: 3; align-self: center; line-height: 1; }
+}
 
 /* The same board for a keyboard, in a dialog. */
 .app-shell.storybook-game .ecg-keyboard-dialog { width: min(560px, calc(100vw - 24px)); padding: 14px 18px 18px; border: 4px solid #fff; border-radius: 28px; background: linear-gradient(#fff, #e9f5ff); box-shadow: var(--game-frame); color: #24496b; }
@@ -856,6 +891,22 @@ html:not(.course-reduced) .app-shell.storybook-game .ecg-monitor-unit:not(:modal
 @media (--roomy) and (max-height: 760px) {
   .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: 140px; }
 }
+/* A low laptop window: the strip and the margins give up height, so the answers stay above the buttons. */
+@media (--roomy) and (max-height: 700px) {
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: clamp(64px, 100dvh - 526px, 140px); }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-ecg-console > .activity-surface-instruction { min-height: 46px; padding-block: 2px 5px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 10px 6px; }
+  .app-shell.storybook-game .mode-ecg-console .activity-card.ecg-review-console { gap: 13px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-deck { margin-block: 6px 3px; }
+  .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-deck :is(button, button:first-child) { height: 46px; }
+  .app-shell.storybook-game .rhythm-cards legend { margin-bottom: 4px; font-size: 15px; }
+  .app-shell.storybook-game .rhythm-cards label { min-height: 56px; padding-block: 4px 6px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions { padding-block: 6px 8px; }
+  .app-shell.storybook-game .mission-panel.mode-ecg-console > .full-primary { margin-block: 6px 11px !important; }
+  /* A reason to read takes the place of the small print and the label, as on a phone. */
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) > .clinical-pending { display: none; }
+  .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .rhythm-cards legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 /* Upright phones. */
 @media (--phone) and (min-height: 451px) {
@@ -922,6 +973,9 @@ html:not(.course-reduced) .app-shell.storybook-game .ecg-monitor-unit:not(:modal
   .ecg-screen-print b { font-size: 18px; }
   .app-shell.storybook-game .ecg-monitor-unit .ecg-monitor-deck { gap: 8px; margin-top: 6px; }
   .app-shell.storybook-game .rhythm-cards label { min-height: 56px; font-size: 13px; line-height: 1.2; }
+  /* A smaller tick, so it does not sit on the word. */
+  .rhythm-cards label > i { top: -10px; right: -4px; width: 23px; height: 23px; border-width: 2px; }
+  .rhythm-cards label > i > svg { width: 12px; height: 12px; }
   .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions:has(> *) { gap: 8px !important; padding-block: 7px 8px; }
   .app-shell.storybook-game .mode-ecg-console > .mission-actions > button:not(.primary, .mini-invite) { width: 46px; min-width: 46px; height: 46px; border-radius: 16px !important; }
   .app-shell.storybook-game .mode-ecg-console > .mission-actions > button:not(.mini-invite) svg { width: 18px; height: 18px; }
@@ -1014,12 +1068,12 @@ html:not(.course-reduced) .app-shell.storybook-game .ecg-monitor-unit:not(:modal
   .app-shell.storybook-game .mode-ecg-console .activity-surface-instruction > b::before { width: 24px; height: 22px; }
   .app-shell.storybook-game .mission-panel.mode-ecg-console > .clinical-pending { top: 3px; }
   .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 5px 1px; }
-  .app-shell.storybook-game .rhythm-cards > div { gap: 3px; padding-bottom: 0; }
+  .app-shell.storybook-game .rhythm-cards > div { gap: 2px; padding-block: 1px 0; }
   .app-shell.storybook-game .rhythm-cards label { font-size: 13px; }
   .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-screen-print { display: none; }
   /* No scrolling to reach the play button or the third answer: the strip, the margins and the button row give up a little height. */
   .app-shell.storybook-game .ecg-monitor-unit:not(:modal) .ecg-monitor-viewport { --view: 64px; border-radius: 15px; }
-  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 2px 0; }
+  .app-shell.storybook-game .mode-ecg-console .activity-surface-content { padding-block: 1px 0; }
   .app-shell.storybook-game .mission-panel.mode-ecg-console > .mission-actions { padding-block: 0 5px; }
   .app-shell.storybook-game .mission-panel.mode-ecg-console > .full-primary { margin-block: 1px 5px !important; }
   .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .activity-surface-ecg-console > .activity-surface-instruction { min-height: 28px; }
