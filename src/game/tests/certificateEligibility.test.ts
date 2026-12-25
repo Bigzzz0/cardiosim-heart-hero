@@ -125,15 +125,23 @@ test('KKU Mail and personal Gmail real accounts receive certificate when both ca
   assert.equal(eligible(gmailRound), true, 'Personal Gmail player with both passes must be eligible');
 });
 
-test('Guest and demo:* accounts NEVER receive certificates even with completed cases and assessments', () => {
-  const guestRound = makeCompletedRound(guestOwner, 'Guest');
+test('Guest receives a certificate under the same rules as a real account', () => {
+  const guestRound = makeCompletedRound(guestOwner, 'นายทดสอบ เกสต์');
+  assert.equal(eligibleOwnerForCertificate(guestOwner), true);
+  assert.equal(eligible(guestRound), true, 'Guest with both passes must be eligible');
+
+  guestRound.telemetry.caseResults = { 'case-01': scoredCase01 };
+  guestRound.caseAttemptHistory = [];
+  guestRound.casePasses = {};
+  assert.equal(eligible(guestRound), false, 'Guest still needs both cases');
+});
+
+test('demo:* accounts NEVER receive certificates even with completed cases and assessments', () => {
   const demoKku = makeCompletedRound(ownerOf('demo:kku'), 'ผู้ฝึก kku');
   const demoGmail = makeCompletedRound(ownerOf('demo:gmail'), 'ผู้ฝึก gmail');
   const demoAdmin = makeCompletedRound(ownerOf('demo:admin'), 'ผู้ดูแลจำลอง');
 
-  assert.equal(eligibleOwnerForCertificate(guestOwner), false);
   assert.equal(eligibleOwnerForCertificate(ownerOf('demo:kku')), false);
-  assert.equal(eligible(guestRound), false, 'Guest must NOT be eligible');
   assert.equal(eligible(demoKku), false, 'demo:kku must NOT be eligible');
   assert.equal(eligible(demoGmail), false, 'demo:gmail must NOT be eligible');
   assert.equal(eligible(demoAdmin), false, 'demo:admin must NOT be eligible');

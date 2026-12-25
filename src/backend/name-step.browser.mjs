@@ -13,7 +13,7 @@ const typed = 'นางสาวพิมพ์ชนก ศิริวัฒ�
 try {
   app = await startPrototype({ dbPath: join(dir, 'demo.sqlite') });
   browser = await chromium.launch({ executablePath: process.env.CARDIOSIM_CHROMIUM || undefined, args: ['--disable-webgl'] });
-  // Certificates are only for real Google accounts, so that part answers the account API itself.
+  // Signed-in certificates need a real Google account, so that part answers the account API itself.
   const google = { id: 'google:example', accountType: 'kku', email: 'player@example.invalid', role: 'player' };
   const open = async (viewport, { setup, user } = {}) => {
     const context = await browser.newContext({ viewport, reducedMotion: 'reduce', isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
@@ -126,13 +126,13 @@ try {
   await close();
   console.log('PASS account card: once per account, name, institution and year kept on this device, nothing sent');
 
-  const finishRound = page => page.evaluate(async () => {
+  const finishRound = (page, owner) => page.evaluate(async owner => {
     const { activeKey, path, saveRound, start } = await import('/src/course/session.ts');
     const { currentBackendAccount, ownerOf } = await import('/src/backend/session.ts');
     const { confidenceItems } = await import('/src/data/confidence.ts');
     const { ALL_SURVEY_ITEMS } = await import('/src/data/surveyData.ts');
     const { knowledgeQuestions } = await import('/src/data/knowledgeVersions.ts');
-    const round = start({ studentId: ownerOf((await currentBackendAccount()).id), name: 'ผู้เล่น' });
+    const round = start({ studentId: owner || ownerOf((await currentBackendAccount()).id), name: 'ผู้เล่น' });
     round.step = 'results';
     round.sent = Object.fromEntries(path.slice(0, -1).map(key => [key, round.created]));
     const all = (items, value) => Object.fromEntries(items.map(item => [item.id, value(item)]));
@@ -145,7 +145,7 @@ try {
     });
     await saveRound(round);
     sessionStorage.setItem(activeKey, round.id);
-  });
+  }, owner);
   const inView = button => button.evaluate(node => {
     const box = node.getBoundingClientRect(), sheet = node.closest('dialog').getBoundingClientRect();
     return box.top >= sheet.top && box.bottom <= Math.min(sheet.bottom, innerHeight);
@@ -234,6 +234,7 @@ try {
   assert.equal(await guest.page.locator('[data-backend-local]').evaluate(node => node === document.activeElement), true);
   await guest.page.locator('[data-backend-local]').click();
   await guest.page.keyboard.type('Ann O’Neil');
+  assert.equal(await guest.page.locator('.cb-award strong').textContent(), 'Ann O’Neil', 'a guest sees the certificate too');
   await guest.page.keyboard.press('Enter');
   await guest.page.locator('.course-shell').getByText('Ann O’Neil').waitFor();
   // Coming back on this device: the name is shown on the Guest key and not asked again.
@@ -247,9 +248,18 @@ try {
   await guest.page.locator('[data-name-back]').click();
   await guest.page.locator('[data-backend-local]').click();
   await guest.page.locator('.course-shell').getByText('Ann O’Neil').waitFor();
-  assert.ok(!guest.sent.some(request => request.includes('O’Neil')));
+  // A finished Guest round issues a certificate in the Guest's name, without contacting the server.
+  await guest.page.waitForTimeout(1500);
+  await finishRound(guest.page, 'cardiosim-guest:prototype');
+  await guest.page.reload();
+  await guest.page.locator('.receive-cert').click();
+  const paper = guest.page.getByRole('dialog', { name: 'เกียรติบัตร CardioSim' });
+  await paper.locator('[data-name-confirm]').click();
+  await paper.locator('#certificate-canvas strong').filter({ hasText: 'Ann O’Neil' }).waitFor();
+  assert.ok(!guest.sent.some(request => request.includes('O’Neil') || request.includes('/progress')));
+  assert.deepEqual(guest.errors, []);
   await guest.close();
-  console.log('PASS Guest card before the first step, keyboard only, and not asked again');
+  console.log('PASS Guest card before the first step, keyboard only, not asked again, and a certificate at the end');
 
   const blocked = await open({ width: 390, height: 844 }, { setup: () => {
     const set = Storage.prototype.setItem;
