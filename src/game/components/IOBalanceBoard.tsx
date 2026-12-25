@@ -130,6 +130,11 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     setCareHistory(history=>history.slice(0,-1));
   };
   const board=React.useRef<HTMLElement>(null);
+  // React reuses the medication screen's scroller for this sheet, along with its scroll position.
+  React.useLayoutEffect(()=>{
+    const scroller=board.current?.closest('.in-room-activity-surface');
+    if(scroller) scroller.scrollTop=0;
+  },[]);
   const [armed,setArmed]=React.useState(placements);
   // A successful drag may bypass onPlaceItem. Never keep a stale tap selection.
   const picked=confirmed || armed!==placements ? undefined : activity.items?.find(item=>item.id===selectedItemId);
