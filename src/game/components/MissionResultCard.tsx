@@ -238,7 +238,10 @@ export function MissionResultCard(props: MissionResultCardProps) {
           {mean !== null && <div className="result-case-mean"><dt>เฉลี่ย</dt><dd>{mean}/100</dd></div>}
         </dl>}
 
-        {props.review.length > 0 && <p className="review-list">ทบทวนอีกครั้ง · {props.review.join(' · ')}</p>}
+        {props.review.length > 0 && <div className="review-list result-review">
+          <b>ทบทวนอีกครั้ง</b>
+          <ul>{props.review.map(tip => <li key={tip}>{tip}</li>)}</ul>
+        </div>}
         <details className="result-details" onToggle={showDetails}>
           <summary><SummaryArt kind="chart"/><span>ทบทวนการดูแล · <span>{findings.length} รายการที่ค้นพบ</span></span><ChevronDown size={20} aria-hidden="true"/></summary>
           <div className="result-sheet">
