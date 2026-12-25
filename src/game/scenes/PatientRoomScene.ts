@@ -23,7 +23,6 @@ import { fingerLift, leanFor, pullTowards, stepSpring, type Spring } from '../dr
 import type { CaseEngine } from '../core/CaseEngine';
 import type { InteractionEventData, PatientState, Point } from '../types';
 import { ecgPreparationArt } from '../suppliedECGLayout';
-import { MALE_FACIAL_BOX, MALE_HAIR_BOX, registerMalePatientTextures } from '../patientMaleOverlays';
 
 export class PatientRoomScene extends Phaser.Scene {
   private patient?: Phaser.GameObjects.Image;
@@ -126,7 +125,15 @@ export class PatientRoomScene extends Phaser.Scene {
       ['pb-nose', pb.nose],
       ['pb-mouth', pb.mouth],
     ];
-    if (!this.isMalePatient()) {
+    if (this.isMalePatient()) {
+      entries.push(
+        ['pb-back-hair', pb.maleBackHair],
+        ['pb-eyebrow-r', pb.maleEyebrowR],
+        ['pb-eyebrow-l', pb.maleEyebrowL],
+        ['pb-facial', pb.maleFacial],
+        ['pb-front-hair', pb.maleFrontHair],
+      );
+    } else {
       entries.push(
         ['pb-back-hair', pb.backHair],
         ['pb-eyebrow-r', pb.eyebrowR],
@@ -202,7 +209,6 @@ export class PatientRoomScene extends Phaser.Scene {
       if (!this.sys.isActive()) return;
       if (!this.daylight) this.daylight = createDaylight(this, this.engine.config.presentation!.background);
       if (assets.patientSupport && !this.patientRigActive && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
-        registerMalePatientTextures(this);
         this.buildSeparatedPatientRig();
       }
       if (this.ecgPhase === 'queued' || (this.engine.mission.current.kind === 'placement' && window.innerWidth > 760)) {
@@ -290,7 +296,6 @@ export class PatientRoomScene extends Phaser.Scene {
     this.criticalPatient = this.add.image(body.x, body.y, criticalKey).setDisplaySize(body.width, body.height).setAlpha(0).setDepth(5);
     if (assets.patient === assets.patientCritical) this.criticalPatient.setTint(0xe4b5a8);
     if (assets.patientSupport && this.textures.exists('pb-face') && this.textures.exists('pb-topwear')) {
-      registerMalePatientTextures(this);
       this.buildSeparatedPatientRig();
     }
     this.graphics = this.add.graphics().setDepth(10);
@@ -547,10 +552,9 @@ export class PatientRoomScene extends Phaser.Scene {
       if (tintable) this.patientTintableParts.push(img);
       return img;
     };
-    const isMalePatient = this.engine.config.id.includes('case-02');
-    if (!isMalePatient) {
-      makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
-    }
+    const isMalePatient = this.isMalePatient();
+    if (isMalePatient) makeHeadPart('pb-back-hair', -76, -66, 50, 94);
+    else makeHeadPart('pb-back-hair', -69, -99, 150, 154, false);
     makeHeadPart('pb-ears', -50, -20, 31, 45, true);
     makeHeadPart('pb-face', -68, -104, 141, 159, true);
     const whiteR = makeHeadPart('pb-eyewhite-r', -4, -22, 28, 13);
@@ -568,13 +572,12 @@ export class PatientRoomScene extends Phaser.Scene {
     makeHeadPart('pb-nose', 36, -33, 19, 42, true);
     const mouthImg = makeHeadPart('pb-mouth', 12, 11, 47, 19);
     this.patientMouthLayer = { img: mouthImg, baseScaleX: mouthImg.scaleX, baseScaleY: mouthImg.scaleY, baseY: mouthImg.y };
-    if (isMalePatient) {
-      makeHeadPart('pb-male-facial', MALE_FACIAL_BOX.dx, MALE_FACIAL_BOX.dy, MALE_FACIAL_BOX.width, MALE_FACIAL_BOX.height);
-      makeHeadPart('pb-male-hair', MALE_HAIR_BOX.dx, MALE_HAIR_BOX.dy, MALE_HAIR_BOX.width, MALE_HAIR_BOX.height);
-    } else {
-      const browR = makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
-      const browL = makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
-      this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
+    if (isMalePatient) makeHeadPart('pb-facial', -44, -12, 118, 72);
+    const browR = isMalePatient ? makeHeadPart('pb-eyebrow-r', -16, -48, 46, 26) : makeHeadPart('pb-eyebrow-r', -11, -42, 38, 17);
+    const browL = isMalePatient ? makeHeadPart('pb-eyebrow-l', 37, -52, 32, 24) : makeHeadPart('pb-eyebrow-l', 41, -47, 25, 15);
+    this.patientBrowLayers.push({ img: browR, baseY: browR.y }, { img: browL, baseY: browL.y });
+    if (isMalePatient) makeHeadPart('pb-front-hair', -80, -120, 152, 130);
+    else {
       makeHeadPart('pb-front-hair', -50, -105, 118, 102, false);
       makeHeadPart('pb-headwear', -45, -101, 112, 96, false);
     }

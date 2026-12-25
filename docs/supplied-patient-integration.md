@@ -80,10 +80,13 @@ not Cubism models. Bends are plain functions in `nurse.ts` and `patient.ts`.
 
 - With reduced motion, no WebGL2, or a software renderer, the earlier layered art is used.
 - For a test on a machine without a graphics chip, set `localStorage['cardiosim.mesh'] = 'force'`.
+- The man in Case 2 shares the supplied face. His hair, brows, moustache and stubble are painted by
+  `export-male-patient.py`; they are not part of the illustrator's file.
 - The bed-posture strip (`AnimatedPatientBed.tsx`) still uses the layered art.
 
 ```powershell
 python scripts/export-patient-rig.py --layers 'path/to/patient_full_layers.psd'
+python scripts/export-male-patient.py
 python scripts/export-nurse2-neck.py --drawing 'path/to/Im5-drawing'
 npm run test:game
 node src/course/tests/nurse-mesh.browser.mjs

@@ -1085,6 +1085,46 @@
     "provider": "medical-illustration"
   },
   {
+    "file": "/assets/patient-bed/patient_male_back_hair.webp",
+    "sha256": "22825241c0f396a3f670279a75ee9f896d8ad4837bff0f6e436f76243a02814e",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration",
+    "note": "Painted to fit the supplied face by scripts/export-male-patient.py"
+  },
+  {
+    "file": "/assets/patient-bed/patient_male_front_hair.webp",
+    "sha256": "eaf4e4c9bd3a26160d368c9cdd99c3d972ce9f3d6180e760a60b206342bdaa02",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration",
+    "note": "Painted to fit the supplied face by scripts/export-male-patient.py"
+  },
+  {
+    "file": "/assets/patient-bed/patient_male_facial.webp",
+    "sha256": "994af1a52e40b5fa2e92b29606be53b2e183337d8492e62795d775fe38a72458",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration",
+    "note": "Painted to fit the supplied face by scripts/export-male-patient.py"
+  },
+  {
+    "file": "/assets/patient-bed/patient_male_eyebrow_r.webp",
+    "sha256": "4143e1aacb2451e69b52653f98c9e3c1820a1a0a5447b65dcdf24271770fc4b5",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration",
+    "note": "Painted to fit the supplied face by scripts/export-male-patient.py"
+  },
+  {
+    "file": "/assets/patient-bed/patient_male_eyebrow_l.webp",
+    "sha256": "3ab85f3ca9d082f18a9893a1ec886983ed5b4f5b7e20f34d0ae453e5a7bfd26f",
+    "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",
+    "sourceSha256": "1e23d8f739c6782e26780f6b6350e36c8302fd7a5dd0eea0f43f2a3d3605e609",
+    "provider": "medical-illustration",
+    "note": "Painted to fit the supplied face by scripts/export-male-patient.py"
+  },
+  {
     "file": "/assets/patient-bed/patient_front_hair.webp",
     "sha256": "e04dd541f52697b7904b1b4f61d3a2fa05e6cd219efb0e4d94737e3cdb6858a3",
     "source": "art/medical-illustration/raw/Patient_แยกเลเยอร์คนไข้.psd",

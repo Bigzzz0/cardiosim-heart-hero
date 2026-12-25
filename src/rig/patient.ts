@@ -40,13 +40,13 @@ const EYES = [
 export const PATIENT_PARTS: Record<'female' | 'male', readonly PartSpec[]> = {
   female: [...BODY, head('back-hair', -69, -99, 150, 154, 11), head('ears', -50, -20, 31, 45), head('face', -68, -104, 141, 159), ...EYES,
     head('eyebrow-r', -11, -42, 38, 17, 6), head('eyebrow-l', 41, -47, 25, 15, 6), head('front-hair', -50, -105, 118, 102, 8), head('headwear', -45, -101, 112, 96, 10)],
-  male: [...BODY, head('ears', -50, -20, 31, 45), head('face', -68, -104, 141, 159), ...EYES,
-    head('male-facial', -20, -61, 94, 100, 6), head('male-hair', -83, -124, 168, 151, 10)],
+  male: [...BODY, head('back-hair', -76, -66, 50, 94, 9), head('ears', -50, -20, 31, 45), head('face', -68, -104, 141, 159), ...EYES,
+    head('facial', -44, -12, 118, 72, 5), head('eyebrow-r', -16, -48, 46, 26, 6), head('eyebrow-l', 37, -52, 32, 24, 6), head('front-hair', -80, -120, 152, 130, 9)],
 };
 export const PATIENT_BOUNDS: View = { x: 676, y: 184, width: 344, height: 452 };
 
 const LIFT: Record<string, number> = {
-  nose: 9, 'front-hair': 5, headwear: 3, 'back-hair': -16, ears: -16, 'eyebrow-r': 3, 'eyebrow-l': 3, mouth: 3, 'mouth-gap': 3, 'male-facial': 3, 'male-hair': 3,
+  nose: 9, 'front-hair': 5, headwear: 3, 'back-hair': -16, ears: -16, 'eyebrow-r': 3, 'eyebrow-l': 3, mouth: 3, 'mouth-gap': 3,
 };
 const SKIN = new Set(['face', 'ears', 'nose', 'neck']);
 const LIDS: Record<'r' | 'l', Lid> = {
@@ -129,15 +129,16 @@ export class PatientFigure implements Look {
     } else if (part === 'mouth-gap') {
       p[0] = LIPS[0] + (p[0] - LIPS[0]) * (.74 + open * .1);
       p[1] = LIPS[1] + 3 + (p[1] - 348) * (.14 + open * .55) + open * 2 + mouthY(p[0]) * .8;
-    } else if (part.startsWith('eyebrow') || (part === 'male-facial' && p[1] < 300)) {
-      const left = part === 'eyebrow-l' || (part === 'male-facial' && p[0] > 810);
+    } else if (part.startsWith('eyebrow')) {
+      const left = part === 'eyebrow-l';
       const centre = left ? 829 : 784;
       // Inner ends rise and draw together with worry.
       p[1] += (left ? 1 : -1) * (p[0] - centre) * .13 * Math.min(1.5, sorrow) - sorrow * .7 - this.pose.gasp * 3 + this.pose.wince * 2.6 - Math.abs(this.pose.nod) * 1.8;
       p[0] += (left ? -1 : 1) * sorrow * .8;
-    } else if (part === 'male-facial') {
-      const w = smooth(318, 330, p[1]) * smooth(352, 336, p[1]);
-      p[1] += (mouthY(p[0]) * .3 - open * 1.4) * w;
+    } else if (part === 'facial') {
+      // The moustache rides on the upper lip, the stubble on the jaw below it.
+      const lip = smooth(326, 334, p[1]) * smooth(352, 342, p[1]) * smooth(782, 794, p[0]);
+      p[1] += (mouthY(p[0]) * .5 - open * .8) * lip + open * 3.2 * smooth(350, 378, p[1]);
     } else if (part === 'front-hair' || part === 'back-hair') {
       const w = smooth(270, 372, p[1]);
       p[0] += this.hair.value * 7 * w * w;

@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { clinicalAudio } from '../../services/clinicalAudioEngine';
 import { ASSETS, wardBackdropSet } from '../../constants/assets';
-import { MALE_FACIAL_SVG_BODY, MALE_HAIR_SVG_BODY } from '../../game/patientMaleOverlays';
 import { AnimatedNurse } from '../ui/AnimatedNurse';
 import { useVnDialogue } from '../../hooks/useVnDialogue';
 import { MiniGameShelf } from '../../game/minigames/MiniGames';
@@ -396,6 +395,7 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                             <image href={ASSETS.patientBed.pillow} x={612} y={246} width={360} height={262} />
                             <image href={ASSETS.patientBed.neck} x={739} y={316} width={81} height={76} />
                             <image href={ASSETS.patientBed.topwear} x={704} y={365} width={246} height={213} />
+                            <image href={ASSETS.patientBed.maleBackHair} x={700} y={260} width={50} height={94} />
                             <image href={ASSETS.patientBed.ears} x={726} y={306} width={31} height={45} />
                             <image href={ASSETS.patientBed.face} x={708} y={222} width={141} height={159} />
                             <image href={ASSETS.patientBed.eyewhiteR} x={772} y={304} width={28} height={13} />
@@ -406,8 +406,10 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                             <image href={ASSETS.patientBed.eyelashL} x={820} y={293} width={22} height={12} />
                             <image href={ASSETS.patientBed.nose} x={812} y={293} width={19} height={42} />
                             <image href={ASSETS.patientBed.mouth} x={788} y={337} width={47} height={19} />
-                            <g transform="translate(776 326)" dangerouslySetInnerHTML={{ __html: MALE_FACIAL_SVG_BODY }} />
-                            <g transform="translate(776 326)" dangerouslySetInnerHTML={{ __html: MALE_HAIR_SVG_BODY }} />
+                            <image href={ASSETS.patientBed.maleFacial} x={732} y={314} width={118} height={72} />
+                            <image href={ASSETS.patientBed.maleEyebrowR} x={760} y={278} width={46} height={26} />
+                            <image href={ASSETS.patientBed.maleEyebrowL} x={813} y={274} width={32} height={24} />
+                            <image href={ASSETS.patientBed.maleFrontHair} x={696} y={206} width={152} height={130} />
                             <image href={ASSETS.patientBed.blanket} x={724} y={494} width={726} height={433} />
                             <image href={ASSETS.patientBed.handwear} x={705} y={371} width={297} height={249} />
                           </svg>
