@@ -498,6 +498,17 @@
   .ca-admin .ca-brand { width: 70px; }
   .ca-admin .ca-steps li button { grid-template-columns: 7.6em minmax(0, 1fr) 1.6em; gap: 7px; padding: 0 4px; font-size: .87rem; }
 }
+/* On an upright phone a bar floating over the page hid whatever was under it. Here the links have
+   their own row below the search, and stay at the top edge once the page scrolls past them. */
+@media (max-width: 760px) and (min-height: 481px) {
+  .ca-admin { --ca-top: 62px; }
+  .ca-admin .ca-jump {
+    position: sticky; top: max(4px, env(safe-area-inset-top)); bottom: auto; left: auto; justify-content: space-between;
+    margin: 0 0 14px; transform: none; box-shadow: 0 0 0 1.5px #97c9ec, 0 4px #a5cfec;
+  }
+  .ca-admin .ca-jump button { flex: 1; min-width: 0; }
+  .ca-admin .ca-wrap { padding-bottom: 20px; }
+}
 /* A phone on its side has no height to spare for a tab bar. */
 @media (max-height: 480px) {
   .ca-admin .ca-jump { display: none; }
