@@ -29,13 +29,24 @@ import type {CourseSession} from '../../course/session';
 import { cleanName, nameLimit, readName, saveName } from '../../course/playerName';
 import '../../course/entry.css';
 import '../../course/entry-fit.css';
+import '../../course/entry-cover.css';
 type Stage0LandingProps =
   | { onPlay: () => void; onResume?: never; onStartGame?: never }
   | { onPlay?: never; onResume?: (s: CourseSession) => void; onStartGame: (profile: StudentProfile) => void };
 
+// Things floating beside the nurse on the cover. Tapping them is only for fun; nothing is scored.
+const coverProps = [
+  { id: 'bandaid', art: ASSETS.ui.coverBandaid, label: 'หยิบพลาสเตอร์ปิดแผล', line: 'พลาสเตอร์ปิดแผล เก็บแล้วค่ะ!' },
+  { id: 'pills', art: ASSETS.ui.coverPills, label: 'หยิบแผงยา', line: 'แผงยา หยิบมาแล้วค่ะ!' },
+  { id: 'firstaid', art: ASSETS.ui.coverFirstaid, label: 'หยิบกระเป๋าพยาบาล', line: 'กระเป๋าพยาบาล พร้อมลุย!' },
+] as const;
+type CoverProp = (typeof coverProps)[number]['id'];
+
 export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onResume, onPlay }) => {
   const [showLogin, setShowLogin] = useState(false);
   const [startExcited, setStartExcited] = useState(false);
+  const [packed, setPacked] = useState<CoverProp[]>([]);
+  const [picked, setPicked] = useState<{ id: CoverProp; line: string; nonce: number } | null>(null);
   const [missingLogo, setMissingLogo] = useState(false);
   const [isMuted, setIsMuted] = useState(() => clinicalAudio.getIsMuted());
   const [volume, setVolume] = useState(() => Math.round(clinicalAudio.getVolume() * 100));
@@ -168,6 +179,22 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
     setShowLogin(true);
   };
 
+  const pickProp = ({ id, line }: (typeof coverProps)[number], step: number) => {
+    const next = packed.includes(id) ? packed : [...packed, id];
+    const complete = next.length === coverProps.length;
+    clinicalAudio.cue('pick', { step });
+    setPacked(next);
+    setPicked(last => ({
+      id,
+      line: complete ? 'ของครบแล้ว กด START เข้าเวรได้เลย!' : line,
+      nonce: (last?.nonce ?? 0) + 1,
+    }));
+  };
+
+  const coverLine = startExcited
+    ? 'ไปกันเลยค่ะ ฮีโร่หัวใจ!'
+    : picked?.line ?? 'พร้อมเข้าเวรหรือยังคะ?';
+
   const closeLogin = () => {
     clinicalAudio.cue('close');
     setValidationError(null);
@@ -248,6 +275,7 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
             src={ASSETS.ui.coverBackdrop}
             alt="CardioSim เกมจำลองการพยาบาลผู้ป่วยโรคหัวใจ"
           />
+          <div className="cover-sky-light" aria-hidden="true"><i className="cover-rays" /></div>
           <div className="entry-sky-backdrop" aria-hidden="true">
             <span className="entry-sun-glow" />
             <span className="entry-soft-cloud entry-soft-cloud--1" />
@@ -358,6 +386,10 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
               <span className="cover-sparkle cover-sparkle--2">♥</span>
               <span className="cover-sparkle cover-sparkle--3">✦</span>
               <span className="cover-sparkle cover-sparkle--4">+</span>
+              <span className="cover-rise cover-rise--1" />
+              <span className="cover-rise cover-rise--2" />
+              <span className="cover-rise cover-rise--3" />
+              <span className="cover-rise cover-rise--4" />
             </div>
 
             {/* Bouncing & floating crisp high-res hand-drawn CardioSim title badge */}
@@ -376,34 +408,6 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
               )}
             </div>
 
-            {/* Interactive floating original medical props */}
-            <div
-              className="cover-prop cover-prop--firstaid"
-              aria-hidden="true"
-              onClick={() => clinicalAudio.cue('pick', { step: 0 })}
-            >
-              <img src={ASSETS.ui.coverFirstaid} alt="" />
-            </div>
-            <div
-              className="cover-prop cover-prop--bandaid"
-              aria-hidden="true"
-              onClick={() => clinicalAudio.cue('pick', { step: 2 })}
-            >
-              <img src={ASSETS.ui.coverBandaid} alt="" />
-            </div>
-            <div
-              className="cover-prop cover-prop--pills"
-              aria-hidden="true"
-              onClick={() => clinicalAudio.cue('pick', { step: 3 })}
-            >
-              <img src={ASSETS.ui.coverPills} alt="" />
-            </div>
-
-            {/* Live rigged watermark-free Nurse character */}
-            <div className="cover-nurse-stage">
-              <AnimatedNurse excited={startExcited} />
-            </div>
-
             <div
               className="illustrated-cover-start"
               ref={start}
@@ -416,6 +420,36 @@ export const Stage0Landing: React.FC<Stage0LandingProps> = ({ onStartGame, onRes
               <IllustratedButton artwork="start" onClick={openLogin}>เริ่มเกม START</IllustratedButton>
               {!onPlay && <Resume resume={onResume}/>}
             </div>
+
+            {/* The nurse, her greeting and the props share one box, so they keep together at every size. */}
+            <div className="cover-nurse-stage">
+              <AnimatedNurse excited={startExcited} />
+              <p className="cover-bubble" aria-hidden="true">
+                <span key={coverLine}>{coverLine}</span>
+              </p>
+              {coverProps.map((prop, step) => (
+                <button
+                  key={prop.id}
+                  type="button"
+                  className={`cover-prop cover-prop--${prop.id}`}
+                  aria-label={prop.label}
+                  data-packed={packed.includes(prop.id) || undefined}
+                  onClick={() => pickProp(prop, step)}
+                >
+                  <img src={prop.art} alt="" draggable={false} />
+                  {picked?.id === prop.id && (
+                    <span className="cover-burst" key={picked.nonce} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
+                  )}
+                </button>
+              ))}
+              <span className="sr-only" role="status">{picked?.line}</span>
+            </div>
+
+            {/* Clouds in front of the nurse give the scene a floor. */}
+            <svg className="cover-clouds" viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+              <path className="cover-clouds-back" d="M-60 120H1660V240H-60ZM-60 120a80 80 0 1 1 160 0a80 80 0 1 1 -160 0ZM82 130a58 58 0 1 1 116 0a58 58 0 1 1 -116 0ZM173 106a82 82 0 1 1 164 0a82 82 0 1 1 -164 0ZM325 122a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM416 104a74 74 0 1 1 148 0a74 74 0 1 1 -148 0ZM554 130a56 56 0 1 1 112 0a56 56 0 1 1 -112 0ZM631 102a84 84 0 1 1 168 0a84 84 0 1 1 -168 0ZM785 120a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM874 110a76 76 0 1 1 152 0a76 76 0 1 1 -152 0ZM1017 128a58 58 0 1 1 116 0a58 58 0 1 1 -116 0ZM1096 106a84 84 0 1 1 168 0a84 84 0 1 1 -168 0ZM1250 122a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM1342 108a78 78 0 1 1 156 0a78 78 0 1 1 -156 0ZM1474 116a66 66 0 1 1 132 0a66 66 0 1 1 -132 0ZM1550 110a70 70 0 1 1 140 0a70 70 0 1 1 -140 0Z" />
+              <path className="cover-clouds-front" d="M-60 160H1660V240H-60ZM-84 166a74 74 0 1 1 148 0a74 74 0 1 1 -148 0ZM28 174a62 62 0 1 1 124 0a62 62 0 1 1 -124 0ZM120 162a80 80 0 1 1 160 0a80 80 0 1 1 -160 0ZM262 174a58 58 0 1 1 116 0a58 58 0 1 1 -116 0ZM349 168a76 76 0 1 1 152 0a76 76 0 1 1 -152 0ZM483 172a62 62 0 1 1 124 0a62 62 0 1 1 -124 0ZM573 162a82 82 0 1 1 164 0a82 82 0 1 1 -164 0ZM722 176a58 58 0 1 1 116 0a58 58 0 1 1 -116 0ZM807 166a78 78 0 1 1 156 0a78 78 0 1 1 -156 0ZM950 174a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM1035 164a80 80 0 1 1 160 0a80 80 0 1 1 -160 0ZM1180 174a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM1270 164a80 80 0 1 1 160 0a80 80 0 1 1 -160 0ZM1410 172a60 60 0 1 1 120 0a60 60 0 1 1 -120 0ZM1502 166a78 78 0 1 1 156 0a78 78 0 1 1 -156 0Z" />
+            </svg>
           </div>
 
         </div>

@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Award, Printer, RefreshCw, X } from 'lucide-react';
+import { Award, PencilLine, Printer, RefreshCw, X } from 'lucide-react';
 import { eligible, historicalCertificate } from '../../course/eligibility';
-import { isPlaceholderName } from '../../course/playerName';
+import { cleanName, isPlaceholderName, nameProblem } from '../../course/playerName';
 import type { CourseSession } from '../../course/session';
 import { CertificateFace } from './CertificateFace';
-import { NameForm } from './NameForm';
+import { NameForm, NamePaper } from './NameForm';
 import './award.css';
 
 const template = new URL('../../course/achievement.jpg', import.meta.url).href;
@@ -16,7 +16,7 @@ export function CertificateModal({
   saved,
 }: {
   round: CourseSession;
-  /** What the player last called themselves. They check it once more before it is printed for good. */
+  /** What the player already called themselves. It goes on the certificate as it is; only a missing one is asked for. */
   name: string;
   issue: (date: string, name: string) => Promise<void>;
   saved: boolean;
@@ -31,10 +31,12 @@ export function CertificateModal({
   const [attempt, setAttempt] = useState(0);
   const [revealed, reveal] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [spelling, setSpelling] = useState(false);
   const [refused, setRefused] = useState(false);
   const history = round.telemetry.certificateDates ?? [];
   const issued = history[history.length - 1];
   const written = round.telemetry.student.name;
+  const asked = spelling || Boolean(nameProblem(suggested));
   const complete = Boolean(issued) && !isPlaceholderName(written);
   const latest = useRef({ round, saved });
   latest.current = { round, saved };
@@ -46,9 +48,10 @@ export function CertificateModal({
     (print && !print.disabled ? print : closeButton.current)?.focus({ preventScroll: true });
   }, [art]);
   useLayoutEffect(() => {
-    if (checking && dialog.current?.open && matchMedia('(pointer: fine)').matches)
-      dialog.current.querySelector<HTMLInputElement>('[data-name-input]')?.focus();
-  }, [checking]);
+    if (!checking || !dialog.current?.open) return;
+    if (!asked) dialog.current.querySelector<HTMLButtonElement>('[data-name-confirm]')?.focus({ preventScroll: true });
+    else if (spelling || matchMedia('(pointer: fine)').matches) dialog.current.querySelector<HTMLInputElement>('[data-name-input]')?.focus();
+  }, [checking, asked, spelling]);
   if (!eligible(round)) return null;
   const image = new URL(template);
   if (attempt) image.searchParams.set('retry', String(attempt));
@@ -61,7 +64,7 @@ export function CertificateModal({
     });
   function open() {
     if (!latest.current.saved || !eligible(latest.current.round)) return;
-    setRefused(false); setChecking(!complete); reveal(complete);
+    setRefused(false); setSpelling(false); setChecking(!complete); reveal(complete);
     dialog.current?.showModal();
   }
   async function write(name: string) {
@@ -98,11 +101,11 @@ export function CertificateModal({
           onKeyDown={() => reveal(true)}
           // A first certificate waits for its date to save. The temporarily
           // disabled opener is no longer the dialog's native return target.
-          onClose={() => { setChecking(false); opener.current?.focus({ preventScroll: true }); }}
+          onClose={() => { setChecking(false); setSpelling(false); opener.current?.focus({ preventScroll: true }); }}
           aria-label="เกียรติบัตร CardioSim"
         >
           <div className="award-tools">
-            {checking ? <h2>ตรวจชื่อก่อนออกเกียรติบัตร</h2> : <button
+            {checking ? <h2>{asked ? 'ชื่อบนเกียรติบัตร' : 'เกียรติบัตรของคุณพร้อมแล้ว'}</h2> : <button
               className="primary-course"
               ref={printButton}
               disabled={art !== 'ready' || !saved || !issued}
@@ -119,7 +122,19 @@ export function CertificateModal({
               ปิด
             </button>
           </div>
-          {checking && <NameForm initial={suggested} busy={!saved} onConfirm={name => void write(name)}
+          {checking && !asked && <div className="award-ready">
+            <NamePaper name={cleanName(suggested)} />
+            <p>ชื่อบนใบ <strong>{cleanName(suggested)}</strong><small>ออกแล้วแก้ชื่อบนใบนี้ไม่ได้</small></p>
+            <div className="award-ready-actions">
+              <button type="button" className="primary-course" data-name-confirm disabled={!saved} onClick={() => void write(cleanName(suggested))}>
+                <Award aria-hidden />ออกเกียรติบัตร
+              </button>
+              <button type="button" className="blue-course" data-name-correct disabled={!saved} onClick={() => setSpelling(true)}>
+                <PencilLine size={17} aria-hidden />แก้ตัวสะกด
+              </button>
+            </div>
+          </div>}
+          {checking && asked && <NameForm initial={suggested} busy={!saved} onConfirm={name => void write(name)}
             confirm={<><Award aria-hidden />ออกเกียรติบัตรชื่อนี้</>}
             note="ออกแล้วแก้ชื่อบนใบนี้ไม่ได้ · ชื่อเก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์" />}
           {checking && refused && <p role="alert" className="award-refused">ยังออกเกียรติบัตรไม่ได้ ตรวจพื้นที่ว่างของเบราว์เซอร์แล้วลองอีกครั้ง</p>}

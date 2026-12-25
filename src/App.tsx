@@ -612,13 +612,14 @@ function Course({ prototype }: { prototype: boolean }) {
       onResolveCloud={resolveCloud}
       onRetryAccount={accountIssue === 'unavailable' ? retryAccountCheck : undefined}
       note={status === 'error' ? 'เปิดแฟ้มไม่ได้ โปรดตรวจสิทธิ์เก็บข้อมูลของเบราว์เซอร์' : backendNote}
-      onStart={name => {
+      onStart={(name, institution) => {
         if (!account) {
           enableBackendGuest();
           bootOwner.current = guestOwner;
           setAccountIssue(undefined); setBackendNote('');
         }
-        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: name || (account ? accountPlaceholder : guestPlaceholder) });
+        const next = start({ studentId: account ? ownerOf(account.id) : guestOwner, name: name || (account ? accountPlaceholder : guestPlaceholder),
+          ...(institution && { institution }) });
         openRound(next, false);
         void commit(next, { deferSync: true });
       }}

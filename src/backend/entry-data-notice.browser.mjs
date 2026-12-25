@@ -30,7 +30,7 @@ await runBuildChecks([[390,844],[1280,800]].map(([width,height]) => ({
     await page.keyboard.press('Enter');
     await details.locator('dl:visible').waitFor();
     assert.match(await details.innerText(), /จำนวนครั้งที่ลอง จุดที่ทำผิด และการใช้คำใบ้/);
-    assert.match(await details.innerText(), /ไม่ส่งขึ้นระบบบัญชี[\s\S]*ชื่อ รหัสนักศึกษา สถาบัน ความคิดเห็นแบบข้อความ/);
+    assert.match(await details.innerText(), /ไม่ส่งขึ้นระบบบัญชี[\s\S]*ชื่อ รหัสนักศึกษา สถาบัน ชั้นปี ความคิดเห็นแบบข้อความ/);
     assert.match(await details.innerText(), /การออกจากบัญชีไม่ได้ลบเซฟในเครื่อง/);
     assert.equal(await page.getByRole('checkbox').count(), 0, 'Inform the player without a mandatory consent tickbox');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);

@@ -1,16 +1,18 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, Award, BookOpen, Check, ChevronRight, CircleCheck, Clock3, CloudDownload, FolderOpen,
-  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, Monitor, PencilLine, Play, Plus, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { ArrowRight, Award, Check, ChevronRight, CircleCheck, Clock3, CloudDownload, FolderOpen,
+  GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, Monitor, PencilLine, Play, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { chooseFixture, googleSignInMessage, guestOwner, localFixtureAvailable, ownerOf, startGoogle, takeLoginRestore } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
 import { cleanName, nameProblem, readName, saveName } from '../course/playerName';
+import { readSchool, saveSchool, schoolLine, type PlayerSchool } from '../course/playerSchool';
 import { BookArt, PulseLine } from '../course/PlayerTheme';
 import { SkillArt, StarArt, TrophyArt } from '../game/components/MissionRewardIllustrations';
 import { cases, completedCaseKeys } from '../types/courseProgress';
 import { AnimatedNurse2 } from '../game/components/AnimatedNurse2';
-import { AnimatedNurse } from '../components/ui/AnimatedNurse';
+import { ASSETS } from '../constants/assets';
+import { ClipboardDesk, DutyCard } from './ClipboardDesk';
 import { NameStep } from './NameStep';
 import { PracticeTransfer } from './PracticeTransfer';
 import { useMusicMood } from '../services/clinicalAudioEngine';
@@ -46,6 +48,16 @@ function GoogleIcon() {
     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.91 6.1l3.68 2.84A6.62 6.62 0 0 1 12 5.38Z"/>
   </svg>;
 }
+
+/** One way in: a numbered line on the clipboard that works like a big key. */
+const Key = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { no: number; icon: ReactNode; main?: boolean }>(
+  function Key({ no, icon, main, children, ...button }, ref) {
+    return <button ref={ref} type="button" className="cb-key" data-main={main || undefined} {...button}>
+      <span className="cb-badge" aria-hidden="true">{icon}</span>
+      <i aria-hidden="true">{'0' + no}</i><span className="cb-key-label">{children}</span>
+      {main ? <img src={ASSETS.ui.loginHeart} alt="" draggable={false} /> : <ChevronRight aria-hidden />}
+    </button>;
+  });
 
 function score(round: CourseSession | undefined, step: 'pre' | 'post') {
   if (!round || round.sent[step] === undefined) return '–';
@@ -103,7 +115,7 @@ function RoundSummary({ round, syncLabel }: { round?: CourseSession; syncLabel?:
 }
 
 export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, onRestore, onResolveCloud, onLogout, onRetryAccount, logoutState, onRetryLogout, onGuestAfterMismatch, logoutDraft, note, syncNote, syncLabel }: {
-  user: BackendUser | null; rounds: CourseSession[]; onStart: (name: string) => void;
+  user: BackendUser | null; rounds: CourseSession[]; onStart: (name: string, institution: string) => void;
   onResume: (round: CourseSession) => void; onRestore: () => Promise<void>; onLogout: () => Promise<void>;
   cloudChoices: { local: CourseSession; record: ProgressRecord; serverPosition: string }[];
   onResolveCloud: (record: ProgressRecord, round: CourseSession) => Promise<void>;
@@ -120,7 +132,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
   const [signingIn, setSigningIn] = useState<'kku' | 'gmail' | null>(null);
   const [error, setError] = useState('');
   const [restoring, setRestoring] = useState(false);
-  // One name per account on this device. It is asked once, right after the first sign-in.
+  // One student card per account on this device. It is asked once, right after the first sign-in.
   // A teacher on the way back from the admin page is not stopped: the lobby offers it instead.
   const owner = user ? ownerOf(user.id) : guestOwner;
   const [savedName, setSavedName] = useState(() => readName(owner));
@@ -134,11 +146,12 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
     opener.current = mode === 'edit' ? 'profile' : 'guest';
     setAsking(mode);
   };
-  function keepName(name: string) {
-    setNameNote(saveName(owner, name) ? '' : 'เบราว์เซอร์นี้เก็บชื่อไว้ไม่ได้ จะจำชื่อไว้จนกว่าจะปิดหน้านี้');
+  function keepCard(name: string, school: PlayerSchool) {
+    const kept = [saveName(owner, name), saveSchool(owner, school)].every(Boolean);
+    setNameNote(kept ? '' : 'เบราว์เซอร์นี้เก็บชื่อไว้ไม่ได้ จะจำชื่อไว้จนกว่าจะปิดหน้านี้');
     if (user) try { localStorage.removeItem(oldNickname + user.id); } catch { /* The new name already took over. */ }
     setSavedName(name); setAsking(null);
-    if (!user) onStart(name);
+    if (asking === 'guest') onStart(name, schoolLine(school));
   }
   useEffect(() => {
     if (asking || !opener.current) return;
@@ -171,19 +184,75 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       </div>}
     </section>
   </main>;
-  if (asking) return <NameStep mode={asking} initial={savedName || nicknameOf(user)} onConfirm={keepName}
-    onLater={asking === 'edit' ? undefined : () => keepName('')}
+  if (asking) return <NameStep mode={asking} initial={savedName || nicknameOf(user)} school={readSchool(owner)} onConfirm={keepCard}
+    onLater={asking === 'edit' ? undefined : school => keepCard('', school)}
     onBack={asking === 'first' ? undefined : () => setAsking(null)}
-    onForget={asking === 'edit' && savedName ? () => keepName('') : undefined} />;
+    onForget={asking === 'edit' && savedName ? () => keepCard('', { institution: '', year: '' }) : undefined} />;
   const latest = rounds[0];
   const demo = localFixtureAvailable();
   const notice = !restoring && (error || note) && <p className="backend-entry-notice" role={error ? 'alert' : 'status'}>{error || note}</p>;
+  const account = user ? null : <ClipboardDesk excited={busy}
+    line="สวัสดีค่ะ เลือกบัญชีแล้วเข้าเวรกันเลย วันนี้มีผู้ป่วยรออยู่ 2 คนนะคะ">
+    <section className="cb-paper" aria-labelledby="account-access-title">
+      <DutyCard owner="บัตรเข้าเวร" pill="WARD 01" meter={{ value: 1, max: 2, label: 'ขั้นที่ 1/2' }}>
+        <h1 id="account-access-title">เลือกวิธีเข้าเล่น</h1>
+        <p>เลือกบัญชี Google เพื่อบันทึกผลและเล่นต่อได้ทุกเครื่อง</p>
+      </DutyCard>
+      {onRetryAccount && <button type="button" className="cb-retry" disabled={busy} onClick={onRetryAccount}>ลองตรวจบัญชีอีกครั้ง</button>}
+      {demo && <strong className="cb-demo">บัญชีจำลองสำหรับทดสอบ</strong>}
+      <div className={'cb-keys ' + (demo ? 'backend-fixtures' : 'be-sign-in')}>
+        {demo ? ([['kku', 'บัญชี KKU จำลอง', GraduationCap], ['gmail', 'บัญชี Gmail จำลอง', Mail], ['admin', 'ผู้ดูแลจำลอง', ShieldCheck]] as const).map(([account, label, Icon], i) =>
+          <Key key={account} no={i + 1} icon={<Icon />} main={account === 'kku'} data-backend-fixture={account} disabled={busy} aria-describedby="account-data-scope"
+            onClick={() => void run(async () => {
+              await chooseFixture(account);
+              location.assign(account === 'admin' ? '/?backend-admin=1' : '/?backend=1&signedIn=1');
+            }, 'เข้าสู่ระบบด้วยบัญชีจำลองไม่ได้ ลองอีกครั้ง')}>{label}</Key>)
+        : ([['kku', 'KKU Mail', GraduationCap], ['gmail', 'Gmail ส่วนตัว', GoogleIcon]] as const).map(([account, label, Icon], i) =>
+          <Key key={account} no={i + 1} icon={signingIn === account ? <LoaderCircle className="be-spin" /> : <Icon />} main={account === 'kku'}
+            data-login={account} disabled={busy} aria-busy={signingIn === account} aria-describedby="account-data-scope"
+            onClick={() => void run(async () => {
+              setSigningIn(account);
+              try {
+                const reason = await startGoogle(account);
+                if (reason) setError(googleSignInMessage(reason));
+              } finally { setSigningIn(null); }
+            }, googleSignInMessage('google'))}>{signingIn === account ? 'กำลังเชื่อมต่อ…' : 'เข้าสู่ระบบด้วย ' + label}</Key>)}
+        <div className="cb-guest">
+          <Key ref={guest} no={demo ? 4 : 3} icon={<UserRound />} data-backend-local data-backend-start disabled={busy}
+            aria-describedby={savedName ? 'guest-name guest-data-scope' : 'guest-data-scope'}
+            onClick={() => savedName ? onStart(savedName, schoolLine(readSchool(owner))) : askName('guest')}>เล่นแบบ Guest
+            <small id="guest-name" aria-hidden="true">{savedName ? `ในชื่อ ${savedName}` : 'เริ่มได้ทันที ไม่ต้องใช้บัญชี'}</small></Key>
+          {savedName && <button type="button" data-guest-rename disabled={busy} aria-label="เปลี่ยนชื่อผู้เล่น Guest"
+            onClick={() => askName('guest')}><PencilLine aria-hidden /></button>}
+        </div>
+      </div>
+      {notice}
+      <div className="cb-scopes">
+        <p id="guest-data-scope"><Monitor aria-hidden />Guest เก็บผลไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชีเมื่อเข้าสู่ระบบภายหลัง</p>
+        <p id="account-data-scope"><ShieldCheck aria-hidden />เมื่อล็อกอิน ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
+      </div>
+      <details className="backend-data-notice">
+        <summary>ข้อมูลใดส่งขึ้นระบบ ข้อมูลใดอยู่ที่เครื่อง</summary>
+        <dl>
+          <dt>ส่งขึ้นระบบ</dt>
+          <dd>ความคืบหน้าบทเรียน คำตอบและคะแนนก่อน–หลังเรียน ระดับความมั่นใจ คะแนนแบบสอบถาม ผลเคส จำนวนครั้งที่ลอง จุดที่ทำผิด และการใช้คำใบ้</dd>
+          <dt>ไม่ส่งขึ้นระบบบัญชี</dt>
+          <dd>ชื่อ รหัสนักศึกษา สถาบัน ชั้นปี ความคิดเห็นแบบข้อความ และจุดเล่นต่อระหว่างเคสบนเครื่องนี้</dd>
+          <dt>การจดจำบัญชี</dt>
+          <dd>เมื่อเปิดเว็บอีกครั้งในโปรไฟล์เดิม ระบบใช้คุกกี้เพื่อตรวจการเข้าสู่ระบบ ผู้เล่นอยู่ในระบบได้นาน 8 ชั่วโมง ผู้ดูแล 1 ชั่วโมงนับจากเวลาเข้าสู่ระบบ</dd>
+          <dt>ถ้าใช้เครื่องร่วมกัน</dt>
+          <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่อง ชื่อ สถาบัน ชั้นปี หรือไฟล์ที่ดาวน์โหลดไปแล้ว ชื่อที่ใช้เล่นแบบ Guest จะแสดงให้คนที่เปิดหน้านี้ต่อเห็นด้วย</dd>
+        </dl>
+      </details>
+    </section>
+  </ClipboardDesk>;
   return <main className={'backend-entry player-view ' + (user ? 'be-dashboard' : 'be-login')}>
+    {account}
     <div className="be-shell">
-    {user ? <>
+    {user && <>
       <header className="be-bar">
         <Brand />
-        <button type="button" className="be-profile" ref={profile} data-edit-name aria-label={savedName ? `แก้ชื่อบนเกียรติบัตร ${savedName}` : 'ใส่ชื่อบนเกียรติบัตร'}
+        <button type="button" className="be-profile" ref={profile} data-edit-name aria-label={savedName ? `แก้ชื่อ สถาบัน และชั้นปี ${savedName}` : 'ใส่ชื่อบนเกียรติบัตร'}
           onClick={() => askName('edit')}>
           <span className="be-avatar" aria-hidden="true">{initialOf(savedName || user.email)}</span>
           <span><b>{savedName || user.email}</b><small>{savedName ? user.email : user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</small></span>
@@ -207,7 +276,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
           <div className="backend-entry-buttons">
             {latest && <button type="button" className="be-primary" disabled={busy} onClick={() => onResume(latest)}>
               {latest.step === 'results' ? <><Award /> ดูผลรอบล่าสุด</> : <><Play fill="currentColor" /> เล่นต่อ</>}</button>}
-            <button type="button" data-backend-start className={latest ? '' : 'be-primary'} disabled={busy} onClick={() => onStart(savedName ?? '')}>
+            <button type="button" data-backend-start className={latest ? '' : 'be-primary'} disabled={busy} onClick={() => onStart(savedName ?? '', schoolLine(readSchool(owner)))}>
               {latest ? <><Plus /> เริ่มรอบใหม่</> : <>เริ่มเล่น <ArrowRight /></>}
             </button>
           </div>
@@ -221,68 +290,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
       </button>}
       {!restoring && syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
       <RoundSummary round={latest} syncLabel={restoring ? 'กำลังโหลด…' : latest?.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel} />
-    </> : <div className="be-welcome">
-      <div className="be-scene">
-        <i className="be-glint" aria-hidden="true" />
-        <Brand /><PulseLine />
-        <div className="be-host" aria-hidden="true"><AnimatedNurse excited={busy} flip /></div>
-        <div className="be-counter">
-          <p><b>พี่พยาบาล</b>สวัสดีค่ะ เลือกบัญชีแล้วเข้าเวรกันเลย วันนี้มีผู้ป่วยรออยู่ 2 คนนะคะ</p>
-          <div className="be-brief"><span><BookOpen />6 บทเรียน</span><span><Stethoscope />2 เคสจำลอง</span><span><Award />เกียรติบัตร</span></div>
-        </div>
-      </div>
-      <section className="be-access" aria-labelledby="account-access-title">
-        <i className="be-clip" aria-hidden="true" />
-        <p className="be-eyebrow"><HeartPulse /> ห้องฝึกดูแลผู้ป่วยหัวใจ</p>
-        <h1 id="account-access-title">เลือกวิธีเข้าเล่น</h1>
-        <p>เลือกบัญชี Google เพื่อบันทึกผลและเล่นต่อได้ทุกเครื่อง</p>
-        {onRetryAccount && <button type="button" disabled={busy} onClick={onRetryAccount}>ลองตรวจบัญชีอีกครั้ง</button>}
-        {demo ? <div className="backend-fixtures">
-          <strong>บัญชีจำลองสำหรับทดสอบ</strong>
-          {([['kku', 'บัญชี KKU จำลอง', GraduationCap], ['gmail', 'บัญชี Gmail จำลอง', Mail], ['admin', 'ผู้ดูแลจำลอง', ShieldCheck]] as const).map(([account, label, Icon]) =>
-            <button key={account} type="button" data-backend-fixture={account} disabled={busy} aria-describedby="account-data-scope"
-              onClick={() => void run(async () => {
-                await chooseFixture(account);
-                location.assign(account === 'admin' ? '/?backend-admin=1' : '/?backend=1&signedIn=1');
-              }, 'เข้าสู่ระบบด้วยบัญชีจำลองไม่ได้ ลองอีกครั้ง')}><span className="be-key-icon"><Icon /></span>{label}<ChevronRight /></button>
-          )}
-        </div> : <div className="be-sign-in">
-          {([['kku', 'KKU Mail', GraduationCap], ['gmail', 'Gmail ส่วนตัว', GoogleIcon]] as const).map(([account, label, Icon]) =>
-            <button key={account} type="button" data-login={account} disabled={busy}
-              aria-busy={signingIn === account} aria-describedby="account-data-scope"
-              onClick={() => void run(async () => {
-                setSigningIn(account);
-                try {
-                  const reason = await startGoogle(account);
-                  if (reason) setError(googleSignInMessage(reason));
-                } finally { setSigningIn(null); }
-              }, googleSignInMessage('google'))}>
-              {signingIn === account ? <><LoaderCircle className="be-spin" />กำลังเชื่อมต่อ…</> : <><Icon />เข้าสู่ระบบด้วย {label}</>}
-            </button>
-          )}
-        </div>}
-        {notice}
-        <div className="be-divider">หรือ</div>
-        <button type="button" data-backend-local data-backend-start disabled={busy} aria-describedby="guest-data-scope" ref={guest} onClick={() => askName('guest')}><span className="be-key-icon"><UserRound /></span><span>เล่นแบบ Guest<small aria-hidden="true">เริ่มได้ทันที ไม่ต้องใช้บัญชี</small></span><ChevronRight /></button>
-        <div className="be-scopes">
-        <p id="guest-data-scope"><Monitor aria-hidden />Guest เก็บผลไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่ย้ายเข้าบัญชีเมื่อเข้าสู่ระบบภายหลัง</p>
-        <p id="account-data-scope"><ShieldCheck aria-hidden />เมื่อล็อกอิน ระบบจะเก็บอีเมลคู่กับผลการฝึกที่ส่งขึ้นเซิร์ฟเวอร์ ผู้ดูแลที่ได้รับสิทธิ์ดูข้อมูลทั้งสองกลุ่มและดาวน์โหลดรายงาน Excel ได้</p>
-        </div>
-        <details className="backend-data-notice">
-          <summary>ข้อมูลใดส่งขึ้นระบบ ข้อมูลใดอยู่ที่เครื่อง</summary>
-          <dl>
-            <dt>ส่งขึ้นระบบ</dt>
-            <dd>ความคืบหน้าบทเรียน คำตอบและคะแนนก่อน–หลังเรียน ระดับความมั่นใจ คะแนนแบบสอบถาม ผลเคส จำนวนครั้งที่ลอง จุดที่ทำผิด และการใช้คำใบ้</dd>
-            <dt>ไม่ส่งขึ้นระบบบัญชี</dt>
-            <dd>ชื่อ รหัสนักศึกษา สถาบัน ความคิดเห็นแบบข้อความ และจุดเล่นต่อระหว่างเคสบนเครื่องนี้</dd>
-            <dt>การจดจำบัญชี</dt>
-            <dd>เมื่อเปิดเว็บอีกครั้งในโปรไฟล์เดิม ระบบใช้คุกกี้เพื่อตรวจการเข้าสู่ระบบ ผู้เล่นอยู่ในระบบได้นาน 8 ชั่วโมง ผู้ดูแล 1 ชั่วโมงนับจากเวลาเข้าสู่ระบบ</dd>
-            <dt>ถ้าใช้เครื่องร่วมกัน</dt>
-            <dd>ใช้โปรไฟล์เบราว์เซอร์ส่วนตัว การออกจากบัญชีไม่ได้ลบเซฟในเครื่อง ชื่อบนเกียรติบัตร หรือไฟล์ที่ดาวน์โหลดไปแล้ว</dd>
-          </dl>
-        </details>
-      </section>
-    </div>}
+    </>}
     {user && logoutDraft && <section className="backend-cloud-conflict" data-backend-logout-draft
       aria-labelledby="logout-draft-title">
       <h2 id="logout-draft-title">มีผลเคสที่ยังไม่ได้บันทึก</h2>

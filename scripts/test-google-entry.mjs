@@ -128,7 +128,7 @@ try {
   assert.equal(historyRequests, 2);
   await page.getByRole('button', { name: 'ใส่ชื่อบนเกียรติบัตร' }).click();
   await page.getByLabel('ชื่อ–นามสกุล').fill('ผู้ฝึก ทดสอบ');
-  await page.getByRole('button', { name: 'บันทึกชื่อ' }).click();
+  await page.getByRole('button', { name: 'บันทึก', exact: true }).click();
   await page.reload();
   await page.getByText('ผู้ฝึก ทดสอบ', { exact: true }).waitFor();
   assert.equal(historyRequests, 2, 'ordinary reload must not trigger an extra restore');
