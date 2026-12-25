@@ -473,17 +473,10 @@
   .app-shell.storybook-game .surface-monitor-response .answer-slot { min-height: 76px !important; padding-bottom: 7px !important; }
   .app-shell.storybook-game .surface-monitor-response .answer-slot-wrap[data-wrong] > .answer-slot.answer-slot { padding-bottom: 7px !important; }
   .app-shell.storybook-game .surface-monitor-response .answer-slot > .placed-slip { font-size: 13px; line-height: 1.28; }
-  .app-shell.storybook-game .mission-panel.mode-monitor-response > .mission-actions { padding-block: 4px 2px; }
-  .app-shell.storybook-game .mission-panel.mode-monitor-response > .full-primary { min-height: 46px; margin-block: 3px 4px !important; }
-  .app-shell.storybook-game .mission-panel.mode-monitor-response > .feedback { margin: 0 10px 0 194px !important; padding: 3px 10px !important; border-width: 2px; border-radius: 13px; font-size: 12px !important; line-height: 1.35; }
-  .app-shell.storybook-game .mission-panel.mode-monitor-response > .clinical-pending { padding-bottom: 4px; }
-}
-@media (orientation: landscape) and (max-height: 450px) and (max-width: 700px) {
-  .app-shell.storybook-game .mission-panel.mode-monitor-response > .feedback { margin-left: 150px !important; }
 }
 
 /* Where the board is taller than the screen, the cards scroll and the four medals stay in sight above the buttons. */
-@media (--phone), (--roomy) and (max-height: 800px) {
+@media (--phone) and (orientation: portrait), (--phone) and (min-height: 451px), (--roomy) and (max-height: 800px) {
   .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) { --pinned: 124px; scroll-padding: 8px 0; }
   .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) :is(.answer-card, .activity-field select, .pocket-undo) { scroll-margin-bottom: var(--pinned); }
   .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) [data-wrong] { scroll-margin-bottom: 0; }
@@ -576,28 +569,142 @@
   .app-shell.storybook-game .mission-panel.mode-monitor-response > .full-primary { margin-block: 3px 4px !important; }
 }
 
-/* Phones on their side: the badge joins the top row, and a correction has a line of its own. */
+/* Phones on their side: the buttons and messages stand in a rail at the right. The score sits inside the title. */
+.order-toggle { display: none; }
 @media (orientation: landscape) and (max-height: 450px) and (--phone) {
+  .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .game-hud { top: 2px !important; }
   .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .game-hud .header-actions { align-items: center; }
   .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .game-hud .hud-emergency.hud-emergency { position: static !important; }
-  .app-shell.storybook-game main[data-mission="EMERGENCY_TREATMENT"] .mission-panel.mode-monitor-response { top: 88px !important; }
-  .app-shell.storybook-game main[data-mission="EMERGENCY_TREATMENT"] .mission-panel.mode-monitor-response > .feedback { grid-area: 2 / 1 / 3 / 3 !important; max-height: none; margin: 3px 10px 2px !important; }
-  .app-shell.storybook-game main[data-mission="EMERGENCY_TREATMENT"] .mission-panel.mode-monitor-response > .clinical-pending { grid-area: 3 / 1; align-self: center; justify-self: end; margin: 0; padding: 0 9px 0 0; line-height: 1.3; }
+  .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .game-hud .hud-score-tag { top: 8px; right: 14px; bottom: auto; }
+  .app-shell.storybook-game main[data-mission="EMERGENCY_TREATMENT"] .mission-panel.mode-monitor-response {
+    top: 62px !important;
+    bottom: max(8px, var(--game-safe-bottom)) !important;
+    height: auto !important;
+    max-height: none !important;
+    grid-template: "surface actions" max-content "surface note" minmax(0, 1fr) "surface pending" max-content "surface go" max-content / minmax(0, 1fr) clamp(116px, 20.5vw, 168px);
+  }
+  .app-shell.storybook-game .surface-monitor-response.surface-monitor-response { grid-area: surface; min-height: 0; border-radius: 20px 0 0 20px !important; box-shadow: 2px 0 #a9d9fa !important; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .mission-actions { grid-area: actions !important; align-self: start; justify-content: center; gap: 7px !important; padding: 9px 7px 2px 10px; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .mission-actions > button { flex: 1 1 0; min-width: 0; padding-inline: 4px; }
+  .app-shell.storybook-game .mode-monitor-response .hint-button { position: relative; overflow: visible; }
+  .app-shell.storybook-game .mode-monitor-response .hint-cost { position: absolute; top: -8px; right: -4px; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .full-primary { grid-area: go !important; width: auto !important; min-height: 46px; margin: 3px 8px 9px 9px !important; padding: 3px 6px 5px !important; font-size: 15px !important; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .clinical-pending { grid-area: pending; margin: 0; padding: 2px 6px 3px 8px; font-size: 11.5px; line-height: 1.3; text-align: center; text-wrap: balance; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .feedback { grid-area: note !important; align-self: stretch; z-index: 1; max-height: none; margin: 5px 5px 3px 8px !important; padding: 5px 8px !important; border-width: 2px; border-radius: 14px; overflow-y: auto !important; font-size: 13px !important; line-height: 1.35 !important; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback > .feedback-symbol { display: none; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .feedback.error { padding: 3px 3px 5px !important; overflow-y: auto !important; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says { display: block; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says-face { display: none; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says-words { display: block; padding: 4px 6px 5px 8px; border-radius: 14px; font-size: 13px; line-height: 1.3; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says-words em { margin: 0 3px 0 0; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says-words:is(*, *)::before,
+  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says-words:is(*, *)::after { display: none; }
+
+  /* The order and the cards at the left, the four places in a column at the right: all in one look. */
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) {
+    display: grid;
+    grid-template: "band band" 45px "cards slots" minmax(0, 1fr) / minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-auto-rows: 0;
+    overflow: hidden;
+  }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) :is(.surface-content, .matching-board, .panel-title) { display: contents; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .panel-title { font-size: 0; line-height: 0; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .panel-title > .pocket-undo { line-height: 1.3; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) :is(.surface-icon, .surface-instruction) { display: none; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) > .surface-hardware { grid-area: 1 / 1 / 2 / -1; height: 45px; padding: 0 var(--inset) 3px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .surface-guide { margin: 0 146px 0 auto; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .panel-title > * { grid-area: 1 / 2; z-index: 1; align-self: center; justify-self: end; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .panel-title > .pocket-undo { margin: 0 72px 3px 0; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .panel-title > span[role="status"] { margin: 0 9px 3px 0 !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .decision-order.decision-order { grid-template-columns: auto minmax(0, 1fr) !important; gap: 6px 11px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .decision-order > dl { gap: 2px 9px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .decision-order dd { font-size: 13.5px; line-height: 1.3; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .decision-order > .activity-fields-grid { grid-column: 1 / -1; padding: 5px 0 0; border-top: 2px dashed #eebcb6; border-left: 0; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .decision-order .activity-field { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-options.answer-options { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: max-content; align-content: space-evenly; gap: 12px 10px !important; min-height: 0; padding: 13px 6px 9px 13px !important; overflow: hidden auto; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-card { position: relative; min-height: 48px !important; padding: 2px 7px 3px 8px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-card .answer-card-copy > b { font-size: 13.5px !important; line-height: 1.27 !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .monitor-placement-receipt { position: absolute; top: -14px; right: 4px; padding: 0 7px; border-width: 1.5px; font-size: 11.5px; line-height: 1.2; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slots.answer-slots { grid-template: none / minmax(0, 1fr) !important; grid-auto-rows: minmax(44px, 1fr) !important; gap: 9px !important; min-height: 0; padding: 9px 12px 10px 8px !important; overflow: hidden auto; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot-wrap.answer-slot-wrap { max-height: 78px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot-wrap + .answer-slot-wrap.answer-slot-wrap::before { display: block; top: auto; right: auto; bottom: 100%; left: 15px; z-index: 1; width: 11px; height: 9px; translate: 0 0; clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 50% 100%, 0 45%, 30% 45%); }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot.answer-slot.answer-slot { flex-direction: row; align-items: center; gap: 6px; min-height: 44px !important; padding: 1px 6px 2px !important; border-radius: 15px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot.answer-slot.filled { padding-right: 37px !important; }
+  /* The number says the order. The word before it stays in the button's name. */
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot.answer-slot > span { display: flex !important; flex: none; flex-wrap: nowrap; align-items: center; gap: 7px; min-height: 0; font-size: 0 !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot > small { margin: 0; font-size: 13px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .slot-medal { flex: none; width: 24px; height: 24px; margin: 0; border-width: 2px; font-size: 14px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot > .placed-slip.placed-slip { flex: 1; margin: 0; font-size: 13px; line-height: 1.27; text-align: left; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-remove { top: 50%; right: -4px; translate: 0 -50%; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .slot-retry { display: block !important; position: static; margin: 0; padding: 1px 9px 2px; border-width: 2px; translate: none; font-size: 12px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) [data-wrong] .answer-slot:not(.filled) > small { display: none; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .drag-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* The order folds into the band and opens over the board on a tap. */
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .order-toggle {
+    grid-area: 1 / 1;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    align-self: center;
+    justify-self: start;
+    gap: 5px;
+    min-height: 44px;
+    margin: 0 0 1px 7px;
+    padding: 1px 5px 3px 8px;
+    border: 2.5px solid #fff;
+    border-radius: 999px;
+    background: linear-gradient(#fffdf8, #ffe9de);
+    box-shadow: 0 2px 0 #9f2439;
+    color: #97243a;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .order-toggle > .order-ticket-art { width: 22px; height: 24px; }
+  .order-toggle > em { padding: 2px 9px 3px; border-radius: 999px; background: #97243a; color: #fff; font-size: 12px; font-style: normal; line-height: 1.4; }
+  .order-toggle[data-to-choose] > em { background: linear-gradient(#e2468f, #c63278); }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .decision-order:not([data-open]) { display: none; }
+  .storybook-game .mode-monitor-response:has(.decision-order[data-open]) > .touch-scroll-rails { display: none; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .decision-order[data-open] { grid-area: 2 / 1 / 3 / -1; z-index: 4; align-self: start; max-height: calc(100% - 14px); margin: 7px 10px; padding: 9px 13px 11px; overflow-y: auto; box-shadow: 0 0 0 2px #eda9a5, 0 4px 0 2px #e2958f, 0 12px 22px #5b1a2959; }
 }
 @media (orientation: landscape) and (max-height: 450px) and (max-width: 700px) {
   .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .hud-avatar-badge { display: none; }
-  .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .game-hud .header-center.header-center { grid-template-columns: minmax(0, 1fr) auto !important; }
-  .app-shell.storybook-game main[data-mission="EMERGENCY_TREATMENT"] .mission-panel.mode-monitor-response > .clinical-pending { max-width: calc(100% - 156px); font-size: 11.5px; text-wrap: balance; }
-  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) { --pinned: 88px; }
-  .app-shell.storybook-game .mode-monitor-response > .feedback { --face: 30px; }
-  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says-words { padding: 2px 9px 3px; font-size: 12px; line-height: 1.3; }
-  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slots { gap: 9px 13px !important; }
-  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot > .placed-slip { font-size: 12px; line-height: 1.25; }
-  /* With a correction in the panel, only the numbers stay up. The answers follow under the last cards. */
-  .app-shell.storybook-game .mode-monitor-response:has(> .feedback) .surface-monitor-response:not(:has(> .surface-bed-strip)) { --pinned: 46px; }
-  .app-shell.storybook-game .mode-monitor-response:has(> .feedback) .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slots { bottom: -52px; }
-  .app-shell.storybook-game .mode-monitor-response:has(> .feedback) .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot { scroll-margin-bottom: -52px; }
-  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot-wrap + .answer-slot-wrap::before { width: 11px; }
+  .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .game-hud .header-center.header-center { grid-template-columns: 0 minmax(0, 1fr) auto !important; }
+  .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .game-hud .hud-score-tag { top: auto; right: 9px; bottom: 3px; padding: 0 5px; }
+  .app-shell.storybook-game:has(main[data-mission="EMERGENCY_TREATMENT"]) .game-hud .hud-steps { grid-column: 2 / 4; margin-right: 42px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-options.answer-options { gap: 11px 6px !important; padding: 11px 2px 6px 6px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-card { min-height: 44px !important; gap: 0 !important; padding: 0 3px 1px 6px !important; border-width: 2px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-card::before { display: none; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-card .answer-card-copy > b { font-size: 13px !important; line-height: 1.22 !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-card.assigned { padding-top: 5px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-card.assigned .answer-card-copy > b { font-size: 12px !important; line-height: 1.2 !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slots.answer-slots { gap: 5px !important; padding: 4px 6px 4px 5px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot-wrap + .answer-slot-wrap.answer-slot-wrap::before { height: 6px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot.answer-slot.answer-slot { gap: 4px; padding: 0 2px 0 4px !important; border-width: 2px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot.answer-slot.filled { padding-right: 34px !important; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-remove { right: -7px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .answer-slot > .placed-slip.placed-slip { font-size: 11.5px; line-height: 1.2; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .surface-guide { margin: 0 111px 0 auto; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .surface-guide summary { padding-inline: 9px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .panel-title > .pocket-undo { width: 44px; margin-right: 55px; padding: 0 0 2px; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .panel-title > .pocket-undo > span { display: none; }
+  .app-shell.storybook-game .surface-monitor-response:not(:has(> .surface-bed-strip)) .panel-title > span[role="status"] { min-width: 44px; margin-right: 6px !important; padding-inline: 6px; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .mission-actions { padding-top: 7px; padding-bottom: 0; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .full-primary { min-height: 44px; margin-block: 1px 6px !important; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .clinical-pending { padding: 0 3px 3px 5px; line-height: 1.24; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .feedback { display: block; margin: 4px 4px 2px 7px !important; padding: 1px 5px !important; font-size: 11.5px !important; line-height: 1.22 !important; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .feedback.error { padding: 1px 2px 3px !important; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says-words { padding: 1px 4px 2px 6px; font-size: 12px; line-height: 1.24; }
+  /* The rest of a correction opens on a tap, as on the diagnosis board. */
+  .mode-monitor-response > .feedback .nurse-says:not([data-opened]):has(.says-toggle) .says-rest { display: none; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback .nurse-says-words { position: relative; }
+  .app-shell.storybook-game .mode-monitor-response > .feedback .says-toggle { display: inline-flex; align-items: center; min-height: 0; margin: 1px 0 0; padding: 0 6px 1px 9px; border: 2px solid #fff; border-radius: 999px; background: linear-gradient(#fff, #d8f0ff); box-shadow: 0 0 0 1.5px #86c0e8; color: #1b4f82; font-size: 12px; font-weight: 700; line-height: 1.3; }
+  .app-shell.storybook-game .surface-monitor-response:has(> .surface-bed-strip) .decision-order:has(.activity-fields-grid) { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .app-shell.storybook-game .surface-monitor-response:has(> .surface-bed-strip) .decision-order > .activity-fields-grid { grid-column: 1 / -1; padding: 6px 0 0; border-top: 2px dashed #eebcb6; border-left: 0; }
+  .app-shell.storybook-game main .mission-panel.mode-monitor-response > .full-primary > svg { display: none; }
 }
 @media (--phone) {
   .app-shell.storybook-game .surface-monitor-response .answer-slot.locked .slot-medal { width: 25px; height: 25px; margin-left: 2px; font-size: 14px; }

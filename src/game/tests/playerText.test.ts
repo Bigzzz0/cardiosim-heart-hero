@@ -31,6 +31,28 @@ test('a rejected emergency answer is named by its visible order, not its hidden 
   assert.equal(numberedSlots(diagnosis.slots), false);
 });
 
+test('the bar asks for confirmation only when the confirm button answers', () => {
+  for (const config of [verticalSlice, case02]) {
+    const engine = new PlayableCaseEngine(config);
+    engine.mission.jumpTo('EMERGENCY_TREATMENT');
+    const { decision, activity } = engine.mission.current;
+    const asks = () => /ยืนยันเพื่อตรวจ/.test(playerText(engine.feedback.text));
+    engine.hint();
+    decision!.slots!.forEach((slot, i) => {
+      engine.chooseForSlot(slot.id, slot.expected || decision!.options[i].id);
+      assert.equal(asks(), engine.canContinue, `${config.id} after ${i + 1}`);
+    });
+    for (const field of activity?.fields ?? []) {
+      assert.ok(engine.feedback.text.includes(field.label));
+      engine.setResponse(field.id, field.options![0]);
+    }
+    assert.equal(engine.canContinue && asks(), true, config.id);
+    engine.removeDecisionSlot(decision!.slots![0].id);
+    assert.equal(asks(), false);
+    assert.match(engine.feedback.text, /เหลืออีก 1 ช่อง/);
+  }
+});
+
 test('a penalty is stated once', () => {
   assert.equal(withPenalty('ลองใหม่', -3), 'ลองใหม่ · −3 คะแนน');
   assert.equal(withPenalty('ตรวจไม่ได้ · -1', -1), 'ตรวจไม่ได้ · -1');

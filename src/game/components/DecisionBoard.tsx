@@ -49,6 +49,9 @@ type DecisionBoardProps = {
 
 export function DecisionBoard({ decision, selections, confirmed, wrongSlot, attempts, activity, responses, onSetResponse, onStartDrag, onClickAnswer, onChoose, onRemoveSlot }: DecisionBoardProps) {
   const [activeSlot,setActiveSlot]=useState<string|null>(null);
+  /** Phones on their side: the doctor's order folds to a button in the band. */
+  const [orderOpen,setOrderOpen]=useState(false);
+  const orderToggle=React.useRef<HTMLButtonElement>(null);
   const [hoverPocket,setHoverPocket]=useState<string|null>(null);
   const board=React.useRef<HTMLDivElement>(null);
   const scrollFrame=React.useRef<number|null>(null);
@@ -310,8 +313,18 @@ export function DecisionBoard({ decision, selections, confirmed, wrongSlot, atte
   }
 
   // The emergency board: cards with words alone, on numbered medals.
-  return <div ref={board} onKeyDown={cancelPocket} className={`matching-board ${decision.rows?.length || activity?.fields?.length ? 'has-order' : ''} ${pockets.length >= 6 ? 'has-multi-slots' : ''}`}>
-    {Boolean(decision.rows?.length || activity?.fields?.length) && <section className="decision-order" aria-label="คำสั่งแพทย์ช่วงฉุกเฉิน"><OrderTicketArt/><dl>{decision.rows?.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>{activity && <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse}/>}</section>}
+  const hasOrder = Boolean(decision.rows?.length || activity?.fields?.length);
+  const toChoose = activity?.fields?.some(field => !responses[field.id]);
+  const answerOrder = (id: string, value: string) => {
+    onSetResponse(id, value);
+    if (!orderOpen || !value) return;
+    orderToggle.current?.focus();
+    setOrderOpen(false);
+  };
+  return <div ref={board} onKeyDown={cancelPocket} className={`matching-board ${hasOrder ? 'has-order' : ''} ${pockets.length >= 6 ? 'has-multi-slots' : ''}`}>
+    {hasOrder && <button ref={orderToggle} type="button" className="order-toggle" aria-expanded={orderOpen} aria-controls="emergency-order" data-to-choose={toChoose || undefined} onClick={() => setOrderOpen(!orderOpen)}>
+      <OrderTicketArt/><span>Doctor Order</span><em>{orderOpen ? 'ปิด' : !activity?.fields?.length ? 'อ่าน' : toChoose ? 'เลือกยา' : 'เลือกยาแล้ว'}</em></button>}
+    {hasOrder && <section id="emergency-order" className="decision-order" data-open={orderOpen || undefined} aria-label="คำสั่งแพทย์ช่วงฉุกเฉิน"><OrderTicketArt/><dl>{decision.rows?.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>{activity && <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={answerOrder}/>}</section>}
     <div className="panel-title">จัดการ์ดข้อความลงกรอบ
       {undoButton}
       <span role="status">{selections.length}/{decision.slots.length}</span></div>
