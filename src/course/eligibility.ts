@@ -8,15 +8,13 @@ import { cases, earnedCasePasses } from '../types/courseProgress';
 export const historicalCertificate = (round: CourseSession) => round.certificatePolicy === undefined &&
   (round.telemetry.certificateDates ?? []).some(date => Number.isFinite(Date.parse(date)));
 
-const GUEST_OWNER = 'cardiosim-guest:prototype';
 const DEMO_ACCOUNT_OWNER_PREFIX = 'cardiosim-account:demo:';
 
-// Guest and demo:* accounts cannot receive certificates. Note that completed
-// gameplay cases carry `scoreStatus: 'demo'` (simulation score), which is
-// distinct from a `demo:*` account and remains required for real Google users.
+// demo:* accounts cannot receive certificates. Guests can, under the same pass and
+// assessment rules as everyone else. Note that completed gameplay cases carry
+// `scoreStatus: 'demo'` (simulation score), which is distinct from a `demo:*` account.
 export function eligibleOwnerForCertificate(owner: string): boolean {
   if (!owner) return false;
-  if (owner === GUEST_OWNER) return false;
   if (owner.startsWith(DEMO_ACCOUNT_OWNER_PREFIX)) return false;
   return true;
 }

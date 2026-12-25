@@ -15,7 +15,7 @@ type Field = 'name' | 'institution' | 'year';
 
 const greeting: Record<Mode, string> = {
   first: 'ก่อนเข้าเวร ขอทำบัตรนักศึกษาหน่อยนะคะ ชื่อนี้จะไปอยู่บนเกียรติบัตรให้เลย',
-  guest: 'ขอทำบัตรนักศึกษาก่อนเข้าเวรนะคะ ชื่อนี้จะอยู่กับคุณตลอดรอบเลย',
+  guest: 'ขอทำบัตรนักศึกษาก่อนเข้าเวรนะคะ ชื่อนี้จะไปอยู่บนเกียรติบัตรให้เลย',
   edit: 'แก้บัตรได้เลยค่ะ เกียรติบัตรใบต่อไปจะใช้ชื่อนี้',
 };
 const ready: Record<Mode, string> = {
@@ -78,8 +78,7 @@ export function NameStep({ mode, initial, school, onConfirm, onLater, onBack, on
   return <main className="backend-entry player-view be-login name-step" data-name-step={mode} aria-labelledby="name-step-title"
     onKeyDown={event => { if (event.key === 'Escape') onBack?.(); }}>
     <ClipboardDesk line={line} live excited={!problem} tone={shown ? 'alert' : problem ? 'normal' : 'happy'}
-      // Guest rounds do not issue certificates, so a guest is not shown one.
-      prop={mode !== 'guest' && <div className="cb-award" data-ready={!problem || undefined} aria-hidden="true">
+      prop={<div className="cb-award" data-ready={!problem || undefined} aria-hidden="true">
         <CertificateFace name={name.slice(0, 160) || 'ชื่อ–นามสกุลของคุณ'} sample={!name}>
           <img src={preview} width={960} height={679} alt="" />
         </CertificateFace>
@@ -89,7 +88,7 @@ export function NameStep({ mode, initial, school, onConfirm, onLater, onBack, on
         <DutyCard owner="บัตรนักศึกษาพยาบาล" pill={problem ? 'WARD 01' : 'พร้อมแล้ว ♥'} ready={!problem}
           meter={{ value: filled, max: 3, label: `${filled}/3 ช่อง` }}>
           <h1 id="name-step-title" ref={heading} tabIndex={-1}>{mode === 'edit' ? 'แก้ข้อมูลบนบัตร' : 'ทำบัตรก่อนเข้าเวร'}</h1>
-          <p className="cb-owner">{name && !problem ? name : mode === 'guest' ? 'ชื่อนี้ใช้ตลอดรอบ' : 'ชื่อนี้ใช้บนเกียรติบัตร'}</p>
+          <p className="cb-owner">{name && !problem ? name : 'ชื่อนี้ใช้บนเกียรติบัตร'}</p>
         </DutyCard>
         <div className="cb-field">
           <label htmlFor={id + 'name'}><i aria-hidden="true">01</i>ชื่อ–นามสกุล<Mark done={!problem} wrong={Boolean(shown)}>จำเป็น *</Mark></label>
@@ -125,8 +124,7 @@ export function NameStep({ mode, initial, school, onConfirm, onLater, onBack, on
           </div>
         </fieldset>
         <div className="cb-foot">
-          <p id={id + 'note'} className="cb-note"><ShieldCheck aria-hidden />ข้อมูลบนบัตรเก็บไว้ในเครื่องนี้เท่านั้น {mode === 'guest'
-            ? 'ถ้าอยากรับเกียรติบัตร ให้เล่นด้วยบัญชี Google' : 'ไม่ส่งขึ้นเซิร์ฟเวอร์'}</p>
+          <p id={id + 'note'} className="cb-note"><ShieldCheck aria-hidden />ข้อมูลบนบัตรเก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์</p>
           <div className="cb-side">
             {onBack && <button type="button" data-name-back onClick={onBack}>{mode === 'edit' ? 'ยกเลิก' : <><ArrowLeft aria-hidden />กลับ</>}</button>}
             {onLater && <button type="button" data-name-later onClick={() => onLater(answers)}>ไว้ทีหลัง</button>}
