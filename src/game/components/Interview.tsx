@@ -79,21 +79,13 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
   }
   const [moreBelow, setMoreBelow] = useState(false);
   const syncCue = React.useCallback(() => {
+    // Measure the last question, not the scroller: its bottom padding holds nothing to read.
     const el = list.current;
-    if (el) setMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 3);
+    const last = el?.lastElementChild;
+    if (el && last) setMoreBelow(last.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 2);
   }, []);
-  React.useEffect(() => {
-    const el = list.current;
-    if (!el) return;
-    const observer = new ResizeObserver(syncCue);
-    observer.observe(el);
-    for (const row of el.children) observer.observe(row);
-    syncCue();
-    return () => observer.disconnect();
-  }, [engine.config, questions.length, syncCue]);
-  React.useLayoutEffect(() => {
-    // The reply and final CTA can shrink this scroller after a choice. Keep
-    // that row readable without moving the room or changing keyboard focus.
+  // The reply, the final button and the cue all resize the list after a choice.
+  const reveal = React.useCallback(() => {
     const panel = list.current;
     const row = panel?.querySelector<HTMLElement>('[aria-current="true"]');
     if (!panel || !row) return;
@@ -104,7 +96,20 @@ export function Interview({ engine, onFinish }: { engine: CaseEngine; onFinish: 
     } else if (area.bottom > bounds.bottom - 4) {
       panel.scrollTop += area.bottom - bounds.bottom + 4;
     }
-  }, [current?.id]);
+  }, []);
+  React.useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => { reveal(); syncCue(); });
+    observer.observe(el);
+    for (const row of el.children) observer.observe(row);
+    syncCue();
+    return () => observer.disconnect();
+  }, [engine.config, questions.length, syncCue, reveal]);
+  React.useLayoutEffect(() => {
+    // Keep that row readable without moving the room or changing keyboard focus.
+    reveal();
+  }, [current?.id, reveal]);
   if (!questions.length) return null;
   return <section {...gestures} className="interview-sheet" style={paused ? {visibility:'hidden'} : undefined} aria-hidden={paused} aria-label="ซักประวัติผู้ป่วย">
     <header>

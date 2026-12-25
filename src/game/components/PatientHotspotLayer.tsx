@@ -181,7 +181,8 @@ export function PatientHotspotLayer({ completedSpot, hotspots, active, dragging,
     {pendingSpot && pendingProgress && (
       <div
         className="pending-progress-pill"
-        style={{ left: pendingSpot.left, top: pendingSpot.top + pendingSpot.height / 2 + 12 }}
+        // Centred under the spot, but never past either side of the room.
+        style={{ left: `clamp(112px, ${pendingSpot.left}px, calc(100% - 112px))`, top: pendingSpot.top + pendingSpot.height / 2 + 12 }}
         role="progressbar"
         aria-label={`${progressLabel} · ${pendingSpot.label}`}
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={pendingPercent}
