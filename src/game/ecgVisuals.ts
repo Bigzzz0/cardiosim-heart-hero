@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { ECGSystem } from './systems/ECGSystem';
 import type { ECGBoardLayout, Point } from './types';
 import { ecgPreparationArt } from './suppliedECGLayout';
+import { chestWire, plugAngle, plugReach } from './electrodeArt';
 
 /** Derive the physical slots from the engine, not from the panel decoration. */
 export function leadDock(tray: ECGBoardLayout['tray'], index: number) {
@@ -155,10 +156,7 @@ export function paintLeadGuides(g: Phaser.GameObjects.Graphics, ecg: ECGSystem, 
   });
 }
 
-/** Where a cable leaves its electrode. */
-const cableStart = (at: Point) => ({ x: at.x + 2, y: at.y + 8 });
-
-/** A cable that hangs from an electrode and stands upright in the rail. */
+/** A cable that hangs from the middle of an electrode and stands upright in the rail. */
 export function cablePath(from: Point, to: Point, bow = 0) {
   const drop = (to.y - from.y) * .42;
   const points: Point[] = [];
@@ -175,10 +173,11 @@ export function cablePath(from: Point, to: Point, bow = 0) {
 
 /** The finished cable of whichever lead is on this site. */
 export const siteCable = (site: ECGSystem['targets'][number], tray: ECGBoardLayout['tray']) =>
-  cablePath(cableStart(site), railPort(site, tray), cableRuns[site.id]?.bow);
+  cablePath(site, railPort(site, tray), cableRuns[site.id]?.bow);
 
 /** Cache geometry per cable; stationary leads don't rebuild paths every frame. */
-export function createCables(scene: Phaser.Scene, ecg: ECGSystem, tray: ECGBoardLayout['tray']) {
+export function createCables(scene: Phaser.Scene, ecg: ECGSystem, { tray, image }: ECGBoardLayout) {
+  const edge = chestWire.edge * image.width, core = chestWire.core * image.width;
   const ports = ecg.targets.map(site => railPort(site, tray));
   const left = Math.min(...ports.map(port => port.x)), right = Math.max(...ports.map(port => port.x)), y = railY(tray);
   const rail = scene.add.graphics().setDepth(11.8);
@@ -190,38 +189,44 @@ export function createCables(scene: Phaser.Scene, ecg: ECGSystem, tray: ECGBoard
   const cables = ecg.targets.map(lead => {
     const g = scene.add.graphics().setDepth(12);
     const color = parseInt((lead.art?.color ?? '#587d96').slice(1), 16);
-    let prevX = NaN, prevY = NaN, wasHeld = false, wasActive = false, wasOn = '';
+    let prevX = NaN, prevY = NaN, wasHeld = false, wasActive = false, wasOn = '', angle = 0;
     return {
       id: lead.id,
       destroy: () => g.destroy(),
-      draw(object: Point | undefined, held: boolean) {
+      /** Draws the cable and gives the direction in which it leaves the electrode. */
+      draw(object: Point | undefined, held: boolean): number | undefined {
         if (!object || (!held && !ecg.placed.has(lead.id))) {
           g.setVisible(false);
-          return;
+          return undefined;
         }
         g.setVisible(true);
         const active = ecg.selected === lead.id || held;
         g.setAlpha(ecg.selected && !active ? .3 : 1);
         const on = held ? '' : ecg.placements[lead.id];
-        if (object.x === prevX && object.y === prevY && held === wasHeld && active === wasActive && on === wasOn) return;
+        if (object.x === prevX && object.y === prevY && held === wasHeld && active === wasActive && on === wasOn) return angle;
         prevX = object.x; prevY = object.y; wasHeld = held; wasActive = active; wasOn = on;
         const site = ecg.targets.find(target => target.id === on);
         // In the hand, the plug slides along the rail below the lead.
         const end = site ? railPort(site, tray) : { x: Math.min(right, Math.max(left, object.x)), y };
-        const path = cablePath(cableStart(object), end, site && cableRuns[site.id]?.bow);
+        const path = cablePath(object, end, site && cableRuns[site.id]?.bow);
+        angle = plugAngle(path, plugReach * image.width);
         g.clear().setDepth(active ? 12.5 : 12);
         if (active) g.lineStyle(8, 0xffffff, .85).strokePoints(path);
-        g.lineStyle(5.1, 0x163b55, .94).strokePoints(path);
-        g.lineStyle(3.2, color, 1).strokePoints(path);
+        g.lineStyle(edge, 0x214561, 1).strokePoints(path);
+        g.lineStyle(core, color, 1).strokePoints(path);
         g.lineStyle(.8, 0xffffff, .48).strokePoints(path.map(p => ({ x: p.x - .65, y: p.y })));
         g.fillStyle(0x163b55).fillRoundedRect(end.x - 5.5, end.y - 6, 11, 13, 3.5);
         g.fillStyle(color).fillRoundedRect(end.x - 4, end.y - 4.5, 8, 10, 2.5);
+        return angle;
       },
     };
   });
   return {
     destroy: () => { rail.destroy(); cables.forEach(cable => cable.destroy()); },
-    draw: (objects: ReadonlyMap<string, Point>, held?: string) =>
-      cables.forEach(cable => cable.draw(objects.get(cable.id), cable.id === held)),
+    draw: (objects: ReadonlyMap<string, Point>, held: string | undefined, turnPlug: (id: string, angle: number) => void) =>
+      cables.forEach(cable => {
+        const angle = cable.draw(objects.get(cable.id), cable.id === held);
+        if (angle !== undefined) turnPlug(cable.id, angle);
+      }),
   };
 }

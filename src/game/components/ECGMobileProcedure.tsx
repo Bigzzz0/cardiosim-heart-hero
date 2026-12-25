@@ -1,11 +1,11 @@
-import { electrodeArt, leadSocketArt } from '../electrodeArt';
+import { chestWire, electrodeArt, leadSocketArt, placedArtSize, placedElectrodeArt } from '../electrodeArt';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, ClipboardList, Keyboard, Lightbulb, X } from 'lucide-react';
 import type { ECGBoardLayout, ECGPreparation, ECGPreparationStep, ECGTarget, Feedback } from '../types';
 import { ECGSkinPrep } from './ECGSkinPrep';
 import { NurseSays } from './NurseSays';
 import { leadTagOffsets } from '../ecgVisuals';
-import { letterWire, tightLabels } from '../suppliedECGLayout';
+import { letterPlugAngle, letterWire, tightLabels } from '../suppliedECGLayout';
 import { leadNote } from '../leadNote';
 import { nearestSite } from '../chestTap';
 import { CHEST_LEADS } from '../systems/ECGSystem';
@@ -166,6 +166,9 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
   const { targets, layout: { image }, imageSrc, placed, placements, validated, confirmed, onRemove, selected, feedback, canContinue, hintsVisible, hintPenalty, onDragStart, onSelect, onCancelSelection, onTarget, onHint, onChart, onConfirm } = props;
   const boardRef = useRef<HTMLDivElement>(null);
   const short = useMedia(shortBoard) && !keyboard, tight = useMedia(tightBoard) && !keyboard;
+  // A finger gets a round target wider than the drawing. It stops short of the middle of the next electrode,
+  // and on the smallest chest it leaves room to tap the free sites.
+  const hitSize = tight ? .072 : .092;
   const labelOf = (target: ECGTarget) => tight ? tightLabels[target.id] ?? target.shortLabel : short ? target.shortLabel : target.mobileLabel;
   const wireOf = (target: ECGTarget) => {
     const [from, sag, to] = letterWire(target, labelOf(target)).map(point => `${point.x * 1000} ${point.y * 1000}`);
@@ -256,11 +259,12 @@ function ECGProcedureContent(props: ECGMobileProcedureProps & { keyboard?: boole
           if(!at)return null;
           const wire=wireOf(at);
           return <g key={id+targetId} data-wire-lead={id} data-wire-target={targetId} className={selected===id?'selected':selected?'muted':''}>
-            <path pathLength={1} d={wire} stroke="#24486a" style={{strokeWidth: 12}}/>
-            <path pathLength={1} d={wire} stroke={color}/>
+            {selected===id&&<path pathLength={1} d={wire} stroke="#fff" style={{strokeWidth: 24}}/>}
+            <path pathLength={1} d={wire} stroke="#214561" style={{strokeWidth: chestWire.edge * 1000}}/>
+            <path pathLength={1} d={wire} stroke={color} style={{strokeWidth: chestWire.core * 1000}}/>
           </g>;})}
       </svg>
-      {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" tabIndex={-1} className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={event=>selectLead(id,event)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={electrodeArt(lead.art.color)} alt="" draggable="false"/>}<b style={{left:'calc(50% + '+(leadTagOffsets[targetId]?.[0] ?? 0)+'px)',top:'calc(50% + '+(leadTagOffsets[targetId]?.[1] ?? -24)+'px)'}}>{id}</b></button>;})}
+      {Object.entries(placements).map(([id,targetId])=>{const at=targets.find(t=>t.id===targetId);const lead=targets.find(t=>t.id===id);if(!at)return null;return <button key={id+targetId} type="button" tabIndex={-1} className={`ecg-attached-lead ${validated.has(id)?'validated':''}`} data-ecg-attached={id} style={{left:`${(at.x-image.x)/image.width*100}%`,top:`${(at.y-image.y)/image.height*100}%`,width:`${hitSize*100}%`}} onPointerDown={event=>onDragStart(id,event)} onClick={event=>selectLead(id,event)} disabled={validated.has(id)} aria-label={`ย้าย ${id} ที่วางแล้ว`}>{lead?.art&&<img src={placedElectrodeArt(lead.art.color)} alt="" draggable="false" style={{width:`${placedArtSize/hitSize*100}%`,transform:`rotate(${letterPlugAngle(at,labelOf(at))}rad)`}}/>}<b style={{left:'calc(50% + '+(leadTagOffsets[targetId]?.[0] ?? 0)+'px)',top:'calc(50% + '+(leadTagOffsets[targetId]?.[1] ?? -24)+'px)'}}>{id}</b></button>;})}
       <div className="ecg-mobile-targets" role="group" aria-label="จุดวางสาย"
         onKeyDown={event=>focusPlayGrid(event,'.ecg-mobile-target',2)}>{sites.map((target,index)=>{
         const complete=validated.has(target.id);

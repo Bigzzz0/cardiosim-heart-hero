@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { verticalSlice } from '../cases/verticalSlice';
 import { CaseEngine } from '../core/CaseEngine';
 import { parseCheckpoint } from '../core/checkpoint';
-import { letterWire, tightLabels } from '../suppliedECGLayout';
+import { letterPlugAngle, letterWire, tightLabels } from '../suppliedECGLayout';
 import { distanceToPath, pathsCross } from './paths';
+import { chestDisc, plugReach } from '../electrodeArt';
 import { CHEST_LEADS, LIMB_LEADS } from '../systems/ECGSystem';
 
 const placements = (ids: string[]) => Object.fromEntries(ids.map(id => [id, id]));
@@ -57,5 +58,21 @@ test('letter buttons connect to their landmarks without crossing wires or runnin
     // V1, the arms and the legs have room around them; V2 to V6 touch each other on a small chest.
     for (const wire of wires) for (const site of targets.filter(t => ['V1', 'RA', 'LA', 'RL', 'LL'].includes(t.id) && t.id !== wire.id))
       assert(distanceToPath({ x: site.x - image.x, y: site.y - image.y }, wire.path) > 17, `${name}: ${wire.id} runs over ${site.id}`);
+  }
+});
+
+test('placed electrodes stand apart, and every plug ends on its own wire', () => {
+  const { targets, layout: { image } } = verticalSlice.ecg;
+  // Everything is a share of the chest width, so this holds on every screen.
+  for (const [i, one] of targets.entries()) for (const two of targets.slice(i + 1))
+    assert(Math.hypot(one.x - two.x, one.y - two.y) > chestDisc * image.width * 1.08, `${one.id} touches ${two.id}`);
+  for (const site of targets) for (const label of [site.mobileLabel, site.shortLabel, tightLabels[site.id]]) {
+    const [a, c, b] = letterWire(site, label), angle = letterPlugAngle(site, label);
+    const path = Array.from({ length: 201 }, (_, i) => {
+      const t = i / 200, u = 1 - t;
+      return { x: (u * u * a.x + 2 * u * t * c.x + t * t * b.x) * image.width, y: (u * u * a.y + 2 * u * t * c.y + t * t * b.y) * image.height };
+    });
+    const reach = plugReach * image.width;
+    assert(distanceToPath({ x: path[0].x + Math.cos(angle) * reach, y: path[0].y + Math.sin(angle) * reach }, path) < .3, `${site.id} plug leaves its wire`);
   }
 });

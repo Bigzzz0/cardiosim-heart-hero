@@ -1,5 +1,6 @@
 import { ASSETS } from '../constants/assets';
 import source from './suppliedECGArt.json';
+import { plugAngle, plugReach } from './electrodeArt';
 import type { ECGBoardLayout, ECGTarget, Point } from './types';
 
 /** Source-drawn positions, mapped onto an aspect-correct torso with no answer labels. */
@@ -34,6 +35,15 @@ export function letterWire(site: ECGTarget, label: Point): [Point, Point, Point]
   const { image } = suppliedECGLayout;
   const from = { x: (site.x - image.x) / image.width, y: (site.y - image.y) / image.height };
   return [from, letterSag[site.id] ?? { x: (from.x + label.x) / 2, y: (from.y + label.y) / 2 }, label];
+}
+/** The direction in which that wire leaves the electrode, in radians on screen: towards the point where the plug ends. */
+export function letterPlugAngle(site: ECGTarget, label: Point) {
+  const { image } = suppliedECGLayout;
+  const [a, c, b] = letterWire(site, label);
+  return plugAngle(Array.from({ length: 101 }, (_, i) => {
+    const t = i / 100, u = 1 - t;
+    return { x: (u * u * a.x + 2 * u * t * c.x + t * t * b.x) * image.width, y: (u * u * a.y + 2 * u * t * c.y + t * t * b.y) * image.height };
+  }), plugReach * image.width);
 }
 type LeadArt = { id: string; x: number; y: number; color: string; electrode?: string; cable?: string };
 const suppliedLeads: LeadArt[] = [...ASSETS.ecg.chestLeads, ...ASSETS.ecg.limbLeads];

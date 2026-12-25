@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { verticalSlice } from '../cases/verticalSlice';
 import { ECGSystem } from '../systems/ECGSystem';
 import { boardTagOffsets, cablePath, leadDock, leadTagOffsets, paintLeadGuides, railPort, siteCable } from '../ecgVisuals';
+import { plugAngle, plugReach } from '../electrodeArt';
 import { distanceToPath, pathsCross } from './paths';
 
 test('all ECG docking wells sit inside the board, below the torso, centered on existing drag points', () => {
@@ -74,5 +75,14 @@ test('no cable crosses another or runs over a well, whichever lead is on whichev
     }
     for (const other of targets) if (other !== site)
       assert(distanceToPath(other, path) > 11, `${site.id} runs over ${other.id}`);
+  }
+});
+
+test('the plug of an electrode on the board ends on the cable that hangs from its site', () => {
+  const { targets, layout: { tray, image } } = verticalSlice.ecg, reach = plugReach * image.width;
+  for (const site of targets) {
+    const path = siteCable(site, tray), angle = plugAngle(path, reach);
+    assert.deepEqual(path[0], { x: site.x, y: site.y });
+    assert(distanceToPath({ x: site.x + Math.cos(angle) * reach, y: site.y + Math.sin(angle) * reach }, path) < .5, site.id);
   }
 });
