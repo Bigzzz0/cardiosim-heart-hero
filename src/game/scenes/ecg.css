@@ -1079,3 +1079,27 @@ html:not(.course-reduced) .app-shell.storybook-game .ecg-monitor-unit:not(:modal
   .app-shell.storybook-game .mode-ecg-console:has(> .feedback) .activity-surface-ecg-console > .activity-surface-instruction { min-height: 28px; }
   .app-shell.storybook-game .mission-panel.mode-ecg-console > .feedback.feedback.feedback { --face: 26px; height: 32px; min-height: 32px !important; padding-bottom: 2px !important; }
 }
+
+/* Expanded review: the clip carries a sliver of the next lead's label along its foot. */
+.app-shell.storybook-game .ecg-review-console .ecg-monitor-unit:modal .rhythm-review { clip-path: inset(0 0 5% 0); }
+
+/* A small live strip shows a stretched window on the latest few beats, not the whole clip at once. */
+.app-shell.storybook-game .ecg-live :is(video, img) {
+  inset: auto;
+  top: calc(50% - 54px);
+  left: calc(-1 * clamp(0px, var(--share) * 1500px - 85%, 1500px - 100%));
+  width: 1500px;
+  max-width: none;
+  height: 92px;
+  object-fit: fill;
+}
+.app-shell.storybook-game [data-complete] > .ecg-live :is(video, img) { left: 0; }
+
+/* Keyboard placement on a large screen: leads beside a chest big enough to read, title and close always in view. */
+.app-shell.storybook-game .ecg-keyboard-dialog > header { position: sticky; z-index: 8; top: -14px; margin: -14px -18px 0; padding: 14px 18px 4px; background: #fff; }
+@media (min-width: 900px) {
+  .app-shell.storybook-game .ecg-keyboard-dialog { width: min(940px, calc(100vw - 32px)); }
+  .app-shell.storybook-game .ecg-keyboard-dialog .ecg-keyboard-procedure { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; gap: 8px 16px; }
+  .app-shell.storybook-game .ecg-keyboard-dialog .ecg-keyboard-procedure > :not(.ecg-mobile-map) { grid-column: 1; }
+  .app-shell.storybook-game .ecg-keyboard-dialog .ecg-mobile-map { grid-area: 1 / 2 / -1 / 3; width: min(100%, (100dvh - 170px) * 1.1); }
+}

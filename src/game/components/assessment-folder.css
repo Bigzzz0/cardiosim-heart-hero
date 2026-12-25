@@ -82,3 +82,20 @@
   }
 }
 .quest-folder:not(.is-sealed) .quest-folder-clip { visibility:hidden; }
+
+/* A closed note with a counter keeps the title clear of it. */
+@media (min-width: 600px) and (min-height: 501px) {
+  .app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed:has(.quest-folder-count) { width: 244px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed:has(.quest-folder-count) > .action-brief { padding-right: 100px !important; }
+}
+/* Short landscape phones: the title stays on one line, the note leaves the tray alone. */
+@media (orientation: landscape) and (max-height: 450px) and (max-width: 640px) {
+  .app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed { width: 204px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field.mission-collapsed > .action-brief { padding-left: 11px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ABC_ASSESSMENT"] .mode-field.mission-collapsed { width: 222px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ABC_ASSESSMENT"] .mode-field.mission-collapsed .action-brief > span b > em { padding-right: 92px !important; }
+  .app-shell.storybook-game.storybook-game main[data-mission="ABC_ASSESSMENT"] .toolbar.supplied-toolbar { left: 10px !important; right: auto !important; transform: none !important; }
+}
+/* The opened checklist can be taller than the screen: submitting stays in reach. */
+.app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field:not(.mission-collapsed) > .assessment-quest-full { display: contents !important; }
+.app-shell.storybook-game.storybook-game main[data-mission="ASSESSMENT"] .mode-field:not(.mission-collapsed) .assessment-quest-full > .quest-submit { position: sticky; z-index: 4; bottom: -8px; flex: none; }

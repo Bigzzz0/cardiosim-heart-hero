@@ -90,3 +90,12 @@
   html:not(.course-reduced) .tray-hint-note { transform-origin: var(--bulb-x) bottom; animation: tray-hint-unfold .19s ease-out; }
   @keyframes tray-hint-unfold { from { transform: translateY(6px) scale(.96); opacity: .3; } }
 }
+
+/* The narrowest phones: seven 44 px stickers in one row, names kept whole. */
+@media (max-width: 340px) {
+  .app-shell.storybook-game.storybook-game main .toolbar.supplied-toolbar.tool-count-4 { left: 1px !important; right: 1px !important; padding-inline: 0 !important; gap: 0; }
+  .app-shell.storybook-game.storybook-game .toolbar.tool-count-4 .tray-utilities { gap: 0; padding-left: 1px; margin-left: 0; }
+  .app-shell.storybook-game.storybook-game .toolbar.tool-count-4 .tray-utility { flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; }
+  .app-shell.storybook-game.storybook-game .toolbar.tool-count-4 [data-tool-id] { min-width: 44px !important; margin-inline: 0; padding-inline: 0; }
+  .app-shell.storybook-game.storybook-game .toolbar.tool-count-4 [data-tool-id] .tool-slot-label { font-size: 12.5px !important; }
+}

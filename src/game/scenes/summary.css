@@ -767,3 +767,18 @@
   .app-shell.storybook-game .result-stage .result-metrics { margin-top: 8px; }
   .app-shell.storybook-game .result-card > .result-actions button { gap: 6px; padding-inline: 11px !important; font-size: 15px !important; }
 }
+
+/* A small phone on its side: the buttons dock beside the result, which gets the whole height. */
+@media (orientation: landscape) and (max-width: 599px) and (max-height: 500px) {
+  .app-shell.storybook-game .mode-result .result-card { --star: 42px; --dial: 86px; --cup: 0px; --badge: 50px; --nurse: 60px; flex-direction: row; }
+  .app-shell.storybook-game .mode-result .result-unscored { --cup: 76px; }
+  .app-shell.storybook-game .result-card:not(.result-unscored) .result-badge { display: none; }
+  .app-shell.storybook-game .result-card:not(.result-unscored) .care-stars { margin-bottom: 0; }
+  .app-shell.storybook-game .result-scroll { min-width: 0; }
+  .app-shell.storybook-game .result-stage { padding-block: 4px 8px; }
+  .app-shell.storybook-game .result-status { margin-top: 8px !important; }
+  .app-shell.storybook-game .result-score span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell.storybook-game .result-success.game-ribbon { font-size: 16px !important; }
+  .app-shell.storybook-game .result-card > .result-actions { flex-direction: column; align-self: flex-end; width: 136px; padding: 8px 8px 12px 4px; gap: 12px; }
+  .app-shell.storybook-game .result-card > .result-actions button { width: 100%; min-width: 0 !important; padding: 6px 8px !important; font-size: 15px !important; text-wrap: balance; }
+}
