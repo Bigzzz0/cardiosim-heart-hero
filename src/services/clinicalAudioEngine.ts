@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { preferences, setPreference } from '../course/preferences';
 import { listenForPresses } from '../audio/buttonPress';
+import { connectCues, cuesConnected } from '../game/systems/sfx';
 import { musicEnabled, onMusicChange } from '../audio/musicChoice';
 import { readPlayhead, savePlayhead } from '../audio/playhead';
 import type { Mixer } from '../audio/Mixer';
@@ -48,6 +49,8 @@ class CourseAudio {
     window.addEventListener('pageshow', event => { if (event.persisted) this.sync(.5); });
     onMusicChange(() => this.mixer?.setMusic(musicEnabled()));
     listenForPresses(() => this.cue('press'), () => this.heard);
+    // Shared pieces such as the name form play through `playCue`, which the course pages must answer too.
+    if (!cuesConnected()) connectCues({ cue: (kind, options) => { if (kind !== 'auscultation') this.cue(kind, options); } });
     // Have the desk ready before the first touch, without racing the first paint.
     const ready = () => window.setTimeout(() => {
       if (!this.wanted) return;

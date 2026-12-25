@@ -9,7 +9,7 @@ export type AudioCue = 'tool-pickup' | 'tool-contact' | 'auscultation' | 'file-r
   // Drag and drop: caught by a slot, sent back to the tray, a run of right answers, a star won.
   | 'snap' | 'return' | 'combo' | 'bonus'
   // Hands-on work and mini-games.
-  | 'tick' | 'whoosh' | 'drip' | 'beat' | 'water' | 'scrub' | 'glass' | 'bubble' | 'count' | 'go'
+  | 'tick' | 'hurry' | 'whoosh' | 'drip' | 'beat' | 'water' | 'scrub' | 'glass' | 'bubble' | 'count' | 'go'
   // Pages and buttons.
   | 'press' | 'pick' | 'unpick' | 'page' | 'open' | 'close' | 'star' | 'stage' | 'correct' | 'wrong' | 'chat' | 'comfort' | 'crisis';
 export type CueOptions = { /** Place in a run, from 0. Raises the pitch of 'combo', 'tick', 'star' and 'count'. */ step?: number };
@@ -106,14 +106,14 @@ interface Sound {
 }
 
 export const sounds: Record<Exclude<AudioCue, 'auscultation'>, Sound> = {
-  press: { gap: .05, level: 4.6, vary: 45, draw: pen => {
+  press: { gap: .05, level: 5.4, vary: 45, draw: pen => {
     pen.tone({ hz: 560, to: 420, length: .06, peak: .075, wave: 'triangle', attack: .002 });
     pen.air({ hz: 2200, length: .014, peak: .06, attack: .001 });
   } },
-  pick: { gap: .04, level: 1.8, draw: (pen, key, step) => {
+  pick: { gap: .04, level: 2.1, draw: (pen, key, step) => {
     pen.bar(scaleNote(key, step % 5), 0, .12, .2);
   } },
-  unpick: { gap: .05, level: 2.6, draw: (pen, key) => {
+  unpick: { gap: .05, level: 3, draw: (pen, key) => {
     pen.tone({ hz: scaleNote(key, 1), to: scaleNote(key, -1), length: .12, peak: .1, wave: 'triangle' });
   } },
   chat: { gap: .08, level: 2.3, vary: 60, draw: pen => {
@@ -139,12 +139,12 @@ export const sounds: Record<Exclude<AudioCue, 'auscultation'>, Sound> = {
     pen.air({ hz: 3000, length: .03, peak: .06, attack: .002 });
   } },
   // The same whether or not the placement will be right once it is checked.
-  'tool-contact': { gap: .055, level: 1.2, vary: 50, draw: pen => {
+  'tool-contact': { gap: .055, level: 1.4, vary: 50, draw: pen => {
     pen.tone({ hz: 250, to: 150, length: .1, peak: .26, attack: .002 });
     pen.tone({ hz: 760, to: 520, length: .035, peak: .07, wave: 'triangle', attack: .001 });
     pen.air({ hz: 1700, length: .02, peak: .11, attack: .001 });
   } },
-  snap: { gap: .05, level: 2.2, vary: 25, draw: pen => {
+  snap: { gap: .05, level: 2.6, vary: 25, draw: pen => {
     pen.air({ hz: 3600, length: .012, peak: .2, attack: .001 });
     pen.tone({ hz: 1250, to: 1720, length: .045, peak: .1, wave: 'triangle', attack: .001 });
     pen.tone({ hz: 330, to: 210, at: .008, length: .07, peak: .16, attack: .002 });
@@ -169,21 +169,21 @@ export const sounds: Record<Exclude<AudioCue, 'auscultation'>, Sound> = {
     pen.bar(scaleNote(key, [2, 4, 7][Math.min(2, Math.max(0, step))]), 0, .19, .55);
     pen.shimmer(.03, .05, key, 9 + Math.min(2, step));
   } },
-  success: { gap: .12, level: 1.3, draw: (pen, key) => {
+  success: { gap: .12, level: 1.45, draw: (pen, key) => {
     pen.bar(scaleNote(key, 3), 0, .15, .24);
     pen.bar(scaleNote(key, 5), .085, .18, .42);
   } },
-  correct: { gap: .12, level: 1.3, draw: (pen, key) => {
+  correct: { gap: .12, level: 1.6, draw: (pen, key) => {
     pen.bar(scaleNote(key, 2), 0, .13, .2);
     pen.bar(scaleNote(key, 5), .07, .15, .34);
   } },
   // Two low knocks that say "try again", nothing like the monitor alarm.
-  error: { gap: .12, level: 2.1, draw: pen => {
+  error: { gap: .12, level: 2.35, draw: pen => {
     pen.tone({ hz: 330, to: 262, length: .15, peak: .2, wave: 'triangle' });
     pen.tone({ hz: 247, to: 196, at: .1, length: .2, peak: .2, wave: 'triangle' });
     pen.air({ hz: 700, length: .03, peak: .1 });
   } },
-  wrong: { gap: .12, level: 2.1, draw: pen => {
+  wrong: { gap: .12, level: 2.6, draw: pen => {
     pen.tone({ hz: 294, to: 262, length: .13, peak: .13, wave: 'triangle' });
     pen.tone({ hz: 233, to: 208, at: .09, length: .18, peak: .13, wave: 'triangle' });
   } },
@@ -227,9 +227,13 @@ export const sounds: Record<Exclude<AudioCue, 'auscultation'>, Sound> = {
     pen.tone({ hz: hz(key.root + 3), at: .12, length: .95, peak: .07, wave: 'triangle', attack: .3 });
   } },
 
-  tick: { gap: .03, level: 3.3, vary: 15, draw: (pen, _key, step) => {
+  tick: { gap: .03, level: 3.9, vary: 15, draw: (pen, _key, step) => {
     pen.tone({ hz: 1050 * 2 ** (Math.min(12, step) / 24), to: 860, length: .03, peak: .13, wave: 'triangle', attack: .001 });
     pen.air({ hz: 4200, length: .008, peak: .08, attack: .001 });
+  } },
+  // Time is running out: two quick wooden ticks, nothing like the monitor.
+  hurry: { gap: .4, level: 2, draw: (pen, key) => {
+    [0, .13].forEach(at => pen.bar(scaleNote(key, 7), at, .15, .12));
   } },
   whoosh: { gap: .1, level: 1.7, vary: 120, draw: pen => {
     pen.air({ hz: 420, to: 2100, back: 700, length: .32, peak: .21, q: .8, attack: .13 });

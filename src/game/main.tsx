@@ -600,7 +600,8 @@ function App() {
         if (finished) setStageScore(finished);
         // The fanfare belongs to the theme that comes in with it, so it is played in that key.
         if (event.detail === 'CASE_SUMMARY') sound.scene('triumph');
-        sound.cue(event.detail === 'CASE_SUMMARY' ? 'reward' : event.detail === 'EMERGENCY_TRANSITION' ? 'crisis' : finished ? 'stage' : 'page');
+        // The result card times its own stars, score and fanfare.
+        if (event.detail !== 'CASE_SUMMARY') sound.cue(event.detail === 'EMERGENCY_TRANSITION' ? 'crisis' : finished ? 'stage' : 'page');
         if (event.detail === 'PATIENT_STABILIZED') {
           setMonitorPing(true);
           if (monitorPingTimer !== undefined) window.clearTimeout(monitorPingTimer);
@@ -654,6 +655,8 @@ function App() {
         sound.cue('success');
       }
       if (event.type === 'WRONG_ACTION') sound.cue('error');
+      if (event.type === 'CALCULATION_CONFIRMED') sound.cue('correct');
+      if (event.type === 'DECISION_RECORDED_UNSCORED') sound.cue('file-result');
       if (event.type === 'DECISION_SELECTED' || event.type === 'ACTIVITY_OBJECT_CHANGED') sound.cue('tool-contact');
       if (event.type === 'DECISION_REMOVED' || event.type === 'ECG_LEAD_REMOVED') sound.cue('unpick');
       if (event.type === 'ECG_LEAD_PLACED') sound.cue('tool-contact');

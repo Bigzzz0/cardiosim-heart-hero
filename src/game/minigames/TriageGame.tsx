@@ -91,9 +91,12 @@ export function TriageGame({ running, relaxed, seed, onPoints, onEnd }: MiniGame
       if (c.wait <= 0) { if (answer) advance(); else setIntro(false); }
       return;
     }
+    const before = c.used;
     c.used += seconds;
     c.total += seconds;
     if (relaxed) return;
+    // The bar turns red at this share of the time: say so for eyes that are on the cards.
+    if (before < turn.limit * .62 && c.used >= turn.limit * .62 && c.used < turn.limit) playCue('hurry');
     if (c.used >= turn.limit) { resolve(false); return; }
     draw(n => n + 1);
   });

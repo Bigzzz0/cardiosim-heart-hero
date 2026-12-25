@@ -1,4 +1,5 @@
 import { useBonusStars } from './BonusStars';
+import { playCue } from '../systems/sfx';
 import {reducedMotion} from '../../course/preferences';
 import { average, cases, hasCompletedCase, type Results } from '../../types/courseProgress';
 import {useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
@@ -52,6 +53,7 @@ const comparison: [string, (v: VitalSigns) => string, VitalKind][] = [
 function ScoreCounter({score}:{score:number}) {
   const number = useRef<HTMLElement>(null);
   const elapsed = useRef(0);
+  const counted = useRef(-1);
   const {paused} = useContext(Playback);
   useEffect(() => {
     if (paused || reducedMotion()) return;
@@ -62,6 +64,9 @@ function ScoreCounter({score}:{score:number}) {
       last = now;
       const t = Math.min(1,elapsed.current/650);
       if (number.current) number.current.textContent = String(Math.round(score * (1 - (1 - t) ** 3)));
+      // The number rattles upwards, six ticks however high it goes.
+      const step = Math.floor(t * 6);
+      if (score > 0 && t < 1 && step > counted.current) { counted.current = step; playCue('tick', { step: step * 2 }); }
       if (t < 1) frame = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(frame);
@@ -186,8 +191,14 @@ export function MissionResultCard(props: MissionResultCardProps) {
 
   const cup = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const cheer = window.setTimeout(() => burstFrom(cup.current, 'confetti', { count: 40, spread: 230, lift: 110 }), 620);
-    return () => window.clearTimeout(cheer);
+    // Each earned star rings as it pops, then the fanfare lands with the confetti.
+    const timers = Array.from({ length: gradable ? stars : 0 }, (_, i) =>
+      window.setTimeout(() => playCue('star', { step: i }), 120 + i * 180));
+    timers.push(window.setTimeout(() => {
+      playCue('reward');
+      burstFrom(cup.current, 'confetti', { count: 40, spread: 230, lift: 110 });
+    }, gradable ? 750 : 60));
+    return () => timers.forEach(window.clearTimeout);
   }, []);
 
   const showDetails = (event: React.SyntheticEvent<HTMLDetailsElement>) => {

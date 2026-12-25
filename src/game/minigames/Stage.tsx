@@ -178,6 +178,8 @@ function Outcome({ id, report, stars, added, previous, onAgain, onClose }: {
       playCue('combo', { step: i * 4 });
       burstFrom(card.current?.querySelectorAll('.mini-stars > span')[i], 'spark', { count: 9, into });
     }, still ? 120 + i * 160 : passed(starMarks[i], points) + 90));
+    // No star yet still gets an answer: a warm "try again" rather than silence.
+    if (!stars) timers.push(window.setTimeout(() => playCue('comfort'), still ? 200 : climb.from + climb.for + 120));
     if (stars) timers.push(window.setTimeout(() => {
       playCue(stars === 3 ? 'reward' : 'bonus');
       if (stars === 3) burstFrom(card.current, 'confetti', { count: 34, spread: 260, lift: 90, into });

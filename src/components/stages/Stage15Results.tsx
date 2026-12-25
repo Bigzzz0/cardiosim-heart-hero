@@ -98,6 +98,8 @@ export function Stage15Results({
     clinicalAudio.cue('reward');
     const timers = [350, 900].map((delay, index) => window.setTimeout(() =>
       burstFrom(document.querySelector('.end-hero .reward-stars'), 'confetti', { count: 30, spread: 170 + index * 90, lift: 40 }), delay));
+    // The earned stars are counted out once the fanfare has had its say.
+    for (let i = 0; i < stars; i++) timers.push(window.setTimeout(() => clinicalAudio.cue('star', { step: i }), 1500 + i * 240));
     return () => timers.forEach(timer => window.clearTimeout(timer));
   }, [finished]);
   return (
