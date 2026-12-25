@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronsLeftRight, Droplets, Minus, Plus, Syringe } from 'lucide-react';
 import { reducedMotion } from '../../course/preferences';
 import { burst } from '../../course/effects';
+import { buzz } from '../../course/haptics';
 import { playOnce } from '../../course/feedback';
 import { BUBBLES, dropsOut, PUSH, pushStars } from '../ampoule';
 import { playCue } from '../systems/sfx';
@@ -10,6 +11,7 @@ import { useHold } from '../useHold';
 import { Ampoule, SyringeArt } from './MedicationArt';
 import { AmpouleOpening } from './AmpouleOpening';
 import { DOSE, DoseSyringe } from './DoseSyringe';
+import { PointHand } from './CareHands';
 import { HandsOnNext, HandsOnStars } from './HandsOnResult';
 import './dose-syringe.css';
 import { amountAtPosition, amountForKey, scaleAmount } from './volumeScale';
@@ -93,7 +95,7 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
   const tapBarrel = () => {
     if (!airLeft) return;
     playCue('bubble', { step: BUBBLES.length - airLeft });
-    if (navigator.vibrate) navigator.vibrate(12);
+    buzz(12);
     setAirLeft(airLeft - 1);
     setTapped(true);
     // The flick is felt through the whole barrel.
@@ -105,7 +107,7 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
     if (box?.width) burst({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, 'spark', { count, spread: 42, lift: 12 });
   };
   const pushTo = (seconds: number) => {
-    if (dropsOut(seconds) > dropsOut(pushed)) { playCue('drip', { step: dropsOut(seconds) }); if (navigator.vibrate) navigator.vibrate(18); }
+    if (dropsOut(seconds) > dropsOut(pushed)) { playCue('drip', { step: dropsOut(seconds) }); buzz(18); }
     else if (seconds < PUSH.air && Math.floor(seconds * 9) > Math.floor(pushed * 9)) playCue('bubble', { step: Math.floor(seconds * 9) });
     setPushed(seconds);
   };
@@ -278,7 +280,7 @@ export function SyringeWithdrawalMinigame({ stepId, equipmentLabel, interaction,
         {expelling && !stars && <button ref={barrel} type="button" className="dose-touch" data-syringe-barrel
           aria-label={ready ? 'กดค้างเพื่อดันอากาศออก แตะครั้งเดียวเพื่อให้ดันเอง' : `แตะกระบอกยาไล่ฟองอากาศ เหลือ ${airLeft} ฟอง`}
           {...(ready ? push.handlers : { onClick: (event: React.MouseEvent) => { byKeys.current = event.detail === 0; tapBarrel(); } })}>
-          {!ready && !tapped && <svg className="dose-finger" viewBox="0 0 48 56" aria-hidden="true"><path d="M18 30V10a6 6 0 0 1 12 0v16l9 3q6 2 5 9l-2 8q-2 7-9 7H24q-6 0-9-5L7 36q-2-5 3-6 4-1 8 4Z" fill="#fff" stroke="#22496b" strokeWidth="3.6" strokeLinejoin="round"/></svg>}
+          {!ready && !tapped && <svg className="dose-finger" viewBox="-4 -4 118 142" aria-hidden="true"><PointHand/></svg>}
         </button>}
         {settled && stars > 0 && <HandsOnStars key={round} game="mini:bubble" stars={stars} title={endings[stars as 1 | 2 | 3].title}/>}
       </div>

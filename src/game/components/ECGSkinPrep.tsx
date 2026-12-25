@@ -7,7 +7,9 @@ import { worldToClient } from '../presentationCoordinates';
 import { dab, doneCount, isDone, rub, RUB_LENGTH, type SiteProgress } from '../skinPrep';
 import { playCue } from '../systems/sfx';
 import { burst } from '../../course/effects';
+import { buzz } from '../../course/haptics';
 import { EcgBand } from './EcgKit';
+import { CleanSparkle, GelDab, HeldPrepTool, SkinPaints, SweatBeads, WetSheen } from './SkinPrepArt';
 import './ecg-skin-prep.css';
 
 const steps = ecgPreparationArt.filter((item): item is typeof item & { id: ECGPreparationStep } => item.id !== 'kit');
@@ -17,8 +19,6 @@ const guide = {
   alcohol: { verb: 'เช็ด', text: 'กดค้างแล้วเช็ดให้ครบทุกจุด จากนั้นรอให้แห้ง', cheer: 'ผิวสะอาดแล้ว!' },
   gel: { verb: 'แต้ม', text: 'แตะทีละจุดเพื่อแต้มเจลให้ครบทุกจุด', cheer: 'พร้อมติดสาย!' },
 } as const;
-// Beads of sweat around a site, in thousandths of the chest width.
-const beads = [[-30, -16, 13], [18, -28, 10], [30, 10, 14], [-12, 27, 11], [2, -2, 8]] as const;
 
 type Rect = { x: number; y: number; width: number; height: number };
 type Props = {
@@ -38,7 +38,7 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
   const chest = useRef<HTMLDivElement>(null);
   const held = useRef<HTMLDivElement>(null);
   const progressNow = useRef<SiteProgress>({});
-  const guidance = useId();
+  const guidance = useId(), paint = useId();
   const inline = useInlineChest();
   const board = useBoardRects(layout, !inline);
   const [progress, setProgress] = useState<SiteProgress>({});
@@ -66,7 +66,7 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
       const box = chest.current?.getBoundingClientRect();
       if (box) for (const site of sites) if (isDone(value, site.id) && !isDone(progressNow.current, site.id))
         burst({ x: box.left + site.x * box.width, y: box.top + site.y * box.width }, 'spark', { count: 4, spread: 30, lift: 14 });
-      if (navigator.vibrate) navigator.vibrate(9);
+      buzz(10);
     }
     progressNow.current = value;
     setSkipped(false);
@@ -194,6 +194,7 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
     style={inline ? { aspectRatio: `${image.width} / ${image.height}` } : board?.chest && { position: 'fixed', left: board.chest.x, top: board.chest.y, width: board.chest.width, height: board.chest.height }}>
     {inline && <img src={imageSrc} alt="" draggable="false"/>}
     <svg viewBox={`0 0 1000 ${1000 * ratio}`} aria-hidden="true">
+      <SkinPaints id={paint}/>
       {strokes.map(line => <line key={line.id} className="skin-prep-stroke" x1={line.from.x * 1000} y1={line.from.y * 1000} x2={line.to.x * 1000} y2={line.to.y * 1000}/>)}
       {strokes.filter(line => line.id % 2 === 0).map(line => <circle key={line.id} className="skin-prep-fly" cx={line.to.x * 1000} cy={line.to.y * 1000} r={6 + line.id * 7 % 9}
         style={{ '--fly-x': `${line.id * 53 % 150 - 75}px`, '--fly-y': `${-40 - line.id * 29 % 70}px` } as React.CSSProperties}/>)}
@@ -203,19 +204,18 @@ export function ECGSkinPrep({ preparation, selection, targets, layout, imageSrc,
         const dry = selection === 'cotton' ? amount : preparation.completed.includes('cotton') ? 1 : 0;
         return <g key={site.id} transform={`translate(${site.x * 1000} ${site.y * 1000})`} data-prep-site={site.id} data-done={complete || undefined}>
           {dry < 1 && <g className="skin-prep-sweat" opacity={1 - dry * .85}>
-            {beads.map(([x, y, r]) => <g key={x}><circle cx={x} cy={y} r={r}/><circle className="shine" cx={x - r * .3} cy={y - r * .3} r={r * .3}/></g>)}
+            <SweatBeads id={paint}/>
           </g>}
-          {selection === 'alcohol' && amount > 0 && <ellipse className="skin-prep-wet" rx="40" ry="34" opacity={amount}/>}
-          {selection === 'gel' && complete && <g className="skin-prep-gel"><circle r="20"/><ellipse cx="-6" cy="-7" rx="7" ry="4"/></g>}
-          {selection && !complete && <><circle className="skin-prep-ring" r="33"/>
-            <circle className="skin-prep-ring amount" r="33" pathLength={1} strokeDasharray={`${amount} 1`} transform="rotate(-90)"/></>}
-          {selection && complete && selection !== 'gel' && <path className="skin-prep-spark" d="M0-24 6-6 24 0 6 6 0 24-6 6-24 0-6-6Z"/>}
+          {selection === 'alcohol' && amount > 0 && <g className="skin-prep-wet" opacity={amount}><WetSheen id={paint}/></g>}
+          {selection === 'gel' && complete && <g className="skin-prep-gel"><GelDab id={paint}/></g>}
+          {selection && !complete && <><circle className="skin-prep-ring rim" r="29"/><circle className="skin-prep-ring" r="29"/>
+            <circle className="skin-prep-ring amount" r="29" pathLength={1} strokeDasharray={`${amount} 1`} transform="rotate(-90)"/></>}
+          {selection && complete && selection !== 'gel' && <g className="skin-prep-spark"><CleanSparkle id={paint}/></g>}
         </g>;
       })}
     </svg>
     {selection && !full && <div ref={held} className={`skin-prep-held ${selection}${touched ? '' : ' demo'}`} style={spot(start)} aria-hidden="true">
-      {selection === 'gel' ? <img src={steps[2].sprite} alt="" draggable="false"/> : selection === 'cotton' ? <svg viewBox="0 0 60 52"><path d="M12 40C2 38 1 25 10 22 8 11 20 5 28 10c7-8 21-4 21 7 10 2 12 16 3 21-3 9-15 12-21 6-7 6-18 4-19-4Z"/><path className="tuft" d="M18 26c3-5 9-5 11-1M33 18c4-2 8 0 8 4M28 37c4 2 9 1 11-3"/></svg>
-        : <svg viewBox="0 0 60 52"><path className="pad" d="M9 14 40 5q5-1 7 3l7 23q1 5-4 7L20 48q-6 1-8-4L4 21q-1-5 5-7Z"/><path className="wet" d="m9 33 43-13 2 11q1 5-4 7L20 48q-6 1-8-4Z"/><path className="tuft" d="m13 21 29-9M20 41l25-8"/></svg>}
+      <HeldPrepTool step={selection}/>
     </div>}
     {selection === 'alcohol' && full && <span className="skin-prep-drying">รอให้แห้ง…</span>}
     {cheer && !selection && <span className="skin-prep-cheer">{cheer}</span>}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Flame, X } from 'lucide-react';
 import { playCue } from '../systems/sfx';
 import { burstFrom } from '../../course/effects';
+import { buzz } from '../../course/haptics';
 import { FindingArt } from './MiniArt';
 import type { MiniGameProps } from './gameProps';
 import { seeded } from './random';
@@ -42,7 +43,7 @@ export function TriageGame({ running, relaxed, seed, onPoints, onEnd }: MiniGame
     onPoints(Math.round(state.points));
     playCue(right ? 'combo' : 'error', { step: Math.min(12, next - 1) });
     if (right && next > 0 && next % 5 === 0) playCue('bonus');
-    if (!right) navigator.vibrate?.([14, 34, 14]);
+    if (!right) buzz([14, 34, 14]);
     clock.current.wait = right ? .42 : relaxed ? 1.9 : 1.25;
     setAnswer({ right, ...detail });
   }

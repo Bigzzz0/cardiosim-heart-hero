@@ -1,6 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { reducedMotion } from '../../course/preferences';
 import { airOut, BUBBLES, dropsOut } from '../ampoule';
+import { AmpouleBody, OpenRim } from './AmpouleArt';
+import { PinchHand } from './CareHands';
 import { GameArt } from './GameArt';
 
 /** One drawing for drawing up and for clearing the air. Lengths are in units of this picture. */
@@ -33,6 +35,36 @@ function useSettling(target: number) {
   return { level, speed: motion.current.speed };
 }
 
+/** Bevelled needle on its hub. The tip is where the drops leave. */
+const Needle = memo(function Needle({ blue, steel }: { blue: string; steel: string }) {
+  return <>
+    <path d={`M48 ${middle + 2.6}L57 ${middle - 2.6}H80V${middle + 2.6}Z`} fill={steel} strokeWidth="2.2"/>
+    <path d={`M59 ${middle - .8}H76`} stroke="#fff" strokeWidth="1.4"/>
+    <path d={`M73 ${middle - 5}Q73 ${middle - 7} 75 ${middle - 7.5}L88 ${middle - 11}V${middle - 15}Q88 ${middle - 17} 90 ${middle - 17}H98V${middle + 17}H90Q88 ${middle + 17} 88 ${middle + 15}V${middle + 11}L75 ${middle + 7.5}Q73 ${middle + 7} 73 ${middle + 5}Z`} fill={blue} strokeWidth="3"/>
+    <path d={`M79 ${middle - 4}V${middle + 5}M84 ${middle - 5}V${middle + 6}`} stroke="#1f62a8" strokeOpacity=".55" strokeWidth="1.8"/>
+    <path d={`M77 ${middle - 5}L86 ${middle - 7.5}M92 ${middle - 12}V${middle - 4}`} stroke="#e9fbff" strokeWidth="2"/>
+  </>;
+});
+
+/** Glass in front of the medicine: wall, light bands and the scale. */
+const Glass = memo(function Glass({ scaleMax, steel }: { scaleMax: number; steel: string }) {
+  const { barrel, scale, top, bottom } = DOSE, end = barrel + scale;
+  return <>
+    <rect x={barrel} y={bottom - 13} width={scale + 7} height="10" rx="4" fill="#1d4f86" fillOpacity=".13" stroke="none"/>
+    <path d={`M${barrel + 9} ${top + 7}H${end - 30}q4 0 4 3t-4 3H${barrel + 9}q-4 0-4-3t4-3Z`} fill="#fff" fillOpacity=".72" stroke="none"/>
+    <path d={`M${end - 18} ${top + 10}H${end - 8}`} stroke="#fff" strokeOpacity=".72" strokeWidth="5"/>
+    <rect x={barrel} y={top + 3} width={scale + 7} height={bottom - top - 6} rx="7" stroke="#8fc0e4" strokeOpacity=".8" strokeWidth="1.6"/>
+    <rect x={barrel - 3} y={top} width={scale + 13} height={bottom - top} rx="10"/>
+    <rect x={end + 9} y={top - 14} width="13" height={bottom - top + 28} rx="6" fill={steel}/>
+    <path d={`M${end + 13.5} ${top - 7}V${bottom - 8}`} stroke="#fff" strokeWidth="2.6"/>
+    <path d={`M${end + 18.5} ${top - 4}V${bottom + 7}`} stroke="#4f7da8" strokeOpacity=".6" strokeWidth="2"/>
+    {Array.from({ length: Math.round(scaleMax * 5) + 1 }, (_, i) => {
+      const whole = i % 5 === 0;
+      return <path key={i} d={`M${barrel + i / (scaleMax * 5) * scale} ${bottom - 1}v${whole ? -19 : -10}`} stroke="#1f3d60" strokeWidth={whole ? 2.6 : 1.5}/>;
+    })}
+  </>;
+});
+
 export function DoseSyringe({ ratio, scaleMax, loose, pushed, clearing }: {
   /** Drawn dose as a share of the scale. */ ratio: number; scaleMax: number;
   /** Bubbles already tapped free. */ loose: number; /** Seconds of pushing. */ pushed: number; clearing: boolean;
@@ -47,33 +79,34 @@ export function DoseSyringe({ ratio, scaleMax, loose, pushed, clearing }: {
   const liquid = Math.max(barrel, Math.min(seal, x(level) + air - lost));
   const wave = Math.max(-7, Math.min(7, speed * 5));
   const handle = 402 + ratio * 44 + air * .4 - lost * .5;
-  const left = 1 - ratio * .82;
   return <GameArt className="dose-art" viewBox={`0 0 ${DOSE.width} ${DOSE.height}`}>{({ blue, steel, pearl, pink }) => <>
     <defs><clipPath id={clip}><rect x={barrel} y={top + 3} width={scale + 7} height={bottom - top - 6} rx="6"/></clipPath></defs>
     {/* The ampoule leans in to meet the needle, then steps aside for the bubbles. */}
     <g className="dose-ampoule" data-away={clearing || undefined}>
       <g transform={`translate(66 ${middle}) rotate(66) scale(.86)`}>
-        <path d="M-9 0Q-10 14-22 24Q-31 32-31 44V96Q-31 108-19 108H19Q31 108 31 96V44Q31 32 22 24Q10 14 9 0Z" fill={pearl}/>
-        <path d={`M-27 ${46 + (1 - left) * 40}Q-12 ${40 + (1 - left) * 40} 0 ${46 + (1 - left) * 40}T27 ${44 + (1 - left) * 40}V94Q27 104 17 104H-17Q-27 104-27 94Z`} fill={blue} stroke="none"/>
-        <path d="M-20 46V92" stroke="#fff" strokeWidth="5"/>
-        <path d="M-5 62H5V71H14V81H5V90H-5V81H-14V71H-5Z" fill={pink} strokeWidth="2"/>
+        <g transform="translate(-60 -72)"><AmpouleBody pearl={pearl} blue={blue} pink={pink} level={78 + ratio * 34} tilted/><OpenRim/></g>
       </g>
     </g>
-    <path d={`M50 ${middle}H84`} strokeWidth="5"/><path d={`M52 ${middle}H82`} stroke="#eaf6ff" strokeWidth="1.8"/>
-    {Math.abs(speed) > .04 && !clearing && <path className="dose-stream" d={`M50 ${middle}H112`} stroke="#7fdcff" strokeWidth="3" strokeDasharray="7 9"/>}
-    <path d={`M74 ${middle - 7}L100 ${middle - 17}V${middle + 17}L74 ${middle + 7}Z`} fill={blue}/>
+    <Needle blue={blue} steel={steel}/>
+    {Math.abs(speed) > .04 && !clearing && <path className="dose-stream" d={`M54 ${middle}H112`} stroke="#7fdcff" strokeWidth="3" strokeDasharray="7 9"/>}
     <rect x={barrel - 3} y={top} width={scale + 13} height={bottom - top} rx="10" fill={pearl}/>
     {/* Rod and thumb rest move with the seal. */}
-    <rect x={seal + 6} y={middle - 9} width={Math.max(8, handle - seal - 4)} height="18" rx="4" fill={steel} strokeWidth="3"/>
-    <rect className="dose-thumb" x={handle} y={middle - 27} width="17" height="54" rx="8" fill={pink}/>
-    <path d={`M${handle + 6} ${middle - 17}v15`} stroke="#fff" strokeWidth="3"/>
+    <rect x={seal + 6} y={middle - 9} width={Math.max(8, handle - seal - 4)} height="18" rx="3" fill={steel} strokeWidth="3"/>
+    <path d={`M${seal + 12} ${middle + 3.5}H${handle - 2}`} stroke="#6d93b8" strokeWidth="2"/><path d={`M${seal + 12} ${middle - 4}H${handle - 2}`} stroke="#fff" strokeWidth="2.2"/>
+    <PinchHand layer="back" transform={`translate(${handle + 7} ${middle + 4}) rotate(22) scale(.5)`}/>
+    <path className="dose-thumb" d={`M${handle + 6} ${middle - 27}q-6 0-6 7v40q0 7 6 7h5q7 0 6-7-3-20 0-40 1-7-6-7Z`} fill={pink}/>
+    <path d={`M${handle + 5.5} ${middle - 19}v17`} stroke="#fff" strokeWidth="2.8"/>
+    <PinchHand layer="front" transform={`translate(${handle + 7} ${middle + 4}) rotate(22) scale(.5)`}/>
     <g clipPath={`url(#${clip})`}>
       <rect x={barrel} y={top} width={scale + 10} height={bottom - top} fill="#e8f7ff" fillOpacity=".5" stroke="none"/>
       <path d={`M${barrel + air} ${top}H${liquid}Q${liquid + wave} ${middle} ${liquid} ${bottom}H${barrel + air}${air ? `Q${barrel + air - 8} ${middle} ${barrel + air} ${top}` : ''}Z`} fill={blue} stroke="none"/>
       <path d={`M${barrel + air + 3} ${top + 9}Q${(barrel + liquid) / 2} ${top + 9 + wave} ${liquid - 4} ${top + 9}`} stroke="#fff" strokeOpacity=".75" strokeWidth="4"/>
       {!clearing && ratio > .04 && [0, 1, 2].map(i => <circle key={i} className="dose-fizz" cx={barrel + 16 + i * 25 * Math.max(.4, ratio)} cy={middle + 8 - i * 7} r={2.2 + i * .5} fill="#fff" fillOpacity={Math.min(.9, Math.abs(speed) * 1.6)} stroke="none"/>)}
-      <rect x={seal - 4} y={top + 1} width="13" height={bottom - top - 2} rx="4" fill="#24405f" strokeWidth="2.4"/>
-      <path d={`M${seal + 1} ${top + 8}V${bottom - 14}`} stroke="#6c93b8" strokeWidth="2.4"/>
+      {/* Rubber stopper: two ribs press on the glass. */}
+      <rect x={seal - 3} y={top + 5} width="11" height={bottom - top - 10} rx="2" fill="#1b3450" stroke="none"/>
+      <rect x={seal - 4} y={top + 2} width="5.4" height={bottom - top - 4} rx="2.6" fill="#33567c" stroke="#152c45" strokeWidth="1.4"/>
+      <rect x={seal + 4} y={top + 2} width="5.4" height={bottom - top - 4} rx="2.6" fill="#33567c" stroke="#152c45" strokeWidth="1.4"/>
+      <path d={`M${seal - 1.6} ${top + 8}v18M${seal + 6.4} ${top + 8}v18`} stroke="#8db4d6" strokeWidth="1.6"/>
     </g>
     {clearing && BUBBLES.map((bubble, i) => {
       const free = i < loose;
@@ -82,13 +115,7 @@ export function DoseSyringe({ ratio, scaleMax, loose, pushed, clearing }: {
         <circle r={bubble.r} fill="#f1fbff" stroke="#2f7fb6" strokeWidth="2"/><circle cx={-bubble.r * .32} cy={-bubble.r * .36} r={bubble.r * .28} fill="#fff" stroke="none"/>
       </g>;
     })}
-    <rect x={barrel - 3} y={top} width={scale + 13} height={bottom - top} rx="10"/>
-    <path d={`M${barrel + 8} ${bottom - 7}H${barrel + scale - 6}`} stroke="#fff" strokeOpacity=".8" strokeWidth="3"/>
-    <rect x={barrel + scale + 9} y={top - 14} width="13" height={bottom - top + 28} rx="6" fill={steel}/>
-    {Array.from({ length: Math.round(scaleMax * 5) + 1 }, (_, i) => {
-      const whole = i % 5 === 0;
-      return <path key={i} d={`M${x(i / (scaleMax * 5))} ${bottom - 1}v${whole ? -19 : -10}`} stroke="#1f3d60" strokeWidth={whole ? 2.6 : 1.5}/>;
-    })}
+    <Glass scaleMax={scaleMax} steel={steel}/>
     {clearing && Array.from({ length: Math.max(1, dropsOut(pushed)) }, (_, i) => i < dropsOut(pushed) && <path key={i} className="dose-drop" data-falling={i < dropsOut(pushed) - 1 || undefined}
       d={`M49 ${middle - 2}c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14Z`} fill="#7fdcff" strokeWidth="2.6"/>)}
   </>}</GameArt>;

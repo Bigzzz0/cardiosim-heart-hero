@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Check } from 'lucide-react';
 import { reducedMotion } from '../../course/preferences';
 import { burst } from '../../course/effects';
+import { buzz } from '../../course/haptics';
 import {
   coverage, foamLeft, freshLather, germSpot, germsLeft, GERMS, PATCHES, rinse, scrub, scrubHand, STAGE, STAR_COVER, washStars,
   type Lather, type Point,
@@ -165,7 +166,7 @@ export function HandScrub({ onDone }: { onDone: (keyboard: boolean) => void }) {
         throwDrops(spot, 6);
         const box = stage.current?.getBoundingClientRect();
         if (box) burst({ x: box.left + spot.x / STAGE.width * box.width, y: box.top + spot.y / STAGE.height * box.height }, 'spark', { count: 6, spread: 46, lift: 18 });
-        if (navigator.vibrate) navigator.vibrate(14);
+        buzz(14);
       } else if (old < .5 && worn >= .5 && GERMS[next.side][i].hop) playCue('whoosh');
     });
     now.lather = next;

@@ -1,35 +1,44 @@
-import type { Ref } from 'react';
+import { memo, type Ref } from 'react';
 import { BONES, HAND_AXIS, STAGE, type Side } from '../handScrub';
+import { Skin, skins } from './CareHands';
 import { GameArt } from './GameArt';
+import { wash } from './handShapes';
 
 type Bone = readonly [number, number, number, number, number];
-const line = ([x1, y1, x2, y2]: Bone, dx = 0, dy = 0) => `M${x1 + dx} ${y1 + dy}L${x2 + dx} ${y2 + dy}`;
-const bones = Object.values(BONES) as Bone[];
 const fingers = [BONES.index, BONES.middle, BONES.ring, BONES.little, BONES.thumb] as Bone[];
+/** Straight up the finger, for nails and pads. */
+const along = ([x1, y1, x, y]: Bone) => `translate(${x} ${y}) rotate(${(Math.atan2(y - y1, x - x1) * 180 / Math.PI + 90).toFixed(1)})`;
 
 /** The left hand, palm side. The back is the same shape turned around its own middle line. */
-function Hand({ side }: { side: Side }) {
+const Hand = memo(function Hand({ side }: { side: Side }) {
+  const { line } = skins[side];
   return <g strokeLinecap="round" fill="none">
-    {bones.map((bone, i) => <path key={i} d={line(bone)} stroke="#22496b" strokeWidth={bone[4] + 6.4}/>)}
-    {bones.map((bone, i) => <path key={i} d={line(bone)} stroke={side === 'palm' ? '#f2ad92' : '#e99f80'} strokeWidth={bone[4]}/>)}
-    {bones.map((bone, i) => <path key={i} d={line(bone, -1.6, -1.8)} stroke={side === 'palm' ? '#ffd9c6' : '#fcc5aa'} strokeWidth={bone[4] - 5}/>)}
+    <Skin shape={wash} tone={side}/>
     {side === 'palm' ? <>
-      <g stroke="none" fill="#ffb9a6" fillOpacity=".62">{fingers.map(([, , x, y, width], i) => <ellipse key={i} cx={x} cy={y - 1} rx={width * .3} ry={width * .36}/>)}
-        <ellipse cx="64" cy="132" rx="14" ry="18" transform="rotate(18 64 132)"/><ellipse cx="108" cy="130" rx="9" ry="16"/></g>
-      <g stroke="#db8f74" strokeWidth="2.4"><path d="M54 111Q76 122 92 108T118 101"/><path d="M57 104Q80 104 90 121T89 149"/><path d="M66 121Q82 127 112 118"/></g>
-      <g stroke="#e8a288" strokeWidth="1.9"><path d="M53 69l13-4M74 60h13M94 64l13 1M113 82l11 3"/></g>
+      <g stroke="none" fill="#ff9d92" fillOpacity=".3">
+        {fingers.map((bone, i) => <ellipse key={i} transform={along(bone)} cy="1" rx={bone[4] * .3} ry={bone[4] * .4}/>)}
+        <path d="M50 118Q62 116 71 128 80 143 72 156 62 158 55 146 46 134 50 118Z"/><path d="M116 116Q123 128 115 144 108 154 102 148 100 134 107 122Z"/>
+        <ellipse cx="82" cy="106" rx="24" ry="6.5" fillOpacity=".2"/>
+      </g>
+      <g stroke="#fff" strokeOpacity=".6" strokeWidth="2.4">{fingers.map((bone, i) => <path key={i} transform={along(bone)} d="M-3.5-4Q-2-6.5 1-6.5"/>)}</g>
+      <g stroke={line} strokeWidth="2.1"><path d="M56 113Q66 118 72 130 77 142 73 155"/><path d="M57 111Q74 116 86 126 96 134 107 136"/><path d="M117 111Q106 119 94 114 83 109 76 100"/></g>
+      <g stroke={line} strokeOpacity=".75" strokeWidth="1.7"><path d="M52 70q6 1 12-3M50 55q5 1 10-2M75 62q6 2 12 0M75 45q5.5 2 11 0M95 66q6 2 12 1M97 51q5 2 10 1M114 80q5 3 10 3M118 70q4 3 9 3M40 122q5-2 8-8M75 162q12 4 25 0"/></g>
     </> : <>
-      <g fill="#ffece5" stroke="#d88d74" strokeWidth="1.8">{fingers.map(([x1, y1, x, y, width], i) => {
-        const turn = Math.atan2(y - y1, x - x1) * 180 / Math.PI + 90;
-        return <rect key={i} x={x - width * .29} y={y - width * .4} width={width * .58} height={width * .68} rx={width * .26} transform={`rotate(${turn} ${x} ${y})`}/>;
-      })}</g>
-      <g stroke="#dc9275" strokeWidth="2.2"><path d="M55 71q6-4 11-1M75 62q6-4 12 0M95 66q6-3 11 1M114 84q5-3 9 1"/><path d="M59 99q6-5 11 0M77 95q6-5 11 0M95 97q6-5 10 1M110 105q5-4 8 1"/></g>
-      <path d="M72 116Q74 130 80 138M88 113V136M102 115Q101 128 96 137" stroke="#f0b196" strokeWidth="2.4"/>
+      {fingers.map((bone, i) => <g key={i} transform={`${along(bone)} scale(${bone[4] / 20})`}>
+        <path d="M-5.5-3Q-5-8.5 0-8.500T5.5-3V2.500Q5 7 0 7T-5.5 2.500Z" fill="#ffe3dc" stroke={line} strokeWidth="1.5"/>
+        <path d="M-5.3-3.500Q-4.5-8.3 0-8.300T5.3-3.500Q0-6-5.3-3.500Z" fill="#fff"/><path d="M-2.8-1.500V2.5" stroke="#fff" strokeWidth="1.8"/>
+      </g>)}
+      <g stroke={line} strokeWidth="1.8"><path d="M54 70q5-3.5 11 0M55 73.500q4.5-2 9 0M75 62q6-3.5 12 0M76.5 65.500q4.5-2 9 0M96 66q5.5-3.5 11 0M97.5 69.500q4-2 8 0M115 81q5-2.5 9 1M44 116q5-1 7-6"/></g>
+      <g fill={skins.back.shade} fillOpacity=".5" stroke="none"><ellipse cx="66" cy="101" rx="6.5" ry="4"/><ellipse cx="83" cy="97" rx="7" ry="4"/><ellipse cx="100" cy="99" rx="6.5" ry="4"/><ellipse cx="113" cy="107" rx="5" ry="3.6"/></g>
+      <g stroke={skins.back.light} strokeWidth="2.2"><path d="M61 97q4-3.5 9 0M78 93q5-3.5 10 0M95 95q5-3.5 9 0M109 103q4-3 8 0"/></g>
+      <path d="M71 112Q73 128 80 140M85 109V138M100 111Q99 126 92 139" stroke={skins.back.shade} strokeOpacity=".75" strokeWidth="2.6"/>
+      <path d="M103 158q5 2 5 7" stroke={line} strokeWidth="1.8"/>
     </>}
-    <path d="M62 194V178Q62 171 69 171H107Q114 171 114 178V204H62Z" fill="#fff" stroke="#22496b" strokeWidth="3.4"/>
-    <path d="M64 184H112" stroke="#8fcdf5" strokeWidth="5" strokeLinecap="butt"/>
+    <path d="M61 206V180Q61 171 69 172 88 176 107 172 115 171 115 180V206Z" fill="#fff" stroke="#22496b" strokeWidth="3.4"/>
+    <path d="M104 175Q113 172 113 181V206H101Z" fill="#d3e6f5"/>
+    <path d="M63 184Q88 190 113 184" stroke="#7fc4f2" strokeWidth="5" strokeLinecap="butt"/>
   </g>;
-}
+});
 
 export function WashHands({ side, turning, clean }: { side: Side; turning: boolean; clean: boolean }) {
   // Turning around its own middle line swaps the thumb to the other side, as real hands do.
@@ -47,12 +56,18 @@ export function WashRoom({ tap, pouring }: { tap: Ref<SVGGElement>; pouring: boo
     <rect width="320" height="200" fill="#d9f1fc" stroke="none"/>
     <path d="M0 0H320M0 40H320M0 80H320M0 120H320M40 0V160M80 0V160M120 0V160M160 0V160M200 0V160M240 0V160M280 0V160" stroke="#fff" strokeWidth="3.4"/>
     <path d="M160 6A150 120 0 0 1 160 200A150 120 0 0 1 160 6" fill="#ffffff8c" stroke="none"/>
-    <path d="M-6 160Q160 138 326 160V206H-6Z" fill={pearl} strokeWidth="3"/>
-    <path d="M22 172Q160 152 298 172L282 206H38Z" fill="#b9dff4" stroke="#7fb9dc" strokeWidth="2.4"/>
+    <path d="M-6 158Q160 136 326 158V206H-6Z" fill={pearl} strokeWidth="3"/>
+    <path d="M22 171Q160 150 298 171L282 206H38Z" fill="#a9d6ef" stroke="#6fb0d8" strokeWidth="2.4"/>
+    <path d="M34 177Q160 160 286 177L276 206H44Z" fill="#c9e8f8" stroke="none"/>
+    <path d="M3 164Q24 159 44 156" stroke="#fff" strokeWidth="3.4"/>
+    <g stroke="#6fb0d8" strokeWidth="2"><ellipse cx="160" cy="191" rx="15" ry="5" fill="#8fbfdc"/><path d="M152 191h16M160 187.500v7" stroke="#e6f5fd" strokeWidth="1.8"/></g>
     <g ref={tap} className="wash-tap" data-pouring={pouring || undefined} transform="translate(160 0)">
-      <path d="M-9-6V14Q-9 21-11 25H11Q9 21 9 14V-6Z" fill={steel} strokeWidth="3"/>
-      <rect x="-13" y="22" width="26" height="7" rx="3.5" fill={steel} strokeWidth="2.8"/>
-      <path d="M-4 0V15" stroke="#fff" strokeWidth="3.4"/>
+      <path d="M-17-6H17V1Q17 6 11 6H-11Q-17 6-17 1Z" fill={steel} strokeWidth="3"/>
+      <path d="M-9 5V14Q-9 20-11 24H11Q9 20 9 14V5Z" fill={steel} strokeWidth="3"/>
+      <path d="M5 8V21" stroke="#7f9fbd" strokeWidth="2.6"/>
+      <rect x="-13" y="22" width="26" height="8" rx="4" fill={steel} strokeWidth="2.8"/>
+      <path d="M-7 27.500H7" stroke="#5d7f9f" strokeWidth="1.8"/>
+      <path d="M-4 8V18" stroke="#fff" strokeWidth="3.4"/>
     </g>
   </>}</GameArt>;
 }

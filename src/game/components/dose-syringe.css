@@ -22,11 +22,13 @@
 
 .storybook-game .dose-touch { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 20px; background: none; cursor: pointer; touch-action: none; }
 .storybook-game .dose-touch:focus-visible { outline: 3px solid #1872b9; outline-offset: -7px; }
-.storybook-game .dose-finger { position: absolute; left: 52%; top: 50%; width: 46px; height: auto; filter: drop-shadow(0 4px 3px #1c456666); }
+.storybook-game .dose-finger { position: absolute; left: 54%; top: 52%; width: 92px; height: auto; max-width: none; overflow: visible; pointer-events: none; }
 .dose-bubble { transition: transform .5s cubic-bezier(.35, .1, .4, 1); }
 .dose-bubble[data-free] { opacity: 0; transition: transform .5s cubic-bezier(.35, .1, .4, 1), opacity .12s .42s; }
 .dose-ampoule { transition: translate .45s ease-in, opacity .3s .1s; }
 .dose-ampoule[data-away] { translate: -110px 40px; opacity: 0; }
+/* The medicine stays level however the glass leans. */
+.dose-flat { transform: rotate(-66deg); transform-origin: 60px 110px; }
 .dose-drop[data-falling] { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -42,7 +44,7 @@
 @keyframes dose-arrive { from { opacity: 0; translate: 90px -14px; } }
 @keyframes dose-stream { to { stroke-dashoffset: -16; } }
 @keyframes dose-wobble { 50% { transform: translateY(-2px) scale(1.07, .94); } }
-@keyframes dose-finger { 50% { transform: translateY(9px) scale(.94); } }
+@keyframes dose-finger { 50% { transform: translate(5px, 9px); } }
 @keyframes dose-drop { from { transform: scale(0); } }
 @keyframes dose-fall { from { opacity: 1; } to { opacity: 0; transform: translateY(70px); } }
 @keyframes dose-knob { 50% { transform: scale(1.09); } }
@@ -50,6 +52,7 @@
 @media (--phone) {
   .dose-stage { border-width: 3px; border-radius: 19px; }
   .dose-knob { width: 32px; height: 32px; }
+  .storybook-game .dose-finger { width: 78px; }
   .dose-flag { bottom: calc(100% + 4px); padding: 1px 9px 2px; }
   .dose-flag > b { font-size: 15px; }
   .storybook-game .dose-numbers > span { font-size: 13px; }
@@ -59,6 +62,7 @@
   /* The ampoule hangs lower, so the scale can use the whole width. */
   .dose-rig { width: 100%; margin-left: 0; }
   .dose-ampoule > g { transform: translate(61px, 70px) rotate(36deg) scale(.76); }
+  .dose-flat { transform: rotate(-36deg); }
   .dose-rig[data-tilted] { width: 106%; margin-left: -10%; }
   .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction { min-height: 58px; }
   .app-shell.storybook-game .syringe-minigame.is-placed .syringe-game-instruction small { display: block; }
