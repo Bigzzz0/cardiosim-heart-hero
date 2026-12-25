@@ -115,7 +115,7 @@
 }
 .cb-badge svg { width: 23px; height: 23px; }
 .cb-badge[data-ink=pink] { background: linear-gradient(#ffe7f2, #ffc8e1); color: #a82867; }
-.cb-badge[data-ink=mint], [data-backend-local] .cb-badge { background: linear-gradient(#e1fbf3, #bcf3e1); color: #146c51; }
+.cb-badge[data-ink=mint] { background: linear-gradient(#e1fbf3, #bcf3e1); color: #146c51; }
 [data-login=gmail] .cb-badge { background: linear-gradient(#fff, #eef6fd); }
 [data-backend-fixture=gmail] .cb-badge { background: linear-gradient(#fff0ee, #ffd4cf); color: #a8362c; }
 [data-backend-fixture=admin] .cb-badge { background: linear-gradient(#f2ecff, #dccdfb); color: #6241a5; }
@@ -137,11 +137,6 @@
 .cb-key:hover:not(:disabled) > .lucide { transform: translateX(4px); }
 .backend-entry .cb-paper .cb-key:active:not(:disabled) { box-shadow: 0 1px #78b1db; }
 .backend-entry .cb-paper .cb-key[data-main]:active:not(:disabled) { box-shadow: 0 1px #96205f; }
-.cb-guest { display: flex; gap: 9px; min-width: 0; }
-.backend-entry .cb-paper .cb-guest > button:not(.cb-key) {
-  flex: none; width: 52px; padding: 0; border: 2.5px solid var(--edge); border-radius: 16px; background: linear-gradient(#e1fbf3, #bcf3e1);
-  box-shadow: 0 4px #78b1db; color: #146c51;
-}
 .cb-scopes { display: grid; gap: 5px; margin-top: 2px; padding: 9px 12px; border-radius: 13px; background: #e6f3ff; }
 .cb-scopes p { display: flex; gap: 8px; color: #35587a; font-size: .8rem; line-height: 1.5; }
 .backend-entry .cb-scopes svg { width: 16px; height: 16px; margin-top: 2px; color: #2b6cb0; }

@@ -195,26 +195,17 @@ async function savedRound(page, id, step, ready = () => true) {
   }, id + ' did not sync course step ' + step);
 }
 
-async function checkGuest(browser, origin) {
+async function checkLoginRequired(browser, origin) {
   const { page, writes, context } = await actor(browser, origin);
   if (releaseXlsx) await useBuiltClient(page);
-  await page.locator('[data-backend-local]').click();
-  await page.locator('[data-name-input]').fill('ผู้เยี่ยมชม ทดสอบ');
-  await page.locator('[data-name-confirm]').click();
-  await submitQuiz(page, 0);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('.confidence-scale').first().waitFor();
-  await enterCase(page);
-  const moves = await performAssessment(page);
-  const local = await page.evaluate(() => Object.keys(localStorage)
-    .filter(key => key.startsWith('cardiosim.backend.v1:guest:event:'))
-    .map(key => JSON.parse(localStorage.getItem(key))));
-  assert(moves.every(move => local.some(event => event.eventId === move.eventId)), 'Guest events missing locally');
-  assert.deepEqual(writes, [], 'No player details, progress, or event writes from Guest');
+  await page.locator('[data-backend-fixture=kku], [data-login=kku]').first().waitFor();
+  assert.equal(await page.locator('[data-backend-local]').count(), 0, 'Guest login button must not be offered');
+  assert.equal(await page.locator('.backend-history').count(), 0, 'Signed-out entry must not show local history');
+  assert.deepEqual(writes, [], 'No writes before signing in');
   assert.equal((await call(page, '/progress')).status, 401);
   assert.equal((await call(page, '/admin/players', null, {})).status, 401);
   await page.close();
-  console.log('PASS Guest: local save survives reload; cancelled drag and two errors stored locally, no uploads');
+  console.log('PASS Login required: no Guest mode, no unauthenticated writes, APIs reject anonymous requests');
   return context;
 }
 
@@ -236,7 +227,7 @@ async function checkPlayer(browser, origin, account, existing) {
 async function checkRestore(browser, origin, account) {
   // A separate browser context has no local storage and shares no cookies.
   const { page, context } = await actor(browser, origin, mobile);
-  await page.locator('[data-backend-local]').waitFor();
+  await page.locator('[data-backend-fixture=kku], [data-login=kku]').first().waitFor();
   await capture(page, '01-entry-mobile');
   const user = await login(page, account.user.accountType);
   await page.locator('.backend-history li').waitFor();
@@ -762,10 +753,10 @@ async function checkCaseTwoRoundIsolation(browser, origin, firstCourse) {
 
 async function waitForSignedOutEntry(page) {
   const start = page.locator('.illustrated-cover-start button');
-  const guest = page.locator('[data-backend-local]');
-  await start.or(guest).first().waitFor();
+  const signIn = page.locator('[data-backend-fixture=kku], [data-login=kku]').first();
+  await start.or(signIn).first().waitFor();
   if (await start.isVisible()) await start.click();
-  await guest.waitFor();
+  await signIn.waitFor();
 }
 
 async function checkLogoutWithPendingCase(browser, origin) {
@@ -973,9 +964,8 @@ async function checkPracticeTransfer(browser, origin) {
 }
 
 async function runSuite(browser, origin) {
-  const guestContext = await checkGuest(browser, origin);
-  // The same browser profile signs in. No Guest event or round should be imported.
-  const kku = await checkPlayer(browser, origin, 'kku', guestContext);
+  const firstContext = await checkLoginRequired(browser, origin);
+  const kku = await checkPlayer(browser, origin, 'kku', firstContext);
   const gmail = await checkPlayer(browser, origin, 'gmail');
   assert.notEqual(kku.round.roundId, gmail.round.roundId);
   assert.notDeepEqual(kku.round.data.preAnswers, gmail.round.data.preAnswers);
