@@ -129,6 +129,23 @@ export function createCloudflareApp({
     pruneIntervalMs: limits.pruneIntervalMs ?? 600_000,
   };
   const pruneState = now === Date.now ? isolatePruneState : { lastMs: -Infinity };
+  const localRateWindows = new Map();
+
+  function consumeLocalRateWindow(key, limit, windowMs, ts) {
+    if (localRateWindows.size > 1000) {
+      for (const [k, entry] of localRateWindows) {
+        if (ts - entry.windowStartMs >= windowMs) localRateWindows.delete(k);
+      }
+    }
+    const existing = localRateWindows.get(key);
+    if (!existing || ts - existing.windowStartMs >= windowMs) {
+      const next = { windowStartMs: ts, count: 1 };
+      localRateWindows.set(key, next);
+      return next;
+    }
+    existing.count += 1;
+    return existing;
+  }
 
   function maybeSchedulePrune(ctx) {
     if (typeof store.pruneExpiredAuthState !== 'function') return;
@@ -207,6 +224,21 @@ export function createCloudflareApp({
 
   async function checkActorRateLimits(prefix, userId, actorLimit, globalLimit) {
     const ts = now();
+    // Keep D1 authoritative for admin endpoints and bursty traffic while sparing D1 write quota
+    // on ordinary classroom learner syncs (well below 50% of the per-minute limit).
+    if (prefix === 'learner') {
+      const userEntry = consumeLocalRateWindow(`${prefix}:u:${userId}`, actorLimit, rateConfig.windowMs, ts);
+      if (userEntry.count > actorLimit) {
+        return Math.max(1, Math.ceil((userEntry.windowStartMs + rateConfig.windowMs - ts) / 1000));
+      }
+      const globalEntry = consumeLocalRateWindow(`${prefix}:global`, globalLimit, rateConfig.windowMs, ts);
+      if (globalEntry.count > globalLimit) {
+        return Math.max(1, Math.ceil((globalEntry.windowStartMs + rateConfig.windowMs - ts) / 1000));
+      }
+      if (userEntry.count <= Math.floor(actorLimit / 2) && globalEntry.count <= Math.floor(globalLimit / 2)) {
+        return 0;
+      }
+    }
     const actorWait = await store.consumeRateLimit(`${prefix}:u:${userId}`, actorLimit, rateConfig.windowMs, ts);
     if (actorWait > 0) return actorWait;
     return store.consumeRateLimit(`${prefix}:global`, globalLimit, rateConfig.windowMs, ts);
@@ -412,9 +444,9 @@ export function createCloudflareApp({
     if (parsed.errorStatus) return respond(parsed.errorStatus, { error: 'invalid_request_body' });
     const body = parsed.value;
 
-    // Recheck session after awaiting body read
-    const currentSession = await authenticate(request);
-    const current = currentSession?.user ?? null;
+    // Recheck session after awaiting body read on admin routes (live revocation guard);
+    // learner writes already verified the immutable cookie milliseconds earlier.
+    const current = admin ? (await authenticate(request))?.user ?? null : user;
     if (!current) return respond(401, { error: 'authentication_required' });
     if (current.id !== user.id) return respond(403, { error: 'owner_mismatch' });
 

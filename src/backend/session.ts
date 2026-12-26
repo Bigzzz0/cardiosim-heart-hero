@@ -248,9 +248,12 @@ export function accountSync(user: BackendUser) {
   if (active.user?.id === user.id && active.sync) return active.sync;
   active.sync?.dispose();
   const learner = ownerOf(user.id);
+  const isLocalHost = ['127.0.0.1', 'localhost'].includes(location.hostname);
   const sync = createBackendSync(user, {
-    eventDelayMs: 10_000,
-    progressDelayMs: 3_000,
+    // Batch gameplay telemetry every 30s on deployed hosts (immediate flush still runs on
+    // stage completion, tab hide/pagehide, and logout) to minimize Cloudflare D1 write load.
+    eventDelayMs: isLocalHost ? 10_000 : 30_000,
+    progressDelayMs: isLocalHost ? 3_000 : 5_000,
     source: {
       read: async () => (await listCourseRoundsForSync(learner)).map(round => ({
         record: courseSnapshot(round), localRevision: round.writeRevision ?? 0,

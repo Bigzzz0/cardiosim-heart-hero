@@ -2,7 +2,7 @@
 // Cleanly separated from Node/SQLite (server/backend-store.mjs) and from HTTP routing.
 // Uses only standard Cloudflare D1 bindings: db.prepare().bind().first()/all()/run() and db.batch().
 import { deepEqual } from './validation.mjs';
-import { choicesSql, idleAfterMs, listedPage, listedSql, listedTotal, progressSql } from '../server/admin-overview.mjs';
+import { choicesSql, idleAfterMs, listedPage, listedSql, listedTotal } from '../server/admin-overview.mjs';
 
 export class D1WriteConflict extends Error {}
 
@@ -151,21 +151,33 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
       SELECT case_id AS caseId, stage_id AS stageId, COUNT(*) AS count
       FROM chosen WHERE ${mistakes} GROUP BY case_id, stage_id
     )`;
-    const [totalRes, issuesRes, freqRes, freqTotalRes, caseTotalsRes] = await db.batch([
-      stmt(cte + issueSql + ' SELECT COUNT(*) AS n FROM issues', ...issueArgs),
-      stmt(cte + issueSql + ' SELECT * FROM issues ORDER BY count DESC, caseId, stageId, kind, reason, itemId, targetId LIMIT ? OFFSET ?', ...issueArgs, issueLimit, issueOffset),
-      stmt(frequent + ' SELECT * FROM grouped ORDER BY count DESC, caseId, stageId LIMIT 100', ...scopeParams),
-      stmt(frequent + ' SELECT COUNT(*) AS n FROM grouped', ...scopeParams),
-      stmt(frequent + ' SELECT caseId, SUM(count) AS count FROM grouped GROUP BY caseId ORDER BY caseId', ...scopeParams),
+    // Collapse 5 full play_events scans into 2: window total on issues + one grouped scan for frequent/case totals.
+    const [issuesRes, groupedRes] = await db.batch([
+      stmt(cte + issueSql + ' SELECT *, COUNT(*) OVER () AS _total FROM issues ORDER BY count DESC, caseId, stageId, kind, reason, itemId, targetId LIMIT ? OFFSET ?', ...issueArgs, issueLimit, issueOffset),
+      stmt(frequent + ' SELECT caseId, stageId, count FROM grouped ORDER BY count DESC, caseId, stageId', ...scopeParams),
     ]);
+    const issueRows = issuesRes.results ?? [];
+    let issueTotal = issueRows[0]?._total ?? 0;
+    if (issueRows.length === 0 && issueOffset > 0) {
+      const totalRow = await stmt(cte + issueSql + ' SELECT COUNT(*) AS n FROM issues', ...issueArgs).first();
+      issueTotal = totalRow?.n ?? 0;
+    }
+    const groupedRows = groupedRes.results ?? [];
+    const byCase = new Map();
+    for (const row of groupedRows) {
+      byCase.set(row.caseId, (byCase.get(row.caseId) ?? 0) + Number(row.count ?? 0));
+    }
+    const caseTotals = [...byCase.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([caseId, count]) => ({ caseId, count }));
     return {
-      issues: (issuesRes.results ?? []).map(({ reason, ...r }) => (reason ? { ...r, reason } : r)),
-      issueTotal: totalRes.results?.[0]?.n ?? 0,
+      issues: issueRows.map(({ _total, reason, ...r }) => (reason ? { ...r, reason } : r)),
+      issueTotal,
       issueLimit,
       issueOffset,
-      frequentMistakes: freqRes.results ?? [],
-      frequentMistakeTotal: freqTotalRes.results?.[0]?.n ?? 0,
-      caseTotals: caseTotalsRes.results ?? [],
+      frequentMistakes: groupedRows.slice(0, 100),
+      frequentMistakeTotal: groupedRows.length,
+      caseTotals,
     };
   }
 
@@ -356,11 +368,11 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
           return { roundId, revision: 1, data, updatedAt };
         }
       } else {
-        const [, updateRes] = await db.batch([
-          profileSql,
-          stmt('UPDATE rounds SET revision=?, payload=?, updated_at=? WHERE player_id=? AND round_id=? AND revision=?',
-            revision + 1, serialized, updatedAt, user.id, roundId, revision),
-        ]);
+        // revision > 0 guarantees the player and round rows already exist via FK on rounds.
+        const updateRes = await stmt(
+          'UPDATE rounds SET revision=?, payload=?, updated_at=? WHERE player_id=? AND round_id=? AND revision=?',
+          revision + 1, serialized, updatedAt, user.id, roundId, revision,
+        ).run();
         if ((updateRes.meta?.changes ?? 0) === 1) {
           return { roundId, revision: revision + 1, data, updatedAt };
         }
@@ -478,20 +490,30 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
       const listedArgs = [...countArgs, new Date(now().getTime() - idleAfterMs).toISOString()];
       const picked = [status, status, step, step];
       const narrowed = Boolean(status || step);
-      const [totalsRes, playersRes, listedRes] = await db.batch([
-        stmt(stats + `
-          SELECT COUNT(*) AS total, COALESCE(SUM(roundCount), 0) AS roundCount,
-            COALESCE(SUM(eventCount), 0) AS eventCount, COALESCE(SUM(mistakeCount), 0) AS mistakeCount
-          FROM summary`, ...countArgs),
-        stmt(listed + listedPage(sort, dir), ...listedArgs, ...picked, limit, offset),
-        ...(narrowed ? [stmt(listed + listedTotal, ...listedArgs, ...picked)] : []),
-      ]);
-      const { total: accounts = 0, ...totals } = totalsRes.results?.[0] ?? { total: 0, roundCount: 0, eventCount: 0, mistakeCount: 0 };
-      const total = narrowed ? listedRes.results?.[0]?.total ?? 0 : accounts;
-      const players = playersRes.results ?? [];
-      if (options.exportRows) return { players, total };
+      const pagedSql = listedPage(sort, dir).replace(' SELECT * FROM listed', ' SELECT *, COUNT(*) OVER () AS _total FROM listed');
 
-      const [learningRes, casesRes, dailyRes, evalRes, progressRes, choicesRes] = await db.batch([
+      if (options.exportRows) {
+        const playersRes = await stmt(listed + pagedSql, ...listedArgs, ...picked, limit, offset).all();
+        const rawPlayers = playersRes.results ?? [];
+        let total = rawPlayers[0]?._total ?? 0;
+        if (rawPlayers.length === 0 && offset > 0) {
+          const totalRow = await stmt(listed + listedTotal, ...listedArgs, ...picked).first();
+          total = totalRow?.total ?? 0;
+        }
+        return { players: rawPlayers.map(({ _total, ...row }) => row), total };
+      }
+
+      // Combine overall totals + progress breakdown into one query over `listed` (1 full scan saved).
+      const progressTotalsSql = `
+        SELECT step, status, COUNT(*) AS players,
+          COALESCE(SUM(roundCount), 0) AS roundCount,
+          COALESCE(SUM(eventCount), 0) AS eventCount,
+          COALESCE(SUM(mistakeCount), 0) AS mistakeCount
+        FROM listed GROUP BY step, status ORDER BY step, status`;
+
+      const [playersRes, progressTotalsRes, learningRes, casesRes, dailyRes, evalRes, choicesRes] = await db.batch([
+        stmt(listed + pagedSql, ...listedArgs, ...picked, limit, offset),
+        stmt(listed + progressTotalsSql, ...listedArgs),
         stmt(rosterCte + savedSql + scoreStatsSql, ...scopeParams),
         stmt(rosterCte + `
           SELECT json_extract(c.value, '$.caseId') AS caseId, COUNT(*) AS attempts,
@@ -506,9 +528,27 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
             AVG(afterMean) FILTER (WHERE beforeMean IS NOT NULL) AS afterMean,
             COUNT(satisfaction) AS surveys, AVG(satisfaction) AS satisfaction
           FROM rated`, ...scopeParams),
-        stmt(listed + progressSql, ...listedArgs),
         stmt(rosterCte + choicesSql, ...scopeParams),
       ]);
+      const rawPlayers = playersRes.results ?? [];
+      const players = rawPlayers.map(({ _total, ...row }) => row);
+      const progressRows = progressTotalsRes.results ?? [];
+      let accounts = 0, roundCount = 0, eventCount = 0, mistakeCount = 0;
+      const progress = [];
+      for (const row of progressRows) {
+        const count = Number(row.players ?? 0);
+        accounts += count;
+        roundCount += Number(row.roundCount ?? 0);
+        eventCount += Number(row.eventCount ?? 0);
+        mistakeCount += Number(row.mistakeCount ?? 0);
+        progress.push({ step: row.step, status: row.status, players: count });
+      }
+      const totals = { roundCount, eventCount, mistakeCount };
+      let total = narrowed ? (rawPlayers[0]?._total ?? 0) : accounts;
+      if (narrowed && rawPlayers.length === 0 && offset > 0) {
+        const totalRow = await stmt(listed + listedTotal, ...listedArgs, ...picked).first();
+        total = totalRow?.total ?? 0;
+      }
       const issueData = await reportIssues(rosterCte, scopeParams, options);
       return {
         players,
@@ -519,7 +559,7 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
         offset,
         learning: { ...(learningRes.results?.[0] ?? {}), cases: casesRes.results ?? [] },
         daily: dailyRes.results ?? [],
-        progress: progressRes.results ?? [],
+        progress,
         choices: choicesRes.results ?? [],
         evaluation: evalRes.results?.[0] ?? { pairs: 0, beforeMean: null, afterMean: null, surveys: 0, satisfaction: null },
         ...issueData,
