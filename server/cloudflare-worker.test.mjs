@@ -52,7 +52,7 @@ function makeCompleteRound({
   };
 }
 
-function createHarness(t, { wallNow = () => Date.UTC(2026, 11, 24, 9, 0, 0), failAudit = () => false } = {}) {
+function createHarness(t, { wallNow = () => Date.UTC(2026, 11, 24, 9, 0, 0), failAudit = () => false, adminEmails = '' } = {}) {
   const d1 = createLocalD1Database(':memory:');
   t.after(() => d1.close());
   const rawStore = createD1Store(d1, { now: () => new Date(wallNow()) });
@@ -74,6 +74,7 @@ function createHarness(t, { wallNow = () => Date.UTC(2026, 11, 24, 9, 0, 0), fai
       CARDIOSIM_GOOGLE_CLIENT_SECRET: clientSecret,
       CARDIOSIM_KKU_DOMAINS: 'kkumail.com',
       CARDIOSIM_ADMIN_SUBJECTS: `${admin1Sub},${admin2Sub}`,
+      ...(adminEmails ? { CARDIOSIM_ADMIN_EMAILS: adminEmails } : {}),
       CARDIOSIM_AUDIT_KEY: auditKeyHex,
       CARDIOSIM_COOKIE_SECRET: cookieSecretHex,
     },
@@ -377,4 +378,25 @@ test('Phase 5E.1: pruneExpiredAuthState removes expired sessions, abandoned OAut
   // Active 8h student session must still work cleanly; expired admin session must be gone
   assert.equal((await h.call('/session', { cookie: student.cookie })).json.user.id, student.id);
   assert.equal((await h.call('/session', { cookie: admin.cookie })).json.user, null);
+});
+
+test('CARDIOSIM_ADMIN_EMAILS grants admin on first verified sign-in (case-insensitive) and honors revocation', async t => {
+  const h = createHarness(t, { adminEmails: 'Staff.Admin@kkumail.com, second.admin@kkumail.com' });
+  const staff = await h.login({ sub: '777001', email: 'staff.admin@kkumail.com', hd: 'kkumail.com' });
+  const student = await h.login({ sub: '777002', email: 'ordinary.student@kkumail.com', hd: 'kkumail.com' });
+
+  const staffSession = await h.call('/session', { cookie: staff.cookie });
+  assert.equal(staffSession.json.user.role, 'admin');
+  const studentSession = await h.call('/session', { cookie: student.cookie });
+  assert.equal(studentSession.json.user.role, 'player');
+
+  const rosterRes = await h.call('/admin/players', {
+    method: 'POST', cookie: staff.cookie, headers: { 'x-cardiosim-owner': staff.id }, body: {},
+  });
+  assert.equal(rosterRes.status, 200);
+
+  // Revoking the staff member's Google sub demotes them even though their email remains in CARDIOSIM_ADMIN_EMAILS.
+  await h.store.revokeAdminSubject('777001');
+  const demoted = await h.login({ sub: '777001', email: 'staff.admin@kkumail.com', hd: 'kkumail.com' });
+  assert.equal((await h.call('/session', { cookie: demoted.cookie })).json.user.role, 'player');
 });

@@ -29,3 +29,4 @@ CARDIOSIM_MAX_EXPORT_ROUNDS = "250"
 #   CARDIOSIM_GOOGLE_CLIENT_SECRET
 #   CARDIOSIM_AUDIT_KEY        (64-char hex: openssl rand -hex 32)
 #   CARDIOSIM_COOKIE_SECRET    (64-char hex: openssl rand -hex 32)
+#   CARDIOSIM_ADMIN_EMAILS     (optional comma-separated verified staff emails for first-login admin grant)

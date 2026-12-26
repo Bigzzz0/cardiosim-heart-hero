@@ -118,21 +118,29 @@ async function readBoundedText(response, limit) {
   return decoder.decode(merged);
 }
 
+export function validAdminEmail(email) {
+  return typeof email === 'string' && email.length > 0 && email.length <= 254 &&
+    /^[^@\s\p{C}]+@[^@\s\p{C}]+$/u.test(email);
+}
+
 // Pure Web Crypto Google OIDC verifier (RS256 + JWKS caching + bounded responses).
 export function createWebGoogleVerifier({
   clientId,
   clientSecret,
   adminSubjects = [],
+  adminEmails = [],
   kkuDomains = defaultKkuDomains,
   isAdminRevoked,
   fetcher = fetch,
   now = Date.now,
 }) {
   if (![clientId, clientSecret].every(s => typeof s === 'string' && s.trim()) ||
-      !Array.isArray(adminSubjects) || !adminSubjects.every(validSubject)) {
+      !Array.isArray(adminSubjects) || !adminSubjects.every(validSubject) ||
+      !Array.isArray(adminEmails) || !adminEmails.every(validAdminEmail)) {
     throw new Error('Invalid Google sign-in configuration');
   }
   const configuredAdmins = new Set(adminSubjects);
+  const configuredAdminEmails = new Set(adminEmails.map(email => email.toLowerCase()));
   const domains = new Set(googleWorkspaceDomains(kkuDomains));
   let jwksCache = { keys: new Map(), expiresAt: 0 };
 
@@ -228,11 +236,12 @@ export function createWebGoogleVerifier({
     if (!isGmail && !isKku) return null;
 
     const revoked = isAdminRevoked ? await isAdminRevoked(claims.sub) : false;
+    const isAdmin = (configuredAdmins.has(claims.sub) || configuredAdminEmails.has(email)) && !revoked;
     return {
       id: `google:${claims.sub}`,
       email,
       accountType: isKku ? 'kku' : 'gmail',
-      role: configuredAdmins.has(claims.sub) && !revoked ? 'admin' : 'player',
+      role: isAdmin ? 'admin' : 'player',
     };
   };
 }

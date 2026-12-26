@@ -11,7 +11,7 @@ import {
 } from './validation.mjs';
 import {
   createWebGoogleVerifier, fromHex, hmacSha256Base64Url, hmacSha256Hex,
-  importHmacKey, randomToken, sha256Base64Url, sha256Hex, timingSafeEqualStrings, validSubject,
+  importHmacKey, randomToken, sha256Base64Url, sha256Hex, timingSafeEqualStrings, validAdminEmail, validSubject,
 } from './web-crypto.mjs';
 
 const base = '/api/cardiosim/v1';
@@ -102,6 +102,7 @@ export function createCloudflareApp({
   const auditKeyHex = env.CARDIOSIM_AUDIT_KEY ?? '';
   const cookieSecretHex = env.CARDIOSIM_COOKIE_SECRET ?? '';
   const adminSubjects = (env.CARDIOSIM_ADMIN_SUBJECTS ?? '').split(',').map(s => s.trim()).filter(Boolean);
+  const adminEmails = (env.CARDIOSIM_ADMIN_EMAILS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
   const kkuDomains = kkuDomainsFromList(env.CARDIOSIM_KKU_DOMAINS);
 
   if (enabled !== '1' || !origin?.startsWith('https://') || !clientId || !clientSecret ||
@@ -110,6 +111,9 @@ export function createCloudflareApp({
   }
   if (!adminSubjects.every(validSubject)) {
     throw new Error('Invalid CARDIOSIM_ADMIN_SUBJECTS');
+  }
+  if (!adminEmails.every(validAdminEmail)) {
+    throw new Error('Invalid CARDIOSIM_ADMIN_EMAILS');
   }
   const site = new URL(origin);
   if (site.origin !== origin) throw new Error('Use a canonical HTTPS origin');
@@ -165,6 +169,7 @@ export function createCloudflareApp({
     clientId,
     clientSecret,
     adminSubjects,
+    adminEmails,
     kkuDomains,
     isAdminRevoked: subject => store.isAdminRevoked(subject),
     fetcher,
