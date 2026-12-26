@@ -1,0 +1,28 @@
+/*
+ * Looped Thai for text that is read at length: questions, choices, lessons and answer review.
+ * Headings, buttons and the rest of the game keep Prompt.
+ * The `html body` prefix outweighs the screen stylesheets, which load after this file.
+ */
+html body :is(
+  .grouped-item [data-item-heading],
+  .quiz-choice span,
+  .survey-notes textarea,
+  .guide-talk p,
+  .hub-summary-card p,
+  .hub-skill-card > span:last-child,
+  .lesson-mentor-note,
+  .hub-vn-text-wrap,
+  .pre-test-result p,
+  .answer-paper h3,
+  .answer-paper dd,
+  .answer-paper li > p
+) {
+  font-family: 'IBM Plex Sans Thai Looped', Prompt, sans-serif;
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+/* Questions stay a step heavier than their answers. */
+html body #root :is(.grouped-item [data-item-heading], .answer-paper h3) {
+  font-weight: 500;
+}

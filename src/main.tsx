@@ -4,6 +4,7 @@ import { App } from './App';
 import { installHaptics } from './course/haptics';
 import './ui-scale.css';
 import './index.css';
+import './course/reading-font.css';
 
 installHaptics();
 
