@@ -6,7 +6,7 @@
 
 ฟังคนไข้ · ตรวจอาการ · เชื่อมโยงหลักฐาน · ตัดสินใจดูแล
 
-[![เล่นเดโม](https://img.shields.io/badge/▶_เล่นเดโม-e84393?style=for-the-badge)](https://cardiosim-heart-hero-demo.vercel.app/)
+[![เล่นเดโม](https://img.shields.io/badge/▶_เล่นเดโม-e84393?style=for-the-badge)](https://cardiosim-heart-hero-staging.pages.dev/)
 
 ![React](https://img.shields.io/badge/React_18-20232a?logo=react&logoColor=61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
@@ -98,11 +98,11 @@ npm run dev
 
 <a id="deploy"></a>
 
-## 🚀 อัปเดตเว็บเดโม (Vercel)
+## 🚀 อัปเดตเว็บเดโม (Cloudflare Pages)
 
-การ push เข้า GitHub **ไม่ได้** อัปเดตเว็บเดโมอัตโนมัติ ต้องอัปโหลดเอง โดยใช้บัญชี Vercel ที่มีสิทธิ์ในโปรเจกต์ `cardiosim-heart-hero-demo`
+เว็บเดโมอยู่ที่ [cardiosim-heart-hero-staging.pages.dev](https://cardiosim-heart-hero-staging.pages.dev/) เปิดมาจะเจอหน้าเข้าสู่ระบบก่อน ลิงก์เข้าห้องผู้ป่วยโดยตรงจะใช้ได้หลังเข้าแล้วเท่านั้น การ push เข้า GitHub อย่างเดียวไม่ได้อัปเดตเว็บ ต้องอัปโหลดด้วย Wrangler จากบัญชี Cloudflare ที่มีสิทธิ์ในโปรเจกต์
 
-1. ดึงโค้ดล่าสุด ตรวจ และสร้างไฟล์เว็บ (ถ้าขั้นไหนไม่ผ่านให้หยุดก่อน)
+1. ดึงโค้ดล่าสุด ตรวจ และสร้างไฟล์ (ถ้าขั้นไหนไม่ผ่านให้หยุดก่อน)
 
    ```bash
    git switch main
@@ -110,28 +110,32 @@ npm run dev
    npm ci
    npm run typecheck
    npm run test:game
-   npm run build
+   npm run cf:prepare
    ```
 
-2. เข้าสู่ระบบ Vercel (ทำครั้งแรกครั้งเดียว)
+2. เข้าสู่ระบบ Cloudflare (ทำครั้งแรกครั้งเดียว)
 
    ```bash
-   npx vercel login
+   npx wrangler login
    ```
 
-3. อัปโหลดแบบ preview ก่อน แล้วเปิดลิงก์ที่ได้เพื่อลองเล่น
+3. อัปโหลดแบบ preview แล้วเปิดลิงก์ที่ได้เพื่อตรวจหน้าตา (ล็อกอิน Google ใช้กับลิงก์ preview ไม่ได้)
 
    ```bash
-   npx vercel deploy dist --project cardiosim-heart-hero-demo
+   npx wrangler pages deploy tmp/cf-pages-dist --project-name=cardiosim-heart-hero-staging --branch=preview
    ```
 
-4. เมื่อ preview ใช้งานได้ ให้ขึ้นเว็บจริง
+4. ขึ้นเว็บจริง
 
    ```bash
-   npx vercel deploy dist --prod --project cardiosim-heart-hero-demo
+   npx wrangler pages deploy tmp/cf-pages-dist --project-name=cardiosim-heart-hero-staging --branch=codex/backend-login-readiness
    ```
 
-ถ้าบัญชีอยู่หลายทีม ให้เติม `--scope ชื่อทีม` ทั้งสองคำสั่ง วิธีนี้อัปโหลดเฉพาะหน้าเว็บ ไม่มีเซิร์ฟเวอร์หรือฐานข้อมูล ข้อมูลผู้เล่นจึงอยู่ในเบราว์เซอร์ของแต่ละคน ให้ใช้ข้อมูลสมมติเมื่อลองเดโม
+> [!WARNING]
+> - ค่า `--branch` ในขั้นที่ 4 ต้องตรงกับ **Production branch** ของโปรเจกต์ใน Cloudflare Dashboard (คู่มือตั้งค่าครั้งแรกใช้ `codex/backend-login-readiness`) ถ้าไม่ตรงจะได้แค่ preview เป็นเพียงป้ายชื่อของการอัปโหลด ไฟล์ที่ขึ้นคือไฟล์ในเครื่องคุณ
+> - ถ้ามีไฟล์ `wrangler.toml` ในเครื่อง ค่าในไฟล์จะมีผลกับเว็บ อย่าคัดลอกไฟล์ตัวอย่างมาทับโดยไม่ใส่ค่าจริง
+
+การตั้งค่าฐานข้อมูล D1, secrets และ Google OAuth ครั้งแรก ดู [คู่มือ Cloudflare](docs/phase5e-cloudflare-free-guide.md)
 
 ## 🧰 โครงสร้างโปรเจกต์
 
@@ -140,7 +144,7 @@ npm run dev
 | [`src/course/`](src/course/) | หน้าหลักสูตร บทเรียน แบบทดสอบ และเกียรติบัตร |
 | [`src/game/`](src/game/) | ห้องผู้ป่วย ภารกิจ มินิเกม และเทสต์ |
 | [`src/backend/`](src/backend/) | หน้าเข้าสู่ระบบ การซิงก์ และหน้าผู้ดูแล |
-| [`server/`](server/), [`cloudflare/`](cloudflare/) | เซิร์ฟเวอร์ต้นแบบ |
+| [`server/`](server/), [`cloudflare/`](cloudflare/), [`functions/`](functions/) | เซิร์ฟเวอร์ต้นแบบและ Cloudflare Pages Functions |
 | [`public/`](public/) | ภาพและสื่อของเกม |
 | [`scripts/`](scripts/) | เทสต์บนเบราว์เซอร์และเครื่องมือจัดแพ็กเกจ |
 | [`docs/`](docs/) | เอกสารการออกแบบ การทดสอบ และการเผยแพร่ |
