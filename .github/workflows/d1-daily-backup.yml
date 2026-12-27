@@ -2,56 +2,91 @@ name: Daily Encrypted D1 Backup & Restore Verification
 
 on:
   schedule:
-    # 20:00 UTC = 03:00 Asia/Bangkok (outside classroom hours)
+    # 03:00 Asia/Bangkok
     - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
-      reason:
-        description: 'Backup reason (e.g. pre-migration, manual-audit)'
-        required: false
-        default: 'manual'
-      database_name:
-        description: 'Cloudflare D1 database name'
-        required: false
-        default: 'cardiosim-staging-db'
+      protect_staging_players:
+        type: boolean
+        description: Install player deletion guard on staging only after verified backup
+        default: false
 
 permissions:
   contents: read
 
-jobs:
-  encrypted-backup-and-restore-verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+concurrency:
+  group: cardiosim-daily-d1-backup
+  cancel-in-progress: false
 
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DB_NAME: ${{ vars.CARDIOSIM_D1_DATABASE || 'cardiosim-staging-db' }}
+      BACKUP_DIR: ${{ github.workspace }}/tmp/d1-backups
+      R2_BUCKET: ${{ vars.CARDIOSIM_R2_BUCKET || 'cardiosim-research-backups' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-          cache: 'npm'
 
-      - name: Install dependencies (frozen lockfile, scripts disabled)
-        run: npm ci --ignore-scripts
-
-      - name: Export D1, encrypt (AES-256-GCM), and verify isolated restore
+      - name: Check settings before reading D1
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CARDIOSIM_BACKUP_KEY: ${{ secrets.CARDIOSIM_BACKUP_KEY }}
-          CARDIOSIM_ALERT_WEBHOOK_URL: ${{ secrets.CARDIOSIM_ALERT_WEBHOOK_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CARDIOSIM_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CARDIOSIM_R2_SECRET_ACCESS_KEY }}
         run: |
-          DB_NAME="${{ github.event.inputs.database_name || vars.CARDIOSIM_D1_DATABASE || 'cardiosim-staging-db' }}"
-          PREFIX="cardiosim-${{ github.event.inputs.reason || 'daily' }}"
-          node scripts/backup-d1.mjs --db "$DB_NAME" --dest-dir ./tmp/d1-backups --prefix "$PREFIX" --encrypt
+          set -euo pipefail
+          [[ "$DB_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}$ ]]
+          [[ "$CARDIOSIM_BACKUP_KEY" =~ ^[a-fA-F0-9]{64}$ ]] || { echo "::error::Missing or invalid backup key"; exit 1; }
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Missing D1 token"; exit 1; }
+          bash scripts/archive-d1.sh --check
 
-      - name: Upload encrypted backup artifact (separate storage from D1)
-        uses: actions/upload-artifact@v4
-        with:
-          name: d1-encrypted-backup-${{ github.run_id }}
-          path: |
-            tmp/d1-backups/*.sql.enc
-            tmp/d1-backups/*.sql.enc.sha256
-          retention-days: 90
-          if-no-files-found: error
+      - name: Install locked tools without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Encrypt and verify isolated restore
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CARDIOSIM_BACKUP_KEY: ${{ secrets.CARDIOSIM_BACKUP_KEY }}
+        run: |
+          umask 077
+          node scripts/backup-d1.mjs --db "$DB_NAME" --dest-dir "$BACKUP_DIR" --encrypt
+
+      # Never publish student backups as artifacts of a public repository.
+      - name: Archive privately and compare both downloaded files
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CARDIOSIM_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CARDIOSIM_R2_SECRET_ACCESS_KEY }}
+        run: bash scripts/archive-d1.sh
+
+      - name: Install staging guard only on explicit manual request
+        if: github.event_name == 'workflow_dispatch' && inputs.protect_staging_players
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test "$DB_NAME" = "cardiosim-staging-db"
+          node node_modules/wrangler/bin/wrangler.js d1 execute "$DB_NAME" --remote --file=cloudflare/migrations/0004_protect_research.sql
+
+      - name: Notify on failure without sending student information
+        if: failure()
+        env:
+          WEBHOOK_URL: ${{ secrets.CARDIOSIM_ALERT_WEBHOOK_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import { createSecurityAlerter } from './cloudflare/security-alerts.mjs';
+          const tasks = [];
+          createSecurityAlerter({ webhookUrl: process.env.WEBHOOK_URL })
+            .observe('backup_failed', { stage: 'scheduled_backup' }, { waitUntil: p => tasks.push(p) });
+          await Promise.allSettled(tasks);
+          JS

@@ -59,7 +59,8 @@ export function verifyD1SqlText(sql) {
   if (typeof sql !== 'string' || !sql.trim()) throw new Error('Backup SQL dump is empty');
   const db = new DatabaseSync(':memory:');
   try {
-    db.exec('PRAGMA foreign_keys = ON;');
+    // A D1 dump may load child tables before their parents. Check all FKs after replay.
+    db.exec('PRAGMA foreign_keys = OFF;');
     db.exec(sql);
     const integrity = db.prepare('PRAGMA integrity_check').get().integrity_check;
     if (integrity !== 'ok') throw new Error(`Restored D1 SQL integrity_check failed: ${integrity}`);
@@ -78,7 +79,24 @@ export function verifyD1SqlText(sql) {
           WHERE json_extract(value, '$.caseId')='case-02' LIMIT 1) AS REAL)), 0) AS case2ScoreSum
       FROM rounds
     `).get();
+    // Deterministic per-table digests cover every restored column, including answers and events.
+    // Keep them internal to the verifier so the public job log contains no research data.
+    const rowDigests = {};
+    const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all();
+    for (const { name } of tables) {
+      const quote = value => '"' + value.replaceAll('"', '""') + '"';
+      const keys = db.prepare('SELECT name FROM pragma_table_info(?) WHERE pk > 0 ORDER BY pk').all(name);
+      const order = keys.length ? keys.map(k => quote(k.name)).join(',') : 'rowid';
+      const rows = db.prepare(`SELECT * FROM ${quote(name)} ORDER BY ${order}`);
+      rows.setReadBigInts(true);
+      const hash = createHash('sha256');
+      for (const row of rows.iterate()) {
+        hash.update(JSON.stringify(row, (_, v) => typeof v === 'bigint' ? { integer: v.toString() } : v) + '\n');
+      }
+      rowDigests[name] = hash.digest('hex');
+    }
     return {
+      rowDigests,
       integrity: 'ok',
       counts: {
         players: count('players'),
@@ -129,7 +147,7 @@ export function backupD1Database({
   databaseName,
   destDir,
   prefix = 'cardiosim-d1-backup',
-  keep = 30,
+  keep = null,
   keyHex = '',
   now = () => new Date(),
   exporter,
@@ -137,7 +155,7 @@ export function backupD1Database({
   if (!databaseName || !destDir) throw new Error('--db <d1-name> and --dest-dir <dir> are required');
   if (!/^[a-zA-Z0-9._-]{1,64}$/.test(databaseName)) throw new Error('Invalid D1 database name');
   if (!/^[a-zA-Z0-9._-]{1,64}$/.test(prefix)) throw new Error('Invalid backup prefix');
-  if (!Number.isInteger(keep) || keep < 1 || keep > 3650) throw new Error('Invalid --keep count (1..3650)');
+  if (keep !== null && (!Number.isInteger(keep) || keep < 1 || keep > 3650)) throw new Error('Invalid --keep count (1..3650)');
   const encrypted = Boolean(keyHex);
   if (encrypted) parseKeyHex(keyHex);
 
@@ -157,6 +175,7 @@ export function backupD1Database({
       const localWrangler = resolve('node_modules/wrangler/bin/wrangler.js');
       execFileSync(process.execPath, [localWrangler, 'd1', 'export', databaseName, '--remote', '--output', tempSqlFile], {
         stdio: 'pipe',
+        env: { ...process.env, CARDIOSIM_BACKUP_KEY: '', CARDIOSIM_ALERT_WEBHOOK_URL: '' },
       });
     }
 
@@ -176,16 +195,17 @@ export function backupD1Database({
 
     // Round-trip isolated restore verification (decrypt if encrypted -> replay into fresh test DB -> compare counts & scores)
     const restoredVerify = verifyD1BackupSidecar(finalFile, sidecarFile, { keyHex });
-    if (JSON.stringify(restoredVerify.counts) !== JSON.stringify(beforeVerify.counts) ||
+    if (JSON.stringify(restoredVerify.rowDigests) !== JSON.stringify(beforeVerify.rowDigests) ||
+        JSON.stringify(restoredVerify.counts) !== JSON.stringify(beforeVerify.counts) ||
         JSON.stringify(restoredVerify.scoreChecksums) !== JSON.stringify(beforeVerify.scoreChecksums)) {
-      throw new Error('Restored backup counts or score checksums did not match source dump');
+      throw new Error('Restored rows, counts or score checksums did not match source dump');
     }
 
     const bytes = statSync(finalFile).size;
     const pattern = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-\\d{8}T\\d{6}Z-[0-9a-f]{6}\\.sql(?:\\.enc)?$`);
     const existing = readdirSync(outDir).filter(name => pattern.test(name)).sort();
     const pruned = [];
-    while (existing.length > keep) {
+    while (keep !== null && existing.length > keep) {
       const oldest = existing.shift();
       unlinkSync(join(outDir, oldest));
       rmSync(join(outDir, oldest + '.sha256'), { force: true });
@@ -219,14 +239,23 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
       args[argv[i].slice(2)] = argv[++i];
     }
   }
-  const keyHex = args.encrypt || process.env.CARDIOSIM_BACKUP_KEY ? (process.env.CARDIOSIM_BACKUP_KEY ?? '') : '';
+  const keyHex = process.env.CARDIOSIM_BACKUP_KEY ?? '';
+  if (args.encrypt && !/^[0-9a-f]{64}$/i.test(keyHex.trim())) {
+    console.error('Provide CARDIOSIM_BACKUP_KEY (64 hex characters) before encrypted backup or verification.');
+    process.exit(2);
+  }
+  if (process.env.GITHUB_ACTIONS === 'true' && !args.encrypt) {
+    console.error('Only encrypted backups are allowed in Actions.');
+    process.exit(2);
+  }
   if (args['verify-file']) {
     try {
       const target = resolve(args['verify-file']);
-      console.log(JSON.stringify(verifyD1BackupSidecar(target, target + '.sha256', { keyHex }), null, 2));
+      const verified = verifyD1BackupSidecar(target, target + '.sha256', { keyHex });
+      console.log(JSON.stringify({ ok: verified.ok, encrypted: verified.encrypted, integrity: verified.integrity }));
       process.exit(0);
     } catch (error) {
-      console.error(error.message);
+      console.error('Backup verification failed.');
       process.exit(1);
     }
   }
@@ -235,17 +264,22 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   try {
-    console.log(JSON.stringify(backupD1Database({
+    const result = backupD1Database({
       databaseName: args.db,
       destDir: args['dest-dir'],
       prefix: args.prefix ?? 'cardiosim-d1-backup',
-      keep: args.keep ? Number(args.keep) : 30,
+      keep: args.keep ? Number(args.keep) : null,
       keyHex,
-    }), null, 2));
+    });
+    console.log(JSON.stringify(process.env.GITHUB_ACTIONS === 'true'
+      ? { ok: result.ok, encrypted: result.encrypted, integrity: result.integrity }
+      : result, null, 2));
   } catch (error) {
     const alerter = createSecurityAlerter({ webhookUrl: process.env.CARDIOSIM_ALERT_WEBHOOK_URL ?? '' });
-    alerter.observe('backup_failed', { database: args.db, reason: error.message.slice(0, 120) });
-    console.error(error.message);
+    const pending = [];
+    alerter.observe('backup_failed', { stage: 'export_or_restore' }, { waitUntil: task => pending.push(task) });
+    await Promise.allSettled(pending);
+    console.error('D1 backup failed. Check export access, database name, schema and restore integrity.');
     process.exit(1);
   }
 }

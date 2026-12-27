@@ -71,3 +71,10 @@ wrangler.toml
 *.db-shm
 *.db-journal
 *.db.bak
+
+# Local D1 export and verification files
+*.sql.enc
+*.sql.enc.sha256
+*.tmp.sql
+cardiosim-*.sql
+cardiosim-*.sql.sha256
