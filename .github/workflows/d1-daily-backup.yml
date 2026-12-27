@@ -1,6 +1,15 @@
 name: Daily Encrypted D1 Backup & Restore Verification
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/d1-daily-backup.yml'
+      - 'scripts/backup-d1.mjs'
+      - 'scripts/archive-d1.sh'
+      - 'server/d1-automation.test.mjs'
+      - 'cloudflare/schema.sql'
+      - 'cloudflare/migrations/0004_protect_research.sql'
   schedule:
     # 03:00 Asia/Bangkok
     - cron: '0 20 * * *'
@@ -15,12 +24,29 @@ permissions:
   contents: read
 
 concurrency:
-  group: cardiosim-daily-d1-backup
+  group: cardiosim-daily-d1-backup-${{ github.event_name == 'push' && 'checks' || 'archive' }}
   cancel-in-progress: false
 
 jobs:
+  rehearsal:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Verify backup and transfer using local synthetic data only
+        run: |
+          bash -n scripts/archive-d1.sh
+          node --test server/d1-automation.test.mjs
+          aws --version
+
   backup:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
