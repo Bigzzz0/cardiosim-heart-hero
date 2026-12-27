@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export async function verifyLiveStaging({ origin, fetcher = fetch, allowLocalHttp = false }) {
+export async function verifyLiveStaging({ origin, fetcher = fetch, allowLocalHttp = false, expectCommit = '' }) {
   if (typeof origin !== 'string' || !origin.trim()) {
     throw new Error('--origin https://<host> is required');
   }
@@ -88,6 +88,18 @@ export async function verifyLiveStaging({ origin, fetcher = fetch, allowLocalHtt
       assert.equal(unauthGame.status, 303);
       assert.equal(unauthGame.headers.get('location'), '/');
       return { cleanAdmin: 200, unauthGameRedirect: '/' };
+    });
+  }
+
+  if (expectCommit) {
+    await check('deployed_commit_matches_expected', async () => {
+      const match = entryHtml.match(/<meta\s+name="cardiosim-build"\s+content="([0-9a-f]{7,40})"/i);
+      assert.ok(match, 'Missing cardiosim-build commit meta tag in deployed HTML');
+      const liveSha = match[1].toLowerCase();
+      const wanted = expectCommit.trim().toLowerCase();
+      assert.ok(liveSha.startsWith(wanted) || wanted.startsWith(liveSha),
+        `Deployed commit "${liveSha}" does not match expected "${wanted}"`);
+      return { liveSha, expected: wanted };
     });
   }
 
@@ -195,12 +207,14 @@ export async function verifyLiveStaging({ origin, fetcher = fetch, allowLocalHtt
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   const idx = process.argv.indexOf('--origin');
   const origin = idx >= 0 ? process.argv[idx + 1] : '';
+  const commitIdx = process.argv.indexOf('--expect-commit');
+  const expectCommit = commitIdx >= 0 ? (process.argv[commitIdx + 1] ?? '') : '';
   if (!origin) {
-    console.error('Usage: node scripts/verify-staging-live.mjs --origin https://<your-staging-host>');
+    console.error('Usage: node scripts/verify-staging-live.mjs --origin https://<your-staging-host> [--expect-commit <sha>]');
     process.exit(2);
   }
   try {
-    const report = await verifyLiveStaging({ origin });
+    const report = await verifyLiveStaging({ origin, expectCommit });
     console.log(JSON.stringify(report, null, 2));
     if (!report.ok) process.exit(1);
   } catch (error) {

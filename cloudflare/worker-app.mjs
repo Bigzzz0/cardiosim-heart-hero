@@ -5,9 +5,11 @@ import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from '../serv
 import { googleCallbackForOrigin, googleCallbackPath, kkuDomainsFromList,
   googleLoginChoice, googleAccountMismatch } from '../server/backend-auth-config.mjs';
 import { D1WriteConflict } from './d1-store.mjs';
+import { createSecurityAlerter } from './security-alerts.mjs';
+import { apiSecurityHeaders } from './security-headers.mjs';
 import {
   authoritativeProgressData, decodeProgressCursor, encodeProgressCursor,
-  integer, record, reportQuery, shape, slug, validEvent, validProgress,
+  integer, record, reportQuery, shape, slug, validCaseScore, validEvent, validProgress,
 } from './validation.mjs';
 import {
   createWebGoogleVerifier, fromHex, hmacSha256Base64Url, hmacSha256Hex,
@@ -24,13 +26,7 @@ const playerSessionTTLSec = 28800;
 const isolatePruneState = { lastMs: -Infinity };
 
 function securityHeaders(extra = {}) {
-  return {
-    'Cache-Control': 'private, no-store',
-    'Referrer-Policy': 'no-referrer',
-    'X-Content-Type-Options': 'nosniff',
-    'Cross-Origin-Resource-Policy': 'same-origin',
-    ...extra,
-  };
+  return apiSecurityHeaders(extra);
 }
 
 function jsonResponse(status, body, extraHeaders = {}) {
@@ -94,6 +90,9 @@ export function createCloudflareApp({
   fetcher = fetch,
   now = Date.now,
   limits = {},
+  onSecurityEvent,
+  onAlert,
+  alertThresholds = {},
 }) {
   const enabled = env.CARDIOSIM_ENABLE_REAL_ACCOUNTS;
   const origin = env.CARDIOSIM_ORIGIN;
@@ -249,6 +248,30 @@ export function createCloudflareApp({
     return store.consumeRateLimit(`${prefix}:global`, globalLimit, rateConfig.windowMs, ts);
   }
 
+  const alerter = createSecurityAlerter({
+    webhookUrl: env.CARDIOSIM_ALERT_WEBHOOK_URL ?? '',
+    fetcher,
+    now,
+    onAlert,
+    thresholds: alertThresholds,
+  });
+
+  function emitSecurityEvent(event, detail = {}, ctx) {
+    // Strictly PII-free structured monitoring event (0 D1 cost, safe for Workers Logs / Logpush).
+    const payload = {
+      type: 'cardiosim_security',
+      event,
+      at: new Date(now()).toISOString(),
+      ...detail,
+    };
+    if (typeof onSecurityEvent === 'function') {
+      try { onSecurityEvent(payload); } catch { /* monitoring hook never disrupts responses */ }
+    } else {
+      try { console.warn(JSON.stringify(payload)); } catch { /* ignore */ }
+    }
+    alerter.observe(event, detail, ctx);
+  }
+
   function redirectResponse(location, extraHeaders = {}, cookies = []) {
     const headers = new Headers(securityHeaders({ Location: location, ...extraHeaders }));
     for (const c of cookies) headers.append('Set-Cookie', c);
@@ -261,7 +284,16 @@ export function createCloudflareApp({
     if (!path.startsWith(base + '/')) return null;
 
     const reqHost = request.headers.get('host') || reqUrl.host;
-    if (reqHost !== site.host) return jsonResponse(403, { error: 'origin_denied' });
+    if (reqHost !== site.host) {
+      emitSecurityEvent('origin_denied', { path, reason: 'host_mismatch' });
+      return jsonResponse(403, { error: 'origin_denied' });
+    }
+    // Strict same-origin policy: reject all CORS preflight OPTIONS requests without emitting
+    // any Access-Control-Allow-* headers.
+    if (request.method === 'OPTIONS') {
+      emitSecurityEvent('cors_denied', { path, hasOrigin: request.headers.has('origin') });
+      return jsonResponse(403, { error: 'cors_disabled' });
+    }
     maybeSchedulePrune(ctx);
 
     // --- Auth Routes ---
@@ -271,6 +303,7 @@ export function createCloudflareApp({
       const secFetch = request.headers.get('sec-fetch-site');
       if ((reqOrigin !== null && reqOrigin !== origin) ||
           (secFetch !== null && secFetch !== 'same-origin' && secFetch !== 'none')) {
+        emitSecurityEvent('origin_denied', { path });
         return jsonResponse(403, { error: 'origin' });
       }
       const live = await authenticate(request);
@@ -284,13 +317,23 @@ export function createCloudflareApp({
 
     if (path === base + '/auth/demo') {
       if (request.method !== 'POST') return jsonResponse(405, { error: 'method' }, { Allow: 'POST' });
-      if (request.headers.get('origin') !== origin) return jsonResponse(403, { error: 'origin' });
+      const secFetch = request.headers.get('sec-fetch-site');
+      if (request.headers.get('origin') !== origin ||
+          (secFetch !== null && secFetch !== 'same-origin' && secFetch !== 'none')) {
+        emitSecurityEvent('origin_denied', { path });
+        return jsonResponse(403, { error: 'origin' });
+      }
       return jsonResponse(404, { error: 'disabled' });
     }
 
     if (path === base + '/auth/logout') {
       if (request.method !== 'POST') return jsonResponse(405, { error: 'method' }, { Allow: 'POST' });
-      if (request.headers.get('origin') !== origin) return jsonResponse(403, { error: 'origin' });
+      const secFetch = request.headers.get('sec-fetch-site');
+      if (request.headers.get('origin') !== origin ||
+          (secFetch !== null && secFetch !== 'same-origin' && secFetch !== 'none')) {
+        emitSecurityEvent('origin_denied', { path });
+        return jsonResponse(403, { error: 'origin' });
+      }
       const live = await authenticate(request);
       const owner = request.headers.get('x-cardiosim-owner');
       if (live && owner !== null && live.user.id !== owner) {
@@ -318,6 +361,7 @@ export function createCloudflareApp({
       const existingSess = await verifySignedCookie(request, cookieName);
       const retryAfter = await checkAuthRateLimits(request, existingFlow, existingSess);
       if (retryAfter > 0) {
+        emitSecurityEvent('auth_rate_limited', { path, retryAfter });
         if (request.headers.get('sec-fetch-mode') === 'navigate') {
           return redirectResponse('/?authError=busy', { 'Retry-After': String(retryAfter) });
         }
@@ -362,7 +406,10 @@ export function createCloudflareApp({
         const codes = reqUrl.searchParams.getAll('code');
         if (codes.length !== 1 || !codes[0] || codes[0].length > 4096) return errRedirect();
         const user = await verifyGoogle({ code: codes[0], redirectUri, verifier: flow.verifier, nonce: flow.nonce });
-        if (!user) return errRedirect('blocked');
+        if (!user) {
+          emitSecurityEvent('auth_blocked', { path, reason: 'domain_or_unverified' });
+          return errRedirect('blocked');
+        }
         const mismatch = googleAccountMismatch(flow.state, user.accountType);
         if (mismatch) return errRedirect(mismatch);
         const ttlSec = user.role === 'admin' ? adminSessionTTLSec : playerSessionTTLSec;
@@ -419,21 +466,32 @@ export function createCloudflareApp({
     const secFetch = request.headers.get('sec-fetch-site');
     if (((request.method !== 'GET' || reqOrigin !== null) && reqOrigin !== origin) ||
         (secFetch && secFetch !== 'same-origin')) {
+      emitSecurityEvent('origin_denied', { path, method: request.method });
       return respond(403, { error: 'origin_denied' });
     }
 
     const session = await authenticate(request);
     const user = session?.user ?? null;
     if (admin) auditUser = user;
-    if (!user) return respond(401, { error: 'authentication_required' });
+    if (!user) {
+      emitSecurityEvent('unauthorized_api', { path, method: request.method });
+      return respond(401, { error: 'authentication_required' });
+    }
     if ((!admin || expectedOwner !== null) && expectedOwner !== user.id) {
+      emitSecurityEvent('owner_mismatch', { path, method: request.method });
       return respond(403, { error: 'owner_mismatch' });
     }
-    if (admin && user.role !== 'admin') return respond(403, { error: 'admin_required' });
+    if (admin && user.role !== 'admin') {
+      emitSecurityEvent('forbidden_admin', { path, method: request.method }, ctx);
+      return respond(403, { error: 'admin_required' });
+    }
 
     if (!admin) {
       const retryAfter = await checkActorRateLimits('learner', user.id, rateConfig.learnerPerMin, rateConfig.learnerGlobalPerMin);
-      if (retryAfter > 0) return respond(429, { error: 'rate_limited' }, false, { 'Retry-After': String(retryAfter) });
+      if (retryAfter > 0) {
+        emitSecurityEvent('rate_limited', { path, scope: 'learner', retryAfter });
+        return respond(429, { error: 'rate_limited' }, false, { 'Retry-After': String(retryAfter) });
+      }
     }
 
     if (request.method === 'GET') {
@@ -476,6 +534,7 @@ export function createCloudflareApp({
           if (final.id !== current.id) return respond(403, { error: 'owner_mismatch' });
           if (final.role !== 'admin') return respond(403, { error: 'admin_required' });
           const result = await store.revokeAdminSubject(body.subject);
+          emitSecurityEvent('admin_revoked', { path, alreadyRevoked: Boolean(result.alreadyRevoked) });
           return respond(200, { revoked: true, ...result }, false);
         }
 
@@ -491,7 +550,10 @@ export function createCloudflareApp({
         );
         if (!query) return respond(400, { error: 'invalid_report_query' });
         const retryAfter = await checkActorRateLimits('admin', current.id, rateConfig.adminPerMin, rateConfig.adminGlobalPerMin);
-        if (retryAfter > 0) return respond(429, { error: 'report_rate_limited' }, true, { 'Retry-After': String(retryAfter) });
+        if (retryAfter > 0) {
+          if (exportWorkbook) emitSecurityEvent('admin_export_blocked', { path, status: 429, retryAfter }, ctx);
+          return respond(429, { error: 'report_rate_limited' }, true, { 'Retry-After': String(retryAfter) });
+        }
 
         // Cap per-file XLSX rounds at 250 on Cloudflare Workers Free Plan so ZIP store
         // generation stays safely under the 10 ms JS CPU/request limit (~6.9 ms at 250 rows).
@@ -505,6 +567,7 @@ export function createCloudflareApp({
         const report = detail ? await store.player(query) : await store.players(query);
         if (!report) return respond(404, { error: 'player_not_found' });
         if (exportWorkbook && (detail ? report.player.rounds.length > maxRounds : report.total > (research ? maxRounds : maxPlayers))) {
+          emitSecurityEvent('admin_export_blocked', { path, status: 413, report: research ? 'research_xlsx' : 'players_xlsx' }, ctx);
           return respond(413, { error: 'export_too_large' });
         }
         if (exportWorkbook && (detail ? !report.player.rounds.length : !report.total)) {
@@ -527,6 +590,7 @@ export function createCloudflareApp({
 
         if (bytes) {
           const name = research ? 'research' : detail ? 'rounds' : 'players';
+          emitSecurityEvent('admin_export', { path, report: research ? 'research_xlsx' : detail ? 'player_xlsx' : 'players_xlsx' }, ctx);
           return new Response(bytes, {
             status: 200,
             headers: securityHeaders({
@@ -540,19 +604,39 @@ export function createCloudflareApp({
       }
 
       if (request.method === 'PUT') {
-        if (!validProgress(body)) return respond(400, { error: 'invalid_progress' }, false);
+        if (!validProgress(body)) {
+          const invalidCase = Array.isArray(body?.data?.cases) &&
+            body.data.cases.some(c => record(c) && !validCaseScore(c));
+          if (invalidCase) emitSecurityEvent('invalid_case_score', { path }, ctx);
+          return respond(400, { error: 'invalid_progress' }, false);
+        }
         const data = authoritativeProgressData(body.data);
         if (!data) return respond(400, { error: 'invalid_progress' }, false);
-        return respond(200, await store.putRound(current, { ...body, data }), false);
+        const saved = await store.putRound(current, { ...body, data });
+        if (data.cases?.length && typeof store.listCaseVerifications === 'function') {
+          const verifications = await store.listCaseVerifications(current.id, body.roundId);
+          for (const v of verifications) {
+            if (v.status === 'REVIEW_REQUIRED') {
+              emitSecurityEvent('case_review_required', { path, caseId: v.caseId, verificationStatus: v.status }, ctx);
+            }
+          }
+        }
+        return respond(200, saved, false);
       }
 
       if (!shape(body, ['events']) || !Array.isArray(body.events) ||
           !integer(body.events.length, 200, 1) || !body.events.every(validEvent)) {
         return respond(400, { error: 'invalid_events' }, false);
       }
-      return respond(200, { accepted: await store.addEvents(current, body.events) }, false);
+      const accepted = await store.addEvents(current, body.events);
+      return respond(200, { accepted }, false);
     } catch (error) {
-      if (error instanceof D1WriteConflict) return respond(409, { error: error.message }, false);
+      if (error instanceof D1WriteConflict) {
+        if (error.message === 'research_integrity_violation') {
+          emitSecurityEvent('research_integrity_violation', { path }, ctx);
+        }
+        return respond(409, { error: error.message }, false);
+      }
       return respond(500, { error: 'backend_error' });
     }
   }

@@ -33,6 +33,39 @@ CREATE TABLE IF NOT EXISTS round_order (
   PRIMARY KEY (player_id, round_id)
 );
 
+-- Append-only revision history for research data integrity (never overwrites prior revisions).
+CREATE TABLE IF NOT EXISTS round_revisions (
+  player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  round_id TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  payload_sha256 TEXT NOT NULL,
+  step TEXT NOT NULL,
+  pre_score INTEGER,
+  post_score INTEGER,
+  case1_score INTEGER,
+  case2_score INTEGER,
+  recorded_at TEXT NOT NULL,
+  PRIMARY KEY (player_id, round_id, revision)
+);
+
+-- Server-side Case-01 / Case-02 score reconciliation statuses (non-destructive; original scores stay intact).
+CREATE TABLE IF NOT EXISTS case_verifications (
+  player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  round_id TEXT NOT NULL,
+  case_id TEXT NOT NULL CHECK(case_id IN ('case-01', 'case-02')),
+  revision INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('VERIFIED', 'INCOMPLETE', 'REVIEW_REQUIRED')),
+  reported_score INTEGER,
+  reported_mistakes INTEGER NOT NULL,
+  reported_hints INTEGER NOT NULL,
+  server_mistakes INTEGER NOT NULL,
+  server_successes INTEGER NOT NULL,
+  event_count INTEGER NOT NULL,
+  reasons TEXT NOT NULL,
+  verified_at TEXT NOT NULL,
+  PRIMARY KEY (player_id, round_id, case_id)
+);
+
 CREATE TABLE IF NOT EXISTS revoked_admins (
   subject TEXT PRIMARY KEY,
   revoked_at TEXT NOT NULL

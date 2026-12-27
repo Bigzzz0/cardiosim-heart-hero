@@ -1,14 +1,10 @@
 // Cloudflare Pages Function guarding `/game` (and `/game.html` after Pages pretty-URL redirect).
 // Prevents pasting a direct patient-room URL into an unauthenticated browser or incognito tab.
 import { createD1Store } from '../cloudflare/d1-store.mjs';
+import { functionSecurityHeaders } from '../cloudflare/security-headers.mjs';
 import { createCloudflareApp } from '../cloudflare/worker-app.mjs';
 
-const baseHeaders = {
-  'Cache-Control': 'no-store',
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'X-Frame-Options': 'DENY',
-};
+const baseHeaders = functionSecurityHeaders();
 
 function redirectToSignIn() {
   return new Response(null, {

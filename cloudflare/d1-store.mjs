@@ -1,7 +1,8 @@
 // Async Cloudflare D1 storage adapter for CardioSim Heart Hero (Phase 5E).
 // Cleanly separated from Node/SQLite (server/backend-store.mjs) and from HTTP routing.
 // Uses only standard Cloudflare D1 bindings: db.prepare().bind().first()/all()/run() and db.batch().
-import { deepEqual } from './validation.mjs';
+import { deepEqual, hasResearchIntegrityViolation, reconcileCaseScore } from './validation.mjs';
+import { sha256Hex } from './web-crypto.mjs';
 import { choicesSql, idleAfterMs, listedPage, listedSql, listedTotal } from '../server/admin-overview.mjs';
 
 export class D1WriteConflict extends Error {}
@@ -347,9 +348,80 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
       return { rounds: page.map(unpack), nextCursor: hasMore ? page.at(-1).roundId : null };
     },
 
+    async listCaseVerifications(playerId, roundId = null) {
+      const res = roundId === null
+        ? await stmt(
+            `SELECT round_id AS roundId, case_id AS caseId, revision, status, reported_score AS reportedScore,
+              reported_mistakes AS reportedMistakes, reported_hints AS reportedHints,
+              server_mistakes AS serverMistakes, server_successes AS serverSuccesses,
+              event_count AS eventCount, reasons, verified_at AS verifiedAt
+            FROM case_verifications WHERE player_id=? ORDER BY round_id, case_id`,
+            playerId,
+          ).all()
+        : await stmt(
+            `SELECT round_id AS roundId, case_id AS caseId, revision, status, reported_score AS reportedScore,
+              reported_mistakes AS reportedMistakes, reported_hints AS reportedHints,
+              server_mistakes AS serverMistakes, server_successes AS serverSuccesses,
+              event_count AS eventCount, reasons, verified_at AS verifiedAt
+            FROM case_verifications WHERE player_id=? AND round_id=? ORDER BY case_id`,
+            playerId, roundId,
+          ).all();
+      return (res.results ?? []).map(row => ({ ...row, reasons: JSON.parse(row.reasons) }));
+    },
+
+    async reconcileRoundCases(playerId, roundId, revision, casesList, verifiedAt = now().toISOString()) {
+      if (!Array.isArray(casesList) || casesList.length === 0) return [];
+      const evRes = await stmt(
+        'SELECT case_id AS caseId, attempt_id AS attemptId, kind, at_ms AS atMs FROM report_events WHERE player_id=? AND round_id=?',
+        playerId, roundId,
+      ).all();
+      const events = evRes.results ?? [];
+      const results = casesList.map(c => reconcileCaseScore(c, events));
+      const ops = results.map(r => stmt(
+        `INSERT INTO case_verifications(
+          player_id, round_id, case_id, revision, status, reported_score, reported_mistakes, reported_hints,
+          server_mistakes, server_successes, event_count, reasons, verified_at
+        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(player_id, round_id, case_id) DO UPDATE SET
+          revision=excluded.revision, status=excluded.status, reported_score=excluded.reported_score,
+          reported_mistakes=excluded.reported_mistakes, reported_hints=excluded.reported_hints,
+          server_mistakes=excluded.server_mistakes, server_successes=excluded.server_successes,
+          event_count=excluded.event_count, reasons=excluded.reasons, verified_at=excluded.verified_at`,
+        playerId, roundId, r.caseId, revision, r.status, r.reportedScore, r.reportedMistakes, r.reportedHints,
+        r.serverMistakes, r.serverSuccesses, r.eventCount, JSON.stringify(r.reasons), verifiedAt,
+      ));
+      if (ops.length > 0) await db.batch(ops);
+      return results;
+    },
+
+    async listRoundRevisions(playerId, roundId) {
+      const res = await stmt(
+        `SELECT revision, payload_sha256 AS payloadSha256, step, pre_score AS preScore,
+          post_score AS postScore, case1_score AS case1Score, case2_score AS case2Score,
+          recorded_at AS recordedAt
+        FROM round_revisions WHERE player_id=? AND round_id=? ORDER BY revision`,
+        playerId, roundId,
+      ).all();
+      return res.results ?? [];
+    },
+
     async putRound(user, { roundId, revision, data }) {
       const updatedAt = now().toISOString();
       const serialized = JSON.stringify(data);
+      const payloadSha256 = await sha256Hex(serialized);
+      const caseScoreOf = id => data.cases?.find(c => c.caseId === id)?.score ?? null;
+      const preScoreVal = data.sent?.includes('pre') ? (data.preScore ?? null) : null;
+      const postScoreVal = data.sent?.includes('post') ? (data.postScore ?? null) : null;
+      const case1ScoreVal = caseScoreOf('case-01');
+      const case2ScoreVal = caseScoreOf('case-02');
+      const recordRevisionSql = targetRev => stmt(
+        `INSERT OR IGNORE INTO round_revisions(
+          player_id, round_id, revision, payload_sha256, step, pre_score, post_score, case1_score, case2_score, recorded_at
+        ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        WHERE EXISTS (SELECT 1 FROM rounds WHERE player_id=? AND round_id=? AND revision=? AND payload=?)`,
+        user.id, roundId, targetRev, payloadSha256, data.step, preScoreVal, postScoreVal, case1ScoreVal, case2ScoreVal, updatedAt,
+        user.id, roundId, targetRev, serialized,
+      );
       const profileSql = stmt(`
         INSERT INTO players(id, email, account_type) VALUES(?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET email=excluded.email, account_type=excluded.account_type
@@ -363,28 +435,61 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
             user.id, roundId, serialized, updatedAt),
           stmt('INSERT OR IGNORE INTO round_order(player_id, round_id, first_seen_at) VALUES(?, ?, ?)',
             user.id, roundId, updatedAt),
+          recordRevisionSql(1),
         ]);
         if ((insertRes.meta?.changes ?? 0) === 1) {
+          if (data.cases?.length) {
+            await this.reconcileRoundCases(user.id, roundId, 1, data.cases, updatedAt);
+          }
           return { roundId, revision: 1, data, updatedAt };
         }
-      } else {
-        // revision > 0 guarantees the player and round rows already exist via FK on rounds.
-        const updateRes = await stmt(
-          'UPDATE rounds SET revision=?, payload=?, updated_at=? WHERE player_id=? AND round_id=? AND revision=?',
-          revision + 1, serialized, updatedAt, user.id, roundId, revision,
-        ).run();
-        if ((updateRes.meta?.changes ?? 0) === 1) {
-          return { roundId, revision: revision + 1, data, updatedAt };
+        const existing = await stmt(
+          'SELECT round_id AS roundId, revision, updated_at AS updatedAt, payload FROM rounds WHERE player_id=? AND round_id=?',
+          user.id, roundId,
+        ).first();
+        if (existing && existing.revision === 1 && deepEqual(JSON.parse(existing.payload), data)) {
+          return unpack(existing);
         }
+        throw new D1WriteConflict('revision_conflict');
       }
 
-      // Check for idempotent retry of a previously acknowledged write.
       const existing = await stmt(
         'SELECT round_id AS roundId, revision, updated_at AS updatedAt, payload FROM rounds WHERE player_id=? AND round_id=?',
         user.id, roundId,
       ).first();
-      if (existing && existing.revision === revision + 1 && deepEqual(JSON.parse(existing.payload), data)) {
+      if (!existing) throw new D1WriteConflict('revision_conflict');
+      const existingData = JSON.parse(existing.payload);
+      if (existing.revision === revision + 1 && deepEqual(existingData, data)) {
         return unpack(existing);
+      }
+      if (existing.revision !== revision) {
+        throw new D1WriteConflict('revision_conflict');
+      }
+      if (hasResearchIntegrityViolation(existingData, data)) {
+        throw new D1WriteConflict('research_integrity_violation');
+      }
+
+      const [updateRes] = await db.batch([
+        stmt(
+          'UPDATE rounds SET revision=?, payload=?, updated_at=? WHERE player_id=? AND round_id=? AND revision=?',
+          revision + 1, serialized, updatedAt, user.id, roundId, revision,
+        ),
+        recordRevisionSql(revision + 1),
+      ]);
+      if ((updateRes.meta?.changes ?? 0) === 1) {
+        if (data.cases?.length) {
+          await this.reconcileRoundCases(user.id, roundId, revision + 1, data.cases, updatedAt);
+        }
+        return { roundId, revision: revision + 1, data, updatedAt };
+      }
+
+      // Concurrent write won the race: re-read for idempotent retry or conflict.
+      const raced = await stmt(
+        'SELECT round_id AS roundId, revision, updated_at AS updatedAt, payload FROM rounds WHERE player_id=? AND round_id=?',
+        user.id, roundId,
+      ).first();
+      if (raced && raced.revision === revision + 1 && deepEqual(JSON.parse(raced.payload), data)) {
+        return unpack(raced);
       }
       throw new D1WriteConflict('revision_conflict');
     },
@@ -453,6 +558,19 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
         }
         try {
           await db.batch(ops);
+          // If gameplay events arrived after a round already recorded case summaries,
+          // re-reconcile non-destructively so INCOMPLETE can upgrade to VERIFIED or REVIEW_REQUIRED.
+          for (const roundId of roundIds) {
+            const savedRound = await stmt(
+              'SELECT revision, payload FROM rounds WHERE player_id=? AND round_id=?',
+              user.id, roundId,
+            ).first();
+            if (!savedRound) continue;
+            const parsedRound = JSON.parse(savedRound.payload);
+            if (Array.isArray(parsedRound.cases) && parsedRound.cases.length > 0) {
+              await this.reconcileRoundCases(user.id, roundId, savedRound.revision, parsedRound.cases, receivedAt);
+            }
+          }
           return uniqueIds;
         } catch (error) {
           // A concurrent request from the same player inserted an overlapping eventId:
@@ -628,8 +746,9 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
         ...JSON.parse(payload), roundNumber, ...(attemptNumber == null ? {} : { attemptNumber }),
       }));
       const issueData = await reportIssues(singleCte, scopeParams, options);
+      const caseVerifications = await this.listCaseVerifications(id, roundId);
       return {
-        player: { id, email, accountType, rounds, events, caseVisits: await caseVisits(id, rounds) },
+        player: { id, email, accountType, rounds, events, caseVisits: await caseVisits(id, rounds), caseVerifications },
         totals: { roundCount, eventCount, mistakeCount },
         ...(!roundId && { scores: batchResults[2].results?.[0] }),
         eventLimit,

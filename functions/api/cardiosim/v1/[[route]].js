@@ -2,14 +2,17 @@
 // Static dist/ assets are served directly by Cloudflare Pages (unlimited free CDN),
 // so ONLY API requests invoke this Worker function and count toward the 100k/day Free quota.
 import { createD1Store } from '../../../../cloudflare/d1-store.mjs';
+import { apiSecurityHeaders } from '../../../../cloudflare/security-headers.mjs';
 import { createCloudflareApp } from '../../../../cloudflare/worker-app.mjs';
+
+const jsonHeaders = apiSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' });
 
 export async function onRequest(context) {
   const { request, env } = context;
   if (!env?.DB) {
     return new Response(JSON.stringify({ error: 'd1_binding_missing' }), {
       status: 503,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      headers: jsonHeaders,
     });
   }
   try {
@@ -18,12 +21,12 @@ export async function onRequest(context) {
     const response = await app.handle(request, context);
     return response ?? new Response(JSON.stringify({ error: 'not_found' }), {
       status: 404,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      headers: jsonHeaders,
     });
   } catch {
     return new Response(JSON.stringify({ error: 'backend_misconfigured' }), {
       status: 503,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      headers: jsonHeaders,
     });
   }
 }

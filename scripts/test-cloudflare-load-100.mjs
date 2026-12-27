@@ -88,8 +88,8 @@ function buildRoundSnapshot(playerIndex, stage) {
       createdAt: '2026-12-24T07:30:00.000Z',
       cases: stage === 2
         ? [
-            { caseId: 'case-01', attempts: 5, mistakes: 2, hints: 0, durationMs: 45000 + playerIndex, score: 80 + (playerIndex % 21), completedAt: '2026-12-24T07:45:00.000Z' },
-            { caseId: 'case-02', attempts: 4, mistakes: 1, hints: 1, durationMs: 52000 + playerIndex, score: 75 + (playerIndex % 26), completedAt: '2026-12-24T07:55:00.000Z' },
+            { caseId: 'case-01', attempts: 5, mistakes: 2, hints: 0, durationMs: 45000 + playerIndex, score: 94 + (playerIndex % 5), completedAt: '2026-12-24T07:45:00.000Z' },
+            { caseId: 'case-02', attempts: 4, mistakes: 1, hints: 1, durationMs: 52000 + playerIndex, score: 95 + (playerIndex % 3), completedAt: '2026-12-24T07:55:00.000Z' },
           ]
         : [],
     },
@@ -356,7 +356,13 @@ async function runStage(concurrency) {
         maxClassroomsPerDayByWorkerReqs: Math.floor(CF_FREE_QUOTAS.workerRequestsPerDay / Math.max(1, totalRequests)),
       },
       latenciesMs: Object.fromEntries(
-        [...latencies.entries()].map(([k, arr]) => [k, { count: arr.length, p50: percentile(arr, 50), p95: percentile(arr, 95), max: percentile(arr, 100) }]),
+        [...latencies.entries()].map(([k, arr]) => [k, {
+          count: arr.length,
+          p50: percentile(arr, 50),
+          p95: percentile(arr, 95),
+          p99: percentile(arr, 99),
+          max: percentile(arr, 100),
+        }]),
       ),
     };
   } finally {

@@ -35,12 +35,124 @@ const version = v => typeof v === 'string' && /^[a-zA-Z0-9_.:/|+,-]{1,128}$/.tes
 const iso = v => typeof v === 'string' && /^[1-9]\d{3}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) &&
   Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;
 
+// Exact clinical scoring envelope shared by Case-01 and Case-02
+// (initial=100, mistakePenalty=3, hintPenalty=2, reflection inspection=-1 cap -5, calc=-2).
+export function caseScoreBounds(mistakes, hints) {
+  const min = Math.max(0, 100 - 3 * mistakes - 2 * hints);
+  const max = Math.max(0, 100 - 2 * hints - (mistakes > 0 ? 1 : 0));
+  return { min, max };
+}
+
+export function validCaseScore(c) {
+  if (c.attempts < c.mistakes) return false;
+  if (c.completedAt !== undefined && c.attempts < 1) return false;
+  if (c.score === null) return true;
+  if (!integer(c.score, 100, 0)) return false;
+  const { min, max } = caseScoreBounds(c.mistakes, c.hints);
+  return c.score >= min && c.score <= max;
+}
+
+// Non-destructive server-side reconciliation of a reported Case-01 / Case-02 summary against
+// committed server-side `play_events`. Never mutates or deletes the learner's reported score;
+// classifies each case as VERIFIED, INCOMPLETE, or REVIEW_REQUIRED for researchers.
+export function reconcileCaseScore(caseItem, roundEvents = []) {
+  const matching = roundEvents.filter(e => e && e.caseId === caseItem.caseId);
+  let scoped = matching;
+  const withAttempt = matching.filter(e => typeof e.attemptId === 'string' && e.attemptId.length > 0);
+  if (withAttempt.length > 0) {
+    let latestAttempt = withAttempt[0].attemptId;
+    let latestAt = Number(withAttempt[0].atMs ?? 0);
+    for (const ev of withAttempt) {
+      const ts = Number(ev.atMs ?? 0);
+      if (ts >= latestAt) {
+        latestAt = ts;
+        latestAttempt = ev.attemptId;
+      }
+    }
+    scoped = withAttempt.filter(e => e.attemptId === latestAttempt);
+  }
+
+  const eventCount = scoped.length;
+  let serverMistakes = 0;
+  let serverSuccesses = 0;
+  for (const ev of scoped) {
+    if (ev.kind === 'wrong_target' || ev.kind === 'wrong_confirmation') serverMistakes++;
+    else if (ev.kind === 'step_success') serverSuccesses++;
+  }
+
+  const reasons = [];
+  if (caseItem.score === null) reasons.push('unscored_case');
+  if (!caseItem.completedAt) reasons.push('missing_completed_at');
+  if (eventCount === 0) reasons.push('no_server_events');
+  else if (serverSuccesses === 0) reasons.push('no_step_success_events');
+
+  const reviewReasons = [];
+  if (!validCaseScore(caseItem)) reviewReasons.push('score_out_of_clinical_bounds');
+  if (caseItem.mistakes < serverMistakes) reviewReasons.push('mistakes_below_server_events');
+  if (caseItem.score !== null) {
+    const serverCeiling = caseScoreBounds(Math.max(caseItem.mistakes, serverMistakes), caseItem.hints).max;
+    if (caseItem.score > serverCeiling) reviewReasons.push('score_exceeds_server_event_ceiling');
+  }
+  if (caseItem.completedAt && caseItem.durationMs < 5000) reviewReasons.push('implausibly_short_duration');
+  if (eventCount > 0 && caseItem.attempts < serverMistakes + serverSuccesses) {
+    reviewReasons.push('attempts_below_server_events');
+  }
+
+  const status = reviewReasons.length > 0
+    ? 'REVIEW_REQUIRED'
+    : reasons.length > 0
+      ? 'INCOMPLETE'
+      : 'VERIFIED';
+
+  return {
+    caseId: caseItem.caseId,
+    status,
+    reportedScore: caseItem.score,
+    reportedMistakes: caseItem.mistakes,
+    reportedHints: caseItem.hints,
+    serverMistakes,
+    serverSuccesses,
+    eventCount,
+    reasons: [...reviewReasons, ...reasons],
+  };
+}
+
 function caseSummary(c) {
   return shape(c, ['caseId', 'durationMs', 'attempts', 'mistakes', 'hints', 'score'], ['completedAt']) &&
     cases.includes(c.caseId) && Number.isFinite(c.durationMs) && c.durationMs >= 0 && c.durationMs <= 31_536_000_000 &&
     [c.attempts, c.mistakes, c.hints].every(n => integer(n, 1_000_000)) &&
-    (c.score === null || (Number.isFinite(c.score) && c.score >= 0 && c.score <= 100)) &&
-    (c.completedAt === undefined || iso(c.completedAt));
+    (c.completedAt === undefined || iso(c.completedAt)) &&
+    validCaseScore(c);
+}
+
+// Monotonic research integrity guard: once an assessment instrument (`pre`, `post`,
+// `before`, `after`, `survey`) is submitted in `sent`, subsequent revisions cannot
+// un-submit it, alter its recorded answers/scores, or change `version`/`createdAt`.
+const IMMUTABLE_INSTRUMENT_FIELDS = Object.freeze({
+  pre: ['preAnswers', 'preScore'],
+  post: ['postAnswers', 'postScore'],
+  before: ['confidenceBefore'],
+  after: ['confidenceAfter'],
+  survey: ['surveyScores'],
+});
+
+export function hasResearchIntegrityViolation(existing, next) {
+  if (!existing || !next) return false;
+  if (existing.version !== next.version) return true;
+  if (existing.createdAt !== undefined && next.createdAt !== existing.createdAt) return true;
+  const prevSent = Array.isArray(existing.sent) ? existing.sent : [];
+  const nextSent = new Set(Array.isArray(next.sent) ? next.sent : []);
+  for (const step of prevSent) {
+    if (!nextSent.has(step)) return true;
+    const prevAt = existing.sentAt?.[step];
+    if (prevAt !== undefined && next.sentAt?.[step] !== prevAt) return true;
+    const fields = IMMUTABLE_INSTRUMENT_FIELDS[step];
+    if (!fields) continue;
+    for (const field of fields) {
+      if (!deepEqual(existing[field], next[field])) return true;
+    }
+  }
+  return false;
 }
 
 export function validProgress(body) {

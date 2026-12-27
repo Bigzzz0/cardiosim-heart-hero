@@ -1,11 +1,8 @@
 // Cloudflare Pages Function guarding `/admin` (backed by built `admin.html` with full `_headers`).
 // Strips any query parameters so `/admin` has a single canonical URL without flag tampering.
-const baseHeaders = {
-  'Cache-Control': 'no-store',
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'X-Frame-Options': 'DENY',
-};
+import { functionSecurityHeaders } from '../cloudflare/security-headers.mjs';
+
+const baseHeaders = functionSecurityHeaders();
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);

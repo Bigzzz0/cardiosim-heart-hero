@@ -35,12 +35,14 @@ const CF_FREE = {
 // Empirical Cloudflare D1 write multipliers (table + secondary index entries per write)
 // observed directly from `wrangler d1 insights --sort-by writes` on our schema.sql:
 const D1_INDEX_WRITE_MULTIPLIER = {
-  rate_limits: 2,      // PK + rate_limits_window_idx
-  play_events: 4,      // rowid/PK + events_round_idx + events_timeline_idx
-  sessions: 4,         // PK + sessions_user_idx + sessions_expiry_idx
-  oauth_flows: 3,      // PK + oauth_flows_expiry_idx
-  admin_audit_logs: 3, // PK + admin_audit_at_idx
-  rounds: 1,           // UPDATE keeps PK, no secondary index
+  rate_limits: 2,        // PK + rate_limits_window_idx
+  play_events: 4,        // rowid/PK + events_round_idx + events_timeline_idx
+  sessions: 4,           // PK + sessions_user_idx + sessions_expiry_idx
+  oauth_flows: 3,        // PK + oauth_flows_expiry_idx
+  admin_audit_logs: 3,   // PK + admin_audit_at_idx
+  rounds: 1,             // UPDATE keeps PK, no secondary index
+  round_revisions: 1,    // PK only (append-only revision digest)
+  case_verifications: 1, // PK only (reconciliation status)
   players: 1,
   round_order: 1,
 };
@@ -86,11 +88,11 @@ function buildStageSnapshot(n, rev) {
     totalTimeSeconds: (rev + 1) * 90,
     cases: rev >= 4
       ? [
-          { caseId: 'case-01', attempts: 4, mistakes: 2, hints: 0, durationMs: 42000, score: 85, completedAt: '2026-12-24T08:12:00.000Z' },
-          { caseId: 'case-02', attempts: 5, mistakes: 1, hints: 1, durationMs: 55000, score: 80, completedAt: '2026-12-24T08:18:00.000Z' },
+          { caseId: 'case-01', attempts: 15, mistakes: 3, hints: 0, durationMs: 42000, score: 91, completedAt: '2026-12-24T08:12:00.000Z' },
+          { caseId: 'case-02', attempts: 15, mistakes: 3, hints: 0, durationMs: 55000, score: 91, completedAt: '2026-12-24T08:18:00.000Z' },
         ]
       : rev >= 3
-        ? [{ caseId: 'case-01', attempts: 4, mistakes: 2, hints: 0, durationMs: 42000, score: 85, completedAt: '2026-12-24T08:12:00.000Z' }]
+        ? [{ caseId: 'case-01', attempts: 15, mistakes: 3, hints: 0, durationMs: 42000, score: 91, completedAt: '2026-12-24T08:12:00.000Z' }]
         : [],
   };
   const stepByRev = ['before', 'lessons', 'cases', 'cases', 'post', 'after', 'survey', 'results'];
@@ -107,28 +109,35 @@ function buildStageSnapshot(n, rev) {
   return { roundId, revision: rev, data: { ...base, step: stepByRev[rev], sent: sentByRev[rev] } };
 }
 
-// 30 realistic gameplay events across Case 1 (15) and Case 2 (15) sent in 4 batches (eventDelayMs = 10s)
-function buildEventBatches(n) {
+// 30 realistic gameplay events across Case 1 (15) and Case 2 (15) sent in 4 batches (eventDelayMs = 10s).
+// In `worst_case_replay` mode, adds a second full replay attempt (`try-2`) for both cases (60 events total).
+function buildEventBatches(n, includeReplay = false) {
   const roundId = `round-6f-${String(n).padStart(3, '0')}`;
-  const t0 = 1800000000000 + n * 100_000;
-  const all = [];
-  for (let i = 0; i < 30; i++) {
-    const isCase2 = i >= 15;
-    const isMistake = i % 5 === 0;
-    all.push({
-      eventId: `p${n}-e${String(i).padStart(2, '0')}`,
-      roundId,
-      attemptId: 'try-1',
-      caseId: isCase2 ? 'case-02' : 'case-01',
-      stageId: isCase2 ? 'EMERGENCY_TREATMENT' : 'ASSESSMENT',
-      kind: isMistake ? 'wrong_target' : 'step_success',
-      ...(isMistake ? { reason: 'wrong_target' } : {}),
-      itemId: isCase2 ? 'oxygen_mask' : 'stethoscope',
-      targetId: isMistake ? 'head' : 'chest',
-      atMs: t0 + i * 2500,
-    });
-  }
-  return [all.slice(0, 8), all.slice(8, 15), all.slice(15, 23), all.slice(23, 30)];
+  const t0 = 1800000000000 + n * 200_000;
+  const makeAttempt = (attemptId, offsetMs, mistakeStep) => {
+    const out = [];
+    for (let i = 0; i < 30; i++) {
+      const isCase2 = i >= 15;
+      const isMistake = i % mistakeStep === 0;
+      out.push({
+        eventId: `p${n}-${attemptId}-e${String(i).padStart(2, '0')}`,
+        roundId,
+        attemptId,
+        caseId: isCase2 ? 'case-02' : 'case-01',
+        stageId: isCase2 ? 'EMERGENCY_TREATMENT' : 'ASSESSMENT',
+        kind: isMistake ? 'wrong_target' : 'step_success',
+        ...(isMistake ? { reason: 'wrong_target' } : {}),
+        itemId: isCase2 ? 'oxygen_mask' : 'stethoscope',
+        targetId: isMistake ? 'head' : 'chest',
+        atMs: t0 + offsetMs + i * 2500,
+      });
+    }
+    return [out.slice(0, 8), out.slice(8, 15), out.slice(15, 23), out.slice(23, 30)];
+  };
+  const first = makeAttempt('try-1', 0, 5); // 3 mistakes per case -> 6 mistakes total
+  if (!includeReplay) return first;
+  const replay = makeAttempt('try-2', 90_000, 15); // 1 mistake per case -> 2 mistakes in try-2 (8 total)
+  return [...first, ...replay];
 }
 
 async function runScenario(concurrency, mode) {
@@ -296,8 +305,9 @@ async function runScenario(concurrency, mode) {
         assert.equal((await call('put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers: h, body: buildStageSnapshot(n, rev) })).status, 200);
       }
 
-      // 3. Gameplay events (30 events in 4 batches) + 1 simulated disconnect retry (idempotent replay)
-      const batches = buildEventBatches(n);
+      // 3. Gameplay events (30 events in standard, 60 events with Case-01 & Case-02 replays in worst_case_replay)
+      const isWorst = mode === 'worst_case_replay';
+      const batches = buildEventBatches(n, isWorst);
       for (let b = 0; b < batches.length; b++) {
         assert.equal((await call('post_events', '/events', { method: 'POST', cookie: user.cookie, headers: h, body: { events: batches[b] } })).status, 200);
         if (b === 1) {
@@ -308,7 +318,15 @@ async function runScenario(concurrency, mode) {
       }
 
       // 4. Case 1 & 2 finish + 2-tab concurrent restore/reconnect + post/after/survey->results
-      assert.equal((await call('put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers: h, body: buildStageSnapshot(n, 3) })).status, 200);
+      const snapForRev = (rev) => {
+        const snap = buildStageSnapshot(n, rev);
+        if (isWorst && rev >= 3) {
+          // Latest replay attempt (`try-2`) improved to 1 mistake (score 97) per case
+          snap.data.cases = snap.data.cases.map(c => ({ ...c, attempts: 15, mistakes: 1, hints: 0, score: 97 }));
+        }
+        return snap;
+      };
+      assert.equal((await call('put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers: h, body: snapForRev(3) })).status, 200);
       // Two tabs concurrently reading progress + replaying an already-accepted event batch during reconnect
       const [tab2Restore, tab2EventReplay] = await Promise.all([
         call('two_tab_restore', '/progress', { cookie: user.cookie, headers: h }),
@@ -317,11 +335,11 @@ async function runScenario(concurrency, mode) {
       assert.equal(tab2Restore.status, 200);
       assert.equal(tab2EventReplay.status, 200);
       for (const rev of [4, 5, 6, 7]) {
-        assert.equal((await call('put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers: h, body: buildStageSnapshot(n, rev) })).status, 200);
+        assert.equal((await call('put_progress', '/progress', { method: 'PUT', cookie: user.cookie, headers: h, body: snapForRev(rev) })).status, 200);
       }
     };
 
-    if (mode === 'concurrent') {
+    if (mode === 'concurrent' || mode === 'worst_case_replay') {
       await Promise.all(Array.from({ length: concurrency }, (_, i) => runLearner(i + 1)));
     } else {
       // Spread across waves of 10 learners (simulating distributed usage across a school day)
@@ -349,12 +367,16 @@ async function runScenario(concurrency, mode) {
     const storageKB = Number(((fileSize(dbPath) + fileSize(dbPath + '-wal')) / 1024).toFixed(1));
 
     // Per-player and per-round completeness audit (every single learner 1..concurrency)
+    const isWorst = mode === 'worst_case_replay';
+    const expectedEventsPerLearner = isWorst ? 60 : 30;
+    const expectedMistakesPerLearner = isWorst ? 8 : 6;
     const overview = await store.players({ limit: concurrency });
     assert.equal(overview.total, concurrency, 'Missing players');
     assert.equal(overview.totals.roundCount, concurrency, 'Missing or duplicate rounds');
-    assert.equal(overview.totals.eventCount, concurrency * 30, 'Missing or duplicate gameplay events');
-    assert.equal(overview.totals.mistakeCount, concurrency * 6, 'Mistake count mismatch');
+    assert.equal(overview.totals.eventCount, concurrency * expectedEventsPerLearner, 'Missing or duplicate gameplay events');
+    assert.equal(overview.totals.mistakeCount, concurrency * expectedMistakesPerLearner, 'Mistake count mismatch');
     let perPlayerVerified = 0;
+    let verifiedCases = 0;
     for (let n = 1; n <= concurrency; n++) {
       const sub = `660000000000000${String(n).padStart(6, '0')}`;
       const pid = `google:${sub}`;
@@ -367,11 +389,17 @@ async function runScenario(concurrency, mode) {
       assert.equal(page.rounds[0].data.cases.length, 2, `Player ${pid} must have both cases saved`);
       const detail = await store.player({ playerId: pid, eventLimit: 100 });
       assert.ok(detail?.player, `Missing player detail for ${pid}`);
-      assert.equal(detail.player.events.length, 30, `Player ${pid} must have exactly 30 unique events`);
-      assert.equal(detail.player.events.filter(e => e.kind === 'wrong_target').length, 6);
+      assert.equal(detail.player.events.length, expectedEventsPerLearner, `Player ${pid} event count mismatch`);
+      assert.equal(detail.player.events.filter(e => e.kind === 'wrong_target').length, expectedMistakesPerLearner);
+      assert.equal(detail.player.caseVerifications.length, 2);
+      for (const v of detail.player.caseVerifications) {
+        assert.equal(v.status, 'VERIFIED', `Expected VERIFIED for ${pid} ${v.caseId}, got ${v.status}: ${JSON.stringify(v.reasons)}`);
+        verifiedCases++;
+      }
       perPlayerVerified++;
     }
     assert.equal(perPlayerVerified, concurrency);
+    assert.equal(verifiedCases, concurrency * 2);
     assert.equal(rateLimited429, 0);
     assert.equal(serverErrors5xx, 0);
     assert.equal(unexpectedConflicts, 0);
@@ -419,7 +447,7 @@ async function runScenario(concurrency, mode) {
           (workloadIndexAdjustedWrites / CF_FREE.d1RowsWrittenPerDay) * 100 <= CF_FREE.internalTargetPct,
       },
       latenciesMs: Object.fromEntries(
-        [...latencies.entries()].map(([k, arr]) => [k, { count: arr.length, p50: pct(arr, 50), p95: pct(arr, 95) }]),
+        [...latencies.entries()].map(([k, arr]) => [k, { count: arr.length, p50: pct(arr, 50), p95: pct(arr, 95), p99: pct(arr, 99) }]),
       ),
     };
   } finally {
@@ -433,6 +461,7 @@ const results = [
   await runScenario(50, 'concurrent'),
   await runScenario(100, 'spread'),
   await runScenario(100, 'concurrent'),
+  await runScenario(100, 'worst_case_replay'),
 ];
 
 console.log(JSON.stringify({

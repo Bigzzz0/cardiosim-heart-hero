@@ -1,12 +1,9 @@
 // Cloudflare Pages Function scoped ONLY to `/` so static `/assets/*` never invoke a Worker.
 // Serves `/` cleanly with strict auth (via built HTML meta) and blocks/strips legacy or tampered
 // query parameters (`?research=1`, `?backend=2`, `?backend-admin=2`, `?debug=true`).
-const baseHeaders = {
-  'Cache-Control': 'no-store',
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'X-Frame-Options': 'DENY',
-};
+import { functionSecurityHeaders } from '../cloudflare/security-headers.mjs';
+
+const baseHeaders = functionSecurityHeaders();
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);

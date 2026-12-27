@@ -1,0 +1,57 @@
+name: Daily Encrypted D1 Backup & Restore Verification
+
+on:
+  schedule:
+    # 20:00 UTC = 03:00 Asia/Bangkok (outside classroom hours)
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Backup reason (e.g. pre-migration, manual-audit)'
+        required: false
+        default: 'manual'
+      database_name:
+        description: 'Cloudflare D1 database name'
+        required: false
+        default: 'cardiosim-staging-db'
+
+permissions:
+  contents: read
+
+jobs:
+  encrypted-backup-and-restore-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies (frozen lockfile, scripts disabled)
+        run: npm ci --ignore-scripts
+
+      - name: Export D1, encrypt (AES-256-GCM), and verify isolated restore
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CARDIOSIM_BACKUP_KEY: ${{ secrets.CARDIOSIM_BACKUP_KEY }}
+          CARDIOSIM_ALERT_WEBHOOK_URL: ${{ secrets.CARDIOSIM_ALERT_WEBHOOK_URL }}
+        run: |
+          DB_NAME="${{ github.event.inputs.database_name || vars.CARDIOSIM_D1_DATABASE || 'cardiosim-staging-db' }}"
+          PREFIX="cardiosim-${{ github.event.inputs.reason || 'daily' }}"
+          node scripts/backup-d1.mjs --db "$DB_NAME" --dest-dir ./tmp/d1-backups --prefix "$PREFIX" --encrypt
+
+      - name: Upload encrypted backup artifact (separate storage from D1)
+        uses: actions/upload-artifact@v4
+        with:
+          name: d1-encrypted-backup-${{ github.run_id }}
+          path: |
+            tmp/d1-backups/*.sql.enc
+            tmp/d1-backups/*.sql.enc.sha256
+          retention-days: 90
+          if-no-files-found: error

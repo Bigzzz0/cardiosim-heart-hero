@@ -1,9 +1,20 @@
 // Assemble Cloudflare Pages output in tmp/cf-pages-dist/ without touching dist/ or public/.
 // Preserves the exact Oracle/SQLite dist/ inventory while adding Cloudflare Pages _headers
 // and a non-interactive top-right deploy timestamp badge on the staging HTML entries.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+function currentGitCommit() {
+  try {
+    const sha = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return /^[0-9a-f]{7,40}$/i.test(sha) ? sha : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+const commitSha = currentGitCommit();
 
 const distDir = resolve('dist');
 const outDir = resolve('tmp/cf-pages-dist');
@@ -58,7 +69,7 @@ for (const entry of ['index.html', 'game.html']) {
   if (!existsSync(file)) continue;
   const html = readFileSync(file, 'utf8')
     .replace(/\r\n?/g, '\n')
-    .replace('</head>', '    <meta name="cardiosim-require-auth" content="1" />\n  </head>')
+    .replace('</head>', `    <meta name="cardiosim-require-auth" content="1" />\n    <meta name="cardiosim-build" content="${commitSha}" />\n  </head>`)
     .replace('</body>', `${badgeSnippet}\n  </body>`);
   writeFileSync(file, html, 'utf8');
   // Collect exact SHA-256 hashes of inline boot scripts so CSP script-src needs no 'unsafe-inline'.
@@ -130,6 +141,7 @@ console.log(JSON.stringify({
   ok: true,
   outputDir: outDir,
   copiedFrom: distDir,
+  commitSha,
   hashedImmutableRules: hashedAssets.length,
   inlineScriptHashes: inlineScriptHashes.size,
   deployedAt: deployedIso,

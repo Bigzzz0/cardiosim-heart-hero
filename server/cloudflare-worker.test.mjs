@@ -48,7 +48,7 @@ function makeCompleteRound({
     confidenceBefore: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, 0])),
     confidenceAfter: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, 8])),
     surveyScores: Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['q' + (i + 1), 5])),
-    cases: [{ caseId: 'case-01', attempts: 3, mistakes: 1, hints: 0, durationMs: 25000, score: 90 }],
+    cases: [{ caseId: 'case-01', attempts: 3, mistakes: 1, hints: 0, durationMs: 25000, score: 97 }],
   };
 }
 
