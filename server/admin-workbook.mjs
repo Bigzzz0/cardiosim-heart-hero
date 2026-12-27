@@ -7,7 +7,11 @@ const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 const relations = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const types = 'http://schemas.openxmlformats.org/package/2006/content-types';
 const xml = body => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + body;
-const escaped = value => String(value).replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+const neutralized = value => {
+  const text = String(value);
+  return /^\s*[=+\-@]|^[\t\r]/.test(text) ? "'" + text : text;
+};
+const escaped = value => neutralized(value).replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
   .replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[ch]);
 const column = index => {
   let result = '';

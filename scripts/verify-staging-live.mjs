@@ -35,28 +35,61 @@ export async function verifyLiveStaging({ origin, fetcher = fetch, allowLocalHtt
     ...init,
   });
 
-  await check('root_redirects_to_backend_entry', async () => {
+  let cleanRoot = false;
+  let entryPath = '/?backend=1';
+  await check('root_entry_routing', async () => {
     const res = await get('/');
-    assert.equal(res.status, 303, `Expected 303, got ${res.status}`);
+    if (res.status === 200) {
+      cleanRoot = true;
+      entryPath = '/';
+      return { mode: 'clean_root', status: 200 };
+    }
+    assert.equal(res.status, 303, `Expected 200 or 303, got ${res.status}`);
     assert.equal(res.headers.get('location'), '/?backend=1');
-    return { location: res.headers.get('location') };
+    return { mode: 'legacy_redirect', location: res.headers.get('location') };
   });
 
   let entryHtml = '';
   await check('entry_page_and_security_headers', async () => {
-    const res = await get('/?backend=1');
+    const res = await get(entryPath);
     assert.equal(res.status, 200, `Expected 200, got ${res.status}`);
     assert.match(res.headers.get('content-type') ?? '', /^text\/html\b/i);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(res.headers.get('x-frame-options'), 'DENY');
     assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
-    assert.match(res.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
+    const csp = res.headers.get('content-security-policy') ?? '';
+    assert.match(csp, /frame-ancestors 'none'/);
+    if (cleanRoot) {
+      assert.match(csp, /default-src 'self'/);
+      assert.match(csp, /script-src 'self'/);
+      assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
+    }
     assert.match(res.headers.get('strict-transport-security') ?? '', /max-age=31536000/);
     assert.match(res.headers.get('cache-control') ?? '', /no-store/);
     entryHtml = await res.text();
     assert.ok(entryHtml.includes('id="root"'), 'Missing SPA root element');
-    return { bytes: entryHtml.length };
+    return { path: entryPath, bytes: entryHtml.length };
   });
+
+  if (cleanRoot) {
+    await check('tampered_url_flags_canonicalized', async () => {
+      for (const path of ['/?backend=1', '/?backend=2', '/?backend=0', '/?backend-admin=2', '/?debug=true']) {
+        const res = await get(path);
+        assert.equal(res.status, 303, `Expected 303 for ${path}, got ${res.status}`);
+        assert.equal(res.headers.get('location'), '/');
+      }
+      const legacyAdmin = await get('/?backend-admin=1');
+      assert.equal(legacyAdmin.status, 303);
+      assert.equal(legacyAdmin.headers.get('location'), '/admin');
+      const adminPage = await get('/admin');
+      assert.equal(adminPage.status, 200);
+      assert.match(adminPage.headers.get('cache-control') ?? '', /no-store/);
+      const unauthGame = await get('/game?case=case-01&from=web&backend=2&debug=true');
+      assert.equal(unauthGame.status, 303);
+      assert.equal(unauthGame.headers.get('location'), '/');
+      return { cleanAdmin: 200, unauthGameRedirect: '/' };
+    });
+  }
 
   await check('legacy_research_query_disabled', async () => {
     const res = await get('/?research=1');

@@ -6,7 +6,7 @@ const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Strict-Transport-Security': 'max-age=31536000',
 };
@@ -25,8 +25,11 @@ export default {
     if (url.searchParams.has('research')) {
       return new Response(null, { status: 404, headers: { ...securityHeaders, 'Cache-Control': 'no-store' } });
     }
-    if (url.pathname === '/' && !url.searchParams.has('backend') && !url.searchParams.has('backend-admin') && !url.searchParams.has('stage')) {
-      return new Response(null, { status: 303, headers: { ...securityHeaders, Location: '/?backend=1', 'Cache-Control': 'no-store' } });
+    if (url.pathname === '/' && url.searchParams.get('backend-admin') === '1' && !url.searchParams.has('backend')) {
+      return new Response(null, { status: 303, headers: { ...securityHeaders, Location: '/admin', 'Cache-Control': 'no-store' } });
+    }
+    if (url.pathname === '/' && (url.searchParams.has('backend') || url.searchParams.has('backend-admin') || url.searchParams.has('debug'))) {
+      return new Response(null, { status: 303, headers: { ...securityHeaders, Location: '/', 'Cache-Control': 'no-store' } });
     }
     if (!env.ASSETS) return new Response('Static assets binding missing', { status: 503 });
     const assetResponse = await env.ASSETS.fetch(request);

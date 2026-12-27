@@ -1,6 +1,6 @@
 // Cloudflare Pages Function scoped ONLY to `/` so static `/assets/*` never invoke a Worker.
-// Enforces the entry redirect (`/?backend=1`) and legacy `/?research=1` block so unauthenticated
-// deep links like `/?stage=SCENARIO_SELECT` cannot bypass the sign-in screen.
+// Serves `/` cleanly with strict auth (via built HTML meta) and blocks/strips legacy or tampered
+// query parameters (`?research=1`, `?backend=2`, `?backend-admin=2`, `?debug=true`).
 const baseHeaders = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
@@ -16,10 +16,16 @@ export async function onRequest(context) {
   if (url.searchParams.has('research')) {
     return new Response(null, { status: 404, headers: baseHeaders });
   }
-  if (!url.searchParams.has('backend') && !url.searchParams.has('backend-admin')) {
+  if (url.searchParams.get('backend-admin') === '1' && !url.searchParams.has('backend')) {
     return new Response(null, {
       status: 303,
-      headers: { ...baseHeaders, Location: '/?backend=1' },
+      headers: { ...baseHeaders, Location: '/admin' },
+    });
+  }
+  if (url.searchParams.has('backend') || url.searchParams.has('backend-admin') || url.searchParams.has('debug')) {
+    return new Response(null, {
+      status: 303,
+      headers: { ...baseHeaders, Location: '/' },
     });
   }
   return context.next();

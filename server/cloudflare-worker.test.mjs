@@ -182,11 +182,11 @@ test('Phase 5E: Cloudflare Worker enforces WebCrypto OIDC, write-time grading, r
 
   // 2. Unsupported domain blocked cleanly
   const blocked = await h.login({ sub: '777', email: 'outsider@other.edu', hd: 'other.edu' });
-  assert.equal(blocked.location, '/?backend=1&authError=blocked');
+  assert.equal(blocked.location, '/?authError=blocked');
 
   // 3. KKU student + Gmail student + 2 Admins log in via Web Crypto RS256 JWKS + PKCE S256
   const student = await h.login({ sub: '300001', email: 'nurse.cf@kkumail.com', hd: 'kkumail.com' });
-  assert.equal(student.location, '/?backend=1&signedIn=1');
+  assert.equal(student.location, '/?signedIn=1');
   const admin1 = await h.login({ sub: admin1Sub, email: 'lead.cf@kkumail.com', hd: 'kkumail.com' });
   const admin2 = await h.login({ sub: admin2Sub, email: 'deputy.cf@kkumail.com', hd: 'kkumail.com' });
 

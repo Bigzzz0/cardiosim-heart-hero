@@ -319,7 +319,7 @@ export function createCloudflareApp({
       const retryAfter = await checkAuthRateLimits(request, existingFlow, existingSess);
       if (retryAfter > 0) {
         if (request.headers.get('sec-fetch-mode') === 'navigate') {
-          return redirectResponse('/?backend=1&authError=busy', { 'Retry-After': String(retryAfter) });
+          return redirectResponse('/?authError=busy', { 'Retry-After': String(retryAfter) });
         }
         return jsonResponse(429, { error: 'rate_limited' }, { 'Retry-After': String(retryAfter) });
       }
@@ -351,7 +351,7 @@ export function createCloudflareApp({
     if (path === googleCallbackPath) {
       if (request.method !== 'GET') return jsonResponse(405, { error: 'method' }, { Allow: 'GET' });
       const clearFlow = await makeSetCookie(flowName, null, 0);
-      const errRedirect = (reason = 'google') => redirectResponse('/?backend=1&authError=' + reason, {}, [clearFlow]);
+      const errRedirect = (reason = 'google') => redirectResponse('/?authError=' + reason, {}, [clearFlow]);
       const flowKey = await verifySignedCookie(request, flowName);
       const states = reqUrl.searchParams.getAll('state');
       if (!flowKey || states.length !== 1 || !states[0]) return errRedirect();
@@ -371,7 +371,7 @@ export function createCloudflareApp({
         const sessKey = randomToken();
         await store.createSession(await sha256Hex(sessKey), user, now() + ttlSec * 1000, prevSessHash);
         const sessCookie = await makeSetCookie(cookieName, sessKey, ttlSec);
-        return redirectResponse('/?backend=1&signedIn=1', {}, [clearFlow, sessCookie]);
+        return redirectResponse('/?signedIn=1', {}, [clearFlow, sessCookie]);
       } catch {
         return errRedirect('google');
       }

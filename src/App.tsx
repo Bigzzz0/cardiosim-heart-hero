@@ -37,7 +37,7 @@ import { openBonusStars } from './game/bonusStars';
 import { clearGameReturn, prepareFreshGameReturn, readGameReturn, type CardioGameReturn } from './types/cardioGameBridge';
 import { hasCompletedCase, readResults } from './types/courseProgress';
 import { PlayerLoading } from './course/PlayerTheme';
-import { accountSync, BackendAccountError, BackendLogoutError, backendRoute, currentBackendAccount, googleSignInMessage, guestOwner, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, queueCourseProgress, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
+import { accountSync, BackendAccountError, BackendLogoutError, backendEntryUrl, backendRoute, currentBackendAccount, googleSignInMessage, guestOwner, isAdminRoute, isPrototypeOwner, logoutBackend, ownerOf, pendingBackendLogout, queueCourseProgress, requiresStrictAuth, returnToBackendGuestAfterMismatch, suspendBackendAccount } from './backend/session';
 import { onBackendSessionChange } from './backend/authSignal';
 import { pullAfterUploads, restoredRound, retainLocalDetails } from './backend/restore';
 import type { BackendUser, ProgressRecord } from './backend/sync';
@@ -45,8 +45,8 @@ import type { BackendUser, ProgressRecord } from './backend/sync';
 export function App() {
   if (pendingBackendLogout()) return <Course prototype />;
   const params = new URLSearchParams(location.search);
-  if (params.get('backend-admin') === '1') return <ScreenPage screen="admin" wait={<PlayerLoading />}>{() => <AdminDashboard />}</ScreenPage>;
-  if (params.get('research') === '1') return <ScreenPage screen="research" wait={<PlayerLoading />}>{() => <Research />}</ScreenPage>;
+  if (isAdminRoute()) return <ScreenPage screen="admin" wait={<PlayerLoading />}>{() => <AdminDashboard />}</ScreenPage>;
+  if (!requiresStrictAuth() && params.get('research') === '1') return <ScreenPage screen="research" wait={<PlayerLoading />}>{() => <Research />}</ScreenPage>;
   return <Course prototype={backendRoute()} />;
 }
 type PendingHandoff = CardioGameReturn & { pendingResult: NonNullable<CardioGameReturn['pendingResult']> };
@@ -470,7 +470,7 @@ function Course({ prototype }: { prototype: boolean }) {
     writer.current = undefined;
     show(undefined);
     // If storage refused to forget, do not reopen the old round on refresh.
-    history.replaceState(forgotten && clearedReturn ? null : { skipCourseResume: true }, '', prototype ? '/?backend=1' : '/');
+    history.replaceState(forgotten && clearedReturn ? null : { skipCourseResume: true }, '', prototype ? backendEntryUrl() : '/');
     if (bootOwner.current) void refreshHistory(bootOwner.current).catch(() => setBackendNote('เปิดประวัติไม่ได้'));
   }
   function isOwnedDraft(draft: PendingHandoff, owner: string) {
@@ -489,7 +489,7 @@ function Course({ prototype }: { prototype: boolean }) {
       if (discard?.student.studentId === ownerOf(actor) && samePendingHandoff(readGameReturn(), discard))
         clearGameReturn(); // The player explicitly chose to skip this exact draft.
       logoutDiscard.current = undefined;
-      location.replace('/?backend=1');
+      location.replace(backendEntryUrl());
     } catch (error) {
       setLogoutState(error instanceof BackendLogoutError && error.reason === 'different-account' ? 'different-account' : 'retry');
     } finally {
@@ -625,7 +625,7 @@ function Course({ prototype }: { prototype: boolean }) {
       onGuestAfterMismatch={() => {
         if (!returnToBackendGuestAfterMismatch()) return;
         forgetActiveRound();
-        location.replace('/?backend=1');
+        location.replace(backendEntryUrl());
       }}
       logoutDraft={account && logoutDraft && isOwnedDraft(logoutDraft, ownerOf(account.id)) ? {
         onOpen: () => viewLogoutDraft(logoutDraft),
@@ -704,7 +704,7 @@ function Course({ prototype }: { prototype: boolean }) {
       if (handoff !== 'ready') throw Error();
       away.current = true;
       location.assign('/game.html?case=' + encodeURIComponent(key) + '&from=web' +
-        (prototype && !saved.cloud?.forceLocal ? '&backend=1' : ''));
+        (!requiresStrictAuth() && prototype && !saved.cloud?.forceLocal ? '&backend=1' : ''));
       return true;
     } catch (error) {
       away.current = false;

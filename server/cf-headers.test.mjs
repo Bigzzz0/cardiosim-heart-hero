@@ -72,7 +72,16 @@ function assertSecurityHeaders(headers, pathname) {
   assert.equal(headers['x-content-type-options'], 'nosniff', `Missing nosniff on ${pathname}`);
   assert.equal(headers['x-frame-options'], 'DENY', `Missing X-Frame-Options on ${pathname}`);
   assert.equal(headers['referrer-policy'], 'no-referrer', `Missing Referrer-Policy on ${pathname}`);
-  assert.match(headers['content-security-policy'] ?? '', /frame-ancestors 'none'/, `Missing CSP on ${pathname}`);
+  const csp = headers['content-security-policy'] ?? '';
+  assert.match(csp, /default-src 'self'/, `Missing default-src 'self' on ${pathname}`);
+  assert.match(csp, /script-src 'self'/, `Missing script-src 'self' on ${pathname}`);
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/, `script-src must not allow 'unsafe-inline' on ${pathname}`);
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-eval'/, `script-src must not allow 'unsafe-eval' on ${pathname}`);
+  assert.match(csp, /frame-src[^;]*https:\/\/www\.youtube-nocookie\.com/, `Missing YouTube frame-src allowlist on ${pathname}`);
+  assert.match(csp, /frame-ancestors 'none'/, `Missing frame-ancestors on ${pathname}`);
+  assert.match(csp, /object-src 'none'/, `Missing object-src on ${pathname}`);
+  assert.match(csp, /base-uri 'none'/, `Missing base-uri on ${pathname}`);
+  assert.match(csp, /form-action 'self'/, `Missing form-action on ${pathname}`);
   assert.match(headers['strict-transport-security'] ?? '', /max-age=31536000/, `Missing HSTS on ${pathname}`);
 }
 
@@ -86,6 +95,9 @@ test('Cloudflare Pages built _headers applies single clean cache policies withou
   for (const sensitivePath of [
     '/',
     '/index.html',
+    '/admin',
+    '/admin.html',
+    '/404.html',
     '/game',
     '/game.html',
     '/api/cardiosim/v1/session',
@@ -98,6 +110,16 @@ test('Cloudflare Pages built _headers applies single clean cache policies withou
     const cc = assertSingleCleanCacheControl(h, sensitivePath);
     assert.equal(cc, 'no-store', `Sensitive path ${sensitivePath} must be exact no-store, got "${cc}"`);
   }
+
+  // Verify built static outputs for clean admin route, genuine 404 page, strict auth meta, and inline-handler-free HTML
+  assert.ok(existsSync(resolve('tmp/cf-pages-dist/admin.html')), 'Expected tmp/cf-pages-dist/admin.html');
+  assert.ok(existsSync(resolve('tmp/cf-pages-dist/404.html')), 'Expected tmp/cf-pages-dist/404.html');
+  const builtIndex = readFileSync(resolve('tmp/cf-pages-dist/index.html'), 'utf8');
+  assert.ok(builtIndex.includes('name="cardiosim-require-auth"'), 'Missing strict-auth meta tag in index.html');
+  assert.doesNotMatch(builtIndex, /\sonload\s*=/i, 'index.html must not contain inline onload event handlers');
+  const builtCsp = resolveHeadersForPath(rules, '/')['content-security-policy'] ?? '';
+  const shaTokens = builtCsp.match(/'sha256-[A-Za-z0-9+/=]+'/g) ?? [];
+  assert.ok(shaTokens.length >= 2, `Expected CSP SHA-256 hashes for inline boot scripts, got ${shaTokens.length}`);
 
   // 2. Every Vite content-hashed asset in dist/assets/ MUST be immutable without no-store
   const assetsDir = resolve('tmp/cf-pages-dist/assets');
@@ -133,17 +155,34 @@ test('Cloudflare Pages built _headers applies single clean cache policies withou
   }
 });
 
-test('Pages Functions index.js and game.js always return no-store and security headers on direct responses', async () => {
+test('Pages Functions index.js, admin.js, and game.js enforce clean URLs, reject tampered params, and return no-store security headers', async () => {
   const { onRequest: indexHandler } = await import('../functions/index.js');
+  const { onRequest: adminHandler } = await import('../functions/admin.js');
   const { onRequest: gameHandler } = await import('../functions/game.js');
 
   const rootRes = await indexHandler({
     request: new Request('https://example.pages.dev/'),
-    next: () => new Response('html'),
+    next: () => new Response('html', { status: 200 }),
   });
-  assert.equal(rootRes.status, 303);
-  assert.equal(rootRes.headers.get('cache-control'), 'no-store');
-  assert.equal(rootRes.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(rootRes.status, 200);
+
+  for (const tampered of ['/?backend=1', '/?backend=2', '/?backend=0', '/?backend-admin=2', '/?debug=true']) {
+    const res = await indexHandler({
+      request: new Request('https://example.pages.dev' + tampered),
+      next: () => new Response('html', { status: 200 }),
+    });
+    assert.equal(res.status, 303, `Expected 303 canonical redirect for ${tampered}`);
+    assert.equal(res.headers.get('location'), '/');
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  }
+
+  const legacyAdminRes = await indexHandler({
+    request: new Request('https://example.pages.dev/?backend-admin=1'),
+    next: () => new Response('html', { status: 200 }),
+  });
+  assert.equal(legacyAdminRes.status, 303);
+  assert.equal(legacyAdminRes.headers.get('location'), '/admin');
 
   const researchRes = await indexHandler({
     request: new Request('https://example.pages.dev/?research=1'),
@@ -152,22 +191,67 @@ test('Pages Functions index.js and game.js always return no-store and security h
   assert.equal(researchRes.status, 404);
   assert.equal(researchRes.headers.get('cache-control'), 'no-store');
 
+  const adminOk = await adminHandler({
+    request: new Request('https://example.pages.dev/admin'),
+    next: () => new Response('admin-html', { status: 200 }),
+  });
+  assert.equal(adminOk.status, 200);
+
+  const adminQueryRes = await adminHandler({
+    request: new Request('https://example.pages.dev/admin?backend=2'),
+    next: () => new Response('admin-html', { status: 200 }),
+  });
+  assert.equal(adminQueryRes.status, 303);
+  assert.equal(adminQueryRes.headers.get('location'), '/admin');
+
+  const adminPostRes = await adminHandler({
+    request: new Request('https://example.pages.dev/admin', { method: 'POST' }),
+    next: () => new Response('admin-html', { status: 200 }),
+  });
+  assert.equal(adminPostRes.status, 405);
+
   const directGameRes = await gameHandler({
     request: new Request('https://example.pages.dev/game?case=case-01'),
     env: {},
     next: () => new Response('html'),
   });
   assert.equal(directGameRes.status, 303);
-  assert.equal(directGameRes.headers.get('location'), '/?backend=1');
+  assert.equal(directGameRes.headers.get('location'), '/');
   assert.equal(directGameRes.headers.get('cache-control'), 'no-store');
   assert.equal(directGameRes.headers.get('x-content-type-options'), 'nosniff');
 
   const unauthFromWebGameRes = await gameHandler({
-    request: new Request('https://example.pages.dev/game?case=case-01&from=web'),
+    request: new Request('https://example.pages.dev/game?case=case-01&from=web&backend=2&debug=true'),
     env: {},
     next: () => new Response('html'),
   });
   assert.equal(unauthFromWebGameRes.status, 303);
-  assert.equal(unauthFromWebGameRes.headers.get('location'), '/?backend=1');
+  assert.equal(unauthFromWebGameRes.headers.get('location'), '/');
   assert.equal(unauthFromWebGameRes.headers.get('cache-control'), 'no-store');
+});
+
+test('Admin XLSX workbook neutralizes spreadsheet formula injection on string cells while keeping numbers numeric', async () => {
+  const { unzipSync } = await import('fflate');
+  const { buildAdminWorkbook } = await import('./admin-workbook.mjs');
+  const bytes = buildAdminWorkbook({
+    players: [{
+      email: '=HYPERLINK("https://evil.invalid","click")',
+      accountType: 'gmail',
+      roundCount: 1,
+      eventCount: 2,
+      mistakeCount: 0,
+      updatedAt: '2026-12-27T00:00:00.000Z',
+      status: 'active',
+      step: '+cmd|calc',
+      pre: 8,
+      post: 9,
+      case1: 95,
+      case2: 100,
+    }],
+  }, false, { level: 0 });
+  const files = unzipSync(bytes);
+  const sheetXml = new TextDecoder().decode(files['xl/worksheets/sheet1.xml']);
+  assert.ok(sheetXml.includes("&apos;=HYPERLINK("), 'Formula-like string cell must be prefixed with apostrophe');
+  assert.ok(sheetXml.includes("&apos;+cmd|calc"), 'Plus-prefixed string cell must be prefixed with apostrophe');
+  assert.ok(sheetXml.includes('<v>95</v>'), 'Numeric score cells must remain numeric');
 });

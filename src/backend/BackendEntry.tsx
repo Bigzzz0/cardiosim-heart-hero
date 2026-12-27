@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { ArrowRight, Award, Check, ChevronRight, CircleCheck, Clock3, CloudDownload, FolderOpen,
   GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, PencilLine, Play, Plus, ShieldCheck } from 'lucide-react';
-import { chooseFixture, googleSignInMessage, localFixtureAvailable, ownerOf, startGoogle, takeLoginRestore } from './session';
+import { adminEntryUrl, chooseFixture, googleSignInMessage, localFixtureAvailable, ownerOf, startGoogle, takeLoginRestore } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
@@ -248,7 +248,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
           <span><b>{savedName || user.email}</b><small>{savedName ? user.email : user.accountType === 'kku' ? 'KKU Mail' : 'Gmail'}{demo && ' · บัญชีจำลอง'}</small></span>
           <PencilLine className="be-profile-edit" aria-hidden />
         </button>
-        {user.role === 'admin' && <a href="/?backend-admin=1"><ShieldCheck /> หน้าผู้ดูแล</a>}
+        {user.role === 'admin' && <a href={adminEntryUrl()}><ShieldCheck /> หน้าผู้ดูแล</a>}
         <button type="button" data-backend-logout disabled={busy} onClick={() => void run(onLogout, 'ออกจากระบบไม่ได้ ลองใหม่อีกครั้ง')}>
           <LogOut /><span>ออกจากระบบ</span>
         </button>

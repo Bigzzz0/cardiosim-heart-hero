@@ -15,7 +15,7 @@
     <title>CardioSim: Heart Hero Simulation | เกมจำลองการพยาบาลผู้ป่วยโรคหัวใจ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link id="course-fonts" href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link id="course-fonts" href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" referrerpolicy="no-referrer">
     <style>
       /* First paint, before the course stylesheet and React. It stays until a screen is ready to show. */
       #course-boot {
@@ -100,6 +100,12 @@
     </div>
     <script>
       (() => {
+        const fonts = document.getElementById('course-fonts');
+        if (fonts) {
+          const applyFonts = () => { fonts.media = 'all'; };
+          if (fonts.sheet) applyFonts();
+          else fonts.addEventListener('load', applyFonts, { once: true });
+        }
         const cover = document.getElementById('course-boot');
         const root = document.getElementById('root');
         const panel = document.getElementById('course-start-recovery');

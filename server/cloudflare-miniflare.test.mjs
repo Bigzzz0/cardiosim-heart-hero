@@ -201,11 +201,11 @@ async function createMiniflareHarness(t, { wallNow = () => Date.UTC(2026, 11, 24
     );
     assert.equal(cb.status, 303);
     if (expectedError) {
-      assert.equal(cb.headers.get('location'), '/?backend=1&authError=' + expectedError);
+      assert.equal(cb.headers.get('location'), '/?authError=' + expectedError);
       assert.ok(!cb.cookies.some(c => c.startsWith('__Host-cardiosim=')));
       return;
     }
-    assert.equal(cb.headers.get('location'), '/?backend=1&signedIn=1');
+    assert.equal(cb.headers.get('location'), '/?signedIn=1');
     return {
       cookie: cb.cookies.find(c => c.startsWith('__Host-cardiosim='))?.split(';')[0] ?? '',
       id: `google:${sub}`,

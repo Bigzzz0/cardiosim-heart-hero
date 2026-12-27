@@ -35,7 +35,7 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
 import { Bug, Check, ClipboardList, HeartPulse, X } from 'lucide-react';
-import { courseStageUrl, initGameAnalytics } from '../backend/session';
+import { courseStageUrl, initGameAnalytics, requiresStrictAuth } from '../backend/session';
 import { observeCommittedAttempts } from './core/committedAttempts';
 import { decisionFeedback, playerText, withPenalty } from './playerText';
 import { hintCost } from './hintCost';
@@ -155,7 +155,7 @@ function checkpointWithReceipt(value: StoredCheckpoint): StoredCheckpoint {
 }
 // Only a deliberate course launch can bind a room to an account. A direct
 // game.html visit must never reuse a prior account's stale handoff.
-if (launchedFromWeb && launchInfo?.roundId && new URLSearchParams(location.search).get('backend') === '1') {
+if (launchedFromWeb && launchInfo?.roundId && (requiresStrictAuth() || new URLSearchParams(location.search).get('backend') === '1')) {
   initGameAnalytics();
   observeCommittedAttempts(app, () => ({
     roundId: launchInfo?.roundId,
@@ -166,7 +166,7 @@ const sound = new AudioSystem();
 sound.setVolume(preferences().volume);
 connectCues(sound);
 openBonusStars(launchInfo ? storageOwner(launchInfo) : '');
-const debug = new URLSearchParams(location.search).get('debug') === 'true';
+const debug = import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === 'true';
 function fmtTime(ms: number) { const seconds = Math.floor(ms / 1000); return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; }
 function fmtVital(value: number | null, unit = '') { return value === null ? '—' : `${Math.round(value)}${unit}`; }
 function fmtVitals(value: VitalSigns) { return `BP ${fmtVital(value.bpSystolic)}/${fmtVital(value.bpDiastolic)} · HR ${fmtVital(value.hr)} · RR ${fmtVital(value.rr)} · SpO₂ ${fmtVital(value.spo2, '%')}`; }

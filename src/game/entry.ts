@@ -1,12 +1,12 @@
-import { canOpenPrototypeGameBridge, verifyPrototypeGameSession } from '../backend/session';
+import { backendEntryUrl, canOpenPrototypeGameBridge, requiresStrictAuth, verifyPrototypeGameSession } from '../backend/session';
 
-const redirectSignIn = () => location.replace('/?backend=1');
+const redirectSignIn = () => location.replace(backendEntryUrl());
 const emitBootStage = (stage: 'auth' | 'bundle' | 'session-expired') => {
   window.dispatchEvent(new CustomEvent('cardiosim:boot-stage', { detail: { stage } }));
 };
 
 if (canOpenPrototypeGameBridge()) {
-  const isBackend = new URLSearchParams(location.search).get('backend') === '1';
+  const isBackend = requiresStrictAuth() || new URLSearchParams(location.search).get('backend') === '1';
   if (isBackend) emitBootStage('auth');
   // Do not evaluate the room module until both the tab handoff and (for
   // account launches) the live server session cookie are verified.

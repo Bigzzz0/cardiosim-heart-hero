@@ -13,7 +13,7 @@ const baseHeaders = {
 function redirectToSignIn() {
   return new Response(null, {
     status: 303,
-    headers: { ...baseHeaders, Location: '/?backend=1' },
+    headers: { ...baseHeaders, Location: '/' },
   });
 }
 
@@ -36,6 +36,17 @@ export async function onRequest(context) {
     if (!live) return redirectToSignIn();
   } catch {
     return redirectToSignIn();
+  }
+  // Strip legacy/tampered URL flags (`backend`, `debug`) on authenticated room launches.
+  if (url.searchParams.has('backend') || url.searchParams.has('debug')) {
+    const clean = new URLSearchParams();
+    const caseId = url.searchParams.get('case');
+    if (caseId) clean.set('case', caseId);
+    clean.set('from', 'web');
+    return new Response(null, {
+      status: 303,
+      headers: { ...baseHeaders, Location: `${url.pathname}?${clean.toString()}` },
+    });
   }
   return context.next();
 }

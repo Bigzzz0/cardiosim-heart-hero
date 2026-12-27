@@ -47,6 +47,20 @@ export function requiresStrictAuth() {
   return typeof document !== 'undefined' && Boolean(document.querySelector('meta[name="cardiosim-require-auth"]'));
 }
 
+export function backendEntryUrl() {
+  return requiresStrictAuth() ? '/' : '/?backend=1';
+}
+
+export function adminEntryUrl() {
+  return requiresStrictAuth() ? '/admin' : '/?backend-admin=1';
+}
+
+export function isAdminRoute() {
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/admin') return true;
+  return !requiresStrictAuth() && new URLSearchParams(location.search).get('backend-admin') === '1';
+}
+
 export function backendRoute() {
   const params = new URLSearchParams(location.search);
   return requiresStrictAuth() || params.get('backend') === '1' || (Boolean(params.get('stage')) && currentTab() !== null);
@@ -54,7 +68,8 @@ export function backendRoute() {
 
 export function courseStageUrl(stage: string) {
   const params = new URLSearchParams(location.search);
-  const keepBackend = requiresStrictAuth() || params.get('backend') === '1' || currentTab() !== null;
+  if (requiresStrictAuth()) return '/?stage=' + encodeURIComponent(stage);
+  const keepBackend = params.get('backend') === '1' || currentTab() !== null;
   return (keepBackend ? '/?backend=1&stage=' : '/?stage=') + encodeURIComponent(stage);
 }
 export function enableBackendGuest() {
@@ -342,7 +357,7 @@ export async function verifyPrototypeGameSession(): Promise<boolean> {
 }
 let gameInitialized = false;
 export function initGameAnalytics() {
-  if (gameInitialized || new URLSearchParams(location.search).get('backend') !== '1') return;
+  if (gameInitialized || !(requiresStrictAuth() || new URLSearchParams(location.search).get('backend') === '1')) return;
   gameInitialized = true;
   const expected = currentTab();
   const owner = readGameReturn()?.student.studentId;

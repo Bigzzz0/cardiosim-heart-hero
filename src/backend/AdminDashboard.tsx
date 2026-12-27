@@ -13,6 +13,7 @@ import {
   type ChoiceCount, type Period, type Progress, type Status, type View,
 } from './adminView';
 import { onBackendSessionChange } from './authSignal';
+import { backendEntryUrl } from './session';
 import type { GameplayEvent, ProgressRecord } from './sync';
 import './admin.css';
 
@@ -1077,7 +1078,7 @@ export default function AdminDashboard() {
         <button type="button" className="ca-btn" disabled={access.status === 'checking' || (access.status === 'ready' && (busy || cooldown.remaining > 0))} onClick={refresh}>
           <RefreshCw aria-hidden="true" size={17} /> โหลดใหม่
         </button>
-        <a className="ca-btn" href="/?backend=1"><ArrowLeft size={17} aria-hidden="true" /> กลับหน้าเกม</a>
+        <a className="ca-btn" href={backendEntryUrl()}><ArrowLeft size={17} aria-hidden="true" /> กลับหน้าเกม</a>
       </header>
       {access.status !== 'ready' && <section className="ca-card ca-message ca-empty">
         <Nurse />
@@ -1086,7 +1087,7 @@ export default function AdminDashboard() {
           retry={recheck} />
         {(access.status === 'signedOut' || access.status === 'forbidden') && <>
           <p>{access.status === 'signedOut' ? 'เข้าสู่ระบบที่หน้าเกมก่อน แล้วกด “หน้าผู้ดูแล” ที่แถบด้านบน' : 'ถ้าควรเห็นหน้านี้ ให้ออกจากระบบแล้วเข้าใหม่ด้วยบัญชีที่ได้รับสิทธิ์'}</p>
-          <a className="ca-btn ca-btn-main" href="/?backend=1">ไปหน้าเข้าสู่ระบบ</a></>}
+          <a className="ca-btn ca-btn-main" href={backendEntryUrl()}>ไปหน้าเข้าสู่ระบบ</a></>}
       </section>}
       {access.owner && <div hidden={access.status !== 'ready'}>
         {cooldown.remaining > 0 && <div className="ca-card ca-report-cooldown" data-testid="admin-report-cooldown" role="status">

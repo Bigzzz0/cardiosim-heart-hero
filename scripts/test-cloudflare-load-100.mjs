@@ -214,7 +214,7 @@ async function runStage(concurrency) {
       { cookie: flowCookie },
     );
     assert.equal(cb.status, 303);
-    assert.equal(cb.headers.get('location'), '/?backend=1&signedIn=1');
+    assert.equal(cb.headers.get('location'), '/?signedIn=1');
     const sessCookie = cb.cookies.find(c => c.startsWith('__Host-cardiosim='))?.split(';')[0] ?? '';
     return { id: `google:${sub}`, cookie: sessCookie };
   }
