@@ -8,6 +8,7 @@ import { instruments } from '../../data/confidence';
 import { researchRow } from '../../services/researchExporter';
 import { storageOwner } from '../../types/cardioGameBridge';
 import { hasCompletedCase } from '../../types/courseProgress';
+import { eligible } from '../../course/eligibility';
 
 const user: BackendUser = { id: 'demo:gmail', email: 'player@example.test', role: 'player', accountType: 'gmail' };
 const created = '2026-10-01T02:30:00.000Z';
@@ -27,6 +28,23 @@ const snapshot: ProgressRecord = {
     sentAt: { pre: preDate, survey: '2026-10-01T03:00:00.001Z' }, totalTimeSeconds: 85.25,
   },
 };
+
+test('fresh storage restores immutable receipt separately from editable profile and retains legacy local dates', () => {
+  const certificate = { roundId: snapshot.roundId, name: 'Issued Student', email: 'student@example.test', issuedAt: created };
+  const fresh = restoredRound({ ...snapshot, certificate }, { ...user, id: 'google:synthetic' })!;
+  assert.deepEqual(fresh.certificate, certificate);
+  assert.deepEqual(fresh.telemetry.certificateDates, [created]);
+  assert.equal(eligible(fresh), true, 'issued receipt reprints despite unknown legacy assessment dates');
+  const local = structuredClone(fresh);
+  local.telemetry.student.name = 'Edited Profile';
+  local.telemetry.certificateDates = [updated];
+  const merged = retainLocalDetails(fresh, local).candidate;
+  assert.equal(merged.telemetry.student.name, 'Edited Profile');
+  assert.equal(merged.certificate?.name, 'Issued Student');
+  assert.equal(merged.certificate?.issuedAt, created);
+  assert.equal(merged.certificate?.email, 'student@example.test');
+  assert.deepEqual(merged.telemetry.certificateDates, [updated], 'legacy dates preserved separately');
+});
 
 test('restored progress preserves account, revisions, dates, time, telemetry and Hake gain without fabricating missing detail', () => {
   const round = restoredRound(snapshot, user)!;

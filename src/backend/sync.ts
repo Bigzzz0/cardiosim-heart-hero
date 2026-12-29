@@ -1,4 +1,6 @@
 import { createEventJournal, EventJournalConflict, type EventJournal } from './eventJournal';
+import { readCertificateReceipt, type CertificateReceipt } from './certificateReceipt';
+import { readEarnedPasses, type QualifyingAttempt } from './earnedPass';
 
 // The account is established by the session bootstrap, never by the learner's
 // typed student ID. The server compares the owner header with its own cookie.
@@ -33,6 +35,7 @@ export interface CaseSummary {
 }
 
 export interface ProgressData {
+  qualifyingAttempts?: QualifyingAttempt[];
   step: string;
   cursor: number;
   reviewed: number[];
@@ -55,6 +58,8 @@ export interface ProgressData {
 }
 
 export interface ProgressRecord {
+  earnedPasses?: QualifyingAttempt[];
+  certificate?: CertificateReceipt;
   roundId: string;
   revision: number; // last known SERVER version, never the browser's writeRevision
   data: ProgressData;
@@ -159,6 +164,8 @@ const iso = (value: unknown): value is string => typeof value === 'string' &&
   /^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 function projectData(data: ProgressData): ProgressData {
+  const qualifyingAttempts = data.qualifyingAttempts === undefined ? undefined : readEarnedPasses(data.qualifyingAttempts);
+  check(data.qualifyingAttempts === undefined || qualifyingAttempts!.length === data.qualifyingAttempts.length);
   const { step, cursor, selectedLesson, version, sent, reviewed, preScore, postScore, createdAt, completedAt, totalTimeSeconds } = data;
   check(steps.has(step) && integer(cursor, ['before', 'after'].includes(step) ? 16 : 9) &&
     integer(selectedLesson, 6) && selectedLesson > 0 &&
@@ -203,7 +210,7 @@ function projectData(data: ProgressData): ProgressData {
     preAnswers: answers(data.preAnswers), postAnswers: answers(data.postAnswers), preScore, postScore,
     confidenceBefore: ratings(data.confidenceBefore), confidenceAfter: ratings(data.confidenceAfter),
     surveyScores: ratings(data.surveyScores, true),
-    createdAt, completedAt, sentAt, totalTimeSeconds, instrumentVersions,
+    createdAt, completedAt, sentAt, totalTimeSeconds, instrumentVersions, ...(qualifyingAttempts && { qualifyingAttempts }),
     cases: data.cases.map(({ caseId, durationMs, attempts, mistakes, hints, score, completedAt }) => {
       check(validCase(caseId) && Number.isFinite(durationMs) && durationMs >= 0 && durationMs <= 31_536_000_000 &&
         [attempts, mistakes, hints].every(n => integer(n, 1_000_000)) &&
@@ -611,7 +618,8 @@ export function createBackendSync(user: BackendUser | null, options: Options = {
             let projected: ProgressData;
             try { projected = projectData(data); }
             catch { throw new SyncError('invalid'); }
-            resultRows.push({ roundId, revision, data: projected, updatedAt: iso(updatedAt) ? updatedAt : undefined });
+            const earnedPasses = readEarnedPasses(row.earnedPasses);
+            resultRows.push({ roundId, revision, data: projected, ...(earnedPasses.length && { earnedPasses }), certificate: readCertificateReceipt(row.certificate, roundId), updatedAt: iso(updatedAt) ? updatedAt : undefined });
             ids.add(roundId);
           }
           if (cursor === null || cursor === undefined) return resultRows;

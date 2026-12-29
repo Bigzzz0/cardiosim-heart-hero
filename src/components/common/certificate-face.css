@@ -36,3 +36,4 @@
   color: #141c28;
 }
 .certificate-face strong[data-sample] { color: #8ba3b8; font-weight: 500; }
+.certificate-face .certificate-email { position: absolute; top: 55%; left: 12%; width: 76%; text-align: center; font-size: 1.7cqw; overflow-wrap: anywhere; color: #141c28; }

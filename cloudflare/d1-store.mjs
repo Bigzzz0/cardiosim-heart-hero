@@ -2,6 +2,7 @@
 // Cleanly separated from Node/SQLite (server/backend-store.mjs) and from HTTP routing.
 // Uses only standard Cloudflare D1 bindings: db.prepare().bind().first()/all()/run() and db.batch().
 import { deepEqual, hasResearchIntegrityViolation, reconcileCaseScore } from './validation.mjs';
+import { certificateStore } from './certificates.mjs';
 import { sha256Hex } from './web-crypto.mjs';
 import { choicesSql, idleAfterMs, listedPage, listedSql, listedTotal } from '../server/admin-overview.mjs';
 
@@ -197,6 +198,8 @@ export function createD1Store(db, { now = () => new Date() } = {}) {
 
   return {
     // --- Persistent Admin Revocation ---
+    ...certificateStore(async (sql, ...args) => (await stmt(sql, ...args).all()).results ?? [],
+      (sql, ...args) => stmt(sql, ...args).run(), now),
     async isAdminRevoked(subjectOrUserId) {
       const subject = normalizeSubject(subjectOrUserId);
       if (!subject) return false;

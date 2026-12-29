@@ -3,6 +3,7 @@ import { confidenceSummary } from '../data/confidence';
 import { ALL_SURVEY_ITEMS } from '../data/surveyData';
 import { knowledgeQuestions } from '../data/knowledgeVersions';
 import { cases, earnedCasePasses } from '../types/courseProgress';
+import { readCertificateReceipt } from '../backend/certificateReceipt';
 
 // Previously issued certificates remain available without inventing passes.
 export const historicalCertificate = (round: CourseSession) => round.certificatePolicy === undefined &&
@@ -21,6 +22,11 @@ export function eligibleOwnerForCertificate(owner: string): boolean {
 
 export function eligible(round: CourseSession) {
   const t = round.telemetry;
+  // An already-issued server receipt proves the original award. Later replay
+  // summaries and unknown legacy assessment dates must not revoke reprinting.
+  if (round.owner.startsWith('cardiosim-account:') && readCertificateReceipt(round.certificate, round.id)) {
+    return round.step === 'results' && eligibleOwnerForCertificate(round.owner) && round.owner === t.student.studentId;
+  }
   const passes = earnedCasePasses(round);
   const pre = knowledgeQuestions('pre', round.versions?.knowledge);
   const post = knowledgeQuestions('post', round.versions?.knowledge);

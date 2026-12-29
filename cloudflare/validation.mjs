@@ -117,6 +117,33 @@ export function reconcileCaseScore(caseItem, roundEvents = []) {
   };
 }
 
+// A qualifying full-case completion is pinned to its own event attempt. A
+// stage retry cannot borrow the other six stages from a prior case summary.
+export function validQualifyingAttempts(items) {
+  return Array.isArray(items) && items.length <= 2 &&
+    new Set(items.map(a => a?.result?.caseId)).size === items.length && items.every(a =>
+      shape(a, ['attemptId', 'result'], ['stages']) && slug(a.attemptId) && caseSummary(a.result) &&
+      a.result.score >= 70 && a.result.completedAt !== undefined &&
+      (a.stages === undefined || (Array.isArray(a.stages) && a.stages.length === 7 &&
+        a.stages.every((s,i) => shape(s,['stage','attemptId']) && s.stage === i+1 && slug(s.attemptId)))));
+}
+export function qualifyingAttempt(a, events) {
+  if (!validQualifyingAttempts([a])) return false;
+  const lanes = [['PATIENT_INFORMATION','ASSESSMENT'], ['DIAGNOSIS'], ['NURSING_INTERVENTION'],
+    ['MEDICATION'], ['IO_BALANCE'], ['ABC_ASSESSMENT','ECG_PLACEMENT','ECG_FINDING'], ['EMERGENCY_TREATMENT']];
+  const own = events.filter(e => e.caseId === a.result.caseId && (a.stages
+    ? a.stages.some(s => s.attemptId === e.attemptId && lanes[s.stage-1].includes(e.stageId))
+    : e.attemptId === a.attemptId));
+  const stages = new Set(own.filter(e => e.kind === 'step_success').map(e => e.stageId));
+  const required = ['PATIENT_INFORMATION', 'ASSESSMENT', 'DIAGNOSIS', 'NURSING_INTERVENTION',
+    'MEDICATION', 'IO_BALANCE', 'ABC_ASSESSMENT', 'ECG_PLACEMENT', 'ECG_FINDING'];
+  if (a.result.caseId === 'case-01') required.push('EMERGENCY_TREATMENT');
+  // Composite stage replacements are deliberate lanes, not a latest-attempt
+  // heuristic. Reconcile precisely that selected ledger without regrouping it.
+  return required.every(stage => stages.has(stage)) &&
+    reconcileCaseScore(a.result, own.map(({ attemptId, ...e }) => e)).status === 'VERIFIED';
+}
+
 function caseSummary(c) {
   return shape(c, ['caseId', 'durationMs', 'attempts', 'mistakes', 'hints', 'score'], ['completedAt']) &&
     cases.includes(c.caseId) && Number.isFinite(c.durationMs) && c.durationMs >= 0 && c.durationMs <= 31_536_000_000 &&
@@ -162,7 +189,8 @@ export function validProgress(body) {
   return shape(d,
     ['step', 'cursor', 'reviewed', 'selectedLesson', 'version', 'sent', 'preAnswers', 'postAnswers', 'cases'],
     ['preScore', 'postScore', 'confidenceBefore', 'confidenceAfter', 'surveyScores',
-      'createdAt', 'completedAt', 'sentAt', 'totalTimeSeconds', 'instrumentVersions']) &&
+      'createdAt', 'completedAt', 'sentAt', 'totalTimeSeconds', 'instrumentVersions', 'qualifyingAttempts']) &&
+    (d.qualifyingAttempts === undefined || validQualifyingAttempts(d.qualifyingAttempts)) &&
     steps.includes(d.step) && integer(d.cursor, ['before', 'after'].includes(d.step) ? 16 : 9) &&
     uniqueArray(d.reviewed, 6, v => integer(v, 6, 1)) && integer(d.selectedLesson, 6, 1) &&
     version(d.version) &&

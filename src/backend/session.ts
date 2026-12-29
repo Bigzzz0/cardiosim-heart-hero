@@ -2,6 +2,9 @@ import { createBackendSync, withBackendDeadline, type BackendUser, type Gameplay
 import { readGameReturn } from '../types/cardioGameBridge';
 import { acknowledgeCourseRound, listCourseRoundsForSync, type CourseSession } from '../course/session';
 import { notifyBackendSessionChange } from './authSignal';
+import { requestCertificateReceipt } from './certificateReceipt';
+import { readEarnedPasses } from './earnedPass';
+import { caseEvidenceRoundId, isCompletedResult } from '../types/courseProgress';
 
 const base = '/api/cardiosim/v1';
 const marker = 'cardiosim.backend.tab.v1';
@@ -282,9 +285,37 @@ export function accountSync(user: BackendUser) {
   return sync;
 }
 
-function courseSnapshot(round: CourseSession): ProgressRecord {
+export async function issueAccountCertificate(round: CourseSession, name: string) {
+  const { user, sync } = active;
+  const attempt = generation;
+  if (!user || !sync || ownerOf(user.id) !== round.owner || round.cloud?.forceLocal || round.parentRoundId)
+    throw new Error('Certificate account unavailable');
+  // Both queues must reach the server before its evidence check. Failure leaves
+  // issuance unconfirmed; the same explicit action safely retries a lost reply.
+  await sync.flush();
+  if (sync.status().durability !== 'confirmed' || generation !== attempt) throw new Error('Progress not confirmed');
+  const receipt = await withBackendDeadline(signal => requestCertificateReceipt(user.id, round.id, name, signal));
+  if (!receipt || generation !== attempt || active.user?.id !== user.id) throw new Error('Certificate session changed');
+  return receipt;
+}
+
+export function courseSnapshot(round: CourseSession): ProgressRecord {
   const t = round.telemetry;
   const dates = Object.entries(round.sent);
+  const qualifyingAttempts = ['case-01', 'case-02'].flatMap(key => {
+    const prefix = 'completion:' + key + ':';
+    const attempt = [...(round.caseAttemptHistory ?? [])].reverse().find(a => a.owner === round.owner &&
+      a.roundId === caseEvidenceRoundId(round) && (a.retryStage === undefined || a.stageAttempts?.length === 7) && a.provenance === 'completion' &&
+      a.sourceId.startsWith(prefix) && a.result.caseId === key &&
+      isCompletedResult(key as 'case-01' | 'case-02', a.result) && a.result.demoScore! >= 70);
+    if (!attempt) return [];
+    const r = attempt.result;
+    return readEarnedPasses([{ attemptId: attempt.sourceId.slice(prefix.length),
+      ...(attempt.stageAttempts && { stages: attempt.stageAttempts }), result: {
+      caseId: key, durationMs: Math.round(r.durationMs), attempts: r.attempts, mistakes: r.mistakes,
+      hints: r.hints, score: r.demoScore, completedAt: r.completedAt,
+    } }]);
+  });
   return {
     roundId: round.id,
     revision: round.cloud?.revision ?? 0,
@@ -296,6 +327,7 @@ function courseSnapshot(round: CourseSession): ProgressRecord {
       completedAt: round.step === 'results' ? t.completedAt || undefined : undefined,
       totalTimeSeconds: round.cloud?.unknownElapsed ? undefined : t.totalTimeSeconds,
       instrumentVersions: round.versions,
+      ...(qualifyingAttempts.length && { qualifyingAttempts }),
       preAnswers: t.preTestAnswers, postAnswers: t.postTestAnswers, preScore: t.preTestScore, postScore: t.postTestScore,
       confidenceBefore: t.confidenceBefore, confidenceAfter: t.confidenceAfter, surveyScores: t.surveyScores,
       cases: Object.values(t.caseResults ?? {}).flatMap(item => item ? [{

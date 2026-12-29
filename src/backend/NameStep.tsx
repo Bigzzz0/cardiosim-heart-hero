@@ -124,7 +124,7 @@ export function NameStep({ mode, initial, school, onConfirm, onLater, onBack, on
           </div>
         </fieldset>
         <div className="cb-foot">
-          <p id={id + 'note'} className="cb-note"><ShieldCheck aria-hidden />ข้อมูลบนบัตรเก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์</p>
+          <p id={id + 'note'} className="cb-note"><ShieldCheck aria-hidden />ข้อมูลโปรไฟล์เก็บในเครื่อง เมื่อออกเกียรติบัตรบัญชีจะเก็บเฉพาะชื่อบนใบและวันออกกับบัญชีและรอบ อีเมลใช้จากบัญชีที่เข้าสู่ระบบ</p>
           <div className="cb-side">
             {onBack && <button type="button" data-name-back onClick={onBack}>{mode === 'edit' ? 'ยกเลิก' : <><ArrowLeft aria-hidden />กลับ</>}</button>}
             {onLater && <button type="button" data-name-later onClick={() => onLater(answers)}>ไว้ทีหลัง</button>}
