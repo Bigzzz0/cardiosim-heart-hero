@@ -170,6 +170,37 @@ test('Phase 5E: Cloudflare validation answer keys match Node backend-store keys 
   assert.deepEqual(CF_KEYS, SERVER_KEYS);
 });
 
+test('account certificate API authenticates email, rejects forged owner/input and retries lost issuance response', async t => {
+  const h = createHarness(t);
+  const account = await h.login({ sub: 'cert-learner', email: 'certificate@gmail.com' });
+  const headers = { 'x-cardiosim-owner': account.id };
+  const options = { method: 'POST', cookie: account.cookie, headers, body: { roundId: 'certificate-round', name: 'Synthetic Student' } };
+  assert.equal((await h.call('/certificate', { ...options, cookie: '' })).status, 401);
+  assert.equal((await h.call('/certificate', { ...options, headers: { 'x-cardiosim-owner': 'other' } })).status, 403);
+  assert.equal((await h.call('/certificate', { ...options, body: { ...options.body, email: 'forged@example.test' } })).status, 400);
+  assert.equal((await h.call('/certificate', options)).status, 409);
+  const data = makeCompleteRound();
+  data.cases = ['case-01','case-02'].map(caseId => ({ caseId, attempts: 1, mistakes: 0, hints: 0, score: 100, durationMs: 6000, completedAt: '2026-12-24T09:00:00.000Z' }));
+  const user = { id: account.id, email: 'certificate@gmail.com', accountType: 'gmail' };
+  await h.store.putRound(user, { roundId: options.body.roundId, revision: 0, data });
+  await h.store.addEvents(user, data.cases.map((c, i) => ({ eventId: 'cert-' + i, roundId: options.body.roundId, caseId: c.caseId, stageId: 'ASSESSMENT', kind: 'step_success', atMs: 1000 + i })));
+  const originalIssue = h.store.issueCertificate;
+  let loseResponse = true;
+  h.store.issueCertificate = async (...args) => {
+    const receipt = await originalIssue(...args);
+    if (loseResponse) { loseResponse = false; throw new Error('Synthetic response failure'); }
+    return receipt;
+  };
+  assert.equal((await h.call('/certificate', options)).status, 500);
+  const retry = await h.call('/certificate', options);
+  assert.equal(retry.status, 200);
+  assert.equal(retry.json.certificate.email, user.email);
+  const again = await h.call('/certificate', { ...options, body: { ...options.body, name: 'Changed' } });
+  assert.deepEqual(again.json, retry.json);
+  const restored = await h.call('/progress', { cookie: account.cookie, headers });
+  assert.deepEqual(restored.json.rounds[0].certificate, retry.json.certificate);
+});
+
 test('Phase 5E: Cloudflare Worker enforces WebCrypto OIDC, write-time grading, revocation+restore without restart, fail-closed D1 audit, and SPSS 77-var export', async t => {
   let time = Date.UTC(2026, 11, 24, 9, 0, 0);
   let breakAudit = false;

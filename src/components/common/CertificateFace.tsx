@@ -40,13 +40,14 @@ function RecipientName({ name, sample }: { name: string; sample?: boolean }) {
 }
 
 /** The certificate as it prints. `children` is the artwork: full size to print, light to preview. */
-export function CertificateFace({ name, sample, date, children, ...canvas }: {
-  name: string; sample?: boolean; date?: string; children: ReactNode;
+export function CertificateFace({ name, sample, date, email, children, ...canvas }: {
+  name: string; sample?: boolean; date?: string; email?: string; children: ReactNode;
   id?: string; hidden?: boolean; 'aria-hidden'?: boolean;
 }) {
   return <div className="certificate-face" {...canvas}>
     {children}
     <RecipientName name={name} sample={sample} />
+    {email && <small className="certificate-email">{email}</small>}
     <span>{date}</span>
   </div>;
 }

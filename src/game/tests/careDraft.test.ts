@@ -27,10 +27,15 @@ for (const [caseId, missionId] of [
     assert.equal(game.mission.decisions, initialDraft);
     assert.equal(edits, slots.length);
 
-    assert(game.chooseAnswer(choices[1], slots[0].id), 'an explicit target may replace a card');
+    const emergency = decision.presentation === 'monitor-response';
+    if (emergency) {
+      assert.equal(game.chooseAnswer(choices[1], slots[0].id), false, 'a card in another pocket cannot be duplicated');
+      assert(game.removeDecisionSlot(slots[1].id));
+    }
+    assert(game.chooseAnswer(choices[1], slots[0].id), 'an explicit target may replace an available card');
     const newDraft = game.mission.decisions;
     assert(newDraft.includes(`${slots[0].id}::${choices[1]}`));
-    assert(newDraft.includes(`${slots[1].id}::${choices[1]}`), 'targeting a card does not alter a second pocket');
+    assert.equal(newDraft.includes(`${slots[1].id}::${choices[1]}`), !emergency);
     assert(game.chooseForSlot(slots[0].id, choices[1]), 'the same card is an accepted no-op, even via direct drop');
     assert.equal(game.mission.decisions, newDraft, 'the board keeps its existing edit/Undo record');
     assert.equal(edits, slots.length + 1);

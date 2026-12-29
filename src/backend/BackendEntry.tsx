@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttribut
 import { ArrowRight, Award, Check, ChevronRight, CircleCheck, Clock3, CloudDownload, FolderOpen,
   GraduationCap, HeartPulse, History, LoaderCircle, Lock, LogOut, Mail, PencilLine, Play, Plus, ShieldCheck } from 'lucide-react';
 import { adminEntryUrl, chooseFixture, googleSignInMessage, localFixtureAvailable, ownerOf, startGoogle, takeLoginRestore } from './session';
+import { progressScore as score } from './progressScore';
 import type { BackendUser, ProgressRecord } from './sync';
 import { path, type CourseSession } from '../course/session';
 import { roundDetail } from '../course/roundDetail';
@@ -59,12 +60,6 @@ const Key = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement
     </button>;
   });
 
-function score(round: CourseSession | undefined, step: 'pre' | 'post') {
-  if (!round || round.sent[step] === undefined) return '–';
-  const value = step === 'pre' ? round.telemetry.preTestScore : round.telemetry.postTestScore;
-  return value == null ? '–' : value + '/10';
-}
-
 const milestones = [
   ['pre', 'ก่อนเรียน', <SkillArt skill="planning" />], ['lessons', 'บทเรียน', <BookArt />],
   ['cases', 'ฝึกเคส', <SkillArt skill="assessment" />], ['post', 'หลังเรียน', <StarArt earned />], ['results', 'สรุปผล', <TrophyArt />],
@@ -98,19 +93,19 @@ function PracticePath({ round }: { round?: CourseSession }) {
   </ol>;
 }
 
-function RoundSummary({ round, syncLabel }: { round?: CourseSession; syncLabel?: string }) {
+export function RoundSummary({ round, syncLabel, loading = false }: { round?: CourseSession; syncLabel?: string; loading?: boolean }) {
   const reviewed = new Set(round?.reviewed).size;
   const completed = completedCaseKeys(round?.telemetry.caseResults ?? {});
   return <section className="be-summary" aria-labelledby="be-summary-title">
     <h2 id="be-summary-title">{round ? 'ความคืบหน้ารอบล่าสุด' : 'เส้นทางการฝึก'}
       <small role="status" className="be-sync">{syncLabel}</small>
     </h2>
-    <dl>
+    {loading ? <p role="status">กำลังโหลดคะแนนและความคืบหน้า…</p> : <dl>
       <div><dt><SkillArt skill="planning" />ก่อนเรียน</dt><dd>{score(round, 'pre')}</dd></div>
       <div><dt><BookArt />บทเรียนที่อ่าน</dt><dd>{reviewed}<small> / 6</small></dd></div>
       <div><dt><SkillArt skill="assessment" />เคสที่จบ</dt><dd>{completed.length}<small> / {cases.length}</small></dd></div>
       <div><dt><TrophyArt />หลังเรียน</dt><dd>{score(round, 'post')}</dd></div>
-    </dl>
+    </dl>}
   </section>;
 }
 
@@ -195,7 +190,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
     <section className="cb-paper" aria-labelledby="account-access-title">
       <DutyCard owner="บัตรเข้าเวร" pill="WARD 01" meter={{ value: 1, max: 2, label: 'ขั้นที่ 1/2' }}>
         <h1 id="account-access-title">เลือกวิธีเข้าเล่น</h1>
-        <p>เลือกบัญชี Google เพื่อบันทึกผลและเล่นต่อได้ทุกเครื่อง</p>
+        <p>เลือกบัญชี Google เพื่อบันทึกบทเรียนและผลเคสข้ามเครื่อง จุดเล่นต่อกลางเคสอยู่ในเครื่องเดิม</p>
       </DutyCard>
       {onRetryAccount && <button type="button" className="cb-retry" disabled={busy} onClick={onRetryAccount}>ลองตรวจบัญชีอีกครั้ง</button>}
       {demo && <strong className="cb-demo">บัญชีจำลองสำหรับทดสอบ</strong>}
@@ -225,9 +220,9 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         <summary>ข้อมูลใดส่งขึ้นระบบ ข้อมูลใดอยู่ที่เครื่อง</summary>
         <dl>
           <dt>ส่งขึ้นระบบ</dt>
-          <dd>ความคืบหน้าบทเรียน คำตอบและคะแนนก่อน–หลังเรียน ระดับความมั่นใจ คะแนนแบบสอบถาม ผลเคส จำนวนครั้งที่ลอง จุดที่ทำผิด และการใช้คำใบ้</dd>
+          <dd>ความคืบหน้าบทเรียน คำตอบและคะแนนก่อน–หลังเรียน ระดับความมั่นใจ คะแนนแบบสอบถาม ผลเคส จำนวนครั้งที่ลอง จุดที่ทำผิด และการใช้คำใบ้ เมื่อออกเกียรติบัตรบัญชี ชื่อบนใบและวันออกครั้งแรกจะเก็บกับบัญชีและรอบ พร้อมอีเมลบัญชี แก้โปรไฟล์แล้วใบเดิมไม่เปลี่ยน</dd>
           <dt>ไม่ส่งขึ้นระบบบัญชี</dt>
-          <dd>ชื่อ รหัสนักศึกษา สถาบัน ชั้นปี ความคิดเห็นแบบข้อความ และจุดเล่นต่อระหว่างเคสบนเครื่องนี้</dd>
+          <dd>ชื่อในโปรไฟล์ รหัสนักศึกษา สถาบัน ชั้นปี ความคิดเห็นแบบข้อความ และจุดเล่นต่อระหว่างเคสบนเครื่องนี้ โปรไฟล์ไม่ซิงก์ทั้งชุด ชื่อจะส่งเฉพาะเมื่อยืนยันออกเกียรติบัตรบัญชี</dd>
           <dt>การจดจำบัญชี</dt>
           <dd>เมื่อเปิดเว็บอีกครั้งในโปรไฟล์เดิม ระบบใช้คุกกี้เพื่อตรวจการเข้าสู่ระบบ ผู้เล่นอยู่ในระบบได้นาน 8 ชั่วโมง ผู้ดูแล 1 ชั่วโมงนับจากเวลาเข้าสู่ระบบ</dd>
           <dt>ถ้าใช้เครื่องร่วมกัน</dt>
@@ -279,7 +274,7 @@ export function BackendEntry({ user, rounds, cloudChoices, onStart, onResume, on
         <Award aria-hidden /><span>เกียรติบัตรยังไม่มีชื่อ<small>ใส่ชื่อ–นามสกุลไว้ก่อน จบรอบแล้วรับได้เลย</small></span><b>ใส่ชื่อ</b>
       </button>}
       {!restoring && syncNote && <p className="backend-entry-notice" role="status">{syncNote}</p>}
-      <RoundSummary round={latest} syncLabel={restoring ? 'กำลังโหลด…' : latest?.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel} />
+      <RoundSummary round={latest} loading={restoring} syncLabel={restoring ? 'กำลังโหลด…' : latest?.cloud?.forceLocal ? 'เฉพาะในเครื่อง' : syncLabel} />
     </>}
     {user && logoutDraft && <section className="backend-cloud-conflict" data-backend-logout-draft
       aria-labelledby="logout-draft-title">

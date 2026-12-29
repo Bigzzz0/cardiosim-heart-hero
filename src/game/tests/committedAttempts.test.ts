@@ -71,7 +71,7 @@ test('interview, ABC and practice: distinguish case-specific rejections from acc
   assert.equal(events[3]?.reason, 'out_of_order');
   game.mission.jumpTo('EMERGENCY_TREATMENT');
   const decision = game.mission.current.decision!;
-  for (const slot of decision.slots!) game.chooseForSlot(slot.id, decision.options[0].id);
+  for (const [i, slot] of decision.slots!.entries()) game.chooseForSlot(slot.id, decision.options[i].id);
   assert(game.confirmDecision());
   assert.equal(events.length, 4, 'ungraded practice is neither a clinical success nor a mistake');
 });
@@ -151,10 +151,13 @@ test('diagnosis and care cards: drafts and category guards do not count, rejecte
     if (stage === 'DIAGNOSIS') assert(!game.chooseForSlot(slots[0].id, slots[1].expected));
     if (stage === 'EMERGENCY_TREATMENT') game.setResponse('emergency-medication',
       game.mission.current.activity!.expectedResponses!['emergency-medication']);
-    game.chooseForSlot(slots[0].id, slots[2].expected);
+    const wrong = stage === 'EMERGENCY_TREATMENT'
+      ? game.mission.current.decision!.options.find(o => !slots.some(s => s.expected === o.id))!.id
+      : slots[2].expected;
+    game.chooseForSlot(slots[0].id, wrong);
     assert.equal(events.length, 0);
     assert(!game.confirmDecision());
-    assert.deepEqual(events.map(e => [e.itemId, e.targetId]), [[slots[2].expected, slots[0].id]]);
+    assert.deepEqual(events.map(e => [e.itemId, e.targetId]), [[wrong, slots[0].id]]);
     game.chooseForSlot(slots[0].id, slots[0].expected);
     assert(game.confirmDecision());
     assert.equal(events[1]?.kind, 'step_success');

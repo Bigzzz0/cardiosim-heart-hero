@@ -35,8 +35,11 @@ export function CertificateModal({
   const [spelling, setSpelling] = useState(false);
   const [refused, setRefused] = useState(false);
   const history = round.telemetry.certificateDates ?? [];
-  const issued = history[history.length - 1];
-  const written = round.telemetry.student.name;
+  const receipt = round.certificate?.roundId === round.id ? round.certificate : undefined;
+  const issued = receipt?.issuedAt ?? history[history.length - 1];
+  const written = receipt?.name ?? round.telemetry.student.name;
+  const account = round.owner.startsWith('cardiosim-account:');
+  const legacyLocal = account && !receipt && Boolean(issued);
   const asked = spelling || Boolean(nameProblem(suggested));
   const complete = Boolean(issued) && !isPlaceholderName(written);
   const latest = useRef({ round, saved });
@@ -112,7 +115,7 @@ export function CertificateModal({
               ref={printButton}
               disabled={art !== 'ready' || !saved || !issued}
               onClick={() => {
-                if (latest.current.saved && latest.current.round.telemetry.certificateDates?.length &&
+                if (latest.current.saved && (latest.current.round.certificate || latest.current.round.telemetry.certificateDates?.length) &&
                     art === 'ready' && eligible(latest.current.round)) window.print();
               }}
             >
@@ -127,6 +130,7 @@ export function CertificateModal({
           {checking && !asked && <div className="award-ready">
             <NamePaper name={cleanName(suggested)} />
             <p>ชื่อบนใบ <strong>{cleanName(suggested)}</strong><small>ออกแล้วแก้ชื่อบนใบนี้ไม่ได้</small></p>
+            {account && <p>ชื่อบนใบและวันออกครั้งแรกจะบันทึกกับบัญชีและรอบนี้ พร้อมอีเมลบัญชี</p>}
             <div className="award-ready-actions">
               <button type="button" className="primary-course" data-name-confirm disabled={!saved} onClick={() => void write(cleanName(suggested))}>
                 <Award aria-hidden />ออกเกียรติบัตร
@@ -138,8 +142,9 @@ export function CertificateModal({
           </div>}
           {checking && asked && <NameForm initial={suggested} busy={!saved} onConfirm={name => void write(name)}
             confirm={<><Award aria-hidden />ออกเกียรติบัตรชื่อนี้</>}
-            note="ออกแล้วแก้ชื่อบนใบนี้ไม่ได้ · ชื่อเก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์" />}
-          {checking && refused && <p role="alert" className="award-refused">ยังออกเกียรติบัตรไม่ได้ ตรวจพื้นที่ว่างของเบราว์เซอร์แล้วลองอีกครั้ง</p>}
+            note={account ? 'ชื่อบนเกียรติบัตรและวันออกครั้งแรกจะบันทึกกับบัญชีและรอบนี้ ออกแล้วแก้ชื่อไม่ได้' : 'ออกแล้วแก้ชื่อบนใบนี้ไม่ได้ · ชื่อเก็บไว้ในเครื่องนี้เท่านั้น'} />}
+          {checking && refused && <p role="alert" className="award-refused">ยังยืนยันการออกเกียรติบัตรไม่ได้ ตรวจการเชื่อมต่อและสถานะการบันทึก แล้วลองออกอีกครั้ง</p>}
+          {legacyLocal && <p role="note">เกียรติบัตรเดิมเก็บเฉพาะเครื่องนี้ ยังไม่มีการยืนยันวันออกจากเซิร์ฟเวอร์ โปรดเก็บ PDF ไว้</p>}
           {!checking && art !== 'ready' && (
             <div className="award-status">
               {art === 'failed'
@@ -163,7 +168,7 @@ export function CertificateModal({
             </div>
           )}
           {!checking && art === 'ready' && <div className="award-envelope" aria-hidden="true"><Award size={50}/></div>}
-          <CertificateFace id="certificate-canvas" hidden={checking || art !== 'ready'} name={complete ? written : ''} date={issued && date(issued)}>
+          <CertificateFace id="certificate-canvas" hidden={checking || art !== 'ready'} name={complete ? written : ''} email={receipt?.email} date={issued && date(issued)}>
             <img
               key={attempt}
               src={image.href}

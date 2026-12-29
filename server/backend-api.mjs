@@ -1,4 +1,6 @@
 import { performance } from 'node:perf_hooks';
+import { validCertificateRequest } from '../cloudflare/certificates.mjs';
+import { validQualifyingAttempts } from '../cloudflare/validation.mjs';
 import { KNOWLEDGE_ANSWER_KEYS, WriteConflict } from './backend-store.mjs';
 import { rosterSorts, rosterStatuses, rosterSteps } from './admin-overview.mjs';
 import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from './admin-workbook.mjs';
@@ -6,6 +8,7 @@ import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from './admin
 const base = '/api/cardiosim/v1';
 const routes = new Map([
   [base + '/progress', ['GET', 'PUT']],
+  [base + '/certificate', ['POST']],
   [base + '/events', ['POST']],
   [base + '/admin/players', ['POST']],
   [base + '/admin/player', ['POST']],
@@ -46,7 +49,8 @@ function validProgress(body) {
   return shape(d,
     ['step', 'cursor', 'reviewed', 'selectedLesson', 'version', 'sent', 'preAnswers', 'postAnswers', 'cases'],
     ['preScore', 'postScore', 'confidenceBefore', 'confidenceAfter', 'surveyScores',
-      'createdAt', 'completedAt', 'sentAt', 'totalTimeSeconds', 'instrumentVersions']) &&
+      'createdAt', 'completedAt', 'sentAt', 'totalTimeSeconds', 'instrumentVersions', 'qualifyingAttempts']) &&
+    (d.qualifyingAttempts === undefined || validQualifyingAttempts(d.qualifyingAttempts)) &&
     steps.includes(d.step) && integer(d.cursor, ['before', 'after'].includes(d.step) ? 16 : 9) &&
     uniqueArray(d.reviewed, 6, v => integer(v, 6, 1)) && integer(d.selectedLesson, 6, 1) &&
     version(d.version) &&
@@ -323,7 +327,14 @@ export async function handleBackendRequest(req, res, {
       const after = cursor === undefined ? null : decodeProgressCursor(cursor);
       if (cursor !== undefined && after === null) return respond(400, { error: 'invalid_progress_cursor' });
       const { rounds, nextCursor } = store.roundPage(user.id, after, progressPageSize);
-      return respond(200, { rounds, nextCursor: nextCursor === null ? null : encodeProgressCursor(nextCursor) });
+      const certificates = await store.certificatePage(user.id, rounds.map(r => r.roundId));
+      const earned = await store.earnedPassPage(user.id, rounds.map(r => r.roundId));
+      const withCertificates = rounds.map(r => {
+        const certificate = certificates.find(c => c.roundId === r.roundId);
+        const earnedPasses = earned.filter(p => p.roundId === r.roundId).map(({ roundId, ...p }) => p);
+        return { ...r, ...(certificate && { certificate }), ...(earnedPasses.length && { earnedPasses }) };
+      });
+      return respond(200, { rounds: withCertificates, nextCursor: nextCursor === null ? null : encodeProgressCursor(nextCursor) });
     }
     if (admin && split >= 0) return respond(400, { error: 'invalid_report_query' });
     const body = await readJson(req, admin ? maxReportBytes : maxBytes);
@@ -415,11 +426,22 @@ export async function handleBackendRequest(req, res, {
       }
       return respond(200, report, false);
     }
+    if (path === base + '/certificate') {
+      if (!validCertificateRequest(body)) return respond(400, { error: 'invalid_certificate' });
+      const certificate = await store.issueCertificate(current, body);
+      return certificate ? respond(200, { certificate }) : respond(409, { error: 'certificate_not_eligible' });
+    }
     if (req.method === 'PUT') {
       if (!validProgress(body)) return respond(400, { error: 'invalid_progress' });
       const data = authoritativeProgressData(body.data);
       if (!data) return respond(400, { error: 'invalid_progress' });
-      return respond(200, store.putRound(current, { ...body, data }));
+      await store.earnedPassPage(current.id, [body.roundId]);
+      const final = await sessionUser();
+      if (!final) return respond(401, { error: 'authentication_required' });
+      if (final.id !== current.id) return respond(403, { error: 'owner_mismatch' });
+      const saved = store.putRound(final, { ...body, data });
+      await store.earnedPassPage(current.id, [body.roundId]);
+      return respond(200, saved);
     }
     if (!shape(body, ['events']) || !Array.isArray(body.events) ||
         !integer(body.events.length, 200, 1) || !body.events.every(validEvent)) {

@@ -5,6 +5,7 @@ import { buildAdminWorkbook, buildResearchWorkbook, workbookType } from '../serv
 import { googleCallbackForOrigin, googleCallbackPath, kkuDomainsFromList,
   googleLoginChoice, googleAccountMismatch } from '../server/backend-auth-config.mjs';
 import { D1WriteConflict } from './d1-store.mjs';
+import { validCertificateRequest } from './certificates.mjs';
 import { createSecurityAlerter } from './security-alerts.mjs';
 import { apiSecurityHeaders } from './security-headers.mjs';
 import {
@@ -427,6 +428,7 @@ export function createCloudflareApp({
     // --- API Routes ---
     const routeMethods = new Map([
       [base + '/progress', ['GET', 'PUT']],
+      [base + '/certificate', ['POST']],
       [base + '/events', ['POST']],
       [base + '/admin/players', ['POST']],
       [base + '/admin/player', ['POST']],
@@ -499,7 +501,14 @@ export function createCloudflareApp({
       const after = cursor === null ? null : decodeProgressCursor(cursor);
       if (cursor !== null && after === null) return respond(400, { error: 'invalid_progress_cursor' }, false);
       const { rounds, nextCursor } = await store.roundPage(user.id, after, progressPageSize);
-      return respond(200, { rounds, nextCursor: nextCursor === null ? null : encodeProgressCursor(nextCursor) }, false);
+      const certificates = await store.certificatePage(user.id, rounds.map(r => r.roundId));
+      const earned = await store.earnedPassPage(user.id, rounds.map(r => r.roundId));
+      const withCertificates = rounds.map(r => {
+        const certificate = certificates.find(c => c.roundId === r.roundId);
+        const earnedPasses = earned.filter(p => p.roundId === r.roundId).map(({ roundId, ...p }) => p);
+        return { ...r, ...(certificate && { certificate }), ...(earnedPasses.length && { earnedPasses }) };
+      });
+      return respond(200, { rounds: withCertificates, nextCursor: nextCursor === null ? null : encodeProgressCursor(nextCursor) }, false);
     }
 
     if (admin && reqUrl.search) return respond(400, { error: 'invalid_report_query' });
@@ -603,6 +612,11 @@ export function createCloudflareApp({
         return respond(200, report, false);
       }
 
+      if (path === base + '/certificate') {
+        if (!validCertificateRequest(body)) return respond(400, { error: 'invalid_certificate' });
+        const certificate = await store.issueCertificate(current, body);
+        return certificate ? respond(200, { certificate }, false) : respond(409, { error: 'certificate_not_eligible' }, false);
+      }
       if (request.method === 'PUT') {
         if (!validProgress(body)) {
           const invalidCase = Array.isArray(body?.data?.cases) &&
@@ -612,7 +626,12 @@ export function createCloudflareApp({
         }
         const data = authoritativeProgressData(body.data);
         if (!data) return respond(400, { error: 'invalid_progress' }, false);
-        const saved = await store.putRound(current, { ...body, data });
+        await store.earnedPassPage(current.id, [body.roundId]);
+        const final = (await authenticate(request))?.user ?? null;
+        if (!final) return respond(401, { error: 'authentication_required' });
+        if (final.id !== current.id) return respond(403, { error: 'owner_mismatch' });
+        const saved = await store.putRound(final, { ...body, data });
+        await store.earnedPassPage(current.id, [body.roundId]);
         if (data.cases?.length && typeof store.listCaseVerifications === 'function') {
           const verifications = await store.listCaseVerifications(current.id, body.roundId);
           for (const v of verifications) {

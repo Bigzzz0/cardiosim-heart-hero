@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { issueAccountCertificate } from './backend/session';
 import 'eager-styles';
 import './course/feedback';
 import './course/motion.css';
@@ -816,6 +817,12 @@ function Course({ prototype }: { prototype: boolean }) {
                   if (!current || current.id !== round.id || status !== 'saved' || !eligible(current))
                     throw new Error('Certificate requirements not met');
                   const dates = current.telemetry.certificateDates ?? [];
+                  if (current.owner.startsWith('cardiosim-account:')) {
+                    const certificate = await issueAccountCertificate(current, name);
+                    if (live.current?.id !== current.id || live.current.owner !== current.owner) throw new Error('Round changed');
+                    await commit(update(live.current, { certificate }));
+                    return;
+                  }
                   await commit(update(current, { telemetry: {
                     student: { ...current.telemetry.student, name },
                     certificateDates: dates.includes(date) ? dates : [...dates, date],

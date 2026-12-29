@@ -17,6 +17,20 @@ CREATE TABLE IF NOT EXISTS rounds (
   PRIMARY KEY (player_id, round_id)
 );
 
+CREATE TABLE IF NOT EXISTS certificates (
+  player_id TEXT NOT NULL, round_id TEXT NOT NULL, name TEXT NOT NULL,
+  email TEXT NOT NULL, issued_at TEXT NOT NULL,
+  PRIMARY KEY(player_id, round_id),
+  FOREIGN KEY(player_id, round_id) REFERENCES rounds(player_id, round_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS earned_case_passes (
+  player_id TEXT NOT NULL, round_id TEXT NOT NULL, case_id TEXT NOT NULL,
+  attempt_id TEXT NOT NULL, payload TEXT NOT NULL, verified_at TEXT NOT NULL,
+  PRIMARY KEY(player_id, round_id, case_id, attempt_id),
+  FOREIGN KEY(player_id, round_id) REFERENCES rounds(player_id, round_id) ON DELETE CASCADE
+);
+
 -- Events may arrive before their round when a device reconnects.
 CREATE TABLE IF NOT EXISTS play_events (
   player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,

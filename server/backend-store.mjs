@@ -1,6 +1,7 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, normalize } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { certificateSchema, certificateStore, earnedPassSchema } from '../cloudflare/certificates.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { choicesSql, idleAfterMs, listedPage, listedSql, listedTotal, progressSql } from './admin-overview.mjs';
 
@@ -198,6 +199,8 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
       first_seen_at TEXT NOT NULL,
       PRIMARY KEY (player_id,round_id)
     ) STRICT;
+    ${certificateSchema}
+    ${earnedPassSchema}
     CREATE TABLE IF NOT EXISTS revoked_admins (
       subject TEXT PRIMARY KEY,
       revoked_at TEXT NOT NULL
@@ -559,6 +562,8 @@ export function createBackendStore(file, { scope = 'demo', now = () => new Date(
     },
     rounds,
     roundPage,
+    ...certificateStore((sql, ...args) => db.prepare(sql).all(...args),
+      (sql, ...args) => db.prepare(sql).run(...args), now),
     putRound(user, { roundId, revision, data }) {
       return write(user, updatedAt => {
         const existing = findRound.get(user.id, roundId);

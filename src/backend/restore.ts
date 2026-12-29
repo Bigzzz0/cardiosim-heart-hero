@@ -4,11 +4,14 @@ import { ownerOf } from './session';
 import type { BackendUser, ProgressRecord } from './sync';
 import { accountPlaceholder, readName } from '../course/playerName';
 import { resolveKnowledgeVersion } from '../data/knowledgeVersions';
+import { readCertificateReceipt } from './certificateReceipt';
+import { readEarnedPasses } from './earnedPass';
 
 export function restoredRound(record: ProgressRecord & { updatedAt?: string }, user: BackendUser): CourseSession | null {
   const row = record.data;
   const owner = ownerOf(user.id);
-  // The server never holds a name, so the one kept on this device fills it in.
+  const certificate = readCertificateReceipt(record.certificate, record.roundId);
+  // Profile fields stay local; an issued account receipt has its own frozen name.
   const round = start({ studentId: owner, name: readName(owner) || accountPlaceholder });
   const step = path.find(candidate => candidate === row.step);
   const knowledge = resolveKnowledgeVersion(row.version);
@@ -36,14 +39,24 @@ export function restoredRound(record: ProgressRecord & { updatedAt?: string }, u
     };
   }
   const maxCursor = step === 'pre' || step === 'post' || step === 'survey' ? 9 : step === 'before' || step === 'after' ? 16 : 0;
-  return {
-    ...round, id: record.roundId, created: validDate(row.createdAt) ?? '', updated: timestamp,
+  const restored: CourseSession = {
+    ...round, id: record.roundId, certificate, created: validDate(row.createdAt) ?? '', updated: timestamp,
     versions: { ...round.versions, knowledge },
+    caseAttemptHistory: readEarnedPasses(record.earnedPasses).map(a => ({
+      roundId: record.roundId, owner, sourceId: `completion:${a.result.caseId}:${a.attemptId}`,
+      stageAttempts: a.stages ?? Array.from({length:7},(_,i) => ({stage:i+1,attemptId:a.attemptId})),
+      provenance: 'completion', result: {
+        caseId: a.result.caseId, completedAt: a.result.completedAt!, cloudSummary: true,
+        durationMs: a.result.durationMs, attempts: a.result.attempts, mistakes: a.result.mistakes,
+        hints: a.result.hints, findings: [], clinicalStatus: 'simulation', scoreStatus: 'demo', demoScore: a.result.score,
+      },
+    })),
     cloud: { revision: record.revision, dirty: false, ...(!knownElapsed && { unknownElapsed: true as const }) },
     step, cursor: Math.max(0, Math.min(row.cursor, maxCursor)), reviewed: row.reviewed.filter(n => n >= 1 && n <= 6),
     selectedLesson: Math.max(1, Math.min(6, row.selectedLesson)), sent,
     telemetry: {
-      ...round.telemetry, preTestAnswers: row.preAnswers, postTestAnswers: row.postAnswers,
+      ...round.telemetry, certificateDates: certificate ? [certificate.issuedAt] : undefined,
+      preTestAnswers: row.preAnswers, postTestAnswers: row.postAnswers,
       preTestScore: pre, postTestScore: post, caseResults,
       learningGain: sent.post !== undefined && pre !== undefined && post !== undefined && pre < 10 ? (post - pre) / (10 - pre) : undefined,
       completedAt: step === 'results' ? validDate(row.completedAt) : undefined,
@@ -51,6 +64,7 @@ export function restoredRound(record: ProgressRecord & { updatedAt?: string }, u
       confidenceBefore: row.confidenceBefore, confidenceAfter: row.confidenceAfter, surveyScores: row.surveyScores ?? {},
     },
   };
+  return withCaseEvidence(restored);
 }
 
 function validDate(date: string | undefined) {
@@ -80,10 +94,14 @@ export function retainLocalDetails(remote: CourseSession, local: CourseSession) 
     } else if (!previous.cloudSummary) preserve = true;
   }
   const evidence = withCaseEvidence(local);
-  return { candidate: withCaseEvidence({ ...remote, caseCompletions: receipts, telemetry: {
+  return { candidate: withCaseEvidence({ ...remote,
+    certificate: remote.certificate ?? readCertificateReceipt(local.certificate, remote.id),
+    caseCompletions: receipts, telemetry: {
     ...telemetry, student: local.telemetry.student, certificateDates: local.telemetry.certificateDates,
-  }, parentRoundId: local.parentRoundId, certificatePolicy: local.certificatePolicy, casePasses: evidence.casePasses,
-    caseAttemptHistory: evidence.caseAttemptHistory }), preserve };
+  }, parentRoundId: local.parentRoundId, certificatePolicy: local.certificatePolicy,
+    casePasses: { ...remote.casePasses, ...evidence.casePasses },
+    caseAttemptHistory: [...(remote.caseAttemptHistory ?? []), ...(evidence.caseAttemptHistory ?? [])]
+      .filter((a, i, all) => all.findIndex(b => b.sourceId === a.sourceId && b.roundId === a.roundId && b.owner === a.owner) === i) }), preserve };
 }
 
 /**

@@ -21,6 +21,10 @@
 
 ## 2. ผลทดสอบจำลอง 10 → 50 → 100 ผู้เล่นพร้อมกัน และประมาณการโควตา Cloudflare Free Plan
 
+การเปลี่ยนแปลงเกียรติบัตรบัญชี 29 ธันวาคม 2026: schema ใหม่มีตาราง `certificates` และ migration เพิ่มอย่างเดียว `cloudflare/migrations/0005_account_certificates.sql` สำหรับฐานเดิม ต้องจัด migration ใน release ที่ได้รับอนุมัติแยกต่างหาก งานแก้ไขนี้ไม่ได้ apply remote migration หรือ deploy การอ่าน progress เพิ่มหนึ่ง indexed query ต่อหน้าสูงสุด 50 รอบ (51 parameters รวม owner ต่ำกว่าเพดาน 100 ที่โครงการใช้); การออกใบใหม่อ่านเฉพาะรอบและเหตุการณ์ของเจ้าของ ตรวจด้วย `reconcileCaseScore` เดิม แล้ว INSERT แบบมี guard ต่อ payload/revision/จำนวนเหตุการณ์ การออกซ้ำอ่าน receipt เดิม ไม่เขียนทับข้อมูลวิจัยหรือต้นฉบับ ตัวเลขโหลดเดิมด้านล่างยังไม่ได้วัดซ้ำรวมเส้นทางเกียรติบัตร
+
+ผลแก้ independent review เพิ่ม migration `0006_earned_case_passes.sql` สำหรับ proof ของ attempt ที่ผ่านก่อนออกใบด้วย ต้องมีทั้ง 0005/0006 ก่อนใช้ API รุ่นนี้ ไม่ backfill สิทธิ์จาก summary เก่าที่ไม่มี attempt provenance การอ่าน progress เก็บ/ตรวจ proof เป็นกลุ่มตามหน้าสูงสุด 50 รอบ ใช้ `json_each(?)` สำหรับรายการรอบ/INSERT proposals แทน query ต่อรอบ; แต่ละ statement เพิ่มใหม่นี้ใช้ไม่เกิน 5 bind parameters การเขียน progress เก็บ proof ของฉบับก่อนหน้าและฉบับใหม่ภายใต้ guard จาก payload/revision/event-count และตรวจบัญชีอีกครั้งก่อนเปลี่ยน snapshot จึงไม่ทำให้คะแนนล่าสุดกลายเป็น best score ยังไม่ได้วัด quota/CPU ของเส้นทางใหม่นี้บน deployed edge ตัวทดสอบ Miniflare โหลด schema ด้วย splitter ที่รักษา trigger body และทดสอบว่า research deletion guard ยังบังคับใช้จริง
+
 > [!WARNING]
 > **ข้อจำกัดของการวัดในเครื่อง (Local Estimate vs Live Cloudflare):**
 > ตัวเลขด้านล่างได้จากการจำลองบนเครื่องพัฒนาด้วย **Local D1/SQLite Adapter (`npm run test:cf:load`)** และยืนยันพฤติกรรม D1 จริงด้วย **Wrangler + Miniflare (`npm run test:cf:miniflare`)** — **ยังไม่ใช่ผลวัดบนโครงสร้างพื้นฐาน Cloudflare Edge จริง** ค่าเวลาตอบสนองเครือข่ายจริง, CPU บนเครื่อง Cloudflare Edge จริง (เพดาน 10 ms) และยอด `rows_read`/`rows_written` จริงต้องตรวจสอบซ้ำจาก **Cloudflare Dashboard Analytics** หลัง Deploy ระบบทดลอง Staging ก่อนเปิดรับผู้เรียนจริง

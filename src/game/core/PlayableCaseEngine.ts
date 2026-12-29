@@ -36,6 +36,9 @@ export class PlayableCaseEngine extends CaseEngine {
     // Re-selecting the card already in this pocket is not a draft edit.
     // Do not emit a replacement event or discard the previous Undo.
     if (this.mission.decisions.includes(`${slotId}::${optionId}`)) return true;
+    if (decision.presentation === 'monitor-response' && this.mission.decisions.some(value => value.split('::')[1] === optionId)) {
+      return this.placementFeedback('การ์ดนี้อยู่ในลำดับอื่นแล้ว · นำออกจากช่องเดิมก่อนย้าย แล้วเลือกการ์ดอื่นให้ครบ');
+    }
     super.chooseForSlot(slotId, optionId);
     return true;
   }
@@ -77,6 +80,18 @@ export class PlayableCaseEngine extends CaseEngine {
   }
 
   override restore(checkpoint: Checkpoint) {
+    const mission = this.config.missions.find(m => m.id === checkpoint.mission);
+    if (mission?.decision?.presentation === 'monitor-response') {
+      const used = new Set<string>();
+      const slots = new Set<string>();
+      const decisions = checkpoint.decisions.filter(value => {
+        const [slot, option] = value.split('::');
+        if (!option || used.has(option) || slots.has(slot)) return false;
+        used.add(option); slots.add(slot); return true;
+      });
+      return super.restore(decisions.length === checkpoint.decisions.length ? checkpoint
+        : { ...checkpoint, decisions, decisionConfirmed: false });
+    }
     if (checkpoint.mission !== 'DIAGNOSIS') return super.restore(checkpoint);
     const decisions = checkpoint.decisions.filter(value => {
       const [slotId, optionId] = value.split('::');

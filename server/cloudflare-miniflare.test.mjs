@@ -13,6 +13,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { createD1Store } from '../cloudflare/d1-store.mjs';
 import { KNOWLEDGE_ANSWER_KEYS } from '../cloudflare/validation.mjs';
 import { createCloudflareApp } from '../cloudflare/worker-app.mjs';
+import { splitSqlStatements } from './sql-statements.mjs';
 import { inspectResearchWorkbookBytes } from '../scripts/audit-research-data.mjs';
 
 const origin = 'https://cardiosim-mf.pages.dev';
@@ -82,17 +83,6 @@ test('workerd exchanges Google codes, checks signed identities and rejects redir
     assert.deepEqual(requests.splice(0), redirectAt === tokenUrl ? [tokenUrl] : [tokenUrl, certsUrl]);
   }
 });
-
-function splitSqlStatements(sql) {
-  const cleaned = sql
-    .split(/\r?\n/)
-    .filter(line => !line.trim().startsWith('--'))
-    .join('\n');
-  return cleaned
-    .split(/;\s*(?:\n|$)/)
-    .map(s => s.trim())
-    .filter(Boolean);
-}
 
 async function createMiniflareHarness(t, { wallNow = () => Date.UTC(2026, 11, 24, 11, 0, 0) } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'cardiosim-mf-d1-'));
@@ -214,6 +204,46 @@ async function createMiniflareHarness(t, { wallNow = () => Date.UTC(2026, 11, 24
 
   return { db, store, call, login };
 }
+
+test('Miniflare schema loader applies complete research-protection trigger', async t => {
+  const h = await createMiniflareHarness(t);
+  await h.db.prepare('INSERT INTO players(id,email,account_type) VALUES(?,?,?)').bind('trigger-test','synthetic@example.test','gmail').run();
+  await assert.rejects(h.db.prepare('DELETE FROM players WHERE id=?').bind('trigger-test').run(), /research_player_delete_blocked/);
+  assert.equal((await h.db.prepare('SELECT COUNT(*) AS n FROM players WHERE id=?').bind('trigger-test').first()).n, 1);
+});
+
+test('Miniflare account API preserves earned full-case proofs through lower replay before first issuance', async t => {
+  const h = await createMiniflareHarness(t);
+  const student = await h.login({ sub: 'earned-mf', email: 'earned@gmail.com', account: 'gmail' });
+  const headers = { 'x-cardiosim-owner': student.id };
+  const date = '2026-12-29T05:00:00.000Z';
+  const cases = ['case-01','case-02'].map(caseId => ({ caseId, attempts: 10, mistakes: 0, hints: 0, durationMs: 6000, score: 100, completedAt: date }));
+  const high = { step: 'results', cursor: 0, reviewed: [1,2,3,4,5,6], selectedLesson: 6, version: 'final-1',
+    sent: ['pre','post','before','after','survey'], preAnswers: { ...KNOWLEDGE_ANSWER_KEYS['final-1'].pre }, postAnswers: { ...KNOWLEDGE_ANSWER_KEYS['final-1'].post },
+    confidenceBefore: Object.fromEntries(Array.from({length:17},(_,i) => [i+1,0])),
+    confidenceAfter: Object.fromEntries(Array.from({length:17},(_,i) => [i+1,8])),
+    surveyScores: Object.fromEntries(Array.from({length:10},(_,i) => ['q'+(i+1),5])), cases,
+    qualifyingAttempts: cases.map(result => ({ attemptId: 'full-' + result.caseId, result })) };
+  const put = (roundId, revision, data) => h.call('/progress', { method: 'PUT', cookie: student.cookie, headers, body: { roundId, revision, data } });
+  assert.equal((await put('earned-mf-round',0,high)).status,200);
+  const stages = ['PATIENT_INFORMATION','ASSESSMENT','DIAGNOSIS','NURSING_INTERVENTION','MEDICATION','IO_BALANCE','ABC_ASSESSMENT','ECG_PLACEMENT','ECG_FINDING','EMERGENCY_TREATMENT'];
+  const full = cases.flatMap(c => stages.filter(s => s !== 'EMERGENCY_TREATMENT' || c.caseId === 'case-01').map((stageId,i) => ({
+    eventId: 'earned-' + c.caseId + '-' + i, roundId: 'earned-mf-round', caseId: c.caseId, attemptId: 'full-' + c.caseId, stageId, kind: 'step_success', atMs: 1000+i })));
+  assert.equal((await h.call('/events',{ method: 'POST', cookie: student.cookie, headers, body: { events: full } })).status,200);
+  const low = { ...high, qualifyingAttempts: undefined, cases: cases.map(c => c.caseId === 'case-01' ? { ...c, score: 60, mistakes: 14, attempts: 24 } : c) };
+  assert.equal((await put('earned-mf-round',1,low)).status,200,'PUT captures prior validated pass before replacing latest summary');
+  assert.equal((await h.call('/events',{ method: 'POST', cookie: student.cookie, headers, body: { events: [{ ...full[0], eventId: 'stage-later', attemptId: 'retry-stage', stageId: 'IO_BALANCE', atMs: 90000 }] } })).status,200);
+  const page = await h.call('/progress',{ cookie: student.cookie, headers });
+  const saved = page.json.rounds[0];
+  assert.equal(saved.certificate,undefined);
+  assert.equal(saved.data.cases[0].score,60);
+  assert.equal(saved.earnedPasses.length,2);
+  assert.equal(saved.earnedPasses[0].result.score,100);
+  const first = await h.call('/certificate',{ method: 'POST', cookie: student.cookie, headers, body: { roundId: 'earned-mf-round',name: 'Earned Student' } });
+  assert.equal(first.status,200); assert.equal(first.json.certificate.email,'earned@gmail.com');
+  assert.equal((await put('unproven-round',0,high)).status,200);
+  assert.equal((await h.call('/certificate',{ method: 'POST', cookie: student.cookie, headers, body: { roundId: 'unproven-round',name: 'No Copy' } })).status,409);
+});
 
 test('KKU Mail and personal Gmail choices bind to verified identities in D1', async t => {
   const h = await createMiniflareHarness(t);

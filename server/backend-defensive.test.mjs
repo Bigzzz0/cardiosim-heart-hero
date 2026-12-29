@@ -47,7 +47,7 @@ async function request(path, {
     end(payload) { data = JSON.parse(payload); },
   };
   const handled = await handleBackendRequest(req, res, {
-    origin, store,
+    origin, store: { earnedPassPage: async () => [], ...store },
     authenticate() { authChecks++; return readSession ? readSession() : current; },
     ...audit,
   });
@@ -122,6 +122,7 @@ test('progress reads a bounded authenticated page using an opaque cursor outside
   const finalRound = { roundId: 'round-050' };
   const reads = [];
   const store = {
+    certificatePage: async () => [],
     roundPage(owner, after, limit) {
       reads.push([owner, after, limit]);
       return after === null ? { rounds: firstPage, nextCursor: last } : { rounds: [finalRound], nextCursor: null };
@@ -173,6 +174,32 @@ test('expired or switched sessions never commit a progress or telemetry write', 
   assert.equal((await request('/progress', { method: 'PUT', user: player, body: round, store })).status, 200);
   assert.equal((await request('/events', { user: player, body: events, store })).status, 200);
   assert.equal(commits, 2);
+});
+
+test('certificate API rechecks account after body read and accepts no client owner/email/date', async () => {
+  let issued = 0;
+  const body = { roundId: 'synthetic-round', name: 'Synthetic Student' };
+  const certificate = { ...body, email: player.email, issuedAt: '2026-12-29T05:00:00.000Z' };
+  const store = { issueCertificate: async (user, input) => {
+    assert.deepEqual(user, player); assert.deepEqual(input, body); issued++; return certificate;
+  } };
+  const options = { method: 'POST', user: player, body, store };
+  assert.equal((await request('/certificate', { ...options, onBody: () => other })).status, 403);
+  for (const extra of [{ email: 'forged@example.test' }, { owner: other.id }, { issuedAt: certificate.issuedAt }])
+    assert.equal((await request('/certificate', { ...options, body: { ...body, ...extra } })).status, 400);
+  assert.equal(issued, 0);
+  const result = await request('/certificate', options);
+  assert.equal(result.status, 200); assert.deepEqual(result.data, { certificate }); assert.equal(issued, 1);
+});
+
+test('progress account is rechecked after asynchronous earned-proof preservation before mutation', async () => {
+  for (const changed of [null,other]) {
+    let subject = player, writes = 0;
+    const store = { earnedPassPage: async () => { subject = changed; return []; }, putRound: () => { writes++; } };
+    const result = await request('/progress',{method:'PUT',user:player,body:round,store,readSession:()=>subject});
+    assert.equal(result.status,changed ? 403 : 401);
+    assert.equal(writes,0);
+  }
 });
 
 test('a report denied after session expiry is not queried and can be audited without raw identity', async () => {

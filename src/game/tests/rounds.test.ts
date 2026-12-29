@@ -58,4 +58,11 @@ test('either finished case opens post-learning; certificate requires both passes
   }
   assert.equal(eligible(finished({ 'case-01': complete('case-02') })), false);
   assert.equal(eligible(finished({ 'case-01': complete('case-01'), 'case-02': complete('case-02') })), true);
+  const account = finished({ 'case-01': { ...complete('case-01'), demoScore: 60 }, 'case-02': complete('case-02') });
+  account.owner = account.telemetry.student.studentId = 'cardiosim-account:google:synthetic';
+  assert.equal(eligible(account), false);
+  account.certificate = { roundId: account.id, name: 'Original Name', email: 'synthetic@example.test', issuedAt: time };
+  assert.equal(eligible(account), true, 'issued receipt stays printable after later lower replay result');
+  account.certificate.roundId = 'another-round';
+  assert.equal(eligible(account), false, 'receipt does not transfer to another round');
 });

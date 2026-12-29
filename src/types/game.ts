@@ -56,6 +56,8 @@ export interface GameResult {
 
 // Evidence belongs to one course round, never the player-wide result cache.
 export interface CaseAttempt {
+  retryStage?: number;
+  stageAttempts?: { stage: number; attemptId: string }[];
   roundId: string;
   owner: string;
   sourceId: string;

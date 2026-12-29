@@ -1,5 +1,6 @@
 import type { CaseAttempt, CasePass, GameResult, GameTelemetry, StudentProfile } from '../types/game';
 import type { PendingCaseResult } from '../types/cardioGameBridge';
+import type { CertificateReceipt } from '../backend/certificateReceipt';
 import { instruments } from '../data/confidence';
 import { guestOwner, isPrototypeOwner, queueCourseProgress } from '../backend/session';
 import { caseEvidenceRoundId, caseSourceId, hasCompletedCase, isStoredResult, keepPreferredCase, withCaseEvidence } from '../types/courseProgress';
@@ -19,6 +20,7 @@ export type Step = (typeof path)[number];
 export type SessionPatch = Partial<Omit<CourseSession, 'telemetry' | 'versions'>> & { telemetry?: Partial<GameTelemetry> };
 export interface InstrumentVersions { knowledge: string; confidence: string; satisfaction: string }
 export interface CourseSession {
+  certificate?: CertificateReceipt;
   id: string;
   schema: 2;
   writeRevision?: number;
@@ -272,6 +274,7 @@ export async function replaceRoundFromCloud(candidate: CourseSession, expected?:
       ))) return;
       if (preserve && current) store.add({
         ...current, id: crypto.randomUUID(), writeRevision: 1,
+        certificate: undefined,
         parentRoundId: caseEvidenceRoundId(current),
         gameStorageId: current.gameStorageId ?? current.id,
         cloud: { revision: 0, dirty: false, forceLocal: true, copyLabel: 'สำเนาในเครื่อง · ไม่ซิงก์', unknownElapsed: current.cloud?.unknownElapsed },
@@ -288,7 +291,7 @@ export async function replaceRoundFromCloud(candidate: CourseSession, expected?:
   });
 }
 
-export function applyCaseResult(s: CourseSession, result: GameResult, elapsedSeconds: number, completionId?: string) {
+export function applyCaseResult(s: CourseSession, result: GameResult, elapsedSeconds: number, completionId?: string, retryStage?: number) {
   const key = result.caseId;
   if ((key !== 'case-01' && key !== 'case-02') || !isStoredResult(key, result) ||
     s.owner !== s.telemetry.student.studentId || !Number.isFinite(elapsedSeconds) || elapsedSeconds < 0)
@@ -301,8 +304,13 @@ export function applyCaseResult(s: CourseSession, result: GameResult, elapsedSec
     return prior;
   }
   const caseResults = keepPreferredCase(s.telemetry.caseResults ?? {}, result);
+  const previous = [...(prior.caseAttemptHistory ?? [])].reverse().find(a => a.owner === s.owner &&
+    a.roundId === caseEvidenceRoundId(s) && JSON.stringify(a.result) === JSON.stringify(s.telemetry.caseResults?.[key]));
+  const stageAttempts = !completionId ? undefined : retryStage === undefined
+    ? Array.from({ length: 7 }, (_,i) => ({ stage: i+1, attemptId: completionId }))
+    : previous?.stageAttempts?.map(a => a.stage === retryStage ? { ...a, attemptId: completionId } : a);
   const next = update(prior, { caseAttemptHistory: [...(prior.caseAttemptHistory ?? []), {
-    roundId: caseEvidenceRoundId(s), owner: s.owner, sourceId, provenance: 'completion', result: structuredClone(result),
+    roundId: caseEvidenceRoundId(s), owner: s.owner, sourceId, provenance: 'completion', result: structuredClone(result), retryStage, stageAttempts,
   }], telemetry: {
     gameResult: caseResults[key],
     caseResults,
@@ -335,7 +343,7 @@ export function hasCaseReceipt(round: CourseSession, pending: PendingCaseResult,
 
 export async function saveCaseReturn(round: CourseSession, pending: PendingCaseResult, expected: number, retryStage?: number) {
   if (hasCaseReceipt(round, pending, retryStage)) return round;
-  const next = applyCaseResult(round, pending.result, pending.elapsedSeconds, pending.completionId);
+  const next = applyCaseResult(round, pending.result, pending.elapsedSeconds, pending.completionId, retryStage);
   if (pending.completionId) {
     next.caseCompletions = { ...round.caseCompletions, [completionSlot(pending, retryStage)]: pending.completionId };
   }
