@@ -279,8 +279,9 @@ html:not(.course-reduced) .combo-flame svg { animation: combo-burn .5s ease-in-o
 @media (max-width: 940px) { .storybook-game .hud-bonus-pill:not([data-empty]) { display: none; } }
 @media (--phone) {
   .storybook-game .hud-bonus-tag:not([data-empty]) {
+    /* At the left end: the case score and its penalty pop-up own the right end. */
     position: absolute;
-    right: 78px;
+    left: 12px;
     bottom: -17px;
     z-index: 2;
     display: inline-flex;

@@ -309,7 +309,9 @@ export const Stage3ScenarioSelect: React.FC<Stage3ScenarioSelectProps> = ({ onSe
                 <button
                   type="button"
                   className="case-skip-toggle"
-                  onClick={onSkip}
+                  onClick={() => {
+                    if (confirm('ข้ามทั้ง 2 เคสใช่ไหม?\nจะไปแบบทดสอบหลังเรียนทันที โดยยังไม่มีคะแนนเคส (เล่นทีหลังได้จากหน้าสรุปผล)')) onSkip();
+                  }}
                   disabled={Boolean(pending)}
                 >
                   <SkipForward size={16} aria-hidden /> ข้าม (Skip)

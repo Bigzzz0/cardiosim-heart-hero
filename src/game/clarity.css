@@ -149,3 +149,14 @@
 @media (--roomy) and (max-width: 1119px) and (min-height: 451px) and (max-height: 899px) {
   .storybook-game .mode-ecg-console .ecg-review-console .ecg-monitor-unit:not(:modal) .rhythm-review { max-height: 27dvh; }
 }
+
+/* A checked answer that is wrong says so beside itself. */
+.storybook-game .field-wrong { display: block; color: #b4233c; font-size: 13px; font-style: normal; font-weight: 800; line-height: 1.4; }
+.storybook-game .safety-round legend .field-wrong { display: inline-block; margin-left: 8px; }
+.storybook-game .activity-field[data-wrong] :is(input, select) { border-color: #c8324a !important; background: #fff1f2 !important; color: #8a1c2e !important; -webkit-text-fill-color: #8a1c2e; }
+.storybook-game .safety-round[data-wrong] > button[aria-pressed="true"] { border-color: #c8324a !important; background: #fff1f2 !important; box-shadow: 0 0 0 3px #f4b3bb !important; }
+.storybook-game .safety-round[data-wrong] > button[aria-pressed="true"] > b { background: #c8324a !important; color: #fff !important; }
+.storybook-game .io-balance-board .iob-stage[data-state="wrong"] .iob-number,
+.storybook-game .io-balance-board .iob-steps > i[data-state="wrong"] { border-color: #fff !important; background: #c8324a !important; color: #fff !important; }
+/* The unit stays inside its box when a note stands under it. */
+.app-shell.storybook-game .io-calculation-panel .activity-field[data-wrong]::after { bottom: 34px; }

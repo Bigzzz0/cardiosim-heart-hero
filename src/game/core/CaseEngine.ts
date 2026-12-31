@@ -11,6 +11,7 @@ import { InteractionSystem } from '../systems/InteractionSystem';
 import { decodeECGPreparation, ECGSystem } from '../systems/ECGSystem';
 import { EmergencySystem } from '../systems/EmergencySystem';
 import { calculationNumber, ScoreSystem } from '../systems/ScoreSystem';
+import { responseMatches } from './responseMatches';
 import { HintSystem } from '../systems/HintSystem';
 import { MonitorSystem } from '../systems/MonitorSystem';
 
@@ -373,8 +374,7 @@ export class CaseEngine {
     const gradable = this.mission.current.gradable !== false && activity.gradable !== false;
     const responsesValid = Object.entries(activity.expectedResponses ?? {}).every(([id, expected]) => {
       const field = activity.fields?.find(item => item.id === id);
-      const actual = (this.responses[id] ?? '').trim();
-      return field?.type === 'number' ? Number(actual) === Number(expected) : actual.toLocaleLowerCase() === expected.toLocaleLowerCase();
+      return responseMatches(field, this.responses[id] ?? '', expected);
     });
     const valid = !gradable || (responsesValid && this.activityPlacementsValid(activity));
     if (gradable) this.score.attempt(valid);

@@ -70,7 +70,7 @@ export function MedicalToolTray({ tools, selectedId, dragging, interactive, tuto
     {tutorial && <div className="tool-tutorial-tip" id="tool-drag-tutorial" role="status" aria-live="polite">
       <b>ภารกิจแรก · ลองลงมือ</b>
       <span className="mouse-tip">ลาก “{tutorial.toolName}” ไปที่ผู้ป่วย หรือคลิกแล้วเลือกจุดตรวจ</span>
-      <span className="touch-tip">แตะ “{tutorial.toolName}” แล้วแตะ “{tutorial.toolId === 'interview' ? 'พูดคุย' : tutorial.targetName}”</span>
+      <span className="touch-tip">แตะ “{tutorial.toolName}” แล้วแตะ{tutorial.toolId === 'interview' ? 'แว่นขยายที่ศีรษะผู้ป่วย' : ` “${tutorial.targetName}”`}</span>
       <small>บนจอสัมผัส แตะเครื่องมือแล้วแตะจุดตรวจได้</small>
     </div>}
     <span className="bedside-sr" role="status" aria-atomic="true">

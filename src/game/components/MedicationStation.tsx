@@ -16,6 +16,8 @@ import type { LucideIcon } from 'lucide-react';
 import type { ActivityConfig, ActivityEquipmentIcon, ActivityStepProgress } from '../types';
 import type { Decision } from '../types';
 import { ActivityFields } from './ActivityFields';
+import { IOCalculationContext } from './ioCalculation';
+import { useRejected } from './useRejected';
 import { MissingDataCard } from './MissingDataCard';
 import { SkillArt } from './MissionRewardIllustrations';
 import { SyringeWithdrawalMinigame } from './SyringeWithdrawalMinigame';
@@ -56,6 +58,7 @@ const stepIcons: Record<ActivityEquipmentIcon, LucideIcon> = {
 export function MedicationStation({ activity, readings, onStepAction, decision, decisions, responses, completedSteps, stepProgress, confirmed, onSetResponse, onChoose, onAcknowledgeMissing, onStartStepDrag, onStartSyringeToolDrag, onCompleteStep, onPlaceSyringeTool, onSetSyringeAmount }: MedicationStationProps) {
   const [zoom, setZoom] = useState(false);
   const [overview, setOverview] = useState(false);
+  const rejected = useRejected(React.useContext(IOCalculationContext)?.feedback, activity, responses);
   const order = React.useRef<HTMLDetailsElement>(null);
   // Both sheets lie over the tray; only one is out at a time, and reaching for a piece puts it away.
   const putAway = () => { setOverview(false); if (order.current) order.current.open = false; };
@@ -176,15 +179,15 @@ export function MedicationStation({ activity, readings, onStepAction, decision, 
           <button type="button" onClick={goToBlank}>ไปข้อที่ยังไม่ตอบ →</button>}
       </div>}
       {activity.drugPhoto==='amiodarone' ? activity.fields?.map((field,i)=>
-        <fieldset key={field.id} className="safety-round" disabled={confirmed} onKeyDown={event=>focusPlayGrid(event,'button')}>
-          <legend>{i+1}. {field.label}</legend>
+        <fieldset key={field.id} className="safety-round" data-wrong={rejected.has(field.id) || undefined} disabled={confirmed} onKeyDown={event=>focusPlayGrid(event,'button')}>
+          <legend>{i+1}. {field.label}{rejected.has(field.id) && <em className="field-wrong">✕ ยังไม่ถูก</em>}</legend>
           {field.options?.map((option,j)=><button type="button" key={option}
             aria-pressed={responses[field.id]===option} onClick={()=>onSetResponse(field.id,option)}>
             <CareArt id={['output','monitoring','injection','safe'][(i+j)%4]}/>
-            <span>{option}</span><b aria-hidden="true">{responses[field.id]===option?'✓':'กขคงจ'[j]}</b>
+            <span>{option}</span><b aria-hidden="true">{responses[field.id]!==option?'กขคงจ'[j]:rejected.has(field.id)?'✕':'✓'}</b>
           </button>)}
         </fieldset>
-      ) : <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse} />}
+      ) : <ActivityFields activity={activity} responses={responses} confirmed={confirmed} onSetResponse={onSetResponse} marks={Object.fromEntries([...rejected].map(id => [id, 'ยังไม่ถูก']))} />}
     </div>
     }
     {activity.kind === 'fluid-balance' && decision && <div className="balance-options">{decision.options.map(option => <button key={option.id} className={decisions.includes(option.id) ? 'chosen' : ''} onClick={() => onChoose(option.id)} disabled={confirmed}>

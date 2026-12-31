@@ -1,6 +1,6 @@
 import {nextWorksheetEntry,worksheetKeyHints} from './worksheetKeys';
 import React from 'react';
-import { Check, ChevronDown, Undo2 } from 'lucide-react';
+import { Check, ChevronDown, Undo2, X } from 'lucide-react';
 import type { ActivityConfig, Decision } from '../types';
 import { ActivityFields } from './ActivityFields';
 import { MissingDataCard } from './MissingDataCard';
@@ -11,6 +11,7 @@ import {focusPlayGrid} from './playNavigation';
 import { IOCalculationContext, ioStages, itemMl, jugScale, labelParts, openSum, type IOStageId } from './ioCalculation';
 import { isPhone } from '../screen';
 import { playCue } from '../systems/sfx';
+import { calculationNumber } from '../systems/ScoreSystem';
 import { flushSync } from 'react-dom';
 
 // A number input may silently discard unfamiliar characters (even the minus
@@ -199,6 +200,16 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
   const scale = jugScale(items);
   const net = intake-output;
   const placedCount = items.filter(item => placements[item.id] !== undefined).length;
+  // What the checked sums got wrong: a part that is filled in is not the same as one that is right.
+  const expected = activity.calculation?.expectedResponses ?? {};
+  const wrongFields = attempt && !attempt.correct
+    ? Object.entries(expected).filter(([id, value]) => calculationNumber(attempt.responses[id]) !== Number(value)) : [];
+  const wrongStages: Partial<Record<IOStageId, boolean>> = attempt && !attempt.correct ? {
+    sort: items.some(item => placements[item.id] !== undefined && placements[item.id] !== item.zoneId),
+    sum: wrongFields.length > 0,
+    trend: attempt.direction !== activity.calculation?.direction,
+  } : {};
+  const marks = Object.fromEntries(wrongFields.map(([id, value]) => [id, `ที่ถูก ${Number(value).toLocaleString('en-US')}`]));
   const stages = ioStages(activity, placements, responses, decisions.length > 0);
 
   // On phones the parts open one after another. The part being played stays open.
@@ -208,8 +219,9 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     const { done, current, reached } = stages[index];
     const folds = phone && !current && !confirmed;
     const open = !folds || (turned[id] ?? reached);
-    const title = <><i className="iob-number" aria-hidden="true">{done ? <Check size={17} strokeWidth={4}/> : index + 1}</i><b>{stageTitles[id]}</b></>;
-    return <section className="iob-stage" data-io-stage={id} data-state={done ? 'done' : current ? 'now' : 'later'}>
+    const wrong = done && wrongStages[id];
+    const title = <><i className="iob-number" aria-hidden="true">{wrong ? <X size={17} strokeWidth={4}/> : done ? <Check size={17} strokeWidth={4}/> : index + 1}</i><b>{stageTitles[id]}{wrong && <span className="bedside-sr"> ยังไม่ถูก</span>}</b></>;
+    return <section className="iob-stage" data-io-stage={id} data-state={wrong ? 'wrong' : done ? 'done' : current ? 'now' : 'later'}>
       <div className="iob-stage-head">
         {folds ? <button type="button" className="iob-stage-title" aria-expanded={open} aria-controls={`io-stage-${id}`} onClick={() => setTurned(all => ({ ...all, [id]: !open }))}>
           {title}<ChevronDown className="iob-chevron" size={22} strokeWidth={3} aria-hidden="true"/>
@@ -225,7 +237,7 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
       <JugArt className="iob-band-art" kind="in" level={.56}/>
       <b>{(engine?.mission.current.title ?? activity.title).replace(/\n/g, ' ')}</b>
       <span className="iob-steps" aria-hidden="true">{stages.map(({ id, done, current }, index) =>
-        <i key={id} data-state={done ? 'done' : current ? 'now' : 'later'}>{done ? <Check size={16} strokeWidth={4}/> : index + 1}</i>)}</span>
+        <i key={id} data-state={done && wrongStages[id] ? 'wrong' : done ? 'done' : current ? 'now' : 'later'}>{done && wrongStages[id] ? <X size={16} strokeWidth={4}/> : done ? <Check size={16} strokeWidth={4}/> : index + 1}</i>)}</span>
     </header>
     {stage('sort', items.length > 0 && <span className="io-placement-count" role="status">วางแล้ว {placedCount}/{items.length}</span>, <>
       <div className="iob-tray" role="group" aria-label="รายการจากบันทึกเวร" onKeyDown={cancelItem}>
@@ -271,7 +283,7 @@ export function IOBalanceBoard({ activity, decision, decisions, placements, sele
     <div className="io-calculation-panel" ref={worksheetKeyHints} onKeyDown={nextWorksheetEntry} onPaste={onPasteAmount}>
       {stage('sum', null, <>
         {activity.notice && <p className="activity-notice">{engine && !reflection ? 'บันทึกผลแบบเดิม · กรอก Intake − Output พร้อมเครื่องหมาย' : activity.notice}</p>}
-        <ActivityFields activity={fieldsActivity} responses={responses} confirmed={confirmed || !!attempt} onSetResponse={(id, value) => {
+        <ActivityFields activity={fieldsActivity} responses={responses} confirmed={confirmed || !!attempt} marks={marks} onSetResponse={(id, value) => {
           setPasteIssue(null);
           onSetResponse(id, value);
         }}/>
